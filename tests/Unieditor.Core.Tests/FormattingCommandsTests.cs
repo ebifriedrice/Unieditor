@@ -183,4 +183,30 @@ public sealed class FormattingCommandsTests
         Assert.Equal(selection, state.Selection);
         Assert.Equal(1, state.History.UndoCount);
     }
+
+    [Fact]
+    public void ToggleMarkExplicitValueForcesStateAndNoOpSkipsHistory()
+    {
+        var document = Blocks(Paragraph(("abc", null)));
+        var selection = DocumentSelection.Create(new NodePath(0), 1, 2);
+        var state = new EditorState(document, selection);
+
+        Assert.True(FormattingCommands.ToggleMark(state, InlineKeys.Bold, true));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(0)), 1).GetBool(InlineKeys.Bold));
+        Assert.Equal(1, state.History.UndoCount);
+
+        var unchangedDocument = state.Document;
+        Assert.False(FormattingCommands.ToggleMark(state, InlineKeys.Bold, true));
+        Assert.Same(unchangedDocument, state.Document);
+        Assert.Equal(1, state.History.UndoCount);
+
+        Assert.True(FormattingCommands.ToggleMark(state, InlineKeys.Bold, false));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(0)), 1).IsEmpty);
+        Assert.Equal(2, state.History.UndoCount);
+
+        var removedDocument = state.Document;
+        Assert.False(FormattingCommands.ToggleMark(state, InlineKeys.Bold, false));
+        Assert.Same(removedDocument, state.Document);
+        Assert.Equal(2, state.History.UndoCount);
+    }
 }
