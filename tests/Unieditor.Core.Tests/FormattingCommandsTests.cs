@@ -468,4 +468,75 @@ public sealed class FormattingCommandsTests
         Assert.True(linkState.PendingMarks.IsEmpty);
         Assert.Equal(0, linkState.History.UndoCount);
     }
+
+    [Fact]
+    public void SetLinkTrimsUrlRemovesOnEmptyAndReportsCommonHref()
+    {
+        var document = Blocks(Paragraph(("ab", null)), Paragraph(("cd", null)));
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0), 1),
+            new DocumentPosition(new NodePath(1), 1));
+        var state = new EditorState(document, selection);
+
+        Assert.True(FormattingCommands.SetLink(state, "  https://example.com  "));
+        Assert.Equal(
+            "https://example.com",
+            AttributesAt(state.Document.GetNode(new NodePath(0)), 1).GetString(InlineKeys.Href));
+        Assert.Equal(
+            "https://example.com",
+            AttributesAt(state.Document.GetNode(new NodePath(1)), 0).GetString(InlineKeys.Href));
+        Assert.Equal("https://example.com", FormattingCommands.GetLinkAtSelection(state));
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+
+        Assert.True(FormattingCommands.SetLink(state, "   "));
+        Assert.False(AttributesAt(state.Document.GetNode(new NodePath(0)), 1).ContainsKey(InlineKeys.Href));
+        Assert.False(AttributesAt(state.Document.GetNode(new NodePath(1)), 0).ContainsKey(InlineKeys.Href));
+        Assert.Null(FormattingCommands.GetLinkAtSelection(state));
+        Assert.Equal(2, state.History.UndoCount);
+
+        var unchangedDocument = state.Document;
+        Assert.False(FormattingCommands.SetLink(state, null));
+        Assert.Same(unchangedDocument, state.Document);
+        Assert.Equal(2, state.History.UndoCount);
+    }
+
+    [Fact]
+    public void GetLinkAtSelectionReturnsCommonHrefAndNullForMixedOrMissingLinks()
+    {
+        var document = Blocks(
+            Paragraph(
+                ("ab", Attrs((InlineKeys.Href, "https://same"))),
+                ("cd", Attrs((InlineKeys.Href, "https://same"), (InlineKeys.Bold, true)))),
+            Paragraph(("ef", Attrs((InlineKeys.Href, "https://other")))),
+            Paragraph(("gh", null)));
+        var path0 = new NodePath(0);
+        var path1 = new NodePath(1);
+        var path2 = new NodePath(2);
+
+        Assert.Equal(
+            "https://same",
+            FormattingCommands.GetLinkAtSelection(Ranged(document, path0, 0, path0, 4)));
+        Assert.Equal(
+            "https://same",
+            FormattingCommands.GetLinkAtSelection(Ranged(document, path0, 2, path0, 4)));
+        Assert.Null(FormattingCommands.GetLinkAtSelection(Ranged(document, path0, 3, path1, 2)));
+        Assert.Equal(
+            "https://other",
+            FormattingCommands.GetLinkAtSelection(Ranged(document, path1, 0, path1, 2)));
+        Assert.Null(FormattingCommands.GetLinkAtSelection(Ranged(document, path2, 0, path2, 2)));
+        Assert.Equal(
+            "https://same",
+            FormattingCommands.GetLinkAtSelection(Collapsed(document, path0, 1)));
+
+        var emptyDocument = Blocks(
+            new Node(BlockTypes.Paragraph, delta: TextDelta.Empty),
+            new Node(BlockTypes.Paragraph, delta: TextDelta.Empty));
+        Assert.Null(FormattingCommands.GetLinkAtSelection(Ranged(
+            emptyDocument,
+            new NodePath(0),
+            0,
+            new NodePath(1),
+            0)));
+    }
 }
