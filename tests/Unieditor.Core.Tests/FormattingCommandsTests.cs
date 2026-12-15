@@ -1,0 +1,186 @@
+using System.Text.Json.Nodes;
+using Unieditor.Core.Commands;
+using Unieditor.Core.Documents;
+using Unieditor.Core.Editing;
+using Unieditor.Core.Text;
+using Xunit;
+
+namespace Unieditor.Core.Tests;
+
+public sealed class FormattingCommandsTests
+{
+    private static JsonNode? JNode(object? value)
+    {
+        return value switch
+        {
+            null => null,
+            JsonNode node => node,
+            bool boolean => System.Text.Json.Nodes.JsonValue.Create(boolean),
+            string text => System.Text.Json.Nodes.JsonValue.Create(text),
+            int number => System.Text.Json.Nodes.JsonValue.Create(number),
+            _ => throw new ArgumentException("Unsupported test attribute value."),
+        };
+    }
+
+    private static Attributes Attrs(params (string Key, object? Value)[] pairs)
+    {
+        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        foreach (var (key, value) in pairs)
+        {
+            entries.Add(new KeyValuePair<string, JsonNode?>(key, JNode(value)));
+        }
+
+        return Attributes.From(entries);
+    }
+
+    private static Node Paragraph(params (string Text, Attributes? Attributes)[] runs)
+    {
+        var operations = new List<TextOperation>();
+        foreach (var (text, attributes) in runs)
+        {
+            operations.Add(new TextInsert(text, attributes));
+        }
+
+        return new Node(BlockTypes.Paragraph, delta: TextDelta.FromOperations(operations));
+    }
+
+    private static Document Blocks(params Node[] blocks)
+    {
+        return new Document(new Node(BlockTypes.Page, children: blocks));
+    }
+
+    private static EditorState Collapsed(Document document, NodePath path, int offset)
+    {
+        return new EditorState(document, DocumentSelection.Collapsed(new DocumentPosition(path, offset)));
+    }
+
+    private static EditorState Ranged(
+        Document document,
+        NodePath startPath,
+        int startOffset,
+        NodePath endPath,
+        int endOffset)
+    {
+        return new EditorState(
+            document,
+            new DocumentSelection(
+                new DocumentPosition(startPath, startOffset),
+                new DocumentPosition(endPath, endOffset)));
+    }
+
+    private static Attributes AttributesAt(Node node, int offset)
+    {
+        var position = 0;
+        foreach (var run in node.Delta!.Runs)
+        {
+            var next = position + run.Text.Length;
+            if (offset >= position && offset < next)
+            {
+                return run.Attributes;
+            }
+
+            position = next;
+        }
+
+        throw new InvalidOperationException($"No character exists at offset {offset}.");
+    }
+
+    [Fact]
+    public void ToggleMarkOnRangeAddsMarkAcrossPartialSlicesPreservingUnknownAttributesAndSelection()
+    {
+        var document = Blocks(
+            Paragraph(("a", null), ("b", Attrs(("unknown", "u")))),
+            Paragraph(("cd", Attrs((InlineKeys.Bold, true), ("unknown", "k")))),
+            Paragraph(("ef", null)));
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0), 1),
+            new DocumentPosition(new NodePath(2), 1));
+        var state = new EditorState(document, selection);
+
+        Assert.True(FormattingCommands.ToggleBold(state));
+
+        Assert.Equal(document.Root.Children[0].Id, state.Document.GetNode(new NodePath(0)).Id);
+        Assert.Equal(
+            Attrs(("unknown", "u"), (InlineKeys.Bold, true)),
+            AttributesAt(state.Document.GetNode(new NodePath(0)), 1));
+        Assert.Equal(
+            Attrs((InlineKeys.Bold, true), ("unknown", "k")),
+            AttributesAt(state.Document.GetNode(new NodePath(1)), 0));
+        Assert.Equal(
+            Attrs(("unknown", "k"), (InlineKeys.Bold, true)),
+            AttributesAt(state.Document.GetNode(new NodePath(1)), 1));
+        Assert.Equal(
+            Attrs((InlineKeys.Bold, true)),
+            AttributesAt(state.Document.GetNode(new NodePath(2)), 0));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(0)), 0).IsEmpty);
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(1)), 0).GetBool(InlineKeys.Bold));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(1)), 0).ContainsKey("unknown"));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(2)), 1).IsEmpty);
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 1), state.SelectionAnchor);
+        Assert.Equal(1, state.History.UndoCount);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
+    public void ToggleMarkOnRangeRemovesOnlyWhenEverySelectedCharacterHasTheMark()
+    {
+        var document = Blocks(
+            Paragraph(("a", null), ("b", Attrs((InlineKeys.Bold, true)))),
+            Paragraph(("cd", Attrs((InlineKeys.Bold, true)))));
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0), 0),
+            new DocumentPosition(new NodePath(1), 2));
+        var state = new EditorState(document, selection);
+
+        Assert.True(FormattingCommands.ToggleMark(state, InlineKeys.Bold));
+
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(0)), 0).GetBool(InlineKeys.Bold));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(0)), 1).GetBool(InlineKeys.Bold));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(1)), 1).GetBool(InlineKeys.Bold));
+        Assert.Equal(1, state.History.UndoCount);
+
+        Assert.True(FormattingCommands.ToggleMark(state, InlineKeys.Bold));
+
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(0)), 0).IsEmpty);
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(0)), 1).IsEmpty);
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(1)), 0).IsEmpty);
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(1)), 1).IsEmpty);
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(2, state.History.UndoCount);
+    }
+
+    [Fact]
+    public void ToggleMarkIgnoresEmptySlicesAndRejectsRangeCoveringOnlyEmptyBlocks()
+    {
+        var emptyDocument = Blocks(
+            new Node(BlockTypes.Paragraph, delta: TextDelta.Empty),
+            new Node(BlockTypes.Paragraph, delta: TextDelta.Empty));
+        var emptySelection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0), 0),
+            new DocumentPosition(new NodePath(1), 0));
+        var emptyState = new EditorState(emptyDocument, emptySelection);
+
+        Assert.False(emptyState.Selection!.IsCollapsed);
+        Assert.False(FormattingCommands.ToggleBold(emptyState));
+        Assert.False(FormattingCommands.IsBoldActive(emptyState));
+        Assert.Equal(Attributes.Empty, FormattingCommands.GetCommonMarks(emptyState));
+        Assert.False(FormattingCommands.SetInlineAttribute(emptyState, InlineKeys.FontColor, JNode("red")));
+        Assert.False(FormattingCommands.SetLink(emptyState, "https://example.com"));
+        Assert.Same(emptyDocument, emptyState.Document);
+        Assert.Equal(0, emptyState.History.UndoCount);
+
+        var document = Blocks(
+            new Node(BlockTypes.Paragraph, delta: TextDelta.Empty),
+            Paragraph(("x", Attrs((InlineKeys.Bold, true)))));
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0), 0),
+            new DocumentPosition(new NodePath(1), 1));
+        var state = new EditorState(document, selection);
+
+        Assert.True(FormattingCommands.ToggleBold(state));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(1)), 0).IsEmpty);
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+    }
+}
