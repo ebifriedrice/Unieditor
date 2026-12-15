@@ -174,6 +174,27 @@ public static class TextEditingCommands
     }
 
     /// <summary>
+    /// Inserts text at the current selection. A collapsed caret types with resolved inline
+    /// attributes and records a typing history step; a non-collapsed selection is replaced
+    /// using the formatting at the selection start and records a structural step. Empty input
+    /// is a no-op, and text containing line breaks is routed to
+    /// <see cref="InsertMultilineText"/>.
+    /// </summary>
+    public static bool InsertText(EditorState state, string text)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(text);
+        if (text.Length == 0)
+        {
+            return false;
+        }
+
+        return text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0
+            ? InsertMultilineText(state, text)
+            : InsertSingleLineText(state, text);
+    }
+
+    /// <summary>
     /// Inserts text that may contain line breaks. CRLF and CR endings are normalized to LF.
     /// The first line is inserted into the current block at the caret; every subsequent line
     /// becomes a fresh paragraph block inserted as a sibling after it, with the original
