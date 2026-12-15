@@ -505,6 +505,99 @@ public static class TextEditingCommands
         return DeleteForwardAtBlockEnd(state, caret, block.Node);
     }
 
+    /// <summary>
+    /// Deletes the word before a collapsed caret using <see cref="TextBoundary.PreviousWordStart"/>,
+    /// or deletes the selected range when the selection is not collapsed. At the start of a
+    /// block it follows the same merge, outdent and previous-sibling behavior as
+    /// <see cref="DeleteBackward"/>.
+    /// </summary>
+    public static bool DeleteBackwardWord(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        if (!selection.IsCollapsed)
+        {
+            return DeleteSelection(state);
+        }
+
+        if (!TryClampToTextBlock(state.Document, selection.Start, out var caret) ||
+            !DocumentText.TryGetTextBlock(state.Document, caret.Path, out var block))
+        {
+            return false;
+        }
+
+        var text = block.Node.Delta!.PlainText;
+        if (caret.Offset > 0)
+        {
+            var target = TextBoundary.PreviousWordStart(text, caret.Offset);
+            if (target == caret.Offset)
+            {
+                target = TextBoundary.PreviousGrapheme(text, caret.Offset);
+            }
+
+            if (target >= caret.Offset)
+            {
+                return false;
+            }
+
+            return DeleteTextRange(state, caret.Path, target, caret.Offset, target);
+        }
+
+        return DeleteBackwardAtBlockStart(state, caret, block.Node);
+    }
+
+    /// <summary>
+    /// Deletes the next word at or after a collapsed caret using
+    /// <see cref="TextBoundary.NextWordEnd"/>, or deletes the selected range when the
+    /// selection is not collapsed. At the end of a block it follows the same next-sibling
+    /// merge behavior as <see cref="DeleteForward"/>.
+    /// </summary>
+    public static bool DeleteForwardWord(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        if (!selection.IsCollapsed)
+        {
+            return DeleteSelection(state);
+        }
+
+        if (!TryClampToTextBlock(state.Document, selection.Start, out var caret) ||
+            !DocumentText.TryGetTextBlock(state.Document, caret.Path, out var block))
+        {
+            return false;
+        }
+
+        var text = block.Node.Delta!.PlainText;
+        if (caret.Offset < text.Length)
+        {
+            var target = TextBoundary.NextWordEnd(text, caret.Offset);
+            if (target <= caret.Offset)
+            {
+                target = TextBoundary.NextGrapheme(text, caret.Offset);
+            }
+
+            if (target <= caret.Offset)
+            {
+                return false;
+            }
+
+            target = Math.Min(target, text.Length);
+            return DeleteTextRange(state, caret.Path, caret.Offset, target, caret.Offset);
+        }
+
+        return DeleteForwardAtBlockEnd(state, caret, block.Node);
+    }
+
     private static bool DeleteTextRange(
         EditorState state,
         NodePath path,
