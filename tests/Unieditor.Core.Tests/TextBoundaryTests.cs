@@ -13,6 +13,7 @@ public sealed class TextBoundaryTests
         Assert.Equal((0, 0), TextBoundary.WordAt("", 0));
         Assert.Equal(0, TextBoundary.PreviousWordStart("", 0));
         Assert.Equal(0, TextBoundary.NextWordStart("", 0));
+        Assert.Equal(0, TextBoundary.NextWordEnd("", 0));
         Assert.Equal(0, TextBoundary.LineStart("", 0));
         Assert.Equal(0, TextBoundary.LineEnd("", 0));
     }
@@ -152,6 +153,42 @@ public sealed class TextBoundaryTests
     }
 
     [Fact]
+    public void NextWordEndReturnsEndOfNextWordSkippingLeadingNonWordClusters()
+    {
+        const string text = "hello world";
+
+        Assert.Equal(5, TextBoundary.NextWordEnd(text, 0));
+        Assert.Equal(5, TextBoundary.NextWordEnd(text, 3));
+        Assert.Equal(5, TextBoundary.NextWordEnd(text, 4));
+        Assert.Equal(text.Length, TextBoundary.NextWordEnd(text, 5));
+        Assert.Equal(text.Length, TextBoundary.NextWordEnd(text, 6));
+        Assert.Equal(text.Length, TextBoundary.NextWordEnd(text, 10));
+        Assert.Equal(text.Length, TextBoundary.NextWordEnd(text, text.Length));
+
+        const string punctuated = "foo, bar!";
+        Assert.Equal(3, TextBoundary.NextWordEnd(punctuated, 0));
+        Assert.Equal(3, TextBoundary.NextWordEnd(punctuated, 2));
+        Assert.Equal(8, TextBoundary.NextWordEnd(punctuated, 3));
+        Assert.Equal(8, TextBoundary.NextWordEnd(punctuated, 4));
+        Assert.Equal(8, TextBoundary.NextWordEnd(punctuated, 5));
+        Assert.Equal(punctuated.Length, TextBoundary.NextWordEnd(punctuated, 8));
+        Assert.Equal(punctuated.Length, TextBoundary.NextWordEnd(punctuated, 9));
+
+        const string spaced = "  hello  ";
+        Assert.Equal(7, TextBoundary.NextWordEnd(spaced, 0));
+        Assert.Equal(7, TextBoundary.NextWordEnd(spaced, 2));
+        Assert.Equal(spaced.Length, TextBoundary.NextWordEnd(spaced, 7));
+
+        const string combining = "cafe\u0301 au lait";
+        Assert.Equal(5, TextBoundary.NextWordEnd(combining, 0));
+        Assert.Equal(8, TextBoundary.NextWordEnd(combining, 5));
+
+        const string cjk = "你好，世界";
+        Assert.Equal(2, TextBoundary.NextWordEnd(cjk, 0));
+        Assert.Equal(5, TextBoundary.NextWordEnd(cjk, 2));
+    }
+
+    [Fact]
     public void LineHelpersUseSoftNewlines()
     {
         const string text = "first line\nsecond line\n\nfourth";
@@ -194,6 +231,7 @@ public sealed class TextBoundaryTests
         Assert.Throws<ArgumentNullException>(() => TextBoundary.WordAt(null!, 0));
         Assert.Throws<ArgumentNullException>(() => TextBoundary.PreviousWordStart(null!, 0));
         Assert.Throws<ArgumentNullException>(() => TextBoundary.NextWordStart(null!, 0));
+        Assert.Throws<ArgumentNullException>(() => TextBoundary.NextWordEnd(null!, 0));
         Assert.Throws<ArgumentNullException>(() => TextBoundary.LineStart(null!, 0));
         Assert.Throws<ArgumentNullException>(() => TextBoundary.LineEnd(null!, 0));
 
@@ -203,6 +241,8 @@ public sealed class TextBoundaryTests
         Assert.Throws<ArgumentOutOfRangeException>(() => TextBoundary.WordAt("ab", 3));
         Assert.Throws<ArgumentOutOfRangeException>(() => TextBoundary.PreviousWordStart("ab", -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => TextBoundary.NextWordStart("ab", 3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TextBoundary.NextWordEnd("ab", -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TextBoundary.NextWordEnd("ab", 3));
         Assert.Throws<ArgumentOutOfRangeException>(() => TextBoundary.LineStart("ab", -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => TextBoundary.LineEnd("ab", 3));
     }
