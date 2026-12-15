@@ -4,6 +4,7 @@
     <Project Path="src/Unieditor.Core/Unieditor.Core.csproj" />
     <Project Path="src/Unieditor.Demo/Unieditor.Demo.csproj" />
     <Project Path="src/Unieditor.Demo.Desktop/Unieditor.Demo.Desktop.csproj" />
+    <Project Path="src/Unieditor.Demo.Android/Unieditor.Demo.Android.csproj" />
     <Project Path="src/Unieditor.ViewModels/Unieditor.ViewModels.csproj" />
   </Folder>
   <Folder Name="/tests/">
