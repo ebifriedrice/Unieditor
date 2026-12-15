@@ -488,6 +488,35 @@ public sealed class TextEditingCommandsTests
     }
 
     [Fact]
+    public void InsertNewlineOnEmptyCustomBlockUsesConfiguredFallback()
+    {
+        var registry = RegistryWith(new BlockDefinition
+        {
+            Type = "callout",
+            IsTextBlock = true,
+            EnterMode = EnterMode.SplitTextBlock,
+            ContinuationType = "callout",
+            EmptyEnterFallbackType = BlockTypes.Paragraph,
+        });
+        var attrs = Attrs((AttributeKeys.Level, 1), (AttributeKeys.Align, "left"));
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children: [new Node("callout", attrs, TextDelta.Empty)]));
+        var state = new EditorState(
+            document,
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+            registry);
+
+        Assert.True(TextEditingCommands.InsertNewline(state));
+
+        var block = state.Document.Root.Children[0];
+        Assert.Equal(BlockTypes.Paragraph, block.Type);
+        Assert.Same(TextDelta.Empty, block.Delta);
+        Assert.False(block.Attributes.ContainsKey(AttributeKeys.Level));
+        Assert.Equal("left", block.Attributes.GetString(AttributeKeys.Align));
+    }
+
+    [Fact]
     public void InsertNewlineUsesCustomSoftLineBreakDefinitionWithTypingHistory()
     {
         var registry = RegistryWith(new BlockDefinition
@@ -991,6 +1020,41 @@ public sealed class TextEditingCommandsTests
         Assert.Equal(endId, state.Document.Root.Children[0].Id);
         Assert.Equal(
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+            state.Selection);
+    }
+
+    [Fact]
+    public void DeleteSelectionAcrossNestedSiblingsKeepsParentContainer()
+    {
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(
+                    BlockTypes.BulletedList,
+                    delta: TextDelta.FromPlainText("Parent"),
+                    children:
+                    [
+                        new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("One")),
+                        new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Two")),
+                    ]),
+            ]));
+        var state = new EditorState(
+            document,
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0, 0), 1),
+                new DocumentPosition(new NodePath(0, 1), 1)));
+
+        Assert.True(TextEditingCommands.DeleteSelection(state));
+
+        Assert.Single(state.Document.Root.Children);
+        var parent = state.Document.Root.Children[0];
+        Assert.Equal(BlockTypes.BulletedList, parent.Type);
+        Assert.Equal("Parent", parent.Delta!.PlainText);
+        Assert.Single(parent.Children);
+        Assert.Equal("Owo", parent.Children[0].Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0), 1)),
             state.Selection);
     }
 
