@@ -1,3 +1,4 @@
+using Unieditor.Core.Blocks;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -304,6 +305,258 @@ public sealed class TextEditingCommandsTests
         Assert.Equal("HeXllo", state.Document.Root.Children[0].Delta!.PlainText);
         Assert.Equal(new DocumentPosition(new NodePath(0), 3), state.Selection!.Start);
         Assert.Equal(HistoryKind.Typing, state.History.UndoEntries[^1].Kind);
+    }
+
+    private static BlockRegistry RegistryWith(params BlockDefinition[] definitions)
+    {
+        var registry = BlockRegistry.CreateDefault();
+        foreach (var definition in definitions)
+        {
+            registry.Register(definition);
+        }
+
+        return registry;
+    }
+
+    [Fact]
+    public void InsertNewlineSplitsParagraphAndKeepsLeftIdentityAndChildren()
+    {
+        var child = EditingTestHelpers.Paragraph("Child");
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(
+                    BlockTypes.Paragraph,
+                    delta: TextDelta.FromPlainText("Hello"),
+                    children: [child]),
+            ]));
+        var leftId = document.Root.Children[0].Id;
+        var state = StateAt(document, 2);
+
+        Assert.True(TextEditingCommands.InsertNewline(state));
+
+        Assert.Equal(2, state.Document.Root.Children.Count);
+        var left = state.Document.Root.Children[0];
+        var right = state.Document.Root.Children[1];
+        Assert.Equal("He", left.Delta!.PlainText);
+        Assert.Equal(leftId, left.Id);
+        Assert.Same(child, left.Children[0]);
+        Assert.Equal("llo", right.Delta!.PlainText);
+        Assert.Equal(BlockTypes.Paragraph, right.Type);
+        Assert.NotEqual(left.Id, right.Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            state.Selection);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
+    public void InsertNewlineInHeadingCreatesParagraphWithoutLevel()
+    {
+        var headingAttrs = Attrs(
+            (AttributeKeys.Level, 2),
+            (AttributeKeys.Align, "center"));
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(
+                    BlockTypes.Heading,
+                    headingAttrs,
+                    TextDelta.FromPlainText("Title")),
+            ]));
+        var state = StateAt(document, 2);
+
+        Assert.True(TextEditingCommands.InsertNewline(state));
+
+        var left = state.Document.Root.Children[0];
+        var right = state.Document.Root.Children[1];
+        Assert.Equal(BlockTypes.Heading, left.Type);
+        Assert.Equal("Ti", left.Delta!.PlainText);
+        Assert.Equal(2, left.Attributes.GetInt(AttributeKeys.Level));
+        Assert.Equal("center", left.Attributes.GetString(AttributeKeys.Align));
+        Assert.Equal(BlockTypes.Paragraph, right.Type);
+        Assert.Equal("tle", right.Delta!.PlainText);
+        Assert.False(right.Attributes.ContainsKey(AttributeKeys.Level));
+        Assert.Equal("center", right.Attributes.GetString(AttributeKeys.Align));
+    }
+
+    [Fact]
+    public void InsertNewlineSplitsQuoteAndListsIntoContinuationTypes()
+    {
+        var quoteDoc = new Document(new Node(
+            BlockTypes.Page,
+            children: [new Node(BlockTypes.Quote, delta: TextDelta.FromPlainText("Hello"))]));
+        var quoteState = StateAt(quoteDoc, 2);
+        Assert.True(TextEditingCommands.InsertNewline(quoteState));
+        Assert.Equal(BlockTypes.Quote, quoteState.Document.Root.Children[0].Type);
+        Assert.Equal(BlockTypes.Quote, quoteState.Document.Root.Children[1].Type);
+        Assert.Equal("llo", quoteState.Document.Root.Children[1].Delta!.PlainText);
+
+        foreach (var type in new[] { BlockTypes.BulletedList, BlockTypes.NumberedList })
+        {
+            var document = new Document(new Node(
+                BlockTypes.Page,
+                children: [new Node(type, delta: TextDelta.FromPlainText("Item"))]));
+            var state = StateAt(document, 2);
+            Assert.True(TextEditingCommands.InsertNewline(state));
+            Assert.Equal(type, state.Document.Root.Children[0].Type);
+            Assert.Equal(type, state.Document.Root.Children[1].Type);
+            Assert.Equal("It", state.Document.Root.Children[0].Delta!.PlainText);
+            Assert.Equal("em", state.Document.Root.Children[1].Delta!.PlainText);
+        }
+    }
+
+    [Fact]
+    public void InsertNewlineInTodoCreatesUncheckedRightBlock()
+    {
+        var todoAttrs = Attrs((AttributeKeys.Checked, true), (AttributeKeys.Level, 1));
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(BlockTypes.TodoList, todoAttrs, TextDelta.FromPlainText("Task")),
+            ]));
+        var state = StateAt(document, 2);
+
+        Assert.True(TextEditingCommands.InsertNewline(state));
+
+        var left = state.Document.Root.Children[0];
+        var right = state.Document.Root.Children[1];
+        Assert.Equal(BlockTypes.TodoList, right.Type);
+        Assert.Equal("sk", right.Delta!.PlainText);
+        Assert.True(left.Attributes.GetBool(AttributeKeys.Checked));
+        Assert.False(right.Attributes.GetBool(AttributeKeys.Checked));
+        Assert.Equal(1, right.Attributes.GetInt(AttributeKeys.Level));
+    }
+
+    [Fact]
+    public void InsertNewlineOnEmptyTopLevelListConvertsToFallbackParagraph()
+    {
+        var child = EditingTestHelpers.Paragraph("Child");
+        var attrs = Attrs(
+            (AttributeKeys.Level, 2),
+            (AttributeKeys.Checked, false),
+            (AttributeKeys.Align, "right"));
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(BlockTypes.BulletedList, attrs, TextDelta.Empty, [child]),
+            ]));
+        var id = document.Root.Children[0].Id;
+        var state = StateAt(document, 0);
+
+        Assert.True(TextEditingCommands.InsertNewline(state));
+
+        var block = state.Document.Root.Children[0];
+        Assert.Equal(BlockTypes.Paragraph, block.Type);
+        Assert.Equal(id, block.Id);
+        Assert.Same(TextDelta.Empty, block.Delta);
+        Assert.Same(child, block.Children[0]);
+        Assert.False(block.Attributes.ContainsKey(AttributeKeys.Level));
+        Assert.False(block.Attributes.ContainsKey(AttributeKeys.Checked));
+        Assert.Equal("right", block.Attributes.GetString(AttributeKeys.Align));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+            state.Selection);
+    }
+
+    [Fact]
+    public void InsertNewlineOnNestedEmptyListOutdentsAfterParent()
+    {
+        var nested = new Node(BlockTypes.BulletedList, delta: TextDelta.Empty);
+        var parent = new Node(
+            BlockTypes.BulletedList,
+            delta: TextDelta.FromPlainText("Parent"),
+            children: [nested]);
+        var document = new Document(new Node(BlockTypes.Page, children: [parent]));
+        var state = StateAt(document, 0, new NodePath(0, 0));
+
+        Assert.True(TextEditingCommands.InsertNewline(state));
+
+        Assert.Equal(2, state.Document.Root.Children.Count);
+        Assert.Equal("Parent", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Empty(state.Document.Root.Children[0].Children);
+        Assert.Equal(BlockTypes.BulletedList, state.Document.Root.Children[1].Type);
+        Assert.Equal(nested.Id, state.Document.Root.Children[1].Id);
+        Assert.Same(TextDelta.Empty, state.Document.Root.Children[1].Delta);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            state.Selection);
+    }
+
+    [Fact]
+    public void InsertNewlineUsesCustomSoftLineBreakDefinitionWithTypingHistory()
+    {
+        var registry = RegistryWith(new BlockDefinition
+        {
+            Type = "soft_block",
+            IsTextBlock = true,
+            EnterMode = EnterMode.SoftLineBreak,
+        });
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children: [new Node("soft_block", delta: TextDelta.FromPlainText("ab"))]));
+        var state = new EditorState(
+            document,
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 1)),
+            registry);
+
+        Assert.True(TextEditingCommands.InsertNewline(state));
+
+        Assert.Single(state.Document.Root.Children);
+        Assert.Equal("a\nb", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 2)),
+            state.Selection);
+        Assert.Equal(HistoryKind.Typing, state.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
+    public void InsertNewlineUsesCustomInsertParagraphAfterDefinition()
+    {
+        var registry = RegistryWith(new BlockDefinition
+        {
+            Type = "card",
+            IsTextBlock = false,
+            EnterMode = EnterMode.InsertParagraphAfter,
+        });
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children: [new Node("card", delta: TextDelta.FromPlainText("Card"))]));
+        var state = new EditorState(
+            document,
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 2)),
+            registry);
+
+        Assert.True(TextEditingCommands.InsertNewline(state));
+
+        Assert.Equal(2, state.Document.Root.Children.Count);
+        Assert.Equal("card", state.Document.Root.Children[0].Type);
+        Assert.Equal("Card", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(BlockTypes.Paragraph, state.Document.Root.Children[1].Type);
+        Assert.Same(TextDelta.Empty, state.Document.Root.Children[1].Delta);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            state.Selection);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
+    public void InsertNewlineReplacesSelectionBeforeSplitting()
+    {
+        var state = new EditorState(
+            EditingTestHelpers.SingleParagraphDocument("Hello"),
+            new DocumentSelection(new NodePath(0), 1, 4));
+
+        Assert.True(TextEditingCommands.InsertNewline(state));
+
+        Assert.Equal(2, state.Document.Root.Children.Count);
+        Assert.Equal("H", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal("o", state.Document.Root.Children[1].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(1), 0), state.Selection!.Start);
     }
 
     [Fact]
