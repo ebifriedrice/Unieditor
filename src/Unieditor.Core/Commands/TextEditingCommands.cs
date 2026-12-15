@@ -174,6 +174,194 @@ public static class TextEditingCommands
     }
 
     /// <summary>
+    /// Inserts text that may contain line breaks. CRLF and CR endings are normalized to LF.
+    /// The first line is inserted into the current block at the caret; every subsequent line
+    /// becomes a fresh paragraph block inserted as a sibling after it, with the original
+    /// suffix appended to the final block. A trailing line break therefore creates an empty
+    /// trailing paragraph when there is no suffix. For a range selection the selected content
+    /// is deleted first and the caret ends at the end of the last inserted line.
+    /// </summary>
+    public static bool InsertMultilineText(EditorState state, string text)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(text);
+        if (text.Length == 0)
+        {
+            return false;
+        }
+
+        var normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
+        if (normalized.IndexOf('\n') < 0)
+        {
+            return InsertSingleLineText(state, normalized);
+        }
+
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        DocumentPosition target;
+        Attributes attributes;
+        if (!selection.IsCollapsed)
+        {
+            attributes = ResolveRangeInsertAttributes(state, selection.Start);
+            if (!DeleteRange(transaction, selection.Start, selection.End, out target))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            if (!TryClampToTextBlock(state.Document, selection.Start, out target))
+            {
+                return false;
+            }
+
+            attributes = ResolveInsertAttributes(state, target);
+        }
+
+        if (!InsertMultilineContent(transaction, target, normalized, attributes, out var caret))
+        {
+            return false;
+        }
+
+        transaction.SetSelection(DocumentSelection.Collapsed(caret));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    private static bool InsertSingleLineText(EditorState state, string text)
+    {
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        var collapsed = selection.IsCollapsed;
+        var transaction = state.CreateTransaction();
+        DocumentPosition target;
+        Attributes attributes;
+        if (!collapsed)
+        {
+            attributes = ResolveRangeInsertAttributes(state, selection.Start);
+            if (!DeleteRange(transaction, selection.Start, selection.End, out target))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            if (!TryClampToTextBlock(state.Document, selection.Start, out target))
+            {
+                return false;
+            }
+
+            attributes = ResolveInsertAttributes(state, target);
+        }
+
+        if (!TryClampToTextBlock(transaction.Document, target, out var insertTarget))
+        {
+            return false;
+        }
+
+        var caret = InsertInlineText(transaction, insertTarget, text, attributes);
+        transaction.SetSelection(DocumentSelection.Collapsed(caret));
+        transaction.HistoryKind = collapsed ? HistoryKind.Typing : HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    private static bool InsertMultilineContent(
+        Transaction transaction,
+        DocumentPosition position,
+        string normalizedText,
+        Attributes? attributes,
+        out DocumentPosition caret)
+    {
+        caret = default;
+        if (!TryClampToTextBlock(transaction.Document, position, out var target))
+        {
+            return false;
+        }
+
+        var lines = normalizedText.Split('\n');
+        var node = transaction.Document.GetNode(target.Path);
+        var delta = node.Delta!;
+        if (lines.Length == 1)
+        {
+            if (lines[0].Length == 0)
+            {
+                caret = target;
+                return false;
+            }
+
+            caret = InsertInlineText(transaction, target, lines[0], attributes);
+            return true;
+        }
+
+        var prefix = delta.Slice(0, target.Offset);
+        var suffix = delta.Slice(target.Offset, delta.Length - target.Offset);
+        var firstDelta = ConcatInsertOnly(prefix, CreateLineDelta(lines[0], attributes));
+        transaction.SetDelta(target.Path, NormalizeDelta(firstDelta));
+
+        var parentPath = target.Path.Parent!.Value;
+        var index = target.Path.Segments[^1];
+        var newBlocks = new List<Node>(lines.Length - 1);
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var lineDelta = CreateLineDelta(lines[i], attributes);
+            if (i == lines.Length - 1)
+            {
+                lineDelta = ConcatInsertOnly(lineDelta, suffix);
+            }
+
+            newBlocks.Add(new Node(BlockTypes.Paragraph, delta: NormalizeDelta(lineDelta)));
+        }
+
+        transaction.InsertChildren(parentPath, index + 1, newBlocks);
+        var lastLine = lines[^1];
+        caret = new DocumentPosition(parentPath.Append(index + lines.Length - 1), lastLine.Length);
+        return true;
+    }
+
+    private static TextDelta CreateLineDelta(string text, Attributes? attributes)
+    {
+        return text.Length == 0
+            ? TextDelta.Empty
+            : NormalizeDelta(new TextDelta(new TextInsert(text, attributes)));
+    }
+
+    private static DocumentPosition InsertInlineText(
+        Transaction transaction,
+        DocumentPosition position,
+        string text,
+        Attributes? attributes)
+    {
+        var node = transaction.Document.GetNode(position.Path);
+        var offset = Math.Clamp(position.Offset, 0, node.Delta!.Length);
+        var updated = node.Delta.Insert(offset, text, attributes);
+        transaction.SetDelta(position.Path, NormalizeDelta(updated));
+        return new DocumentPosition(position.Path, offset + text.Length);
+    }
+
+    private static bool TryClampToTextBlock(Document document, DocumentPosition position, out DocumentPosition clamped)
+    {
+        if (DocumentText.TryGetTextBlock(document, position.Path, out var block))
+        {
+            clamped = new DocumentPosition(
+                position.Path,
+                Math.Clamp(position.Offset, 0, block.Node.Delta!.Length));
+            return true;
+        }
+
+        clamped = default;
+        return false;
+    }
+
+    /// <summary>
     /// Deletes a non-collapsed selection, keeping the start block with the surviving prefix
     /// and merging the end block suffix into it unless the selection ends at offset zero of a
     /// later block. Fully covered intermediate nodes, including non-text blocks, are removed;
