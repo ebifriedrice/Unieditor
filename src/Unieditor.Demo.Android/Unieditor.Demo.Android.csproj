@@ -4,6 +4,8 @@
     <TargetFramework>net10.0-android36.0</TargetFramework>
     <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- Keep debug APKs self-contained so a plain adb install works without fast deployment. -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
     <!-- Fall back to the conventional per-user SDK location when ANDROID_HOME is unset. -->
     <AndroidSdkDirectory Condition="'$(AndroidSdkDirectory)' == '' and '$(ANDROID_HOME)' == '' and Exists('$(HOME)/Android/Sdk')">$(HOME)/Android/Sdk</AndroidSdkDirectory>
     <!-- .NET Android 10 requires JDK 21. Prefer a mise-installed Temurin 21 when present,
