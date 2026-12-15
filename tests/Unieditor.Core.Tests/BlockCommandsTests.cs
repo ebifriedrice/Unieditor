@@ -336,4 +336,88 @@ public sealed class BlockCommandsTests
         Assert.Equal("parent-id", container.Id);
         Assert.Same(child, container.Children[0]);
     }
+
+    [Fact]
+    public void ToggleTodoFlipsCheckedPreservingOtherStateAndSupportsUndoRedo()
+    {
+        var attributes = Attrs((AttributeKeys.Align, "center"), ("unknown", "keep"));
+        var child = Paragraph("Child", id: "child-id");
+        var todo = TextBlock(BlockTypes.TodoList, "Task", attributes, [child], id: "todo-id");
+        var document = Doc(todo);
+        var path = new NodePath(0);
+        var selection = DocumentSelection.Collapsed(new DocumentPosition(path, 2));
+        var state = new EditorState(document, selection);
+
+        Assert.True(BlockCommands.CanToggleTodo(state, path));
+        Assert.True(BlockCommands.ToggleTodo(state, path));
+
+        var toggled = state.Document.GetNode(path);
+        Assert.Equal("todo-id", toggled.Id);
+        Assert.Equal("Task", toggled.Delta!.PlainText);
+        Assert.Same(child, toggled.Children[0]);
+        Assert.True(toggled.Attributes.GetBool(AttributeKeys.Checked));
+        Assert.Equal("center", toggled.Attributes.GetString(AttributeKeys.Align));
+        Assert.Equal("keep", toggled.Attributes.GetString("unknown"));
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+
+        Assert.True(BlockCommands.ToggleTodo(state, path));
+        Assert.False(state.Document.GetNode(path).Attributes.GetBool(AttributeKeys.Checked));
+        Assert.Equal(2, state.History.UndoCount);
+
+        Assert.True(state.Undo());
+        Assert.True(state.Document.GetNode(path).Attributes.GetBool(AttributeKeys.Checked));
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+
+        Assert.True(state.Undo());
+        Assert.False(state.Document.GetNode(path).Attributes.ContainsKey(AttributeKeys.Checked));
+        Assert.Equal(0, state.History.UndoCount);
+
+        Assert.True(state.Redo());
+        Assert.True(state.Document.GetNode(path).Attributes.GetBool(AttributeKeys.Checked));
+        Assert.True(state.Redo());
+        Assert.False(state.Document.GetNode(path).Attributes.GetBool(AttributeKeys.Checked));
+    }
+
+    [Fact]
+    public void ToggleTodoOnlyAcceptsTextChecklistBlocks()
+    {
+        var registry = RegistryWith(TextDefinition("custom_todo", isChecklist: true));
+        var document = Doc(
+            TextBlock(BlockTypes.TodoList, "Checked", Attrs((AttributeKeys.Checked, true))),
+            Paragraph("Plain"),
+            new Node(BlockTypes.Divider),
+            new Node(BlockTypes.TodoList),
+            TextBlock("custom_todo", "Custom"));
+        var state = new EditorState(
+            document,
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 1)),
+            registry);
+
+        Assert.True(BlockCommands.CanToggleTodo(state, new NodePath(0)));
+        Assert.True(BlockCommands.ToggleTodo(state, new NodePath(0)));
+        Assert.False(state.Document.GetNode(new NodePath(0)).Attributes.GetBool(AttributeKeys.Checked));
+
+        Assert.False(BlockCommands.CanToggleTodo(state, new NodePath(1)));
+        Assert.False(BlockCommands.ToggleTodo(state, new NodePath(1)));
+        Assert.False(BlockCommands.CanToggleTodo(state, new NodePath(2)));
+        Assert.False(BlockCommands.ToggleTodo(state, new NodePath(2)));
+        Assert.False(BlockCommands.CanToggleTodo(state, new NodePath(3)));
+        Assert.False(BlockCommands.ToggleTodo(state, new NodePath(3)));
+        Assert.False(BlockCommands.CanToggleTodo(state, NodePath.Root));
+        Assert.False(BlockCommands.CanToggleTodo(state, new NodePath(99)));
+        Assert.False(BlockCommands.ToggleTodo(state, new NodePath(99)));
+
+        Assert.True(BlockCommands.CanToggleTodo(state, new NodePath(4)));
+        Assert.True(BlockCommands.ToggleTodo(state, new NodePath(4)));
+        Assert.True(state.Document.GetNode(new NodePath(4)).Attributes.GetBool(AttributeKeys.Checked));
+
+        var unknownRegistryNode = new EditorState(
+            Doc(TextBlock("mystery", "Unknown")),
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)));
+        Assert.False(BlockCommands.CanToggleTodo(unknownRegistryNode, new NodePath(0)));
+        Assert.False(BlockCommands.ToggleTodo(unknownRegistryNode, new NodePath(0)));
+    }
 }
