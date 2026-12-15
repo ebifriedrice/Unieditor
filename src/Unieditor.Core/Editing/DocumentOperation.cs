@@ -12,11 +12,11 @@ public abstract record DocumentOperation;
 /// </summary>
 public sealed record InsertChildrenOperation : DocumentOperation
 {
-    public InsertChildrenOperation(NodePath parentPath, int index, IReadOnlyList<Node> nodes)
+    public InsertChildrenOperation(NodePath ParentPath, int Index, IReadOnlyList<Node> Nodes)
     {
-        ParentPath = parentPath;
-        Index = index;
-        Nodes = OperationNodes.Copy(nodes);
+        this.ParentPath = ParentPath;
+        this.Index = Index;
+        this.Nodes = OperationNodes.Copy(Nodes);
     }
 
     public NodePath ParentPath { get; init; }
@@ -38,11 +38,11 @@ public sealed record InsertChildrenOperation : DocumentOperation
 /// </summary>
 public sealed record RemoveChildrenOperation : DocumentOperation
 {
-    public RemoveChildrenOperation(NodePath parentPath, int index, IReadOnlyList<Node> nodes)
+    public RemoveChildrenOperation(NodePath ParentPath, int Index, IReadOnlyList<Node> Nodes)
     {
-        ParentPath = parentPath;
-        Index = index;
-        Nodes = OperationNodes.Copy(nodes);
+        this.ParentPath = ParentPath;
+        this.Index = Index;
+        this.Nodes = OperationNodes.Copy(Nodes);
     }
 
     public NodePath ParentPath { get; init; }
@@ -64,13 +64,13 @@ public sealed record RemoveChildrenOperation : DocumentOperation
 /// </summary>
 public sealed record UpdateNodeOperation : DocumentOperation
 {
-    public UpdateNodeOperation(NodePath path, Node oldNode, Node newNode)
+    public UpdateNodeOperation(NodePath Path, Node OldNode, Node NewNode)
     {
-        ArgumentNullException.ThrowIfNull(oldNode);
-        ArgumentNullException.ThrowIfNull(newNode);
-        Path = path;
-        OldNode = oldNode;
-        NewNode = newNode;
+        ArgumentNullException.ThrowIfNull(OldNode);
+        ArgumentNullException.ThrowIfNull(NewNode);
+        this.Path = Path;
+        this.OldNode = OldNode;
+        this.NewNode = NewNode;
     }
 
     public NodePath Path { get; init; }
