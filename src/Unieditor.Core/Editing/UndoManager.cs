@@ -57,6 +57,11 @@ public sealed class UndoManager
 
         if (before.Equals(after))
         {
+            if (_openKind.HasValue && _openKind != kind)
+            {
+                SealOpenGroup();
+            }
+
             return;
         }
 
