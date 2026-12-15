@@ -269,8 +269,7 @@ public static class TextEditingCommands
         }
         else
         {
-            var mergedLength = startPosition.Offset + (endNode.Delta!.Length - endPosition.Offset);
-            resultCaret = new DocumentPosition(startPosition.Path, mergedLength);
+            resultCaret = startPosition;
         }
 
         transaction.SetNode(NodePath.Root, newRoot);

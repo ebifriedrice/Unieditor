@@ -122,7 +122,7 @@ public sealed class TextEditingCommandsTests
         Assert.Equal("Heain", block.Delta!.PlainText);
         Assert.Same(document.Root.Children[0].Id, block.Id);
         Assert.Equal(
-            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 5)),
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 2)),
             state.Selection);
         Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
     }
@@ -148,7 +148,7 @@ public sealed class TextEditingCommandsTests
 
         Assert.Single(state.Document.Root.Children);
         Assert.Equal("Heorld", state.Document.Root.Children[0].Delta!.PlainText);
-        Assert.Equal(new DocumentPosition(new NodePath(0), 6), state.Selection!.Start);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 2), state.Selection!.Start);
     }
 
     [Fact]
