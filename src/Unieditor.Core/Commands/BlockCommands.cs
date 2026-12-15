@@ -199,6 +199,63 @@ public static class BlockCommands
         return state.Apply(transaction);
     }
 
+    /// <summary>
+    /// Returns whether the current selection can be outdented: its leading contiguous run of
+    /// selected text blocks sharing the first block's parent must all be indentable, and that
+    /// parent must not be the page root.
+    /// </summary>
+    public static bool CanOutdent(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return TryGetIndentableRun(state, out var run) && CanOutdentRun(state, run);
+    }
+
+    /// <summary>
+    /// Outdents the selected sibling run from its parent to the parent's parent, inserting the
+    /// blocks immediately after the parent in original order. Subtrees move with their blocks,
+    /// remaining siblings keep their relative order, and selection endpoints are remapped to
+    /// moved blocks, shifted old-parent siblings or shifted grandparent siblings while keeping
+    /// offsets intact.
+    /// </summary>
+    public static bool Outdent(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetIndentableRun(state, out var run) || !CanOutdentRun(state, run))
+        {
+            return false;
+        }
+
+        var selection = state.Selection!;
+        var parentPath = run.ParentPath;
+        var grandparentPath = parentPath.Parent!.Value;
+        var parentIndex = parentPath.Segments[^1];
+        var count = run.Slices.Count;
+
+        var transaction = state.CreateTransaction();
+        var removed = transaction.RemoveChildren(parentPath, run.FirstIndex, count);
+        transaction.InsertChildren(grandparentPath, parentIndex + 1, removed);
+
+        var newStartPath = MapOutdentPath(
+            selection.Start.Path,
+            parentPath,
+            run.FirstIndex,
+            count,
+            grandparentPath,
+            parentIndex);
+        var newEndPath = MapOutdentPath(
+            selection.End.Path,
+            parentPath,
+            run.FirstIndex,
+            count,
+            grandparentPath,
+            parentIndex);
+        transaction.SetSelection(new DocumentSelection(
+            new DocumentPosition(newStartPath, selection.Start.Offset),
+            new DocumentPosition(newEndPath, selection.End.Offset)));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
     private static Attributes ConvertBlockAttributes(
         Attributes attributes,
         BlockDefinition targetDefinition,
@@ -300,6 +357,39 @@ public static class BlockCommands
         return state.BlockRegistry.Get(previous.Type).IsTextBlock;
     }
 
+    private static bool CanOutdentRun(EditorState state, BlockRun run)
+    {
+        if (run.ParentPath.IsRoot)
+        {
+            return false;
+        }
+
+        var grandparent = run.ParentPath.Parent;
+        if (grandparent is null)
+        {
+            return false;
+        }
+
+        if (!state.Document.TryGetNode(run.ParentPath, out var parent) || parent is null)
+        {
+            return false;
+        }
+
+        if (run.FirstIndex + run.Slices.Count > parent.Children.Count)
+        {
+            return false;
+        }
+
+        if (!state.Document.TryGetNode(grandparent.Value, out var grandparentNode) ||
+            grandparentNode is null)
+        {
+            return false;
+        }
+
+        var parentIndex = run.ParentPath.Segments[^1];
+        return parentIndex >= 0 && parentIndex < grandparentNode.Children.Count;
+    }
+
     private static NodePath MapIndentPath(
         NodePath path,
         NodePath parentPath,
@@ -325,6 +415,49 @@ public static class BlockCommands
             if (childIndex >= firstIndex + count)
             {
                 return ReplaceSegment(path, parentPath.Count, childIndex - count);
+            }
+        }
+
+        return path;
+    }
+
+    private static NodePath MapOutdentPath(
+        NodePath path,
+        NodePath parentPath,
+        int firstIndex,
+        int count,
+        NodePath grandparentPath,
+        int parentIndex)
+    {
+        for (var offset = 0; offset < count; offset++)
+        {
+            var oldBlockPath = parentPath.Append(firstIndex + offset);
+            if (path == oldBlockPath || oldBlockPath.IsAncestorOf(path))
+            {
+                var newBlockPath = grandparentPath.Append(parentIndex + 1 + offset);
+                return AppendRemainder(newBlockPath, path, oldBlockPath.Count);
+            }
+        }
+
+        if (parentPath.IsAncestorOf(path))
+        {
+            var segments = path.Segments;
+            var childIndex = segments[parentPath.Count];
+            if (childIndex >= firstIndex + count)
+            {
+                return ReplaceSegment(path, parentPath.Count, childIndex - count);
+            }
+
+            return path;
+        }
+
+        if (grandparentPath.IsAncestorOf(path))
+        {
+            var segments = path.Segments;
+            var siblingIndex = segments[grandparentPath.Count];
+            if (siblingIndex > parentIndex)
+            {
+                return ReplaceSegment(path, grandparentPath.Count, siblingIndex + count);
             }
         }
 
