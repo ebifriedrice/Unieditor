@@ -141,6 +141,44 @@ public static class TextBoundary
         return i < clusters.Count ? clusters[i].Start : text.Length;
     }
 
+    /// <summary>
+    /// Returns the exclusive end offset of the next word at or after <paramref name="index"/>.
+    /// Non-word clusters before that word are skipped; when no word remains the end of the text
+    /// is returned so forward word deletion still consumes trailing punctuation.
+    /// </summary>
+    public static int NextWordEnd(string text, int index)
+    {
+        Validate(text, index);
+        if (index >= text.Length)
+        {
+            return text.Length;
+        }
+
+        var clusters = GetClusters(text);
+        var i = 0;
+        while (i < clusters.Count && clusters[i].Start + clusters[i].Length <= index)
+        {
+            i++;
+        }
+
+        while (i < clusters.Count && !clusters[i].IsWord)
+        {
+            i++;
+        }
+
+        if (i >= clusters.Count)
+        {
+            return text.Length;
+        }
+
+        while (i < clusters.Count && clusters[i].IsWord)
+        {
+            i++;
+        }
+
+        return i < clusters.Count ? clusters[i].Start : text.Length;
+    }
+
     public static int LineStart(string text, int index)
     {
         Validate(text, index);
