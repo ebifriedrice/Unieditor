@@ -254,6 +254,56 @@ public static class FormattingCommands
         return trimmed.Length == 0 ? null : trimmed;
     }
 
+    public static bool ToggleBold(EditorState state, bool? value = null)
+    {
+        return ToggleMark(state, InlineKeys.Bold, value);
+    }
+
+    public static bool ToggleItalic(EditorState state, bool? value = null)
+    {
+        return ToggleMark(state, InlineKeys.Italic, value);
+    }
+
+    public static bool ToggleUnderline(EditorState state, bool? value = null)
+    {
+        return ToggleMark(state, InlineKeys.Underline, value);
+    }
+
+    public static bool ToggleStrikethrough(EditorState state, bool? value = null)
+    {
+        return ToggleMark(state, InlineKeys.Strikethrough, value);
+    }
+
+    public static bool ToggleInlineCode(EditorState state, bool? value = null)
+    {
+        return ToggleMark(state, InlineKeys.Code, value);
+    }
+
+    public static bool IsBoldActive(EditorState state)
+    {
+        return IsMarkActive(state, InlineKeys.Bold);
+    }
+
+    public static bool IsItalicActive(EditorState state)
+    {
+        return IsMarkActive(state, InlineKeys.Italic);
+    }
+
+    public static bool IsUnderlineActive(EditorState state)
+    {
+        return IsMarkActive(state, InlineKeys.Underline);
+    }
+
+    public static bool IsStrikethroughActive(EditorState state)
+    {
+        return IsMarkActive(state, InlineKeys.Strikethrough);
+    }
+
+    public static bool IsCodeActive(EditorState state)
+    {
+        return IsMarkActive(state, InlineKeys.Code);
+    }
+
     private static bool ToggleMarkInRange(
         EditorState state,
         DocumentSelection selection,
