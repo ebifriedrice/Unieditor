@@ -8,21 +8,21 @@ namespace Unieditor.Core.Editing;
 /// </summary>
 public sealed record CompositionRange
 {
-    public CompositionRange(NodePath path, int start, int length)
+    public CompositionRange(NodePath Path, int Start, int Length)
     {
-        if (start < 0)
+        if (Start < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(start), start, "Composition start cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(Start), Start, "Composition start cannot be negative.");
         }
 
-        if (length < 0)
+        if (Length < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(length), length, "Composition length cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(Length), Length, "Composition length cannot be negative.");
         }
 
-        Path = path;
-        Start = start;
-        Length = length;
+        this.Path = Path;
+        this.Start = Start;
+        this.Length = Length;
     }
 
     public NodePath Path { get; init; }
