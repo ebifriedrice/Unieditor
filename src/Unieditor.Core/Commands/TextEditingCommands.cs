@@ -420,6 +420,212 @@ public static class TextEditingCommands
         return state.Apply(transaction);
     }
 
+    /// <summary>
+    /// Deletes backward from the current selection. A non-collapsed selection is deleted as a
+    /// range. A collapsed caret removes the previous grapheme within its block with typing
+    /// history; at offset zero an empty list-like item outdents or converts to its fallback
+    /// type, otherwise the current block merges into its previous sibling text block within
+    /// the same parent, or the previous non-text sibling is removed. There is no merging or
+    /// deletion across containers when the block is the first child of its parent.
+    /// </summary>
+    public static bool DeleteBackward(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        if (!selection.IsCollapsed)
+        {
+            return DeleteSelection(state);
+        }
+
+        if (!TryClampToTextBlock(state.Document, selection.Start, out var caret) ||
+            !DocumentText.TryGetTextBlock(state.Document, caret.Path, out var block))
+        {
+            return false;
+        }
+
+        var text = block.Node.Delta!.PlainText;
+        if (caret.Offset > 0)
+        {
+            var previous = TextBoundary.PreviousGrapheme(text, caret.Offset);
+            if (previous >= caret.Offset)
+            {
+                return false;
+            }
+
+            return DeleteTextRange(state, caret.Path, previous, caret.Offset, previous);
+        }
+
+        return DeleteBackwardAtBlockStart(state, caret, block.Node);
+    }
+
+    /// <summary>
+    /// Deletes forward from the current selection. A non-collapsed selection is deleted as a
+    /// range. A collapsed caret removes the next grapheme within its block with typing
+    /// history; at the end of a block it merges the next sibling text block within the same
+    /// parent into the current block, leaving the caret at the join. Non-text siblings and
+    /// blocks without a next sibling are left untouched.
+    /// </summary>
+    public static bool DeleteForward(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        if (!selection.IsCollapsed)
+        {
+            return DeleteSelection(state);
+        }
+
+        if (!TryClampToTextBlock(state.Document, selection.Start, out var caret) ||
+            !DocumentText.TryGetTextBlock(state.Document, caret.Path, out var block))
+        {
+            return false;
+        }
+
+        var text = block.Node.Delta!.PlainText;
+        if (caret.Offset < text.Length)
+        {
+            var next = TextBoundary.NextGrapheme(text, caret.Offset);
+            if (next <= caret.Offset)
+            {
+                return false;
+            }
+
+            return DeleteTextRange(state, caret.Path, caret.Offset, next, caret.Offset);
+        }
+
+        return DeleteForwardAtBlockEnd(state, caret, block.Node);
+    }
+
+    private static bool DeleteTextRange(
+        EditorState state,
+        NodePath path,
+        int start,
+        int end,
+        int caretOffset)
+    {
+        var node = state.Document.GetNode(path);
+        var updated = node.Delta!.Delete(start, end - start);
+        var transaction = state.CreateTransaction();
+        transaction.SetDelta(path, NormalizeDelta(updated));
+        transaction.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(path, caretOffset)));
+        transaction.HistoryKind = HistoryKind.Typing;
+        return state.Apply(transaction);
+    }
+
+    private static bool DeleteBackwardAtBlockStart(EditorState state, DocumentPosition caret, Node block)
+    {
+        var path = caret.Path;
+        var blockDelta = block.Delta!;
+        var definition = state.BlockRegistry.Get(block.Type);
+        if (blockDelta.Length == 0 && definition.IsListLike)
+        {
+            var transaction = state.CreateTransaction();
+            return ApplyEmptyListLikeEnter(state, transaction, new DocumentPosition(path, 0), block, definition);
+        }
+
+        if (path.IsRoot)
+        {
+            return false;
+        }
+
+        var parentPath = path.Parent!.Value;
+        var index = path.Segments[^1];
+        if (index == 0)
+        {
+            return false;
+        }
+
+        var parent = state.Document.GetNode(parentPath);
+        var previous = parent.Children[index - 1];
+        var previousDelta = previous.Delta;
+        if (previousDelta is not null)
+        {
+            var merged = ConcatInsertOnly(previousDelta, blockDelta);
+            var transaction = state.CreateTransaction();
+            transaction.SetDelta(parentPath.Append(index - 1), NormalizeDelta(merged));
+            if (block.Children.Count == 0)
+            {
+                transaction.RemoveChildren(parentPath, index, 1);
+            }
+            else
+            {
+                transaction.ReplaceChildren(parentPath, index, 1, block.Children);
+            }
+
+            transaction.SetSelection(DocumentSelection.Collapsed(
+                new DocumentPosition(parentPath.Append(index - 1), previousDelta.Length)));
+            transaction.HistoryKind = HistoryKind.Structural;
+            return state.Apply(transaction);
+        }
+
+        var nonTextTransaction = state.CreateTransaction();
+        var previousChildren = previous.Children;
+        if (previousChildren.Count == 0)
+        {
+            nonTextTransaction.RemoveChildren(parentPath, index - 1, 1);
+        }
+        else
+        {
+            nonTextTransaction.ReplaceChildren(parentPath, index - 1, 1, previousChildren);
+        }
+
+        var currentIndex = index - 1 + previousChildren.Count;
+        nonTextTransaction.SetSelection(DocumentSelection.Collapsed(
+            new DocumentPosition(parentPath.Append(currentIndex), 0)));
+        nonTextTransaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(nonTextTransaction);
+    }
+
+    private static bool DeleteForwardAtBlockEnd(EditorState state, DocumentPosition caret, Node block)
+    {
+        var path = caret.Path;
+        if (path.IsRoot)
+        {
+            return false;
+        }
+
+        var parentPath = path.Parent!.Value;
+        var index = path.Segments[^1];
+        var parent = state.Document.GetNode(parentPath);
+        if (index + 1 >= parent.Children.Count)
+        {
+            return false;
+        }
+
+        var next = parent.Children[index + 1];
+        var nextDelta = next.Delta;
+        if (nextDelta is null)
+        {
+            return false;
+        }
+
+        var merged = ConcatInsertOnly(block.Delta!, nextDelta);
+        var transaction = state.CreateTransaction();
+        transaction.SetDelta(path, NormalizeDelta(merged));
+        if (next.Children.Count == 0)
+        {
+            transaction.RemoveChildren(parentPath, index + 1, 1);
+        }
+        else
+        {
+            transaction.ReplaceChildren(parentPath, index + 1, 1, next.Children);
+        }
+
+        transaction.SetSelection(DocumentSelection.Collapsed(
+            new DocumentPosition(path, block.Delta!.Length)));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
     private static bool ApplyEmptyListLikeEnter(
         EditorState state,
         Transaction transaction,
