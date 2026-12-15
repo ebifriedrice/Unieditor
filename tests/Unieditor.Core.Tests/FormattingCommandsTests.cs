@@ -318,4 +318,66 @@ public sealed class FormattingCommandsTests
         Assert.True(FormattingCommands.IsCodeActive(state));
         Assert.Equal(6, state.History.UndoCount);
     }
+
+    [Fact]
+    public void MarkQueriesHandleMixedRunsEmptySelectionsAndPendingOverrides()
+    {
+        var document = Blocks(
+            Paragraph(
+                ("ab", Attrs((InlineKeys.Bold, true), (InlineKeys.Italic, true), ("unknown", "u"))),
+                ("cd", Attrs((InlineKeys.Bold, true)))),
+            Paragraph(("ef", Attrs((InlineKeys.Bold, true)))));
+        var state = Ranged(document, new NodePath(0), 0, new NodePath(0), 4);
+
+        Assert.True(FormattingCommands.IsMarkActive(state, InlineKeys.Bold));
+        Assert.False(FormattingCommands.IsMarkActive(state, InlineKeys.Italic));
+        Assert.Equal(
+            Attrs((InlineKeys.Bold, true)),
+            FormattingCommands.GetCommonMarks(state));
+        Assert.Equal(
+            Attrs((InlineKeys.Bold, true)),
+            FormattingCommands.GetCommonMarks(Ranged(document, new NodePath(1), 0, new NodePath(1), 2)));
+
+        var collapsedState = Collapsed(document, new NodePath(0), 1);
+        Assert.Equal(
+            Attrs((InlineKeys.Bold, true), (InlineKeys.Italic, true), ("unknown", "u")),
+            FormattingCommands.GetEffectiveAttributesAtCaret(collapsedState));
+        Assert.Equal(
+            FormattingCommands.GetEffectiveAttributesAtCaret(collapsedState),
+            FormattingCommands.GetCommonMarks(collapsedState));
+        Assert.True(FormattingCommands.ToggleItalic(collapsedState));
+        Assert.False(FormattingCommands.IsItalicActive(collapsedState));
+        Assert.True(FormattingCommands.IsBoldActive(collapsedState));
+        Assert.False(FormattingCommands.GetEffectiveAttributesAtCaret(collapsedState).ContainsKey(InlineKeys.Italic));
+        Assert.True(FormattingCommands.GetEffectiveAttributesAtCaret(collapsedState).ContainsKey("unknown"));
+
+        var pending = Attributes.From(
+            [
+                new KeyValuePair<string, JsonNode?>(InlineKeys.Bold, JNode(false)),
+                new KeyValuePair<string, JsonNode?>(InlineKeys.Italic, null),
+                new KeyValuePair<string, JsonNode?>(InlineKeys.FontColor, JNode("red")),
+                new KeyValuePair<string, JsonNode?>("extra", JNode(true)),
+            ],
+            includeNulls: true);
+        var transaction = collapsedState.CreateTransaction();
+        transaction.HistoryKind = HistoryKind.None;
+        transaction.SetPendingMarks(pending);
+        Assert.True(collapsedState.Apply(transaction));
+
+        var effective = FormattingCommands.GetEffectiveAttributesAtCaret(collapsedState);
+        Assert.False(effective.ContainsKey(InlineKeys.Bold));
+        Assert.False(effective.ContainsKey(InlineKeys.Italic));
+        Assert.Equal("red", effective.GetString(InlineKeys.FontColor));
+        Assert.True(effective.GetBool("extra"));
+        Assert.True(effective.ContainsKey("unknown"));
+        Assert.False(FormattingCommands.IsBoldActive(collapsedState));
+        Assert.False(FormattingCommands.IsItalicActive(collapsedState));
+        Assert.Equal(effective, FormattingCommands.GetCommonMarks(collapsedState));
+
+        var unselected = new EditorState(document, selection: null);
+        Assert.False(FormattingCommands.IsBoldActive(unselected));
+        Assert.Equal(Attributes.Empty, FormattingCommands.GetEffectiveAttributesAtCaret(unselected));
+        Assert.Equal(Attributes.Empty, FormattingCommands.GetCommonMarks(unselected));
+        Assert.Null(FormattingCommands.GetLinkAtSelection(unselected));
+    }
 }
