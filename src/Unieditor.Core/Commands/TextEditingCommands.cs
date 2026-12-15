@@ -421,6 +421,84 @@ public static class TextEditingCommands
     }
 
     /// <summary>
+    /// Replaces the range between arbitrary document positions with text that may contain
+    /// newlines. Both positions are clamped into text blocks, the selected range is deleted
+    /// through the shared cross-block deletion logic, and the replacement is inserted at the
+    /// resulting join. Explicit attributes are used verbatim when supplied; otherwise
+    /// insertion attributes are resolved from the collapsed caret or the range start. The
+    /// caret collapses at the end of the inserted text and the transaction uses the supplied
+    /// history kind.
+    /// </summary>
+    public static bool ReplaceRange(
+        EditorState state,
+        DocumentPosition start,
+        DocumentPosition end,
+        string text,
+        HistoryKind kind = HistoryKind.Structural,
+        Attributes? explicitAttributes = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(text);
+        if (!DocumentText.TryClampPosition(state.Document, start, out var startClamped) ||
+            !DocumentText.TryClampPosition(state.Document, end, out var endClamped))
+        {
+            return false;
+        }
+
+        var selection = new DocumentSelection(startClamped, endClamped);
+        startClamped = selection.Start;
+        endClamped = selection.End;
+        var hasRange = startClamped != endClamped;
+        if (!hasRange && text.Length == 0)
+        {
+            return false;
+        }
+
+        var insertAttributes = explicitAttributes is not null
+            ? explicitAttributes.WithoutNulls()
+            : hasRange
+                ? ResolveRangeInsertAttributes(state, startClamped)
+                : ResolveInsertAttributes(state, startClamped);
+
+        var transaction = state.CreateTransaction();
+        var target = startClamped;
+        if (hasRange && !DeleteRange(transaction, startClamped, endClamped, out target))
+        {
+            return false;
+        }
+
+        var caret = target;
+        if (text.Length > 0)
+        {
+            if (!TryClampToTextBlock(transaction.Document, target, out var insertTarget))
+            {
+                return false;
+            }
+
+            var normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
+            if (normalized.IndexOf('\n') >= 0)
+            {
+                if (!InsertMultilineContent(transaction, insertTarget, normalized, insertAttributes, out caret))
+                {
+                    return false;
+                }
+            }
+            else if (normalized.Length > 0)
+            {
+                caret = InsertInlineText(transaction, insertTarget, normalized, insertAttributes);
+            }
+            else
+            {
+                caret = insertTarget;
+            }
+        }
+
+        transaction.SetSelection(DocumentSelection.Collapsed(caret));
+        transaction.HistoryKind = kind;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
     /// Deletes backward from the current selection. A non-collapsed selection is deleted as a
     /// range. A collapsed caret removes the previous grapheme within its block with typing
     /// history; at offset zero an empty list-like item outdents or converts to its fallback
