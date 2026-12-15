@@ -1,0 +1,104 @@
+{
+  "document": {
+    "type": "page",
+    "children": [
+      {
+        "type": "paragraph",
+        "data": {
+          "delta": [
+            { "insert": "Welcome to " },
+            { "insert": "Unieditor", "attributes": { "bold": true, "font_color": "#2F80ED" } },
+            { "insert": " — " },
+            { "insert": "italic", "attributes": { "italic": true, "bg_color": "#FFF2CC" } },
+            { "insert": " and " },
+            { "insert": "code()", "attributes": { "code": true, "font_family": "JetBrains Mono" } },
+            { "insert": " with " },
+            { "insert": "a link", "attributes": { "href": "https://example.com/docs", "underline": true, "strikethrough": false } },
+            { "insert": " and 你好", "attributes": { "custom_inline": { "weight": 1 } } }
+          ],
+          "align": "left",
+          "customBlockMeta": { "tags": ["intro", "welcome"], "version": 2 },
+          "extraArray": [1, 2, { "nested": true }]
+        }
+      },
+      {
+        "type": "heading",
+        "data": { "level": 1, "delta": [ { "insert": "Getting Started" } ] }
+      },
+      {
+        "type": "heading",
+        "data": { "level": 3, "delta": [ { "insert": "Details" } ] }
+      },
+      {
+        "type": "todo_list",
+        "data": {
+          "checked": true,
+          "delta": [
+            { "insert": "Read the " },
+            { "insert": "docs", "attributes": { "underline": true, "font_color": "#0B8043" } }
+          ]
+        }
+      },
+      {
+        "type": "todo_list",
+        "data": { "checked": false, "delta": [ { "insert": "Write tests" } ] }
+      },
+      {
+        "type": "bulleted_list",
+        "data": { "delta": [ { "insert": "Parent bullet" } ] },
+        "children": [
+          {
+            "type": "bulleted_list",
+            "data": { "delta": [ { "insert": "Nested bullet", "attributes": { "italic": true } } ] }
+          }
+        ]
+      },
+      {
+        "type": "numbered_list",
+        "data": { "delta": [ { "insert": "First" } ] }
+      },
+      {
+        "type": "numbered_list",
+        "data": { "delta": [ { "insert": "Second" } ] }
+      },
+      {
+        "type": "quote",
+        "data": {
+          "bgColor": "#F5F5F5",
+          "delta": [
+            { "insert": "Quoted " },
+            { "insert": "text", "attributes": { "bold": true, "font_size": "14" } }
+          ]
+        }
+      },
+      { "type": "divider" },
+      {
+        "type": "image",
+        "data": {
+          "url": "https://example.com/image.png",
+          "align": "center",
+          "width": 640,
+          "height": 480,
+          "bgColor": "#FFFFFF",
+          "customMeta": { "source": "upload", "filters": ["none", "soft"] },
+          "coordinates": [1.25, -3.5]
+        },
+        "extraNodeField": { "note": "kept" }
+      },
+      {
+        "type": "table",
+        "data": { "col_count": 2, "row_count": 1, "column_widths": [200, 300] },
+        "children": [
+          {
+            "type": "table/cell",
+            "data": { "delta": [ { "insert": "Cell A", "attributes": { "code": true } } ] }
+          },
+          {
+            "type": "table/cell",
+            "data": { "delta": [ { "insert": "Cell B" } ] }
+          }
+        ]
+      }
+    ]
+  }
+}
