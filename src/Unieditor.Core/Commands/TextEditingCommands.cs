@@ -254,6 +254,237 @@ public static class TextEditingCommands
         return state.Apply(transaction);
     }
 
+    /// <summary>
+    /// Handles Enter according to the current block's registered <see cref="EnterMode"/>.
+    /// Selected content is deleted first. Soft-line-break blocks embed a newline in the same
+    /// block with typing history. Split blocks split at the caret into the left block and a
+    /// fresh continuation block, except that an empty list-like item outdents when nested or
+    /// converts to its fallback type at the page root. Blocks with InsertParagraphAfter mode
+    /// insert an empty paragraph as their next sibling and select its start. All structural
+    /// paths record structural history.
+    /// </summary>
+    public static bool InsertNewline(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        Attributes? rangeAttributes = null;
+        DocumentPosition caret;
+        if (!selection.IsCollapsed)
+        {
+            rangeAttributes = ResolveRangeInsertAttributes(state, selection.Start);
+            if (!DeleteRange(transaction, selection.Start, selection.End, out caret))
+            {
+                return false;
+            }
+        }
+        else if (!TryClampToTextBlock(state.Document, selection.Start, out caret))
+        {
+            if (selection.Start.Path.IsRoot ||
+                !state.Document.TryGetNode(selection.Start.Path, out var candidate) ||
+                candidate is null)
+            {
+                return false;
+            }
+
+            caret = new DocumentPosition(selection.Start.Path, 0);
+        }
+
+        if (caret.Path.IsRoot ||
+            !transaction.Document.TryGetNode(caret.Path, out var currentNode) ||
+            currentNode is null)
+        {
+            return false;
+        }
+
+        var definition = state.BlockRegistry.Get(currentNode.Type);
+        if (currentNode.Delta is null)
+        {
+            if (definition.EnterMode != EnterMode.InsertParagraphAfter ||
+                !InsertParagraphAfter(transaction, caret.Path, out var paragraphPosition))
+            {
+                return false;
+            }
+
+            transaction.SetSelection(DocumentSelection.Collapsed(paragraphPosition));
+            transaction.HistoryKind = HistoryKind.Structural;
+            return state.Apply(transaction);
+        }
+
+        var offset = Math.Clamp(caret.Offset, 0, currentNode.Delta.Length);
+        var blockPosition = new DocumentPosition(caret.Path, offset);
+        switch (definition.EnterMode)
+        {
+            case EnterMode.SoftLineBreak:
+            {
+                var attributes = rangeAttributes ?? ResolveInsertAttributes(state, blockPosition);
+                var updated = currentNode.Delta.Insert(offset, "\n", attributes);
+                transaction.SetDelta(blockPosition.Path, NormalizeDelta(updated));
+                var after = new DocumentPosition(blockPosition.Path, offset + 1);
+                transaction.SetSelection(DocumentSelection.Collapsed(after));
+                transaction.HistoryKind = HistoryKind.Typing;
+                return state.Apply(transaction);
+            }
+
+            case EnterMode.SplitTextBlock:
+            {
+                if (currentNode.Delta.Length == 0 && definition.IsListLike)
+                {
+                    return ApplyEmptyListLikeEnter(state, transaction, blockPosition, currentNode, definition);
+                }
+
+                if (currentNode.Delta.Length == 0 && definition.EmptyEnterFallbackType is not null)
+                {
+                    var fallbackType = definition.EmptyEnterFallbackType;
+                    var fallbackAttributes = RemoveBlockTypeAttributes(currentNode.Attributes);
+                    if (!string.Equals(fallbackType, currentNode.Type, StringComparison.Ordinal) ||
+                        !fallbackAttributes.Equals(currentNode.Attributes))
+                    {
+                        var converted = currentNode
+                            .WithType(fallbackType)
+                            .WithAttributes(fallbackAttributes);
+                        transaction.SetNode(blockPosition.Path, converted);
+                        transaction.SetSelection(DocumentSelection.Collapsed(
+                            new DocumentPosition(blockPosition.Path, 0)));
+                        transaction.HistoryKind = HistoryKind.Structural;
+                        return state.Apply(transaction);
+                    }
+                }
+
+                return SplitTextBlock(state, transaction, blockPosition, currentNode, definition);
+            }
+
+            case EnterMode.InsertParagraphAfter:
+            default:
+            {
+                if (!InsertParagraphAfter(transaction, blockPosition.Path, out var paragraphPosition))
+                {
+                    return false;
+                }
+
+                transaction.SetSelection(DocumentSelection.Collapsed(paragraphPosition));
+                transaction.HistoryKind = HistoryKind.Structural;
+                return state.Apply(transaction);
+            }
+        }
+    }
+
+    private static bool ApplyEmptyListLikeEnter(
+        EditorState state,
+        Transaction transaction,
+        DocumentPosition caret,
+        Node block,
+        BlockDefinition definition)
+    {
+        if (caret.Path.Count > 1)
+        {
+            var parentPath = caret.Path.Parent!.Value;
+            var index = caret.Path.Segments[^1];
+            var removed = transaction.RemoveChildren(parentPath, index, 1);
+            var moved = removed[0];
+            var grandparentPath = parentPath.Parent!.Value;
+            var parentIndex = parentPath.Segments[^1];
+            transaction.InsertChildren(grandparentPath, parentIndex + 1, moved);
+            var newPath = grandparentPath.Append(parentIndex + 1);
+            transaction.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(newPath, 0)));
+            transaction.HistoryKind = HistoryKind.Structural;
+            return state.Apply(transaction);
+        }
+
+        var fallbackType = definition.EmptyEnterFallbackType ?? BlockTypes.Paragraph;
+        var fallbackAttributes = RemoveBlockTypeAttributes(block.Attributes);
+        var converted = block.WithType(fallbackType).WithAttributes(fallbackAttributes);
+        if (!string.Equals(block.Type, fallbackType, StringComparison.Ordinal) ||
+            !block.Attributes.Equals(fallbackAttributes))
+        {
+            transaction.SetNode(caret.Path, converted);
+        }
+
+        transaction.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(caret.Path, 0)));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    private static bool SplitTextBlock(
+        EditorState state,
+        Transaction transaction,
+        DocumentPosition caret,
+        Node block,
+        BlockDefinition definition)
+    {
+        var offset = caret.Offset;
+        var continuationType = definition.ContinuationType ?? block.Type;
+        var continuationDefinition = state.BlockRegistry.Get(continuationType);
+        var rightAttributes = ComputeSplitRightAttributes(
+            block,
+            definition,
+            continuationType,
+            continuationDefinition);
+        var prefix = block.Delta!.Slice(0, offset);
+        var suffix = block.Delta.Slice(offset, block.Delta.Length - offset);
+
+        var normalizedPrefix = NormalizeDelta(prefix);
+        if (!normalizedPrefix.Equals(block.Delta))
+        {
+            transaction.SetNode(caret.Path, block.WithDelta(normalizedPrefix));
+        }
+
+        var rightNode = new Node(continuationType, rightAttributes, NormalizeDelta(suffix));
+        var parentPath = caret.Path.Parent!.Value;
+        var index = caret.Path.Segments[^1];
+        transaction.InsertChildren(parentPath, index + 1, rightNode);
+        var rightPath = parentPath.Append(index + 1);
+        transaction.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(rightPath, 0)));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    private static Attributes ComputeSplitRightAttributes(
+        Node block,
+        BlockDefinition definition,
+        string rightType,
+        BlockDefinition rightDefinition)
+    {
+        var attributes = block.Attributes;
+        if (!string.Equals(rightType, block.Type, StringComparison.Ordinal))
+        {
+            attributes = RemoveBlockTypeAttributes(attributes);
+        }
+
+        if (definition.IsChecklist || rightDefinition.IsChecklist)
+        {
+            attributes = attributes.Set(AttributeKeys.Checked, false);
+        }
+
+        return attributes;
+    }
+
+    private static Attributes RemoveBlockTypeAttributes(Attributes attributes)
+    {
+        return attributes.Remove(AttributeKeys.Level).Remove(AttributeKeys.Checked);
+    }
+
+    private static bool InsertParagraphAfter(Transaction transaction, NodePath blockPath, out DocumentPosition caret)
+    {
+        caret = default;
+        if (blockPath.IsRoot)
+        {
+            return false;
+        }
+
+        var parentPath = blockPath.Parent!.Value;
+        var index = blockPath.Segments[^1];
+        var paragraph = new Node(BlockTypes.Paragraph, delta: TextDelta.Empty);
+        transaction.InsertChildren(parentPath, index + 1, paragraph);
+        caret = new DocumentPosition(parentPath.Append(index + 1), 0);
+        return true;
+    }
+
     private static bool InsertSingleLineText(EditorState state, string text)
     {
         var selection = state.Selection;
