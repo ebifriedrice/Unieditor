@@ -7,18 +7,6 @@ namespace Unieditor.Core.Tests;
 public sealed class EditingCompositionRangeTests
 {
     [Fact]
-    public void ConstructorRejectsNegativeStartAndLength()
-    {
-        var startException = Assert.Throws<ArgumentOutOfRangeException>(
-            () => new CompositionRange(new NodePath(0), -1, 2));
-        Assert.Equal("Start", startException.ParamName);
-
-        var lengthException = Assert.Throws<ArgumentOutOfRangeException>(
-            () => new CompositionRange(new NodePath(0), 0, -1));
-        Assert.Equal("Length", lengthException.ParamName);
-    }
-
-    [Fact]
     public void PropertiesEndDeconstructionAndEqualityAreConsistent()
     {
         var range = new CompositionRange(new NodePath(0, 1), 2, 3);
@@ -37,5 +25,15 @@ public sealed class EditingCompositionRangeTests
         Assert.Equal(2, start);
         Assert.Equal(3, length);
         Assert.Contains("/0/1", range.ToString());
+    }
+
+    [Fact]
+    public void RecordAcceptsOutOfRangeValuesForEditorStateClamping()
+    {
+        var range = new CompositionRange(new NodePath(0), -2, -1);
+
+        Assert.Equal(-2, range.Start);
+        Assert.Equal(-1, range.Length);
+        Assert.Equal(-3, range.End);
     }
 }

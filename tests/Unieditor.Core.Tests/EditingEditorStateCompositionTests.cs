@@ -78,6 +78,12 @@ public sealed class EditingEditorStateCompositionTests
 
         state.SetComposition(new CompositionRange(new NodePath(9), 0, 1));
         Assert.Null(state.Composition);
+
+        state.SetComposition(new CompositionRange(path, -2, 99));
+        Assert.Equal(new CompositionRange(path, 0, 5), state.Composition);
+
+        state.SetComposition(new CompositionRange(path, 2, -5));
+        Assert.Equal(new CompositionRange(path, 2, 0), state.Composition);
         Assert.Equal(0, state.History.UndoCount);
     }
 
