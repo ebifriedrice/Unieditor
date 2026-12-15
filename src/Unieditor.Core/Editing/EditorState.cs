@@ -1,3 +1,4 @@
+using Unieditor.Core.Blocks;
 using Unieditor.Core.Documents;
 
 namespace Unieditor.Core.Editing;
@@ -11,16 +12,27 @@ public sealed class EditorState
 {
     private readonly UndoManager _history = new();
 
-    public EditorState(Document document, DocumentSelection? selection = null)
+    public EditorState(
+        Document document,
+        DocumentSelection? selection = null,
+        BlockRegistry? blockRegistry = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         Document = document;
+        BlockRegistry = blockRegistry ?? BlockRegistry.CreateDefault();
         Selection = ClampSelection(document, selection);
         SelectionAnchor = Selection?.Start;
         PendingMarks = Attributes.Empty;
     }
 
     public Document Document { get; private set; }
+
+    public BlockRegistry BlockRegistry { get; }
+
+    /// <summary>
+    /// Alias for <see cref="BlockRegistry"/> kept short for command and view-model call sites.
+    /// </summary>
+    public BlockRegistry Blocks => BlockRegistry;
 
     public DocumentSelection? Selection { get; private set; }
 
@@ -38,9 +50,9 @@ public sealed class EditorState
 
     public event EventHandler<EditorStateChangedEventArgs>? Changed;
 
-    public static EditorState Blank(bool withInitialText = true)
+    public static EditorState Blank(bool withInitialText = true, BlockRegistry? blockRegistry = null)
     {
-        var state = new EditorState(Document.Blank(withInitialText));
+        var state = new EditorState(Document.Blank(withInitialText), blockRegistry: blockRegistry);
         var first = state.FirstTextPosition();
         if (first.HasValue)
         {
@@ -49,6 +61,55 @@ public sealed class EditorState
         }
 
         return state;
+    }
+
+    /// <summary>
+    /// Replaces the whole document and optional selection, clearing pending marks and
+    /// composition state. History is cleared by default; when kept, any open history group is
+    /// still sealed because the old document is no longer current. A change notification is
+    /// always raised so views can rebuild against the new document.
+    /// </summary>
+    public void ResetDocument(
+        Document document,
+        DocumentSelection? selection = null,
+        bool clearHistory = true)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+
+        var oldDocument = Document;
+        var oldSelection = Selection;
+        var oldAnchor = SelectionAnchor;
+        var oldPending = PendingMarks;
+        var oldComposition = Composition;
+
+        if (clearHistory)
+        {
+            _history.Clear();
+        }
+        else
+        {
+            _history.SealOpenGroup();
+        }
+
+        Document = document;
+        Selection = ClampSelection(document, selection);
+        SelectionAnchor = Selection?.Start;
+        PendingMarks = Attributes.Empty;
+        Composition = null;
+
+        RaiseChanged(
+            oldDocument,
+            oldSelection,
+            oldAnchor,
+            oldPending,
+            oldComposition,
+            Document,
+            Selection,
+            SelectionAnchor,
+            PendingMarks,
+            Composition,
+            EditorChangeSource.Programmatic,
+            null);
     }
 
     public Transaction CreateTransaction()
