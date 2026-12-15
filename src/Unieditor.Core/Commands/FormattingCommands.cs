@@ -43,6 +43,42 @@ public static class FormattingCommands
     }
 
     /// <summary>
+    /// Sets or removes an inline attribute. Null, an empty string or a false boolean express
+    /// removal and are patched with a null retain value so the key disappears from the run
+    /// attributes. A range applies the patch to every non-empty intersecting slice and records
+    /// a structural undo step, leaving the selection untouched. At a collapsed caret the
+    /// attribute becomes a pending override; links are range-only and ignored at a caret.
+    /// </summary>
+    public static bool SetInlineAttribute(EditorState state, string key, JsonNode? value)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(key);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        return selection.IsCollapsed
+            ? SetInlineAttributeAtCaret(state, key, value)
+            : ApplyRangeAttribute(state, DocumentText.GetSelectionSlices(state.Document, selection), key, value);
+    }
+
+    /// <summary>
+    /// Sets the href of the selected range after trimming surrounding whitespace. Null, empty
+    /// or whitespace-only text removes the link. Because links are never inherited and require
+    /// an explicit range, calls with a collapsed caret are no-ops.
+    /// </summary>
+    public static bool SetLink(EditorState state, string? url)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var trimmed = url?.Trim();
+        return string.IsNullOrEmpty(trimmed)
+            ? SetInlineAttribute(state, InlineKeys.Href, null)
+            : SetInlineAttribute(state, InlineKeys.Href, JsonValue.Create(trimmed));
+    }
+
+    /// <summary>
     /// Returns true when the mark is active across the selection. A collapsed caret checks the
     /// pending override first and then the inherited character formatting. A range is active
     /// only when every non-empty selected character has a truthy value for the mark; mixed,
@@ -158,6 +194,66 @@ public static class FormattingCommands
         return common ?? Attributes.Empty;
     }
 
+    /// <summary>
+    /// Returns the href shared by every non-empty selected character, trimmed of surrounding
+    /// whitespace, or null when the selection is empty, collapsed without an effective link,
+    /// mixed or unlinked. Links spanning multiple blocks return the common value only when all
+    /// selected text carries the same href string.
+    /// </summary>
+    public static string? GetLinkAtSelection(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return null;
+        }
+
+        if (selection.IsCollapsed)
+        {
+            return GetTrimmedHref(GetEffectiveAttributesAtCaret(state));
+        }
+
+        var slices = DocumentText.GetSelectionSlices(state.Document, selection);
+        string? common = null;
+        var any = false;
+        foreach (var slice in slices)
+        {
+            if (slice.Length == 0)
+            {
+                continue;
+            }
+
+            foreach (var attributes in EnumerateSliceRunAttributes(slice))
+            {
+                if (!attributes.TryGetValue(InlineKeys.Href, out var hrefValue) ||
+                    hrefValue is not JsonValue jsonValue ||
+                    !jsonValue.TryGetValue<string>(out var href))
+                {
+                    return null;
+                }
+
+                if (!any)
+                {
+                    any = true;
+                    common = href;
+                }
+                else if (!string.Equals(common, href, StringComparison.Ordinal))
+                {
+                    return null;
+                }
+            }
+        }
+
+        if (!any || common is null)
+        {
+            return null;
+        }
+
+        var trimmed = common.Trim();
+        return trimmed.Length == 0 ? null : trimmed;
+    }
+
     private static bool ToggleMarkInRange(
         EditorState state,
         DocumentSelection selection,
@@ -202,6 +298,43 @@ public static class FormattingCommands
         var updated = desired == inheritedActive
             ? state.PendingMarks.Remove(key)
             : state.PendingMarks.Set(key, JsonValue.Create(desired));
+        if (updated.Equals(state.PendingMarks))
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        transaction.HistoryKind = HistoryKind.None;
+        transaction.SetPendingMarks(updated);
+        return state.Apply(transaction);
+    }
+
+    private static bool SetInlineAttributeAtCaret(EditorState state, string key, JsonNode? value)
+    {
+        if (string.Equals(key, InlineKeys.Href, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var inherited = GetInheritedAttributesAtCaret(state);
+        var inheritedActive = inherited.TryGetValue(key, out var inheritedValue) && !IsSuppressed(inheritedValue);
+        var removal = IsRemovedValue(value);
+        Attributes updated;
+        if (removal)
+        {
+            updated = inheritedActive
+                ? state.PendingMarks.Set(key, JsonValue.Create(false))
+                : state.PendingMarks.Remove(key);
+        }
+        else if (inheritedActive && Attributes.JsonNodeEquals(inheritedValue, value))
+        {
+            updated = state.PendingMarks.Remove(key);
+        }
+        else
+        {
+            updated = state.PendingMarks.Set(key, value);
+        }
+
         if (updated.Equals(state.PendingMarks))
         {
             return false;
@@ -383,6 +516,19 @@ public static class FormattingCommands
         }
 
         return entries.Count == 0 ? Attributes.Empty : Attributes.From(entries);
+    }
+
+    private static string? GetTrimmedHref(Attributes attributes)
+    {
+        if (!attributes.TryGetValue(InlineKeys.Href, out var value) ||
+            value is not JsonValue jsonValue ||
+            !jsonValue.TryGetValue<string>(out var href))
+        {
+            return null;
+        }
+
+        var trimmed = href.Trim();
+        return trimmed.Length == 0 ? null : trimmed;
     }
 
     private static bool IsRemovedValue(JsonNode? value)
