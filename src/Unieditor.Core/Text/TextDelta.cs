@@ -227,6 +227,223 @@ public sealed class TextDelta : IEquatable<TextDelta>
         });
     }
 
+    /// <summary>
+    /// Returns the portion of this delta covering the document range
+    /// [<paramref name="start"/>, <paramref name="start"/> + <paramref name="length"/>).
+    /// Insert and retain operations advance the position; delete operations are zero-width
+    /// and are kept when they fall inside the range.
+    /// </summary>
+    public TextDelta Slice(int start, int length)
+    {
+        if (start < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(start), start, "Start cannot be negative.");
+        }
+
+        if (length < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(length), length, "Length cannot be negative.");
+        }
+
+        var span = 0;
+        foreach (var operation in _operations)
+        {
+            if (operation is TextInsert insert)
+            {
+                span += insert.Text.Length;
+            }
+            else if (operation is TextRetain retain)
+            {
+                span += retain.Length;
+            }
+        }
+
+        if (start > span)
+        {
+            throw new ArgumentOutOfRangeException(nameof(start), start, "Start exceeds the delta span.");
+        }
+
+        if (length > span - start)
+        {
+            throw new ArgumentOutOfRangeException(nameof(length), length, "Length exceeds the delta span.");
+        }
+
+        if (length == 0)
+        {
+            return Empty;
+        }
+
+        var end = start + length;
+        var result = new List<TextOperation>();
+        var position = 0;
+
+        foreach (var operation in _operations)
+        {
+            switch (operation)
+            {
+                case TextDelete delete:
+                    if (position >= start && position < end)
+                    {
+                        result.Add(delete);
+                    }
+
+                    break;
+
+                case TextInsert insert:
+                {
+                    var operationLength = insert.Text.Length;
+                    var overlapStart = Math.Max(start, position);
+                    var overlapEnd = Math.Min(end, position + operationLength);
+                    if (overlapEnd > overlapStart)
+                    {
+                        var text = insert.Text.Substring(overlapStart - position, overlapEnd - overlapStart);
+                        result.Add(new TextInsert(text, insert.Attributes));
+                    }
+
+                    position += operationLength;
+                    break;
+                }
+
+                case TextRetain retain:
+                {
+                    var overlapStart = Math.Max(start, position);
+                    var overlapEnd = Math.Min(end, position + retain.Length);
+                    if (overlapEnd > overlapStart)
+                    {
+                        result.Add(new TextRetain(overlapEnd - overlapStart, retain.Attributes));
+                    }
+
+                    position += retain.Length;
+                    break;
+                }
+            }
+        }
+
+        return CreateNormalized(result.Count == 0 ? Array.Empty<TextOperation>() : result.ToArray());
+    }
+
+    /// <summary>
+    /// Returns a new insert-only delta with <paramref name="text"/> inserted at
+    /// <paramref name="index"/>.
+    /// </summary>
+    public TextDelta Insert(int index, string text, Attributes? attributes = null)
+    {
+        EnsureInsertOnly(nameof(Insert));
+        ArgumentNullException.ThrowIfNull(text);
+        if (index < 0 || index > Length)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(index),
+                index,
+                $"Insert index must be between 0 and {Length}.");
+        }
+
+        if (text.Length == 0)
+        {
+            return this;
+        }
+
+        var change = BuildRetainAndInsertChange(index, text, attributes);
+        return Compose(change);
+    }
+
+    /// <summary>
+    /// Returns a new insert-only delta with <paramref name="length"/> characters removed
+    /// starting at <paramref name="index"/>.
+    /// </summary>
+    public TextDelta Delete(int index, int length)
+    {
+        EnsureInsertOnly(nameof(Delete));
+        if (index < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index), index, "Delete index cannot be negative.");
+        }
+
+        if (index > Length)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(index),
+                index,
+                $"Delete index must be between 0 and {Length}.");
+        }
+
+        if (length < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(length), length, "Delete length cannot be negative.");
+        }
+
+        if (length > Length - index)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(length),
+                length,
+                $"Delete range extends beyond the delta length of {Length}.");
+        }
+
+        if (length == 0)
+        {
+            return this;
+        }
+
+        var operations = new List<TextOperation>();
+        if (index > 0)
+        {
+            operations.Add(new TextRetain(index));
+        }
+
+        operations.Add(new TextDelete(length));
+        return Compose(CreateNormalized(operations.ToArray()));
+    }
+
+    /// <summary>
+    /// Returns a new insert-only delta where the attribute <paramref name="patch"/> is applied
+    /// to [start, start + length). Null values in the patch remove those attributes.
+    /// </summary>
+    public TextDelta Format(int start, int length, Attributes patch)
+    {
+        EnsureInsertOnly(nameof(Format));
+        ArgumentNullException.ThrowIfNull(patch);
+        if (start < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(start), start, "Format start cannot be negative.");
+        }
+
+        if (start > Length)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(start),
+                start,
+                $"Format start must be between 0 and {Length}.");
+        }
+
+        if (length < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(length), length, "Format length cannot be negative.");
+        }
+
+        if (length > Length - start)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(length),
+                length,
+                $"Format range extends beyond the delta length of {Length}.");
+        }
+
+        if (length == 0 || patch.IsEmpty)
+        {
+            return this;
+        }
+
+        var operations = new List<TextOperation>();
+        if (start > 0)
+        {
+            operations.Add(new TextRetain(start));
+        }
+
+        operations.Add(new TextRetain(length, patch));
+        return Compose(CreateNormalized(operations.ToArray()));
+    }
+
     public bool Equals(TextDelta? other)
     {
         if (ReferenceEquals(this, other))
@@ -475,6 +692,27 @@ public sealed class TextDelta : IEquatable<TextDelta>
             TextDelete delete => delete.Length,
             _ => throw new ArgumentException("Unknown text delta operation type.", nameof(operation)),
         };
+    }
+
+    private void EnsureInsertOnly(string operationName)
+    {
+        if (!IsInsertOnly)
+        {
+            throw new InvalidOperationException(
+                $"TextDelta.{operationName} requires an insert-only delta.");
+        }
+    }
+
+    private static TextDelta BuildRetainAndInsertChange(int index, string text, Attributes? attributes)
+    {
+        var operations = new List<TextOperation>();
+        if (index > 0)
+        {
+            operations.Add(new TextRetain(index));
+        }
+
+        operations.Add(new TextInsert(text, attributes));
+        return CreateNormalized(operations.ToArray());
     }
 
     private static Attributes? ApplyPatchToInsertAttributes(Attributes? baseAttributes, Attributes? patch)
