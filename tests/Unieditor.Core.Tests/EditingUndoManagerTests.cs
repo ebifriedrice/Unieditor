@@ -209,6 +209,22 @@ public sealed class EditingUndoManagerTests
     }
 
     [Fact]
+    public void IdenticalRecordOfAnotherKindSealsTheOpenGroup()
+    {
+        var s0 = Snapshot(0);
+        var s1 = Snapshot(1);
+        var manager = new UndoManager();
+        manager.Record(s0, s1, HistoryKind.Typing);
+        Assert.True(manager.IsGroupOpen);
+
+        manager.Record(s1, s1, HistoryKind.Structural);
+
+        Assert.False(manager.IsGroupOpen);
+        Assert.Equal(1, manager.UndoCount);
+        Assert.Equal(s1, manager.UndoEntries[0].After);
+    }
+
+    [Fact]
     public void NoneRecordsNoHistoryPreservesRedoAndSealsOpenGroup()
     {
         var s0 = Snapshot(0);
