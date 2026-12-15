@@ -8,15 +8,15 @@ namespace Unieditor.Core.Editing;
 /// </summary>
 public readonly record struct DocumentPosition : IComparable<DocumentPosition>, IComparable
 {
-    public DocumentPosition(NodePath path, int offset)
+    public DocumentPosition(NodePath Path, int Offset)
     {
-        if (offset < 0)
+        if (Offset < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(offset), offset, "Offset cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(Offset), Offset, "Offset cannot be negative.");
         }
 
-        Path = path;
-        Offset = offset;
+        this.Path = Path;
+        this.Offset = Offset;
     }
 
     public NodePath Path { get; init; }
