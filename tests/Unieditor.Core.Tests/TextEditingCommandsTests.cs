@@ -106,6 +106,78 @@ public sealed class TextEditingCommandsTests
     }
 
     [Fact]
+    public void InsertMultilineTextCreatesParagraphsAndPlacesCaretAtEndOfLastLine()
+    {
+        var state = StateAt(EditingTestHelpers.SingleParagraphDocument("Hello"), 5);
+
+        Assert.True(TextEditingCommands.InsertMultilineText(state, "A\r\nB\rC"));
+
+        Assert.Equal(3, state.Document.Root.Children.Count);
+        Assert.Equal("HelloA", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal("B", state.Document.Root.Children[1].Delta!.PlainText);
+        Assert.Equal("C", state.Document.Root.Children[2].Delta!.PlainText);
+        Assert.DoesNotContain('\r', state.Document.Root.Children[2].Delta!.PlainText);
+        Assert.Equal(BlockTypes.Paragraph, state.Document.Root.Children[1].Type);
+        Assert.Equal(BlockTypes.Paragraph, state.Document.Root.Children[2].Type);
+        Assert.NotEqual(state.Document.Root.Children[0].Id, state.Document.Root.Children[1].Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(2), 1)),
+            state.Selection);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
+    public void InsertMultilineTextWithTrailingNewlineCreatesEmptyParagraph()
+    {
+        var state = StateAt(EditingTestHelpers.SingleParagraphDocument("Hello"), 5);
+
+        Assert.True(TextEditingCommands.InsertMultilineText(state, "A\r\n"));
+
+        Assert.Equal(2, state.Document.Root.Children.Count);
+        Assert.Equal("HelloA", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Same(TextDelta.Empty, state.Document.Root.Children[1].Delta);
+        Assert.Equal(0, state.Document.Root.Children[1].Delta!.Length);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            state.Selection);
+    }
+
+    [Fact]
+    public void InsertMultilineTextReplacesSelectionAndSplitsSurroundingText()
+    {
+        var single = new EditorState(
+            EditingTestHelpers.SingleParagraphDocument("Hello"),
+            new DocumentSelection(new NodePath(0), 1, 3));
+        Assert.True(TextEditingCommands.InsertMultilineText(single, "A\nB"));
+        Assert.Equal(2, single.Document.Root.Children.Count);
+        Assert.Equal("HA", single.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal("Blo", single.Document.Root.Children[1].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(1), 1), single.Selection!.Start);
+
+        var crossBlock = new EditorState(
+            EditingTestHelpers.TwoParagraphDocument("Hello", "World"),
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0), 2),
+                new DocumentPosition(new NodePath(1), 3)));
+        Assert.True(TextEditingCommands.InsertMultilineText(crossBlock, "X\nY"));
+        Assert.Equal(2, crossBlock.Document.Root.Children.Count);
+        Assert.Equal("HeX", crossBlock.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal("Yld", crossBlock.Document.Root.Children[1].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(1), 1), crossBlock.Selection!.Start);
+    }
+
+    [Fact]
+    public void InsertMultilineTextWithoutNewlineInsertsInline()
+    {
+        var state = StateAt(EditingTestHelpers.SingleParagraphDocument("Hello"), 2);
+        Assert.True(TextEditingCommands.InsertMultilineText(state, "X"));
+        Assert.Single(state.Document.Root.Children);
+        Assert.Equal("HeXllo", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 3), state.Selection!.Start);
+        Assert.Equal(HistoryKind.Typing, state.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
     public void DeleteSelectionAcrossThreeBlocksMergesPrefixAndSuffix()
     {
         var document = EditingTestHelpers.ParagraphDocument("Hello", "World", "Again");
