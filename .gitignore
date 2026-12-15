@@ -1,0 +1,34 @@
+# Build output
+bin/
+obj/
+artifacts/
+
+# IDE and editor files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+*.DotSettings.user
+
+# Test results and coverage
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+coverage*.info
+
+# NuGet
+*.nupkg
+*.snupkg
+project.lock.json
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Agent and local tooling state
+.zcode/
