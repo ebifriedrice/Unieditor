@@ -232,4 +232,108 @@ public sealed class BlockCommandsTests
         Assert.False(converted.Attributes.GetBool(AttributeKeys.Checked, true));
         Assert.Equal("keep", converted.Attributes.GetString("custom"));
     }
+
+    [Fact]
+    public void SetBlockTypeUsesCaretBlockAndConvertsEmptyTextBlocks()
+    {
+        var document = Doc(Paragraph("A"), Paragraph(), Paragraph("B"));
+        var selection = DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0));
+        var state = new EditorState(document, selection);
+
+        Assert.True(BlockCommands.SetBlockType(state, BlockTypes.Heading, 2));
+
+        Assert.Equal(BlockTypes.Paragraph, state.Document.GetNode(new NodePath(0)).Type);
+        var emptyHeading = state.Document.GetNode(new NodePath(1));
+        Assert.Equal(BlockTypes.Heading, emptyHeading.Type);
+        Assert.Equal(2, emptyHeading.Attributes.GetInt(AttributeKeys.Level));
+        Assert.Equal(0, emptyHeading.Delta!.Length);
+        Assert.Equal(BlockTypes.Paragraph, state.Document.GetNode(new NodePath(2)).Type);
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+
+        var noSelection = new EditorState(EditingTestHelpers.BlankPage());
+        Assert.Null(noSelection.Selection);
+        Assert.False(BlockCommands.SetBlockType(noSelection, BlockTypes.Heading));
+    }
+
+    [Fact]
+    public void SetBlockTypeConvertsAllIntersectingTextBlocksAndRejectsInvalidTargets()
+    {
+        var document = Doc(
+            Paragraph("A"),
+            new Node(BlockTypes.Divider),
+            TextBlock(BlockTypes.BulletedList, "B"),
+            TextBlock(BlockTypes.Heading, "C", Attrs((AttributeKeys.Level, 2))));
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0), 0),
+            new DocumentPosition(new NodePath(3), 1));
+        var state = new EditorState(document, selection);
+
+        Assert.True(BlockCommands.SetBlockType(state, BlockTypes.Paragraph));
+
+        Assert.Equal(BlockTypes.Paragraph, state.Document.GetNode(new NodePath(0)).Type);
+        Assert.Equal(BlockTypes.Divider, state.Document.GetNode(new NodePath(1)).Type);
+        var list = state.Document.GetNode(new NodePath(2));
+        Assert.Equal(BlockTypes.Paragraph, list.Type);
+        Assert.False(list.Attributes.ContainsKey(AttributeKeys.Level));
+        var heading = state.Document.GetNode(new NodePath(3));
+        Assert.Equal(BlockTypes.Paragraph, heading.Type);
+        Assert.False(heading.Attributes.ContainsKey(AttributeKeys.Level));
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+        Assert.Equal(4, state.Document.Root.Children.Count);
+        Assert.False(BlockCommands.SetBlockType(state, BlockTypes.Paragraph));
+        Assert.Equal(1, state.History.UndoCount);
+
+        var documentBeforeRejects = state.Document;
+        var undoCount = state.History.UndoCount;
+        Assert.False(BlockCommands.SetBlockType(state, BlockTypes.Divider));
+        Assert.False(BlockCommands.SetBlockType(state, BlockTypes.Page));
+        Assert.False(BlockCommands.SetBlockType(state, "mystery"));
+        Assert.Same(documentBeforeRejects, state.Document);
+        Assert.Equal(undoCount, state.History.UndoCount);
+    }
+
+    [Fact]
+    public void SetBlockTypeRejectsTargetThatDisallowsChildrenWhenBlocksHaveChildren()
+    {
+        var registry = RegistryWith(
+            TextDefinition("callout_locked", allowsChildren: false),
+            TextDefinition("callout_container", allowsChildren: true));
+        var child = Paragraph("Child", id: "child-id");
+        var parent = Paragraph("Parent", children: [child], id: "parent-id");
+        var plain = Paragraph("Plain", id: "plain-id");
+        var document = Doc(parent, plain);
+
+        var withChildren = new EditorState(
+            document,
+            new DocumentSelection(new DocumentPosition(new NodePath(0), 0), new DocumentPosition(new NodePath(1), 1)),
+            registry);
+        Assert.False(BlockCommands.SetBlockType(withChildren, "callout_locked"));
+        Assert.Same(document, withChildren.Document);
+        Assert.Equal(0, withChildren.History.UndoCount);
+
+        var singleParent = new EditorState(
+            document,
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+            registry);
+        Assert.False(BlockCommands.SetBlockType(singleParent, "callout_locked"));
+        Assert.Same(document, singleParent.Document);
+
+        var singlePlain = new EditorState(
+            document,
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            registry);
+        Assert.True(BlockCommands.SetBlockType(singlePlain, "callout_locked"));
+        var converted = singlePlain.Document.GetNode(new NodePath(1));
+        Assert.Equal("callout_locked", converted.Type);
+        Assert.Equal("plain-id", converted.Id);
+        Assert.Empty(converted.Children);
+
+        Assert.True(BlockCommands.SetBlockType(singleParent, "callout_container"));
+        var container = singleParent.Document.GetNode(new NodePath(0));
+        Assert.Equal("callout_container", container.Type);
+        Assert.Equal("parent-id", container.Id);
+        Assert.Same(child, container.Children[0]);
+    }
 }
