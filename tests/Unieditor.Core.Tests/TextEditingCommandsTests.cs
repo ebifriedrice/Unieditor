@@ -756,6 +756,67 @@ public sealed class TextEditingCommandsTests
     }
 
     [Fact]
+    public void DeleteBackwardWordDeletesPreviousWordAndSelection()
+    {
+        var state = StateAt(EditingTestHelpers.SingleParagraphDocument("hello world"), 11);
+        Assert.True(TextEditingCommands.DeleteBackwardWord(state));
+        Assert.Equal("hello ", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 6), state.Selection!.Start);
+        Assert.Equal(HistoryKind.Typing, state.History.UndoEntries[^1].Kind);
+
+        var afterSpace = StateAt(EditingTestHelpers.SingleParagraphDocument("hello "), 6);
+        Assert.True(TextEditingCommands.DeleteBackwardWord(afterSpace));
+        Assert.Equal(string.Empty, afterSpace.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Same(TextDelta.Empty, afterSpace.Document.Root.Children[0].Delta);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 0), afterSpace.Selection!.Start);
+
+        var ranged = new EditorState(
+            EditingTestHelpers.SingleParagraphDocument("hello world"),
+            new DocumentSelection(new NodePath(0), 0, 5));
+        Assert.True(TextEditingCommands.DeleteBackwardWord(ranged));
+        Assert.Equal(" world", ranged.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 0), ranged.Selection!.Start);
+        Assert.Equal(HistoryKind.Structural, ranged.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
+    public void DeleteForwardWordDeletesNextWordPunctuationAndSelection()
+    {
+        var state = StateAt(EditingTestHelpers.SingleParagraphDocument("hello world"), 0);
+        Assert.True(TextEditingCommands.DeleteForwardWord(state));
+        Assert.Equal(" world", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 0), state.Selection!.Start);
+        Assert.Equal(HistoryKind.Typing, state.History.UndoEntries[^1].Kind);
+
+        var punctuated = StateAt(EditingTestHelpers.SingleParagraphDocument("foo, bar!"), 3);
+        Assert.True(TextEditingCommands.DeleteForwardWord(punctuated));
+        Assert.Equal("foo!", punctuated.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 3), punctuated.Selection!.Start);
+
+        var ranged = new EditorState(
+            EditingTestHelpers.SingleParagraphDocument("hello world"),
+            new DocumentSelection(new NodePath(0), 6, 11));
+        Assert.True(TextEditingCommands.DeleteForwardWord(ranged));
+        Assert.Equal("hello ", ranged.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 6), ranged.Selection!.Start);
+        Assert.Equal(HistoryKind.Structural, ranged.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
+    public void WordDeletionAtBlockBoundariesUsesMergeBehavior()
+    {
+        var backward = StateAt(EditingTestHelpers.TwoParagraphDocument("Hello", "World"), 0, new NodePath(1));
+        Assert.True(TextEditingCommands.DeleteBackwardWord(backward));
+        Assert.Equal("HelloWorld", backward.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 5), backward.Selection!.Start);
+
+        var forward = StateAt(EditingTestHelpers.TwoParagraphDocument("Hello", "World"), 5, new NodePath(0));
+        Assert.True(TextEditingCommands.DeleteForwardWord(forward));
+        Assert.Equal("HelloWorld", forward.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 5), forward.Selection!.Start);
+    }
+
+    [Fact]
     public void DeleteSelectionAcrossThreeBlocksMergesPrefixAndSuffix()
     {
         var document = EditingTestHelpers.ParagraphDocument("Hello", "World", "Again");
