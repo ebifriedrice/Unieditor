@@ -273,6 +273,14 @@ public sealed class EditorState
             null);
     }
 
+    /// <summary>
+    /// Seals an open composition undo group without changing selection or document state.
+    /// </summary>
+    public void FinishComposition()
+    {
+        _history.FinishComposition();
+    }
+
     public bool Undo()
     {
         if (!_history.TryUndo(out var snapshot))
