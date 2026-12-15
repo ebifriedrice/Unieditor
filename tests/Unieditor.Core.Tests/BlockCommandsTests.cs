@@ -420,4 +420,82 @@ public sealed class BlockCommandsTests
         Assert.False(BlockCommands.CanToggleTodo(unknownRegistryNode, new NodePath(0)));
         Assert.False(BlockCommands.ToggleTodo(unknownRegistryNode, new NodePath(0)));
     }
+
+    [Fact]
+    public void IndentMovesSingleBlockWithChildrenAfterPreviousSiblingsChildrenAndUndoes()
+    {
+        var a1 = Paragraph("A1", id: "a1-id");
+        var b1 = Paragraph("B1", id: "b1-id");
+        var a = Paragraph("A", children: [a1], id: "a-id");
+        var b = Paragraph("Bb", children: [b1], id: "b-id");
+        var c = TextBlock(BlockTypes.BulletedList, "C", id: "c-id");
+        var d = Paragraph("D", id: "d-id");
+        var document = Doc(a, b, c, d);
+        var selection = DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 1));
+        var state = new EditorState(document, selection);
+
+        Assert.True(BlockCommands.CanIndent(state));
+        Assert.Same(document, state.Document);
+        Assert.Equal(0, state.History.UndoCount);
+
+        Assert.True(BlockCommands.Indent(state));
+
+        var root = state.Document.Root;
+        Assert.Equal(3, root.Children.Count);
+        Assert.Equal("a-id", root.Children[0].Id);
+        Assert.Equal("c-id", root.Children[1].Id);
+        Assert.Equal("d-id", root.Children[2].Id);
+        Assert.Equal(2, root.Children[0].Children.Count);
+        Assert.Equal("a1-id", root.Children[0].Children[0].Id);
+        Assert.Equal("b-id", root.Children[0].Children[1].Id);
+        Assert.Same(b1, root.Children[0].Children[1].Children[0]);
+        Assert.Equal("b-id", state.Document.GetNode(new NodePath(0, 1)).Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1), 1)),
+            state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+
+        Assert.True(state.Undo());
+        Assert.Same(document, state.Document);
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(0, state.History.UndoCount);
+
+        Assert.True(state.Redo());
+        Assert.Equal("b-id", state.Document.GetNode(new NodePath(0, 1)).Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1), 1)),
+            state.Selection);
+    }
+
+    [Fact]
+    public void IndentMovesMultipleBlocksInOrderAndMapsRangeSelectionEndpoints()
+    {
+        var a1 = Paragraph("A1", id: "a1-id");
+        var a = Paragraph("A", children: [a1], id: "a-id");
+        var b = Paragraph("BB", id: "b-id");
+        var c = TextBlock(BlockTypes.BulletedList, "CC", id: "c-id");
+        var d = Paragraph("DD", id: "d-id");
+        var document = Doc(a, b, c, d);
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(1), 0),
+            new DocumentPosition(new NodePath(2), 1));
+        var state = new EditorState(document, selection);
+
+        Assert.True(BlockCommands.Indent(state));
+
+        var root = state.Document.Root;
+        Assert.Equal(2, root.Children.Count);
+        Assert.Equal(3, root.Children[0].Children.Count);
+        Assert.Equal("a1-id", root.Children[0].Children[0].Id);
+        Assert.Equal("b-id", root.Children[0].Children[1].Id);
+        Assert.Equal("c-id", root.Children[0].Children[2].Id);
+        Assert.Equal("d-id", root.Children[1].Id);
+        Assert.Equal(
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0, 1), 0),
+                new DocumentPosition(new NodePath(0, 2), 1)),
+            state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+    }
 }
