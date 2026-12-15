@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Unieditor.Core.Blocks;
 using Unieditor.Core.Text;
 
 namespace Unieditor.Core.Documents;
@@ -26,16 +27,39 @@ public static class DocumentJson
 
     public static string Serialize(Document document, bool indented = false)
     {
+        return Serialize(document, BlockRegistry.CreateDefault(), indented);
+    }
+
+    /// <summary>
+    /// Serializes a document using its block registry. The registry is accepted for symmetry
+    /// with <see cref="Deserialize(string, BlockRegistry)"/>; serialization output keeps the
+    /// established schema, omitting empty data and empty text deltas.
+    /// </summary>
+    public static string Serialize(Document document, BlockRegistry registry, bool indented = false)
+    {
         ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(registry);
         var wrapper = new JsonObject
         {
-            ["document"] = SerializeNode(document.Root),
+            ["document"] = SerializeNodeCore(document.Root),
         };
         return wrapper.ToJsonString(indented ? IndentedOptions : CompactOptions);
     }
 
     public static Document Deserialize(string json)
     {
+        return Deserialize(json, BlockRegistry.CreateDefault());
+    }
+
+    /// <summary>
+    /// Parses document JSON using <paramref name="registry"/> to decide whether a node type is
+    /// text-capable. Text-capable nodes without a delta receive <see cref="TextDelta.Empty"/>
+    /// so custom text blocks remain editable after a round-trip; non-text and unknown nodes
+    /// stay without a delta.
+    /// </summary>
+    public static Document Deserialize(string json, BlockRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
         if (string.IsNullOrWhiteSpace(json))
         {
             throw new DocumentFormatException("Document JSON cannot be null or empty.");
@@ -71,10 +95,21 @@ public static class DocumentJson
             rootNodeObject = rootObject;
         }
 
-        return new Document(DeserializeNode(rootNodeObject));
+        return new Document(DeserializeNodeCore(rootNodeObject, registry));
     }
 
     public static JsonObject SerializeNode(Node node)
+    {
+        return SerializeNode(node, BlockRegistry.CreateDefault());
+    }
+
+    public static JsonObject SerializeNode(Node node, BlockRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        return SerializeNodeCore(node);
+    }
+
+    private static JsonObject SerializeNodeCore(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
         var result = new JsonObject
@@ -108,7 +143,7 @@ public static class DocumentJson
             var children = new JsonArray();
             foreach (var child in node.Children)
             {
-                children.Add(SerializeNode(child));
+                children.Add(SerializeNodeCore(child));
             }
 
             result["children"] = children;
@@ -128,6 +163,17 @@ public static class DocumentJson
     }
 
     public static Node DeserializeNode(JsonObject nodeObject)
+    {
+        return DeserializeNode(nodeObject, BlockRegistry.CreateDefault());
+    }
+
+    public static Node DeserializeNode(JsonObject nodeObject, BlockRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        return DeserializeNodeCore(nodeObject, registry);
+    }
+
+    private static Node DeserializeNodeCore(JsonObject nodeObject, BlockRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(nodeObject);
         var type = ReadType(nodeObject);
@@ -167,7 +213,7 @@ public static class DocumentJson
             }
         }
 
-        if (delta is null && IsTextBlockType(type))
+        if (delta is null && IsTextCapable(type, registry))
         {
             delta = TextDelta.Empty;
         }
@@ -189,7 +235,7 @@ public static class DocumentJson
                         $"Node '{type}' children must contain only node objects.");
                 }
 
-                children.Add(DeserializeNode(childObject));
+                children.Add(DeserializeNodeCore(childObject, registry));
             }
         }
 
@@ -222,14 +268,8 @@ public static class DocumentJson
         return type;
     }
 
-    private static bool IsTextBlockType(string type)
+    private static bool IsTextCapable(string type, BlockRegistry registry)
     {
-        return type is BlockTypes.Paragraph
-            or BlockTypes.Heading
-            or BlockTypes.TodoList
-            or BlockTypes.BulletedList
-            or BlockTypes.NumberedList
-            or BlockTypes.Quote
-            or BlockTypes.TableCell;
+        return registry.Get(type).IsTextBlock;
     }
 }
