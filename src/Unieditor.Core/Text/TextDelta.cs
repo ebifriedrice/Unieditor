@@ -372,6 +372,100 @@ public sealed class TextDelta : IEquatable<TextDelta>
             $"Text delta operation at index {index} must have a non-negative integer '{kind}' length.");
     }
 
+    /// <summary>
+    /// Composes this delta followed by <paramref name="other"/>, following Quill's delta
+    /// semantics. When this delta is insert-only and the other delta consists of retains,
+    /// inserts and deletes, the result is insert-only as well.
+    /// </summary>
+    public TextDelta Compose(TextDelta other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        if (IsEmpty)
+        {
+            return other;
+        }
+
+        if (other.IsEmpty)
+        {
+            return this;
+        }
+
+        var thisCursor = new OperationCursor(_operations);
+        var otherCursor = new OperationCursor(other._operations);
+        var result = new List<TextOperation>();
+
+        while (thisCursor.HasNext || otherCursor.HasNext)
+        {
+            // An insert in the change delta happens before existing content at this position.
+            if (otherCursor.HasNext && otherCursor.Current is TextInsert)
+            {
+                result.Add(otherCursor.Next(otherCursor.RemainingLength));
+                continue;
+            }
+
+            // A delete in the base delta is carried through untouched.
+            if (thisCursor.HasNext && thisCursor.Current is TextDelete)
+            {
+                result.Add(thisCursor.Next(thisCursor.RemainingLength));
+                continue;
+            }
+
+            if (!thisCursor.HasNext)
+            {
+                result.Add(otherCursor.Next(otherCursor.RemainingLength));
+                continue;
+            }
+
+            if (!otherCursor.HasNext)
+            {
+                result.Add(thisCursor.Next(thisCursor.RemainingLength));
+                continue;
+            }
+
+            var length = Math.Min(thisCursor.RemainingLength, otherCursor.RemainingLength);
+            var thisOperation = thisCursor.Next(length);
+            var otherOperation = otherCursor.Next(length);
+
+            switch (otherOperation)
+            {
+                case TextRetain otherRetain:
+                    switch (thisOperation)
+                    {
+                        case TextInsert thisInsert:
+                        {
+                            var attributes = ApplyPatchToInsertAttributes(thisInsert.Attributes, otherRetain.Attributes);
+                            result.Add(new TextInsert(thisInsert.Text, attributes));
+                            break;
+                        }
+
+                        case TextRetain thisRetain:
+                        {
+                            var attributes = MergeRetainAttributes(thisRetain.Attributes, otherRetain.Attributes);
+                            result.Add(new TextRetain(thisRetain.Length, attributes));
+                            break;
+                        }
+                    }
+
+                    break;
+
+                case TextDelete:
+                    if (thisOperation is TextRetain)
+                    {
+                        result.Add(new TextDelete(length));
+                    }
+
+                    // Deleting an insert from the base discards it completely.
+                    break;
+
+                case TextInsert:
+                    result.Add(otherOperation);
+                    break;
+            }
+        }
+
+        return CreateNormalized(result.Count == 0 ? Array.Empty<TextOperation>() : result.ToArray());
+    }
+
     internal static int OperationLength(TextOperation operation)
     {
         return operation switch
@@ -381,6 +475,92 @@ public sealed class TextDelta : IEquatable<TextDelta>
             TextDelete delete => delete.Length,
             _ => throw new ArgumentException("Unknown text delta operation type.", nameof(operation)),
         };
+    }
+
+    private static Attributes? ApplyPatchToInsertAttributes(Attributes? baseAttributes, Attributes? patch)
+    {
+        if (patch is null || patch.IsEmpty)
+        {
+            return baseAttributes;
+        }
+
+        var result = baseAttributes ?? Attributes.Empty;
+        foreach (var pair in patch)
+        {
+            result = pair.Value is null
+                ? result.Remove(pair.Key)
+                : result.Set(pair.Key, pair.Value);
+        }
+
+        var cleaned = result.WithoutNulls();
+        return cleaned.IsEmpty ? null : cleaned;
+    }
+
+    private static Attributes? MergeRetainAttributes(Attributes? baseAttributes, Attributes? patch)
+    {
+        if (patch is null || patch.IsEmpty)
+        {
+            return baseAttributes;
+        }
+
+        if (baseAttributes is null || baseAttributes.IsEmpty)
+        {
+            return patch;
+        }
+
+        var merged = baseAttributes.Merge(patch);
+        return merged.IsEmpty ? null : merged;
+    }
+
+    private sealed class OperationCursor
+    {
+        private readonly IReadOnlyList<TextOperation> _operations;
+        private int _index;
+        private int _offset;
+
+        public OperationCursor(IReadOnlyList<TextOperation> operations)
+        {
+            _operations = operations;
+        }
+
+        public bool HasNext => _index < _operations.Count;
+
+        public TextOperation Current => _operations[_index];
+
+        public int RemainingLength => OperationLength(Current) - _offset;
+
+        public TextOperation Next(int length)
+        {
+            if (length <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(length), length, "Operation slice length must be positive.");
+            }
+
+            var operation = _operations[_index];
+            var operationLength = OperationLength(operation);
+            var available = operationLength - _offset;
+            if (length > available)
+            {
+                length = available;
+            }
+
+            TextOperation piece = operation switch
+            {
+                TextInsert insert => new TextInsert(insert.Text.Substring(_offset, length), insert.Attributes),
+                TextRetain retain => new TextRetain(length, retain.Attributes),
+                TextDelete => new TextDelete(length),
+                _ => throw new InvalidOperationException("Unknown text delta operation type."),
+            };
+
+            _offset += length;
+            if (_offset >= operationLength)
+            {
+                _index++;
+                _offset = 0;
+            }
+
+            return piece;
+        }
     }
 
     private static TextDelta CreateNormalized(TextOperation[] operations) => new(operations, normalized: true);
