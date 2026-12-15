@@ -444,6 +444,60 @@ public sealed class TextDelta : IEquatable<TextDelta>
         return Compose(CreateNormalized(operations.ToArray()));
     }
 
+    /// <summary>
+    /// Returns the delta that undoes this change when applied after it to
+    /// <paramref name="baseDelta"/>. The base must be insert-only; stores of the base text and
+    /// its attributes are used to restore anything this delta inserts, deletes or reformats.
+    /// </summary>
+    public TextDelta Invert(TextDelta baseDelta)
+    {
+        ArgumentNullException.ThrowIfNull(baseDelta);
+        if (!baseDelta.IsInsertOnly)
+        {
+            throw new ArgumentException("Base delta must be insert-only.", nameof(baseDelta));
+        }
+
+        var baseCursor = new InsertRunCursor(baseDelta.Runs);
+        var result = new List<TextOperation>();
+
+        foreach (var operation in _operations)
+        {
+            switch (operation)
+            {
+                case TextInsert insert:
+                    result.Add(new TextDelete(insert.Text.Length));
+                    break;
+
+                case TextDelete delete:
+                    foreach (var piece in baseCursor.Consume(delete.Length))
+                    {
+                        result.Add(new TextInsert(piece.Text, piece.Attributes));
+                    }
+
+                    break;
+
+                case TextRetain retain:
+                    if (retain.Attributes is null || retain.Attributes.IsEmpty)
+                    {
+                        baseCursor.Skip(retain.Length);
+                        result.Add(new TextRetain(retain.Length));
+                    }
+                    else
+                    {
+                        foreach (var piece in baseCursor.Consume(retain.Length))
+                        {
+                            var inversePatch = InvertAttributes(retain.Attributes, piece.Attributes);
+                            result.Add(new TextRetain(piece.Text.Length, inversePatch));
+                        }
+                    }
+
+                    break;
+            }
+        }
+
+        return CreateNormalized(result.Count == 0 ? Array.Empty<TextOperation>() : result.ToArray());
+    }
+
     public bool Equals(TextDelta? other)
     {
         if (ReferenceEquals(this, other))
@@ -713,6 +767,101 @@ public sealed class TextDelta : IEquatable<TextDelta>
 
         operations.Add(new TextInsert(text, attributes));
         return CreateNormalized(operations.ToArray());
+    }
+
+    private static Attributes? InvertAttributes(Attributes patch, Attributes baseAttributes)
+    {
+        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        foreach (var pair in patch)
+        {
+            var baseHasKey = baseAttributes.TryGetValue(pair.Key, out var baseValue);
+            if (pair.Value is null)
+            {
+                if (baseHasKey)
+                {
+                    entries.Add(new KeyValuePair<string, JsonNode?>(pair.Key, baseValue));
+                }
+            }
+            else if (baseHasKey)
+            {
+                if (!Attributes.JsonNodeEquals(pair.Value, baseValue))
+                {
+                    entries.Add(new KeyValuePair<string, JsonNode?>(pair.Key, baseValue));
+                }
+            }
+            else
+            {
+                entries.Add(new KeyValuePair<string, JsonNode?>(pair.Key, null));
+            }
+        }
+
+        if (entries.Count == 0)
+        {
+            return null;
+        }
+
+        var attributes = Attributes.From(entries, includeNulls: true);
+        return attributes.IsEmpty ? null : attributes;
+    }
+
+    private sealed class InsertRunCursor
+    {
+        private readonly IReadOnlyList<TextRun> _runs;
+        private int _runIndex;
+        private int _offset;
+
+        public InsertRunCursor(IReadOnlyList<TextRun> runs)
+        {
+            _runs = runs;
+        }
+
+        public List<TextRun> Consume(int length)
+        {
+            var pieces = new List<TextRun>();
+            ConsumeInto(length, pieces);
+            return pieces;
+        }
+
+        public void Skip(int length)
+        {
+            ConsumeInto(length, null);
+        }
+
+        private void ConsumeInto(int length, List<TextRun>? pieces)
+        {
+            if (length < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(length), length, "Consume length cannot be negative.");
+            }
+
+            var remaining = length;
+            while (remaining > 0)
+            {
+                if (_runIndex >= _runs.Count)
+                {
+                    throw new ArgumentOutOfRangeException(
+                        nameof(length),
+                        length,
+                        "The change delta references more text than the base delta contains.");
+                }
+
+                var run = _runs[_runIndex];
+                var available = run.Text.Length - _offset;
+                var take = Math.Min(remaining, available);
+                if (take > 0 && pieces is not null)
+                {
+                    pieces.Add(new TextRun(run.Text.Substring(_offset, take), run.Attributes));
+                }
+
+                _offset += take;
+                remaining -= take;
+                if (_offset >= run.Text.Length)
+                {
+                    _runIndex++;
+                    _offset = 0;
+                }
+            }
+        }
     }
 
     private static Attributes? ApplyPatchToInsertAttributes(Attributes? baseAttributes, Attributes? patch)
