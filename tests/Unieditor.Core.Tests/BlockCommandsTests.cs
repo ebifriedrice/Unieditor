@@ -608,4 +608,115 @@ public sealed class BlockCommandsTests
             state.Selection);
         Assert.Equal(1, state.History.UndoCount);
     }
+
+    [Fact]
+    public void OutdentMovesSingleAndMultipleBlocksAfterParentPreservingChildrenAndSelection()
+    {
+        var b = Paragraph("BB", children: [Paragraph("B1", id: "b1-id")], id: "b-id");
+        var c = TextBlock(BlockTypes.BulletedList, "CC", id: "c-id");
+        var d = Paragraph("DD", id: "d-id");
+        var a = Paragraph("AA", children: [b, c, d], id: "a-id");
+        var e = Paragraph("EE", id: "e-id");
+        var document = Doc(a, e);
+
+        var singleSelection = DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0), 1));
+        var single = new EditorState(document, singleSelection);
+        Assert.True(BlockCommands.CanOutdent(single));
+        Assert.True(BlockCommands.Outdent(single));
+
+        var root = single.Document.Root;
+        Assert.Equal(3, root.Children.Count);
+        Assert.Equal("a-id", root.Children[0].Id);
+        Assert.Equal("b-id", root.Children[1].Id);
+        Assert.Equal("e-id", root.Children[2].Id);
+        Assert.Equal(2, root.Children[0].Children.Count);
+        Assert.Equal("c-id", root.Children[0].Children[0].Id);
+        Assert.Equal("d-id", root.Children[0].Children[1].Id);
+        Assert.Equal("b1-id", root.Children[1].Children[0].Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 1)),
+            single.Selection);
+        Assert.Equal(HistoryKind.Structural, single.History.UndoEntries[^1].Kind);
+
+        Assert.True(single.Undo());
+        Assert.Same(document, single.Document);
+        Assert.Equal(singleSelection, single.Selection);
+        Assert.True(single.Redo());
+        Assert.Equal("b-id", single.Document.GetNode(new NodePath(1)).Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 1)),
+            single.Selection);
+
+        var multiSelection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0, 0), 1),
+            new DocumentPosition(new NodePath(0, 1), 1));
+        var multi = new EditorState(document, multiSelection);
+        Assert.True(BlockCommands.Outdent(multi));
+
+        root = multi.Document.Root;
+        Assert.Equal(4, root.Children.Count);
+        Assert.Equal("a-id", root.Children[0].Id);
+        Assert.Equal("b-id", root.Children[1].Id);
+        Assert.Equal("c-id", root.Children[2].Id);
+        Assert.Equal("e-id", root.Children[3].Id);
+        Assert.Equal("d-id", root.Children[0].Children[0].Id);
+        Assert.Equal("b1-id", root.Children[1].Children[0].Id);
+        Assert.Equal(
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(1), 1),
+                new DocumentPosition(new NodePath(2), 1)),
+            multi.Selection);
+        Assert.Equal(1, multi.History.UndoCount);
+    }
+
+    [Fact]
+    public void OutdentRejectsTopLevelBlocksAndRemapsSiblingEndpointsOutsideTheMovedRun()
+    {
+        var topLevel = Doc(Paragraph("A"), Paragraph("B"));
+        var topState = Collapsed(topLevel, new NodePath(1), 0);
+        Assert.False(BlockCommands.CanOutdent(topState));
+        Assert.False(BlockCommands.Outdent(topState));
+        Assert.Same(topLevel, topState.Document);
+        Assert.Equal(0, topState.History.UndoCount);
+
+        var noSelection = new EditorState(EditingTestHelpers.BlankPage());
+        Assert.False(BlockCommands.CanOutdent(noSelection));
+        Assert.False(BlockCommands.Outdent(noSelection));
+
+        var b = Paragraph("BB", id: "b-id");
+        var container = new Node(BlockTypes.Table, children: [b], id: "table-id");
+        var e = Paragraph("EE", id: "e-id");
+        var document = Doc(container, e);
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0, 0), 1),
+            new DocumentPosition(new NodePath(1), 1));
+        var state = new EditorState(document, selection);
+
+        Assert.True(BlockCommands.CanOutdent(state));
+        Assert.True(BlockCommands.Outdent(state));
+
+        var root = state.Document.Root;
+        Assert.Equal(3, root.Children.Count);
+        Assert.Equal("table-id", root.Children[0].Id);
+        Assert.Equal("b-id", root.Children[1].Id);
+        Assert.Equal("e-id", root.Children[2].Id);
+        Assert.Empty(root.Children[0].Children);
+        Assert.Equal(
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(1), 1),
+                new DocumentPosition(new NodePath(2), 1)),
+            state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+
+        Assert.True(state.Undo());
+        Assert.Same(document, state.Document);
+        Assert.Equal(selection, state.Selection);
+        Assert.True(state.Redo());
+        Assert.Equal("b-id", state.Document.GetNode(new NodePath(1)).Id);
+        Assert.Equal(
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(1), 1),
+                new DocumentPosition(new NodePath(2), 1)),
+            state.Selection);
+    }
 }
