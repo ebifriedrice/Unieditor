@@ -11,7 +11,7 @@ public sealed class EditingDocumentPositionTests
     {
         var exception = Assert.Throws<ArgumentOutOfRangeException>(
             () => new DocumentPosition(new NodePath(0), -1));
-        Assert.Equal("offset", exception.ParamName);
+        Assert.Equal("Offset", exception.ParamName);
     }
 
     [Fact]

@@ -11,11 +11,11 @@ public sealed class EditingCompositionRangeTests
     {
         var startException = Assert.Throws<ArgumentOutOfRangeException>(
             () => new CompositionRange(new NodePath(0), -1, 2));
-        Assert.Equal("start", startException.ParamName);
+        Assert.Equal("Start", startException.ParamName);
 
         var lengthException = Assert.Throws<ArgumentOutOfRangeException>(
             () => new CompositionRange(new NodePath(0), 0, -1));
-        Assert.Equal("length", lengthException.ParamName);
+        Assert.Equal("Length", lengthException.ParamName);
     }
 
     [Fact]
