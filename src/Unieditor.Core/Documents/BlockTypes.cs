@@ -1,0 +1,19 @@
+namespace Unieditor.Core.Documents;
+
+/// <summary>
+/// Block type strings used by the AppFlowy document schema.
+/// </summary>
+public static class BlockTypes
+{
+    public const string Page = "page";
+    public const string Paragraph = "paragraph";
+    public const string Heading = "heading";
+    public const string TodoList = "todo_list";
+    public const string BulletedList = "bulleted_list";
+    public const string NumberedList = "numbered_list";
+    public const string Quote = "quote";
+    public const string Divider = "divider";
+    public const string Image = "image";
+    public const string Table = "table";
+    public const string TableCell = "table/cell";
+}
