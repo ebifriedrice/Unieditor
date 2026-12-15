@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Unieditor.Avalonia/Unieditor.Avalonia.csproj" />
+    <Project Path="src/Unieditor.Core/Unieditor.Core.csproj" />
+    <Project Path="src/Unieditor.Demo/Unieditor.Demo.csproj" />
+    <Project Path="src/Unieditor.ViewModels/Unieditor.ViewModels.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Unieditor.Avalonia.Tests/Unieditor.Avalonia.Tests.csproj" />
+    <Project Path="tests/Unieditor.Core.Tests/Unieditor.Core.Tests.csproj" />
+    <Project Path="tests/Unieditor.ViewModels.Tests/Unieditor.ViewModels.Tests.csproj" />
+  </Folder>
+</Solution>
