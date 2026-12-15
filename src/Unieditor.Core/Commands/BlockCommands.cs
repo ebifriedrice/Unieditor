@@ -100,6 +100,47 @@ public static class BlockCommands
         return state.Apply(transaction);
     }
 
+    /// <summary>
+    /// Returns whether <paramref name="path"/> addresses a text block whose registered
+    /// definition is a checklist.
+    /// </summary>
+    public static bool CanToggleTodo(EditorState state, NodePath path)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (path.IsRoot ||
+            !state.Document.TryGetNode(path, out var node) ||
+            node is null ||
+            node.Delta is null)
+        {
+            return false;
+        }
+
+        return state.BlockRegistry.TryGet(node.Type, out var definition) && definition.IsChecklist;
+    }
+
+    /// <summary>
+    /// Flips the <c>checked</c> attribute of a checklist text block. A missing attribute is
+    /// treated as unchecked before flipping, and the delta, children, unknown attributes and
+    /// selection are preserved. Records a structural undo step.
+    /// </summary>
+    public static bool ToggleTodo(EditorState state, NodePath path)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!CanToggleTodo(state, path))
+        {
+            return false;
+        }
+
+        var node = state.Document.GetNode(path);
+        var current = node.Attributes.GetBool(AttributeKeys.Checked, false);
+        var updated = node.WithAttributes(
+            node.Attributes.Set(AttributeKeys.Checked, JsonValue.Create(!current)));
+        var transaction = state.CreateTransaction();
+        transaction.SetNode(path, updated);
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
     private static Attributes ConvertBlockAttributes(
         Attributes attributes,
         BlockDefinition targetDefinition,
