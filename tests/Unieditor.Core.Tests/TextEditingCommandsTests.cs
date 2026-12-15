@@ -104,4 +104,106 @@ public sealed class TextEditingCommandsTests
         Assert.False(resolved.Get(InlineKeys.Underline) is not null);
         Assert.Equal(4, resolved.Count);
     }
+
+    [Fact]
+    public void DeleteSelectionAcrossThreeBlocksMergesPrefixAndSuffix()
+    {
+        var document = EditingTestHelpers.ParagraphDocument("Hello", "World", "Again");
+        var state = new EditorState(
+            document,
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0), 2),
+                new DocumentPosition(new NodePath(2), 2)));
+
+        Assert.True(TextEditingCommands.DeleteSelection(state));
+
+        Assert.Single(state.Document.Root.Children);
+        var block = state.Document.Root.Children[0];
+        Assert.Equal("Heain", block.Delta!.PlainText);
+        Assert.Same(document.Root.Children[0].Id, block.Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 5)),
+            state.Selection);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
+    public void DeleteSelectionRemovesFullyCoveredIntermediateNonTextNodes()
+    {
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Hello")),
+                new Node(BlockTypes.Divider),
+                new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("World")),
+            ]));
+        var state = new EditorState(
+            document,
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0), 2),
+                new DocumentPosition(new NodePath(2), 1)));
+
+        Assert.True(TextEditingCommands.DeleteSelection(state));
+
+        Assert.Single(state.Document.Root.Children);
+        Assert.Equal("Heorld", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 6), state.Selection!.Start);
+    }
+
+    [Fact]
+    public void DeleteSelectionEndingAtLaterBlockStartKeepsThatBlockContentIntact()
+    {
+        var document = EditingTestHelpers.ParagraphDocument("Hello", "Mid", "World");
+        var endId = document.Root.Children[2].Id;
+        var state = new EditorState(
+            document,
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0), 2),
+                new DocumentPosition(new NodePath(2), 0)));
+
+        Assert.True(TextEditingCommands.DeleteSelection(state));
+
+        Assert.Equal(2, state.Document.Root.Children.Count);
+        Assert.Equal("He", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal("World", state.Document.Root.Children[1].Delta!.PlainText);
+        Assert.Equal(endId, state.Document.Root.Children[1].Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 2)),
+            state.Selection);
+    }
+
+    [Fact]
+    public void DeleteSelectionFromBlockStartToLaterBlockStartRemovesStartBlock()
+    {
+        var document = EditingTestHelpers.ParagraphDocument("Hello", "World");
+        var endId = document.Root.Children[1].Id;
+        var state = new EditorState(
+            document,
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0), 0),
+                new DocumentPosition(new NodePath(1), 0)));
+
+        Assert.True(TextEditingCommands.DeleteSelection(state));
+
+        Assert.Single(state.Document.Root.Children);
+        Assert.Equal("World", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(endId, state.Document.Root.Children[0].Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+            state.Selection);
+    }
+
+    [Fact]
+    public void DeleteSelectionIsNoOpForCollapsedOrMissingSelection()
+    {
+        var document = EditingTestHelpers.SingleParagraphDocument("Hello");
+        var state = StateAt(document, 2);
+        Assert.False(TextEditingCommands.DeleteSelection(state));
+        Assert.Same(document, state.Document);
+        Assert.Equal(0, state.History.UndoCount);
+
+        var unselected = new EditorState(document);
+        Assert.False(TextEditingCommands.DeleteSelection(unselected));
+    }
 }
