@@ -192,17 +192,24 @@ public sealed class EditorState
         var oldPending = PendingMarks;
         var oldComposition = Composition;
 
-        var anchorSource = SelectionAnchor ?? Selection?.Start;
-        DocumentPosition? anchor = null;
-        if (anchorSource.HasValue && TryClampPosition(Document, anchorSource.Value, out var clampedAnchor))
-        {
-            anchor = clampedAnchor;
-        }
-
         DocumentPosition? clampedFocus = null;
         if (TryClampPosition(Document, focus, out var focusValue))
         {
             clampedFocus = focusValue;
+        }
+
+        var anchorSource = SelectionAnchor ?? Selection?.Start;
+        DocumentPosition? anchor = null;
+        if (anchorSource.HasValue)
+        {
+            if (TryClampPosition(Document, anchorSource.Value, out var clampedAnchor))
+            {
+                anchor = clampedAnchor;
+            }
+        }
+        else
+        {
+            anchor = clampedFocus;
         }
 
         DocumentSelection? newSelection;
