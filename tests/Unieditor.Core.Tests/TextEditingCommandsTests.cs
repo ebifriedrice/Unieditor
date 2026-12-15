@@ -817,6 +817,95 @@ public sealed class TextEditingCommandsTests
     }
 
     [Fact]
+    public void ReplaceRangeCrossBlockMergesAndSupportsExplicitAttributes()
+    {
+        var document = EditingTestHelpers.ParagraphDocument("Hello", "World", "Again");
+        var state = StateAt(document, 0);
+
+        Assert.True(TextEditingCommands.ReplaceRange(
+            state,
+            new DocumentPosition(new NodePath(0), 2),
+            new DocumentPosition(new NodePath(2), 2),
+            "X"));
+
+        Assert.Single(state.Document.Root.Children);
+        Assert.Equal("HeXain", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 3), state.Selection!.Start);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+
+        var italic = Attrs((InlineKeys.Italic, true));
+        var formatted = new Document(new Node(
+            BlockTypes.Page,
+            children: [Paragraph(("H", null), ("el", italic), ("lo", null))]));
+        var explicitState = StateAt(formatted, 0);
+        var bold = Attrs((InlineKeys.Bold, true), (InlineKeys.Italic, null));
+        Assert.True(TextEditingCommands.ReplaceRange(
+            explicitState,
+            new DocumentPosition(new NodePath(0), 1),
+            new DocumentPosition(new NodePath(0), 3),
+            "X",
+            explicitAttributes: bold));
+        var delta = explicitState.Document.Root.Children[0].Delta!;
+        Assert.Equal("HXlo", delta.PlainText);
+        Assert.Equal("X", delta.Runs[1].Text);
+        Assert.True(delta.Runs[1].Attributes.GetBool(InlineKeys.Bold));
+        Assert.False(delta.Runs[1].Attributes.ContainsKey(InlineKeys.Italic));
+    }
+
+    [Fact]
+    public void ReplaceRangeSupportsNewlinesSelectionDeletionAndKind()
+    {
+        var state = StateAt(EditingTestHelpers.SingleParagraphDocument("Hello"), 2);
+        Assert.True(TextEditingCommands.ReplaceRange(
+            state,
+            new DocumentPosition(new NodePath(0), 2),
+            new DocumentPosition(new NodePath(0), 2),
+            "A\nB"));
+        Assert.Equal(2, state.Document.Root.Children.Count);
+        Assert.Equal("HeA", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal("Bllo", state.Document.Root.Children[1].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(1), 1), state.Selection!.Start);
+
+        var crossBlock = new EditorState(
+            EditingTestHelpers.TwoParagraphDocument("Hello", "World"),
+            new DocumentSelection(new NodePath(0), 2, 3));
+        Assert.True(TextEditingCommands.ReplaceRange(
+            crossBlock,
+            new DocumentPosition(new NodePath(0), 2),
+            new DocumentPosition(new NodePath(1), 3),
+            "X\nY"));
+        Assert.Equal(2, crossBlock.Document.Root.Children.Count);
+        Assert.Equal("HeX", crossBlock.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal("Yld", crossBlock.Document.Root.Children[1].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(1), 1), crossBlock.Selection!.Start);
+
+        var deleted = StateAt(EditingTestHelpers.SingleParagraphDocument("Hello"), 0);
+        Assert.True(TextEditingCommands.ReplaceRange(
+            deleted,
+            new DocumentPosition(new NodePath(0), 1),
+            new DocumentPosition(new NodePath(0), 4),
+            string.Empty));
+        Assert.Single(deleted.Document.Root.Children);
+        Assert.Equal("Ho", deleted.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 1), deleted.Selection!.Start);
+
+        var noneState = StateAt(EditingTestHelpers.SingleParagraphDocument("Hello"), 2);
+        Assert.True(TextEditingCommands.ReplaceRange(
+            noneState,
+            new DocumentPosition(new NodePath(0), 2),
+            new DocumentPosition(new NodePath(0), 2),
+            "!",
+            HistoryKind.None));
+        Assert.Equal("He!llo", noneState.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(0, noneState.History.UndoCount);
+        Assert.False(TextEditingCommands.ReplaceRange(
+            noneState,
+            new DocumentPosition(new NodePath(0), 2),
+            new DocumentPosition(new NodePath(0), 2),
+            string.Empty));
+    }
+
+    [Fact]
     public void DeleteSelectionAcrossThreeBlocksMergesPrefixAndSuffix()
     {
         var document = EditingTestHelpers.ParagraphDocument("Hello", "World", "Again");
@@ -916,5 +1005,45 @@ public sealed class TextEditingCommandsTests
 
         var unselected = new EditorState(document);
         Assert.False(TextEditingCommands.DeleteSelection(unselected));
+    }
+
+    [Fact]
+    public void TypingCoalescesWhileStructuralCommandsCreateSeparateUndoSteps()
+    {
+        var state = EditorState.Blank();
+        Assert.True(TextEditingCommands.InsertText(state, "a"));
+        Assert.True(TextEditingCommands.InsertText(state, "b"));
+        Assert.Equal(1, state.History.UndoCount);
+        Assert.True(state.History.IsGroupOpen);
+        Assert.Equal("ab", state.Document.Root.Children[0].Delta!.PlainText);
+
+        Assert.True(TextEditingCommands.InsertNewline(state));
+        Assert.Equal(2, state.History.UndoCount);
+        Assert.False(state.History.IsGroupOpen);
+        Assert.Equal(2, state.Document.Root.Children.Count);
+
+        Assert.True(TextEditingCommands.InsertText(state, "c"));
+        Assert.Equal(3, state.History.UndoCount);
+        Assert.Equal("c", state.Document.Root.Children[1].Delta!.PlainText);
+
+        Assert.True(state.Undo());
+        Assert.Equal(2, state.History.UndoCount);
+        Assert.Equal(2, state.Document.Root.Children.Count);
+        Assert.Equal(string.Empty, state.Document.Root.Children[1].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(1), 0), state.Selection!.Start);
+
+        Assert.True(state.Undo());
+        Assert.Single(state.Document.Root.Children);
+        Assert.Equal("ab", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 2), state.Selection!.Start);
+
+        Assert.True(state.Undo());
+        Assert.Equal(0, state.History.UndoCount);
+        Assert.Equal(string.Empty, state.Document.Root.Children[0].Delta!.PlainText);
+
+        Assert.True(state.Redo());
+        Assert.Equal("ab", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.True(state.Redo());
+        Assert.Equal(2, state.Document.Root.Children.Count);
     }
 }
