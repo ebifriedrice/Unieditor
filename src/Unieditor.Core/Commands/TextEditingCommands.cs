@@ -374,6 +374,52 @@ public static class TextEditingCommands
         }
     }
 
+    /// <summary>
+    /// Inserts a soft line break character at the caret, replacing any selected range first.
+    /// The newline stays inside the current block, inherits resolved inline attributes, and
+    /// records typing history.
+    /// </summary>
+    public static bool InsertSoftLineBreak(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        DocumentPosition target;
+        Attributes attributes;
+        if (!selection.IsCollapsed)
+        {
+            attributes = ResolveRangeInsertAttributes(state, selection.Start);
+            if (!DeleteRange(transaction, selection.Start, selection.End, out target))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            if (!TryClampToTextBlock(state.Document, selection.Start, out target))
+            {
+                return false;
+            }
+
+            attributes = ResolveInsertAttributes(state, target);
+        }
+
+        if (!TryClampToTextBlock(transaction.Document, target, out var insertTarget))
+        {
+            return false;
+        }
+
+        var caret = InsertInlineText(transaction, insertTarget, "\n", attributes);
+        transaction.SetSelection(DocumentSelection.Collapsed(caret));
+        transaction.HistoryKind = HistoryKind.Typing;
+        return state.Apply(transaction);
+    }
+
     private static bool ApplyEmptyListLikeEnter(
         EditorState state,
         Transaction transaction,
