@@ -18,6 +18,31 @@ namespace Unieditor.Core.Commands;
 public static class FormattingCommands
 {
     /// <summary>
+    /// Toggles a boolean inline mark. A null <paramref name="value"/> toggles: a selection
+    /// where every selected non-empty character already carries a truthy mark has the mark
+    /// removed, while a mixed or unformatted selection gets it set to true. An explicit value
+    /// forces that state instead. Empty slices (empty blocks inside a range) do not influence
+    /// the decision, and a selection covering only empty blocks is a no-op returning false.
+    /// At a collapsed caret the explicit pending override is set to the opposite effective
+    /// state, simplified back to inherited behavior whenever the desired state matches the
+    /// inherited formatting.
+    /// </summary>
+    public static bool ToggleMark(EditorState state, string key, bool? value = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(key);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        return selection.IsCollapsed
+            ? ToggleMarkAtCaret(state, key, value)
+            : ToggleMarkInRange(state, selection, key, value);
+    }
+
+    /// <summary>
     /// Returns true when the mark is active across the selection. A collapsed caret checks the
     /// pending override first and then the inherited character formatting. A range is active
     /// only when every non-empty selected character has a truthy value for the mark; mixed,
@@ -131,6 +156,101 @@ public static class FormattingCommands
         }
 
         return common ?? Attributes.Empty;
+    }
+
+    private static bool ToggleMarkInRange(
+        EditorState state,
+        DocumentSelection selection,
+        string key,
+        bool? value)
+    {
+        var slices = DocumentText.GetSelectionSlices(state.Document, selection);
+        var any = false;
+        var allTruthy = true;
+        foreach (var slice in slices)
+        {
+            if (slice.Length == 0)
+            {
+                continue;
+            }
+
+            any = true;
+            if (!AllCharactersHaveTruthyAttribute(slice, key))
+            {
+                allTruthy = false;
+            }
+        }
+
+        if (!any)
+        {
+            return false;
+        }
+
+        var desired = value ?? !allTruthy;
+        return ApplyRangeAttribute(state, slices, key, desired ? JsonValue.Create(true) : null);
+    }
+
+    private static bool ToggleMarkAtCaret(EditorState state, string key, bool? value)
+    {
+        var inherited = GetInheritedAttributesAtCaret(state);
+        var inheritedActive = inherited.TryGetValue(key, out var inheritedValue) && IsTruthy(inheritedValue);
+        var current = state.PendingMarks.TryGetValue(key, out var pendingValue)
+            ? IsTruthy(pendingValue)
+            : inheritedActive;
+        var desired = value ?? !current;
+
+        var updated = desired == inheritedActive
+            ? state.PendingMarks.Remove(key)
+            : state.PendingMarks.Set(key, JsonValue.Create(desired));
+        if (updated.Equals(state.PendingMarks))
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        transaction.HistoryKind = HistoryKind.None;
+        transaction.SetPendingMarks(updated);
+        return state.Apply(transaction);
+    }
+
+    private static bool ApplyRangeAttribute(
+        EditorState state,
+        IReadOnlyList<TextBlockSlice> slices,
+        string key,
+        JsonNode? value)
+    {
+        var removal = IsRemovedValue(value);
+        var patch = Attributes.From(
+            [new KeyValuePair<string, JsonNode?>(key, removal ? null : value)],
+            includeNulls: true);
+        var transaction = state.CreateTransaction();
+        var changed = false;
+        foreach (var slice in slices)
+        {
+            if (slice.Length == 0)
+            {
+                continue;
+            }
+
+            var node = transaction.Document.GetNode(slice.Path);
+            var delta = node.Delta!;
+            var updated = delta.Format(slice.Start, slice.Length, patch);
+            if (updated.Equals(delta))
+            {
+                continue;
+            }
+
+            transaction.SetDelta(slice.Path, updated);
+            changed = true;
+        }
+
+        if (!changed)
+        {
+            return false;
+        }
+
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
     }
 
     private static bool AllCharactersHaveTruthyAttribute(TextBlockSlice slice, string key)
@@ -263,6 +383,18 @@ public static class FormattingCommands
         }
 
         return entries.Count == 0 ? Attributes.Empty : Attributes.From(entries);
+    }
+
+    private static bool IsRemovedValue(JsonNode? value)
+    {
+        if (IsSuppressed(value))
+        {
+            return true;
+        }
+
+        return value is JsonValue jsonValue &&
+            jsonValue.TryGetValue<string>(out var text) &&
+            text.Length == 0;
     }
 
     private static bool IsSuppressed(JsonNode? value)
