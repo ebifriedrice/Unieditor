@@ -314,6 +314,21 @@ public sealed class EditingEditorStateSelectionTests
     }
 
     [Fact]
+    public void ExtendSelectionWithoutSelectionAnchorsAtFocus()
+    {
+        var document = EditingTestHelpers.SingleParagraphDocument("Hello");
+        var path = new NodePath(0);
+        var state = new EditorState(document);
+
+        state.ExtendSelection(new DocumentPosition(path, 4));
+
+        Assert.NotNull(state.Selection);
+        Assert.True(state.Selection!.IsCollapsed);
+        Assert.Equal(new DocumentPosition(path, 4), state.Selection.Start);
+        Assert.Equal(new DocumentPosition(path, 4), state.SelectionAnchor);
+    }
+
+    [Fact]
     public void ExtendSelectionClampsClearsStateAndSealsOpenGroup()
     {
         var document = EditingTestHelpers.TwoParagraphDocument("Hello", "World");
