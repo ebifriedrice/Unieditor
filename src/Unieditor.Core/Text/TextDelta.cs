@@ -950,7 +950,7 @@ public sealed class TextDelta : IEquatable<TextDelta>
         }
     }
 
-    private static TextDelta CreateNormalized(TextOperation[] operations) => new(operations, normalized: true);
+    private static TextDelta CreateNormalized(TextOperation[] operations) => new(Normalize(operations), normalized: true);
 
     private static TextOperation[] Normalize(IEnumerable<TextOperation> operations)
     {
