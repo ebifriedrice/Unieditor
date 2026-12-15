@@ -580,6 +580,182 @@ public sealed class TextEditingCommandsTests
     }
 
     [Fact]
+    public void DeleteBackwardAndForwardRemoveWholeGraphemes()
+    {
+        var emojiState = StateAt(EditingTestHelpers.SingleParagraphDocument("a😀b"), 3);
+        Assert.True(TextEditingCommands.DeleteBackward(emojiState));
+        Assert.Equal("ab", emojiState.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 1)),
+            emojiState.Selection);
+        Assert.Equal(HistoryKind.Typing, emojiState.History.UndoEntries[^1].Kind);
+
+        var forwardEmoji = StateAt(EditingTestHelpers.SingleParagraphDocument("a😀b"), 1);
+        Assert.True(TextEditingCommands.DeleteForward(forwardEmoji));
+        Assert.Equal("ab", forwardEmoji.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 1), forwardEmoji.Selection!.Start);
+        Assert.Equal(HistoryKind.Typing, forwardEmoji.History.UndoEntries[^1].Kind);
+
+        var combiningState = StateAt(EditingTestHelpers.SingleParagraphDocument("ae\u0301b"), 3);
+        Assert.True(TextEditingCommands.DeleteBackward(combiningState));
+        Assert.Equal("ab", combiningState.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 1), combiningState.Selection!.Start);
+    }
+
+    [Fact]
+    public void DeleteBackwardAtBlockStartMergesIntoPreviousAndPromotesChildren()
+    {
+        var document = EditingTestHelpers.TwoParagraphDocument("Hello", "World");
+        var state = StateAt(document, 0, new NodePath(1));
+
+        Assert.True(TextEditingCommands.DeleteBackward(state));
+
+        Assert.Single(state.Document.Root.Children);
+        Assert.Equal("HelloWorld", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(document.Root.Children[0].Id, state.Document.Root.Children[0].Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 5)),
+            state.Selection);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+
+        var child = EditingTestHelpers.Paragraph("Child");
+        var withChild = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                EditingTestHelpers.Paragraph("A"),
+                new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("B"), children: [child]),
+            ]));
+        var childState = StateAt(withChild, 0, new NodePath(1));
+        Assert.True(TextEditingCommands.DeleteBackward(childState));
+        Assert.Equal(2, childState.Document.Root.Children.Count);
+        Assert.Equal("AB", childState.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Same(child, childState.Document.Root.Children[1]);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 1), childState.Selection!.Start);
+    }
+
+    [Fact]
+    public void DeleteBackwardAtFirstChildIsNoOpButNestedEmptyListOutdents()
+    {
+        var single = StateAt(EditingTestHelpers.SingleParagraphDocument("Hello"), 0);
+        Assert.False(TextEditingCommands.DeleteBackward(single));
+        Assert.Equal(0, single.History.UndoCount);
+
+        var containerChild = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(
+                    BlockTypes.BulletedList,
+                    delta: TextDelta.FromPlainText("P"),
+                    children: [EditingTestHelpers.Paragraph("Child")]),
+            ]));
+        var childState = StateAt(containerChild, 0, new NodePath(0, 0));
+        var originalDocument = childState.Document;
+        Assert.False(TextEditingCommands.DeleteBackward(childState));
+        Assert.Same(originalDocument, childState.Document);
+        Assert.Equal(0, childState.History.UndoCount);
+
+        var nestedEmpty = new Node(BlockTypes.BulletedList, delta: TextDelta.Empty);
+        var nestedDocument = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(
+                    BlockTypes.BulletedList,
+                    delta: TextDelta.FromPlainText("P"),
+                    children: [nestedEmpty]),
+            ]));
+        var nestedState = StateAt(nestedDocument, 0, new NodePath(0, 0));
+        Assert.True(TextEditingCommands.DeleteBackward(nestedState));
+        Assert.Equal(2, nestedState.Document.Root.Children.Count);
+        Assert.Empty(nestedState.Document.Root.Children[0].Children);
+        Assert.Equal(nestedEmpty.Id, nestedState.Document.Root.Children[1].Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            nestedState.Selection);
+        Assert.Equal(HistoryKind.Structural, nestedState.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
+    public void DeleteBackwardOnEmptyTopLevelListConvertsToParagraph()
+    {
+        var attrs = Attrs((AttributeKeys.Level, 1), (AttributeKeys.Checked, false));
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(BlockTypes.TodoList, attrs, TextDelta.Empty),
+            ]));
+        var state = StateAt(document, 0);
+
+        Assert.True(TextEditingCommands.DeleteBackward(state));
+
+        var block = state.Document.Root.Children[0];
+        Assert.Equal(BlockTypes.Paragraph, block.Type);
+        Assert.Same(TextDelta.Empty, block.Delta);
+        Assert.False(block.Attributes.ContainsKey(AttributeKeys.Level));
+        Assert.False(block.Attributes.ContainsKey(AttributeKeys.Checked));
+        Assert.Equal(new DocumentPosition(new NodePath(0), 0), state.Selection!.Start);
+    }
+
+    [Fact]
+    public void DeleteBackwardAtBlockStartRemovesPreviousNonTextSibling()
+    {
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(BlockTypes.Divider),
+                new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Hi")),
+            ]));
+        var state = StateAt(document, 0, new NodePath(1));
+
+        Assert.True(TextEditingCommands.DeleteBackward(state));
+
+        Assert.Single(state.Document.Root.Children);
+        Assert.Equal(BlockTypes.Paragraph, state.Document.Root.Children[0].Type);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+            state.Selection);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
+    public void DeleteForwardAtBlockEndMergesNextTextBlockAndIgnoresNonText()
+    {
+        var document = EditingTestHelpers.TwoParagraphDocument("Hello", "World");
+        var state = StateAt(document, 5, new NodePath(0));
+
+        Assert.True(TextEditingCommands.DeleteForward(state));
+
+        Assert.Single(state.Document.Root.Children);
+        Assert.Equal("HelloWorld", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(document.Root.Children[0].Id, state.Document.Root.Children[0].Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 5)),
+            state.Selection);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+
+        var withDivider = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Hi")),
+                new Node(BlockTypes.Divider),
+            ]));
+        var dividerState = StateAt(withDivider, 2, new NodePath(0));
+        var before = dividerState.Document;
+        Assert.False(TextEditingCommands.DeleteForward(dividerState));
+        Assert.Same(before, dividerState.Document);
+        Assert.Equal(0, dividerState.History.UndoCount);
+
+        var endState = StateAt(EditingTestHelpers.SingleParagraphDocument("Hi"), 2, new NodePath(0));
+        Assert.False(TextEditingCommands.DeleteForward(endState));
+        Assert.Equal(0, endState.History.UndoCount);
+    }
+
+    [Fact]
     public void DeleteSelectionAcrossThreeBlocksMergesPrefixAndSuffix()
     {
         var document = EditingTestHelpers.ParagraphDocument("Hello", "World", "Again");
