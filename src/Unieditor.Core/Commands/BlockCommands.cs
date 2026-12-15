@@ -141,6 +141,64 @@ public static class BlockCommands
         return state.Apply(transaction);
     }
 
+    /// <summary>
+    /// Returns whether the current selection can be indented: its leading contiguous run of
+    /// selected text blocks sharing the first block's parent must all be indentable, the first
+    /// block must have a previous sibling, and that sibling must be a registered text block.
+    /// </summary>
+    public static bool CanIndent(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return TryGetIndentableRun(state, out var run) && CanIndentRun(state, run);
+    }
+
+    /// <summary>
+    /// Indents the selected sibling run under its previous sibling. The selected blocks keep
+    /// their order, ids, deltas and children, and are appended after any children the previous
+    /// sibling already has. Selection endpoints are remapped to the moved blocks (or their
+    /// descendants) and to any old-parent siblings shifted by the removal, preserving offsets.
+    /// </summary>
+    public static bool Indent(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetIndentableRun(state, out var run) || !CanIndentRun(state, run))
+        {
+            return false;
+        }
+
+        var selection = state.Selection!;
+        var parent = state.Document.GetNode(run.ParentPath);
+        var previousIndex = run.FirstIndex - 1;
+        var previous = parent.Children[previousIndex];
+        var previousPath = run.ParentPath.Append(previousIndex);
+        var previousChildCount = previous.Children.Count;
+        var count = run.Slices.Count;
+
+        var transaction = state.CreateTransaction();
+        var removed = transaction.RemoveChildren(run.ParentPath, run.FirstIndex, count);
+        transaction.InsertChildren(previousPath, previousChildCount, removed);
+
+        var newStartPath = MapIndentPath(
+            selection.Start.Path,
+            run.ParentPath,
+            run.FirstIndex,
+            count,
+            previousPath,
+            previousChildCount);
+        var newEndPath = MapIndentPath(
+            selection.End.Path,
+            run.ParentPath,
+            run.FirstIndex,
+            count,
+            previousPath,
+            previousChildCount);
+        transaction.SetSelection(new DocumentSelection(
+            new DocumentPosition(newStartPath, selection.Start.Offset),
+            new DocumentPosition(newEndPath, selection.End.Offset)));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
     private static Attributes ConvertBlockAttributes(
         Attributes attributes,
         BlockDefinition targetDefinition,
@@ -164,4 +222,138 @@ public static class BlockCommands
 
         return result;
     }
+
+    private static bool TryGetIndentableRun(EditorState state, out BlockRun run)
+    {
+        run = null!;
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        var slices = DocumentText.GetSelectionSlices(state.Document, selection);
+        if (slices.Count == 0)
+        {
+            return false;
+        }
+
+        var firstPath = slices[0].Path;
+        var parent = firstPath.Parent;
+        if (firstPath.IsRoot || parent is null)
+        {
+            return false;
+        }
+
+        var parentPath = parent.Value;
+        var firstIndex = firstPath.Segments[^1];
+        var runSlices = new List<TextBlockSlice>();
+        foreach (var slice in slices)
+        {
+            var sliceParent = slice.Path.Parent;
+            if (sliceParent is null || sliceParent.Value != parentPath)
+            {
+                continue;
+            }
+
+            if (slice.Path.Segments[^1] != firstIndex + runSlices.Count)
+            {
+                return false;
+            }
+
+            if (!state.BlockRegistry.Get(slice.Node.Type).IsIndentable)
+            {
+                return false;
+            }
+
+            runSlices.Add(slice);
+        }
+
+        if (runSlices.Count == 0)
+        {
+            return false;
+        }
+
+        run = new BlockRun(parentPath, firstIndex, runSlices);
+        return true;
+    }
+
+    private static bool CanIndentRun(EditorState state, BlockRun run)
+    {
+        if (run.FirstIndex <= 0)
+        {
+            return false;
+        }
+
+        if (!state.Document.TryGetNode(run.ParentPath, out var parent) || parent is null)
+        {
+            return false;
+        }
+
+        if (run.FirstIndex >= parent.Children.Count ||
+            run.FirstIndex + run.Slices.Count > parent.Children.Count)
+        {
+            return false;
+        }
+
+        var previous = parent.Children[run.FirstIndex - 1];
+        return state.BlockRegistry.Get(previous.Type).IsTextBlock;
+    }
+
+    private static NodePath MapIndentPath(
+        NodePath path,
+        NodePath parentPath,
+        int firstIndex,
+        int count,
+        NodePath previousPath,
+        int previousChildCount)
+    {
+        for (var offset = 0; offset < count; offset++)
+        {
+            var oldBlockPath = parentPath.Append(firstIndex + offset);
+            if (path == oldBlockPath || oldBlockPath.IsAncestorOf(path))
+            {
+                var newBlockPath = previousPath.Append(previousChildCount + offset);
+                return AppendRemainder(newBlockPath, path, oldBlockPath.Count);
+            }
+        }
+
+        if (parentPath.IsAncestorOf(path))
+        {
+            var segments = path.Segments;
+            var childIndex = segments[parentPath.Count];
+            if (childIndex >= firstIndex + count)
+            {
+                return ReplaceSegment(path, parentPath.Count, childIndex - count);
+            }
+        }
+
+        return path;
+    }
+
+    private static NodePath AppendRemainder(NodePath basePath, NodePath source, int consumedSegments)
+    {
+        var result = basePath;
+        var segments = source.Segments;
+        for (var i = consumedSegments; i < segments.Count; i++)
+        {
+            result = result.Append(segments[i]);
+        }
+
+        return result;
+    }
+
+    private static NodePath ReplaceSegment(NodePath path, int segmentIndex, int value)
+    {
+        var segments = path.Segments;
+        var updated = new int[segments.Count];
+        for (var i = 0; i < segments.Count; i++)
+        {
+            updated[i] = i == segmentIndex ? value : segments[i];
+        }
+
+        return new NodePath(updated);
+    }
+
+    private sealed record BlockRun(NodePath ParentPath, int FirstIndex, IReadOnlyList<TextBlockSlice> Slices);
 }
