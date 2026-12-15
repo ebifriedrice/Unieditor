@@ -380,4 +380,92 @@ public sealed class FormattingCommandsTests
         Assert.Equal(Attributes.Empty, FormattingCommands.GetCommonMarks(unselected));
         Assert.Null(FormattingCommands.GetLinkAtSelection(unselected));
     }
+
+    [Fact]
+    public void SetInlineAttributeOnRangeSetsRemovesEmptyStringsAndSkipsNoOps()
+    {
+        var document = Blocks(
+            Paragraph(("a", Attrs((InlineKeys.Bold, true))), ("b", Attrs(("unknown", "u")))),
+            Paragraph(("cd", null)));
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0), 1),
+            new DocumentPosition(new NodePath(1), 1));
+        var state = new EditorState(document, selection);
+
+        Assert.True(FormattingCommands.SetInlineAttribute(state, InlineKeys.FontColor, JNode("red")));
+        Assert.Equal(
+            Attrs((InlineKeys.FontColor, "red"), ("unknown", "u")),
+            AttributesAt(state.Document.GetNode(new NodePath(0)), 1));
+        Assert.Equal(
+            Attrs((InlineKeys.FontColor, "red")),
+            AttributesAt(state.Document.GetNode(new NodePath(1)), 0));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(0)), 0).ContainsKey(InlineKeys.Bold));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(1)), 1).IsEmpty);
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+
+        var unchangedDocument = state.Document;
+        Assert.False(FormattingCommands.SetInlineAttribute(state, InlineKeys.FontColor, JNode("red")));
+        Assert.Same(unchangedDocument, state.Document);
+        Assert.Equal(1, state.History.UndoCount);
+
+        Assert.True(FormattingCommands.SetInlineAttribute(state, InlineKeys.FontColor, JNode("")));
+        Assert.False(AttributesAt(state.Document.GetNode(new NodePath(0)), 1).ContainsKey(InlineKeys.FontColor));
+        Assert.True(AttributesAt(state.Document.GetNode(new NodePath(0)), 1).ContainsKey("unknown"));
+        Assert.False(AttributesAt(state.Document.GetNode(new NodePath(1)), 0).ContainsKey(InlineKeys.FontColor));
+        Assert.Equal(2, state.History.UndoCount);
+
+        Assert.True(FormattingCommands.SetInlineAttribute(state, InlineKeys.BgColor, JNode("yellow")));
+        Assert.Equal(
+            "yellow",
+            AttributesAt(state.Document.GetNode(new NodePath(1)), 0).GetString(InlineKeys.BgColor));
+        Assert.True(FormattingCommands.SetInlineAttribute(state, InlineKeys.BgColor, null));
+        Assert.False(AttributesAt(state.Document.GetNode(new NodePath(1)), 0).ContainsKey(InlineKeys.BgColor));
+        Assert.Equal(selection, state.Selection);
+        Assert.Equal(4, state.History.UndoCount);
+    }
+
+    [Fact]
+    public void SetInlineAttributeAtCaretStoresPendingOverridesAndIgnoresLinks()
+    {
+        var document = Blocks(
+            Paragraph(("A", Attrs((InlineKeys.FontColor, "red"), (InlineKeys.Bold, true))), ("B", null)));
+        var path = new NodePath(0);
+        var state = Collapsed(document, path, 1);
+
+        Assert.False(FormattingCommands.SetInlineAttribute(state, InlineKeys.FontColor, JNode("red")));
+        Assert.True(state.PendingMarks.IsEmpty);
+
+        Assert.True(FormattingCommands.SetInlineAttribute(state, InlineKeys.FontColor, JNode("blue")));
+        Assert.Same(document, state.Document);
+        Assert.Equal(DocumentSelection.Collapsed(new DocumentPosition(path, 1)), state.Selection);
+        Assert.Equal(0, state.History.UndoCount);
+        Assert.Equal(
+            Attrs((InlineKeys.FontColor, "blue"), (InlineKeys.Bold, true)),
+            FormattingCommands.GetEffectiveAttributesAtCaret(state));
+
+        Assert.True(TextEditingCommands.InsertText(state, "x"));
+        var updated = state.Document.GetNode(path);
+        Assert.Equal("AxB", updated.Delta!.PlainText);
+        Assert.Equal("blue", AttributesAt(updated, 1).GetString(InlineKeys.FontColor));
+        Assert.True(AttributesAt(updated, 1).GetBool(InlineKeys.Bold));
+        Assert.True(state.PendingMarks.ContainsKey(InlineKeys.FontColor));
+
+        Assert.True(FormattingCommands.SetInlineAttribute(state, InlineKeys.FontColor, JNode("")));
+        Assert.True(state.PendingMarks.ContainsKey(InlineKeys.FontColor));
+        Assert.False(state.PendingMarks.GetBool(InlineKeys.FontColor, true));
+        Assert.False(FormattingCommands.GetEffectiveAttributesAtCaret(state).ContainsKey(InlineKeys.FontColor));
+        Assert.True(FormattingCommands.GetEffectiveAttributesAtCaret(state).GetBool(InlineKeys.Bold));
+        Assert.Equal(1, state.History.UndoCount);
+
+        var linkState = Collapsed(document, path, 1);
+        var documentBeforeLink = linkState.Document;
+        Assert.False(FormattingCommands.SetInlineAttribute(linkState, InlineKeys.Href, JNode("https://example.com")));
+        Assert.False(FormattingCommands.SetLink(linkState, "https://example.com"));
+        Assert.False(FormattingCommands.SetLink(linkState, null));
+        Assert.Same(documentBeforeLink, linkState.Document);
+        Assert.True(linkState.PendingMarks.IsEmpty);
+        Assert.Equal(0, linkState.History.UndoCount);
+    }
 }
