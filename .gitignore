@@ -32,3 +32,11 @@ Thumbs.db
 
 # Agent and local tooling state
 .zcode/
+
+# Android build artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+*.keystore
+*.jks
