@@ -209,4 +209,113 @@ public sealed class FormattingCommandsTests
         Assert.Same(removedDocument, state.Document);
         Assert.Equal(2, state.History.UndoCount);
     }
+
+    [Fact]
+    public void ToggleMarkCollapsedStoresPendingSuppressionAndPersistsAcrossTyping()
+    {
+        var document = Blocks(Paragraph(("A", Attrs((InlineKeys.Bold, true))), ("B", null)));
+        var path = new NodePath(0);
+        var state = Collapsed(document, path, 1);
+        Assert.True(FormattingCommands.IsBoldActive(state));
+        Assert.True(FormattingCommands.GetEffectiveAttributesAtCaret(state).GetBool(InlineKeys.Bold));
+
+        Assert.True(FormattingCommands.ToggleBold(state));
+
+        Assert.Same(document, state.Document);
+        Assert.Equal(DocumentSelection.Collapsed(new DocumentPosition(path, 1)), state.Selection);
+        Assert.Equal(0, state.History.UndoCount);
+        Assert.True(state.PendingMarks.ContainsKey(InlineKeys.Bold));
+        Assert.False(state.PendingMarks.GetBool(InlineKeys.Bold, true));
+        Assert.False(FormattingCommands.IsBoldActive(state));
+        Assert.False(FormattingCommands.GetEffectiveAttributesAtCaret(state).ContainsKey(InlineKeys.Bold));
+
+        Assert.True(TextEditingCommands.InsertText(state, "x"));
+
+        var updated = state.Document.GetNode(path);
+        Assert.Equal("AxB", updated.Delta!.PlainText);
+        Assert.False(AttributesAt(updated, 1).GetBool(InlineKeys.Bold));
+        Assert.True(AttributesAt(updated, 0).GetBool(InlineKeys.Bold));
+        Assert.Equal(DocumentSelection.Collapsed(new DocumentPosition(path, 2)), state.Selection);
+        Assert.True(state.PendingMarks.ContainsKey(InlineKeys.Bold));
+        Assert.False(state.PendingMarks.GetBool(InlineKeys.Bold, true));
+    }
+
+    [Fact]
+    public void ToggleMarkCollapsedTwiceReturnsToInheritedBehaviorAndHandlesBlockStarts()
+    {
+        var inheritedDocument = Blocks(Paragraph(("A", Attrs((InlineKeys.Bold, true))), ("B", null)));
+        var path = new NodePath(0);
+        var inheritedState = Collapsed(inheritedDocument, path, 1);
+
+        Assert.True(FormattingCommands.ToggleBold(inheritedState));
+        Assert.True(inheritedState.PendingMarks.ContainsKey(InlineKeys.Bold));
+        Assert.True(FormattingCommands.ToggleBold(inheritedState));
+        Assert.True(inheritedState.PendingMarks.IsEmpty);
+        Assert.True(FormattingCommands.IsBoldActive(inheritedState));
+        Assert.Equal(0, inheritedState.History.UndoCount);
+
+        var plainDocument = Blocks(Paragraph(("A", null), ("B", null)));
+        var plainState = Collapsed(plainDocument, path, 1);
+        Assert.False(FormattingCommands.IsBoldActive(plainState));
+        Assert.True(FormattingCommands.ToggleBold(plainState));
+        Assert.True(plainState.PendingMarks.GetBool(InlineKeys.Bold));
+        Assert.True(FormattingCommands.IsBoldActive(plainState));
+        Assert.True(FormattingCommands.ToggleBold(plainState));
+        Assert.True(plainState.PendingMarks.IsEmpty);
+        Assert.False(FormattingCommands.IsBoldActive(plainState));
+        Assert.Equal(0, plainState.History.UndoCount);
+
+        var startState = Collapsed(inheritedDocument, path, 0);
+        Assert.True(FormattingCommands.IsBoldActive(startState));
+        Assert.True(FormattingCommands.ToggleBold(startState));
+        Assert.False(startState.PendingMarks.GetBool(InlineKeys.Bold, true));
+        Assert.False(FormattingCommands.IsBoldActive(startState));
+
+        var emptyDocument = Blocks(Paragraph());
+        var emptyState = Collapsed(emptyDocument, path, 0);
+        Assert.True(FormattingCommands.ToggleItalic(emptyState));
+        Assert.True(emptyState.PendingMarks.GetBool(InlineKeys.Italic));
+        Assert.True(FormattingCommands.IsItalicActive(emptyState));
+        Assert.True(FormattingCommands.GetEffectiveAttributesAtCaret(emptyState).GetBool(InlineKeys.Italic));
+        Assert.True(FormattingCommands.ToggleItalic(emptyState));
+        Assert.True(emptyState.PendingMarks.IsEmpty);
+        Assert.False(FormattingCommands.IsItalicActive(emptyState));
+    }
+
+    [Fact]
+    public void ToolbarHelpersToggleAndReportAllInlineMarks()
+    {
+        var document = Blocks(Paragraph(("hello", null)));
+        var state = Ranged(document, new NodePath(0), 0, new NodePath(0), 5);
+
+        Assert.False(FormattingCommands.IsBoldActive(state));
+        Assert.False(FormattingCommands.IsItalicActive(state));
+        Assert.False(FormattingCommands.IsUnderlineActive(state));
+        Assert.False(FormattingCommands.IsStrikethroughActive(state));
+        Assert.False(FormattingCommands.IsCodeActive(state));
+
+        Assert.True(FormattingCommands.ToggleBold(state));
+        Assert.True(FormattingCommands.ToggleItalic(state));
+        Assert.True(FormattingCommands.ToggleUnderline(state));
+        Assert.True(FormattingCommands.ToggleStrikethrough(state));
+        Assert.True(FormattingCommands.ToggleInlineCode(state));
+
+        Assert.True(FormattingCommands.IsBoldActive(state));
+        Assert.True(FormattingCommands.IsItalicActive(state));
+        Assert.True(FormattingCommands.IsUnderlineActive(state));
+        Assert.True(FormattingCommands.IsStrikethroughActive(state));
+        Assert.True(FormattingCommands.IsCodeActive(state));
+        var attributes = AttributesAt(state.Document.GetNode(new NodePath(0)), 0);
+        Assert.True(attributes.GetBool(InlineKeys.Bold));
+        Assert.True(attributes.GetBool(InlineKeys.Italic));
+        Assert.True(attributes.GetBool(InlineKeys.Underline));
+        Assert.True(attributes.GetBool(InlineKeys.Strikethrough));
+        Assert.True(attributes.GetBool(InlineKeys.Code));
+
+        Assert.True(FormattingCommands.ToggleBold(state));
+        Assert.False(FormattingCommands.IsBoldActive(state));
+        Assert.True(FormattingCommands.IsItalicActive(state));
+        Assert.True(FormattingCommands.IsCodeActive(state));
+        Assert.Equal(6, state.History.UndoCount);
+    }
 }
