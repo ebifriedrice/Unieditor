@@ -498,4 +498,114 @@ public sealed class BlockCommandsTests
             state.Selection);
         Assert.Equal(1, state.History.UndoCount);
     }
+
+    [Fact]
+    public void IndentEnforcesFirstChildPreviousSiblingAndIndentableBlockPreconditions()
+    {
+        var document = Doc(Paragraph("A"), Paragraph("B"));
+        var firstChild = Collapsed(document, new NodePath(0), 0);
+        Assert.False(BlockCommands.CanIndent(firstChild));
+        Assert.False(BlockCommands.Indent(firstChild));
+        Assert.Same(document, firstChild.Document);
+        Assert.Equal(0, firstChild.History.UndoCount);
+
+        var dividerDocument = Doc(new Node(BlockTypes.Divider), Paragraph("B"));
+        var afterDivider = Collapsed(dividerDocument, new NodePath(1), 0);
+        Assert.False(BlockCommands.CanIndent(afterDivider));
+        Assert.False(BlockCommands.Indent(afterDivider));
+        Assert.Same(dividerDocument, afterDivider.Document);
+
+        var headingDocument = Doc(
+            Paragraph("A"),
+            TextBlock(BlockTypes.Heading, "H", Attrs((AttributeKeys.Level, 1))));
+        var headingState = Collapsed(headingDocument, new NodePath(1), 0);
+        Assert.False(BlockCommands.CanIndent(headingState));
+        Assert.False(BlockCommands.Indent(headingState));
+        Assert.Same(headingDocument, headingState.Document);
+
+        var headingPreviousDocument = Doc(TextBlock(BlockTypes.Heading, "H"), Paragraph("P"));
+        var underHeading = Collapsed(headingPreviousDocument, new NodePath(1), 0);
+        Assert.True(BlockCommands.CanIndent(underHeading));
+        Assert.True(BlockCommands.Indent(underHeading));
+        Assert.Equal(BlockTypes.Paragraph, underHeading.Document.GetNode(new NodePath(0, 0)).Type);
+    }
+
+    [Fact]
+    public void IndentMovesNestedSubtreesAndTrimsSelectionToFirstParent()
+    {
+        var a1 = Paragraph("A1", id: "a1-id");
+        var a = Paragraph("AA", children: [a1], id: "a-id");
+        var b = Paragraph("BB", id: "b-id");
+        var document = Doc(Paragraph("Prev"), a, b);
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(1), 1),
+            new DocumentPosition(new NodePath(2), 1));
+        var state = new EditorState(document, selection);
+
+        Assert.True(BlockCommands.CanIndent(state));
+        Assert.True(BlockCommands.Indent(state));
+
+        var root = state.Document.Root;
+        Assert.Single(root.Children);
+        Assert.Equal("Prev", root.Children[0].Delta!.PlainText);
+        Assert.Equal(2, root.Children[0].Children.Count);
+        Assert.Equal("a-id", root.Children[0].Children[0].Id);
+        Assert.Equal("b-id", root.Children[0].Children[1].Id);
+        Assert.Equal("a1-id", root.Children[0].Children[0].Children[0].Id);
+        Assert.Equal(
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0, 0), 1),
+                new DocumentPosition(new NodePath(0, 1), 1)),
+            state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+
+        var grandA = Paragraph("GrandA", id: "grand-a");
+        var grandB = Paragraph("GrandB", id: "grand-b");
+        var child = TextBlock(BlockTypes.BulletedList, "Child", children: [grandA, grandB], id: "child-id");
+        var nestedDocument = Doc(Paragraph("Root", children: [child]));
+        var nestedSelection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0, 0, 1), 0),
+            new DocumentPosition(new NodePath(0, 0, 1), 2));
+        var nested = new EditorState(nestedDocument, nestedSelection);
+
+        Assert.True(BlockCommands.CanIndent(nested));
+        Assert.True(BlockCommands.Indent(nested));
+
+        var movedGrandB = nested.Document.GetNode(new NodePath(0, 0, 0, 0));
+        Assert.Equal("grand-b", movedGrandB.Id);
+        Assert.Equal("GrandB", movedGrandB.Delta!.PlainText);
+        Assert.Equal("grand-a", nested.Document.GetNode(new NodePath(0, 0, 0)).Id);
+        Assert.Equal(
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0, 0, 0, 0), 0),
+                new DocumentPosition(new NodePath(0, 0, 0, 0), 2)),
+            nested.Selection);
+    }
+
+    [Fact]
+    public void IndentMapsSelectionEndpointInsideMovedSubtreeAndIgnoresDeeperBlocks()
+    {
+        var a1 = Paragraph("A1", id: "a1-id");
+        var a = Paragraph("AA", children: [a1], id: "a-id");
+        var document = Doc(Paragraph("Prev", id: "prev-id"), a);
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(1), 1),
+            new DocumentPosition(new NodePath(1, 0), 1));
+        var state = new EditorState(document, selection);
+
+        Assert.True(BlockCommands.CanIndent(state));
+        Assert.True(BlockCommands.Indent(state));
+
+        var root = state.Document.Root;
+        Assert.Single(root.Children);
+        Assert.Equal("prev-id", root.Children[0].Id);
+        Assert.Equal("a-id", root.Children[0].Children[0].Id);
+        Assert.Equal("a1-id", root.Children[0].Children[0].Children[0].Id);
+        Assert.Equal(
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0, 0), 1),
+                new DocumentPosition(new NodePath(0, 0, 0), 1)),
+            state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+    }
 }
