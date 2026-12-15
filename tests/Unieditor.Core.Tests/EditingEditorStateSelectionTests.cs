@@ -149,6 +149,26 @@ public sealed class EditingEditorStateSelectionTests
     }
 
     [Fact]
+    public void SelectionOperationsOnDocumentWithoutTextClearSelection()
+    {
+        var state = new EditorState(EditingTestHelpers.BlankPage());
+        var eventCount = 0;
+        state.Changed += (_, _) => eventCount++;
+
+        state.SetCaret(new DocumentPosition(new NodePath(0), 0));
+
+        Assert.Null(state.Selection);
+        Assert.Null(state.SelectionAnchor);
+        Assert.Equal(1, eventCount);
+
+        state.ExtendSelection(new DocumentPosition(new NodePath(0), 2));
+
+        Assert.Null(state.Selection);
+        Assert.Null(state.SelectionAnchor);
+        Assert.Equal(2, eventCount);
+    }
+
+    [Fact]
     public void SetSelectionClampsClearsMarksAndCompositionSealsGroupAndRaisesChanged()
     {
         var document = EditingTestHelpers.TwoParagraphDocument("Hello", "World");
