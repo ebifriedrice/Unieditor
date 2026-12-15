@@ -719,4 +719,82 @@ public sealed class BlockCommandsTests
                 new DocumentPosition(new NodePath(2), 1)),
             state.Selection);
     }
+
+    [Fact]
+    public void CanIndentAndCanOutdentRejectRunsContainingNonIndentableOrCustomBlocksCorrectly()
+    {
+        var callout = TextDefinition("callout", allowsChildren: true, isIndentable: true);
+        var special = TextDefinition("special", allowsChildren: true, isIndentable: false);
+        var registry = RegistryWith(callout, special);
+
+        var heading = TextBlock(BlockTypes.Heading, "H", Attrs((AttributeKeys.Level, 1)));
+        var first = Paragraph("P", id: "p-id");
+        var nestedSpecial = TextBlock("special", "S");
+        var third = Paragraph("Q");
+        var container = Paragraph("Parent", children: [first, heading, third]);
+        var document = Doc(container);
+        var selection = new DocumentSelection(
+            new DocumentPosition(new NodePath(0, 0), 0),
+            new DocumentPosition(new NodePath(0, 2), 1));
+        var state = new EditorState(document, selection, registry);
+        Assert.False(BlockCommands.CanIndent(state));
+        Assert.False(BlockCommands.Indent(state));
+        Assert.False(BlockCommands.CanOutdent(state));
+        Assert.False(BlockCommands.Outdent(state));
+        Assert.Same(document, state.Document);
+
+        var specialDocument = Doc(
+            Paragraph("A"),
+            TextBlock("special", "S"),
+            Paragraph("B"));
+        var specialState = new EditorState(
+            specialDocument,
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            registry);
+        Assert.False(BlockCommands.CanIndent(specialState));
+        Assert.False(BlockCommands.Indent(specialState));
+
+        var customDocument = Doc(Paragraph("A"), TextBlock("callout", "C", id: "callout-id"));
+        var customState = new EditorState(
+            customDocument,
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 1)),
+            registry);
+        Assert.True(BlockCommands.CanIndent(customState));
+        Assert.True(BlockCommands.Indent(customState));
+        Assert.Equal("callout-id", customState.Document.GetNode(new NodePath(0, 0)).Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0), 1)),
+            customState.Selection);
+
+        var previousSpecialDocument = Doc(TextBlock("special", "S"), Paragraph("P"));
+        var previousSpecialState = new EditorState(
+            previousSpecialDocument,
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            registry);
+        Assert.True(BlockCommands.CanIndent(previousSpecialState));
+        Assert.True(BlockCommands.Indent(previousSpecialState));
+        Assert.Equal(BlockTypes.Paragraph, previousSpecialState.Document.GetNode(new NodePath(0, 0)).Type);
+
+        var nonIndentableCustomPrevious = Doc(
+            Paragraph("A"),
+            TextBlock("special", "S"),
+            TextBlock("callout", "C"));
+        var mixedCustomState = new EditorState(
+            nonIndentableCustomPrevious,
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(1), 0),
+                new DocumentPosition(new NodePath(2), 1)),
+            registry);
+        Assert.False(BlockCommands.CanIndent(mixedCustomState));
+        Assert.False(BlockCommands.Indent(mixedCustomState));
+
+        Assert.True(BlockCommands.CanOutdent(new EditorState(
+            Doc(new Node(BlockTypes.Table, children: [TextBlock("callout", "C")])),
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0), 0)),
+            registry)));
+        Assert.False(BlockCommands.CanOutdent(new EditorState(
+            Doc(new Node(BlockTypes.Table, children: [TextBlock("special", "S")])),
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0), 0)),
+            registry)));
+    }
 }
