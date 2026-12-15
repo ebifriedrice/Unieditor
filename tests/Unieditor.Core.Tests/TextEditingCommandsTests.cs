@@ -560,6 +560,26 @@ public sealed class TextEditingCommandsTests
     }
 
     [Fact]
+    public void InsertSoftLineBreakInsertsNewlineInBlockAndReplacesSelection()
+    {
+        var state = StateAt(EditingTestHelpers.SingleParagraphDocument("Hello"), 2);
+        Assert.True(TextEditingCommands.InsertSoftLineBreak(state));
+        Assert.Single(state.Document.Root.Children);
+        Assert.Equal("He\nllo", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 3), state.Selection!.Start);
+        Assert.Equal(HistoryKind.Typing, state.History.UndoEntries[^1].Kind);
+
+        var ranged = new EditorState(
+            EditingTestHelpers.SingleParagraphDocument("Hello"),
+            new DocumentSelection(new NodePath(0), 1, 4));
+        Assert.True(TextEditingCommands.InsertSoftLineBreak(ranged));
+        Assert.Single(ranged.Document.Root.Children);
+        Assert.Equal("H\no", ranged.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 2), ranged.Selection!.Start);
+        Assert.Equal(HistoryKind.Typing, ranged.History.UndoEntries[^1].Kind);
+    }
+
+    [Fact]
     public void DeleteSelectionAcrossThreeBlocksMergesPrefixAndSuffix()
     {
         var document = EditingTestHelpers.ParagraphDocument("Hello", "World", "Again");
