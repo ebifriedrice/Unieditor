@@ -205,7 +205,7 @@ public sealed class EditingEditorStateUndoTests
         Assert.Equal(1, state.History.UndoCount);
         Assert.True(state.History.IsGroupOpen);
 
-        state.History.FinishComposition();
+        state.FinishComposition();
         Assert.False(state.History.IsGroupOpen);
 
         ApplyComposition("nica", 4);
