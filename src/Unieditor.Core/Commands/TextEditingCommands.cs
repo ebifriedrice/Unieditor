@@ -172,4 +172,336 @@ public static class TextEditingCommands
             jsonValue.TryGetValue<bool>(out var flag) &&
             !flag;
     }
+
+    /// <summary>
+    /// Deletes a non-collapsed selection, keeping the start block with the surviving prefix
+    /// and merging the end block suffix into it unless the selection ends at offset zero of a
+    /// later block. Fully covered intermediate nodes, including non-text blocks, are removed;
+    /// when the selection starts and ends at block starts the start block itself is removed
+    /// and the end block is kept intact. The page root is never removed.
+    /// </summary>
+    public static bool DeleteSelection(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var selection = state.Selection;
+        if (selection is null || selection.IsCollapsed)
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        if (!DeleteRange(transaction, selection.Start, selection.End, out var caret))
+        {
+            return false;
+        }
+
+        transaction.SetSelection(DocumentSelection.Collapsed(caret));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    internal static bool DeleteRange(
+        Transaction transaction,
+        DocumentPosition start,
+        DocumentPosition end,
+        out DocumentPosition caret)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        caret = default;
+
+        var document = transaction.Document;
+        if (!DocumentText.TryGetTextBlock(document, start.Path, out var startBlock) ||
+            !DocumentText.TryGetTextBlock(document, end.Path, out var endBlock))
+        {
+            return false;
+        }
+
+        var startPosition = new DocumentPosition(
+            start.Path,
+            Math.Clamp(start.Offset, 0, startBlock.Node.Delta!.Length));
+        var endPosition = new DocumentPosition(
+            end.Path,
+            Math.Clamp(end.Offset, 0, endBlock.Node.Delta!.Length));
+        if (endPosition < startPosition)
+        {
+            (startPosition, endPosition) = (endPosition, startPosition);
+        }
+
+        if (startPosition.Path == endPosition.Path)
+        {
+            if (startPosition.Offset == endPosition.Offset)
+            {
+                caret = startPosition;
+                return false;
+            }
+
+            var node = document.GetNode(startPosition.Path);
+            var deleted = node.Delta!.Delete(startPosition.Offset, endPosition.Offset - startPosition.Offset);
+            transaction.SetDelta(startPosition.Path, NormalizeDelta(deleted));
+            caret = startPosition;
+            return true;
+        }
+
+        var endNode = document.GetNode(endPosition.Path);
+        var context = new DeleteRangeContext(startPosition, endPosition, endNode.Delta!);
+        var newRoot = RewriteRootForDeletion(document.Root, context);
+        if (ReferenceEquals(newRoot, document.Root))
+        {
+            return false;
+        }
+
+        DocumentPosition resultCaret;
+        if (endPosition.Offset == 0)
+        {
+            if (startPosition.Offset == 0 && !startPosition.Path.IsAncestorOf(endPosition.Path))
+            {
+                if (!TryFindPathById(newRoot, endNode.Id, out var endPath))
+                {
+                    return false;
+                }
+
+                resultCaret = new DocumentPosition(endPath, 0);
+            }
+            else
+            {
+                resultCaret = startPosition;
+            }
+        }
+        else
+        {
+            var mergedLength = startPosition.Offset + (endNode.Delta!.Length - endPosition.Offset);
+            resultCaret = new DocumentPosition(startPosition.Path, mergedLength);
+        }
+
+        transaction.SetNode(NodePath.Root, newRoot);
+        caret = resultCaret;
+        return true;
+    }
+
+    private static TextDelta NormalizeDelta(TextDelta delta)
+    {
+        return delta.IsEmpty ? TextDelta.Empty : delta;
+    }
+
+    private static TextDelta ConcatInsertOnly(TextDelta left, TextDelta right)
+    {
+        if (left.IsEmpty)
+        {
+            return NormalizeDelta(right);
+        }
+
+        if (right.IsEmpty)
+        {
+            return NormalizeDelta(left);
+        }
+
+        var operations = new List<TextOperation>(left.Operations.Count + right.Operations.Count);
+        operations.AddRange(left.Operations);
+        operations.AddRange(right.Operations);
+        return NormalizeDelta(TextDelta.FromOperations(operations));
+    }
+
+    private static Node RewriteRootForDeletion(Node root, DeleteRangeContext context)
+    {
+        var children = RewriteChildrenForDeletion(root.Children, NodePath.Root, context);
+        return ReferenceEquals(children, root.Children) ? root : root.WithChildren(children);
+    }
+
+    private static IReadOnlyList<Node> RewriteChildrenForDeletion(
+        IReadOnlyList<Node> children,
+        NodePath parentPath,
+        DeleteRangeContext context)
+    {
+        if (children.Count == 0)
+        {
+            return children;
+        }
+
+        List<Node>? rewritten = null;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            var childPath = parentPath.Append(i);
+            var replacements = RewriteNodeForDeletion(child, childPath, context);
+            var unchanged = replacements.Count == 1 && ReferenceEquals(replacements[0], child);
+            if (unchanged && rewritten is null)
+            {
+                continue;
+            }
+
+            if (rewritten is null)
+            {
+                rewritten = new List<Node>(children.Count);
+                for (var j = 0; j < i; j++)
+                {
+                    rewritten.Add(children[j]);
+                }
+            }
+
+            if (unchanged)
+            {
+                rewritten.Add(child);
+            }
+            else
+            {
+                rewritten.AddRange(replacements);
+            }
+        }
+
+        return rewritten is null ? children : rewritten;
+    }
+
+    private static IReadOnlyList<Node> RewriteNodeForDeletion(
+        Node node,
+        NodePath path,
+        DeleteRangeContext context)
+    {
+        if (path == context.Start.Path)
+        {
+            return RewriteStartNodeForDeletion(node, path, context);
+        }
+
+        if (path == context.End.Path)
+        {
+            if (context.End.Offset == 0)
+            {
+                return [node];
+            }
+
+            return node.Children;
+        }
+
+        var isAncestorOfStart = path.IsAncestorOf(context.Start.Path);
+        var isAncestorOfEnd = path.IsAncestorOf(context.End.Path);
+        if (isAncestorOfStart || isAncestorOfEnd)
+        {
+            var clearDelta = node.Delta is not null &&
+                path > context.Start.Path &&
+                path < context.End.Path;
+            var children = RewriteChildrenForDeletion(node.Children, path, context);
+            var updated = node;
+            if (clearDelta)
+            {
+                updated = updated.WithDelta(TextDelta.Empty);
+            }
+
+            if (!ReferenceEquals(children, node.Children))
+            {
+                updated = updated.WithChildren(children);
+            }
+
+            return ReferenceEquals(updated, node) ? [node] : [updated];
+        }
+
+        if (path > context.Start.Path && path < context.End.Path)
+        {
+            return Array.Empty<Node>();
+        }
+
+        return [node];
+    }
+
+    private static IReadOnlyList<Node> RewriteStartNodeForDeletion(
+        Node node,
+        NodePath path,
+        DeleteRangeContext context)
+    {
+        var startOffset = context.Start.Offset;
+        var endOffset = context.End.Offset;
+        if (endOffset == 0)
+        {
+            if (startOffset == 0 && !path.IsAncestorOf(context.End.Path))
+            {
+                return Array.Empty<Node>();
+            }
+
+            var prefix = node.Delta!.Slice(0, startOffset);
+            var children = RewriteChildrenForDeletion(node.Children, path, context);
+            if (NormalizedEquals(prefix, node.Delta) && ReferenceEquals(children, node.Children))
+            {
+                return [node];
+            }
+
+            var updated = node.WithDelta(NormalizeDelta(prefix));
+            if (!ReferenceEquals(children, node.Children))
+            {
+                updated = updated.WithChildren(children);
+            }
+
+            return [updated];
+        }
+
+        var prefixDelta = node.Delta!.Slice(0, startOffset);
+        var merged = ConcatInsertOnly(prefixDelta, context.Suffix);
+        var mergedChildren = RewriteChildrenForDeletion(node.Children, path, context);
+        if (merged.Equals(node.Delta) && ReferenceEquals(mergedChildren, node.Children))
+        {
+            return [node];
+        }
+
+        var mergedNode = node.WithDelta(NormalizeDelta(merged));
+        if (!ReferenceEquals(mergedChildren, node.Children))
+        {
+            mergedNode = mergedNode.WithChildren(mergedChildren);
+        }
+
+        return [mergedNode];
+    }
+
+    private static bool NormalizedEquals(TextDelta delta, TextDelta other)
+    {
+        return NormalizeDelta(delta).Equals(other);
+    }
+
+    private static bool TryFindPathById(Node root, string id, out NodePath path)
+    {
+        if (string.Equals(root.Id, id, StringComparison.Ordinal))
+        {
+            path = NodePath.Root;
+            return true;
+        }
+
+        return TryFindPathByIdRecursive(root, NodePath.Root, id, out path);
+    }
+
+    private static bool TryFindPathByIdRecursive(Node node, NodePath path, string id, out NodePath result)
+    {
+        var children = node.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            var childPath = path.Append(i);
+            if (string.Equals(child.Id, id, StringComparison.Ordinal))
+            {
+                result = childPath;
+                return true;
+            }
+
+            if (TryFindPathByIdRecursive(child, childPath, id, out result))
+            {
+                return true;
+            }
+        }
+
+        result = default;
+        return false;
+    }
+
+    private sealed class DeleteRangeContext
+    {
+        public DeleteRangeContext(DocumentPosition start, DocumentPosition end, TextDelta endDelta)
+        {
+            Start = start;
+            End = end;
+            Suffix = end.Offset > 0
+                ? endDelta.Slice(end.Offset, endDelta.Length - end.Offset)
+                : TextDelta.Empty;
+        }
+
+        public DocumentPosition Start { get; }
+
+        public DocumentPosition End { get; }
+
+        public TextDelta Suffix { get; }
+    }
 }
