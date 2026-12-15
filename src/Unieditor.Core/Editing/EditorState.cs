@@ -178,8 +178,10 @@ public sealed class EditorState
 
     public void SetCaret(DocumentPosition position)
     {
-        var clamped = ClampPosition(position);
-        SetSelection(DocumentSelection.Collapsed(clamped));
+        SetSelection(
+            TryClampPosition(Document, position, out var clamped)
+                ? DocumentSelection.Collapsed(clamped)
+                : null);
     }
 
     public void ExtendSelection(DocumentPosition focus)
@@ -191,11 +193,30 @@ public sealed class EditorState
         var oldComposition = Composition;
 
         var anchorSource = SelectionAnchor ?? Selection?.Start;
-        var anchor = anchorSource.HasValue ? ClampPosition(anchorSource.Value) : ClampPosition(focus);
-        var clampedFocus = ClampPosition(focus);
-        var newSelection = anchor == clampedFocus
-            ? DocumentSelection.Collapsed(anchor)
-            : new DocumentSelection(anchor, clampedFocus);
+        DocumentPosition? anchor = null;
+        if (anchorSource.HasValue && TryClampPosition(Document, anchorSource.Value, out var clampedAnchor))
+        {
+            anchor = clampedAnchor;
+        }
+
+        DocumentPosition? clampedFocus = null;
+        if (TryClampPosition(Document, focus, out var focusValue))
+        {
+            clampedFocus = focusValue;
+        }
+
+        DocumentSelection? newSelection;
+        if (anchor.HasValue && clampedFocus.HasValue)
+        {
+            newSelection = anchor.Value == clampedFocus.Value
+                ? DocumentSelection.Collapsed(anchor.Value)
+                : new DocumentSelection(anchor.Value, clampedFocus.Value);
+        }
+        else
+        {
+            anchor = null;
+            newSelection = null;
+        }
 
         _history.SealOpenGroup();
 
@@ -281,18 +302,12 @@ public sealed class EditorState
 
     public DocumentPosition ClampPosition(DocumentPosition position)
     {
-        if (TryGetNodeTextLength(position.Path, out var length))
+        if (TryClampPosition(Document, position, out var clamped))
         {
-            return new DocumentPosition(position.Path, Math.Clamp(position.Offset, 0, length));
+            return clamped;
         }
 
-        var fallback = FirstTextPosition();
-        if (!fallback.HasValue)
-        {
-            throw new InvalidOperationException("The document has no text blocks to position in.");
-        }
-
-        return fallback.Value;
+        throw new InvalidOperationException("The document has no text blocks to position in.");
     }
 
     public DocumentSelection? ClampSelection(DocumentSelection? selection)
@@ -398,6 +413,24 @@ public sealed class EditorState
         return before.IsCollapsed
             && after.IsCollapsed
             && before.Start.Path == after.Start.Path;
+    }
+
+    private static bool TryClampPosition(Document document, DocumentPosition position, out DocumentPosition clamped)
+    {
+        if (TryGetNodeTextLength(document, position.Path, out var length))
+        {
+            clamped = new DocumentPosition(position.Path, Math.Clamp(position.Offset, 0, length));
+            return true;
+        }
+
+        if (TryGetFirstTextPosition(document, out var first))
+        {
+            clamped = first;
+            return true;
+        }
+
+        clamped = default;
+        return false;
     }
 
     private static bool TryGetNodeTextLength(Document document, NodePath path, out int length)
