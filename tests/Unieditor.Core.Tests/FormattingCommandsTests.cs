@@ -539,4 +539,45 @@ public sealed class FormattingCommandsTests
             new NodePath(1),
             0)));
     }
+
+    [Fact]
+    public void RangeFormattingUndoRedoCreatesSeparateStepsAndNoOpsAddNoHistory()
+    {
+        var document = Blocks(Paragraph(("abcd", null)));
+        var path = new NodePath(0);
+        var selection = DocumentSelection.Create(path, 1, 3);
+        var state = new EditorState(document, selection);
+        var original = state.Document;
+
+        Assert.True(FormattingCommands.ToggleBold(state));
+        Assert.True(FormattingCommands.SetInlineAttribute(state, InlineKeys.FontColor, JNode("red")));
+        Assert.True(FormattingCommands.ToggleItalic(state));
+        Assert.Equal(3, state.History.UndoCount);
+        Assert.Equal(selection, state.Selection);
+
+        Assert.True(state.Undo());
+        Assert.False(AttributesAt(state.Document.GetNode(path), 1).GetBool(InlineKeys.Italic));
+        Assert.Equal("red", AttributesAt(state.Document.GetNode(path), 1).GetString(InlineKeys.FontColor));
+        Assert.True(AttributesAt(state.Document.GetNode(path), 1).GetBool(InlineKeys.Bold));
+
+        Assert.True(state.Undo());
+        Assert.False(AttributesAt(state.Document.GetNode(path), 1).ContainsKey(InlineKeys.FontColor));
+        Assert.True(AttributesAt(state.Document.GetNode(path), 1).GetBool(InlineKeys.Bold));
+
+        Assert.True(state.Undo());
+        Assert.Same(original, state.Document);
+        Assert.False(state.CanUndo);
+
+        Assert.True(state.Redo());
+        Assert.True(state.Redo());
+        Assert.True(state.Redo());
+        Assert.Equal(3, state.History.UndoCount);
+        var formattedDocument = state.Document;
+
+        Assert.False(FormattingCommands.ToggleBold(state, true));
+        Assert.False(FormattingCommands.SetInlineAttribute(state, InlineKeys.FontColor, JNode("red")));
+        Assert.Same(formattedDocument, state.Document);
+        Assert.Equal(3, state.History.UndoCount);
+        Assert.Equal(selection, state.Selection);
+    }
 }
