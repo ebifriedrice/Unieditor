@@ -55,7 +55,7 @@ public sealed class BlockViewModelRegistryTests
             registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.ColumnList), path, depth));
         Assert.IsType<ColumnBlockViewModel>(
             registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Column), path, depth));
-        Assert.Equal(12, registry.Count);
+        Assert.Equal(15, registry.Count);
 
         var unsupportedNode = TestHelpers.NonTextBlock("future_block");
         var unsupported = Assert.IsType<UnsupportedBlockViewModel>(

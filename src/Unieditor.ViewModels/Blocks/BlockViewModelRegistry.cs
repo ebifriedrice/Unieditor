@@ -53,6 +53,9 @@ public sealed class BlockViewModelRegistry : IBlockViewModelRegistry
         registry.Register(BlockTypes.Callout, (editor, node, path, depth) => new CalloutBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.ColumnList, (editor, node, path, depth) => new ColumnListBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.Column, (editor, node, path, depth) => new ColumnBlockViewModel(editor, node, path, depth));
+        registry.Register(BlockTypes.Bookmark, (editor, node, path, depth) => new LinkCardBlockViewModel(editor, node, path, depth));
+        registry.Register(BlockTypes.Video, (editor, node, path, depth) => new LinkCardBlockViewModel(editor, node, path, depth));
+        registry.Register(BlockTypes.Pdf, (editor, node, path, depth) => new LinkCardBlockViewModel(editor, node, path, depth));
         return registry;
     }
 
