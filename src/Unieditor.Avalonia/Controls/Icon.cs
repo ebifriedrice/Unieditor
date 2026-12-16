@@ -238,6 +238,8 @@ public class Icon : Control
             ["Color"] = "swatch-book",
             ["Check"] = "check",
             ["Reset"] = "rotate-ccw",
+            ["Image"] = "image",
+            ["Emoji"] = "smile",
 
             // Formatting extensions.
             ["Highlight"] = "highlighter",
