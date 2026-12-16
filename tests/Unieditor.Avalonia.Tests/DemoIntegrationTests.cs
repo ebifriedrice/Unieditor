@@ -353,7 +353,7 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
-    public void MainViewHostBarWrapsInsideNarrowPhoneWidth()
+    public void MainViewHostStripWrapsInsideNarrowPhoneWidth()
     {
         var view = new MainView();
         var window = ShowMainView(view, width: 360, height: 640);
@@ -361,16 +361,28 @@ public sealed class DemoIntegrationTests
         {
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            var hostBar = view.GetVisualDescendants().OfType<WrapPanel>()
+            var hostBar = view.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Classes.Contains("host-bar"));
+            var hostBarRow = view.GetVisualDescendants().OfType<WrapPanel>()
                 .Single(panel => panel.Classes.Contains("host-bar-row"));
+            var title = view.GetVisualDescendants().OfType<TextBlock>()
+                .Single(text => text.Classes.Contains("host-title"));
             Assert.InRange(hostBar.Bounds.Width, 0d, 360.5d);
-            Assert.True(hostBar.Bounds.Height > 40d);
-            Assert.All(hostBar.Children, child => Assert.True(child.Bounds.Right <= hostBar.Bounds.Width + 0.5d));
-            var hostButtons = hostBar.Children.OfType<Button>().ToList();
+            Assert.True(hostBar.Bounds.Height > 48d);
+            Assert.InRange(hostBarRow.Bounds.Width, 0d, 360.5d);
+            Assert.True(hostBarRow.Bounds.Height > 40d);
+            Assert.True(title.Bounds.Width > 0d);
+            Assert.True(title.Bounds.Right <= hostBar.Bounds.Width + 0.5d);
+            Assert.All(hostBarRow.Children, child => Assert.True(child.Bounds.Right <= hostBarRow.Bounds.Width + 0.5d));
+            var hostButtons = hostBarRow.Children.OfType<Button>().ToList();
             Assert.Equal(
                 ["New", "Open JSON", "Save JSON", "Insert", "Add link", "Reset sample"],
                 hostButtons.Select(button => button.Content?.ToString()));
-            Assert.All(hostButtons, button => Assert.True(button.Bounds.Width > 0d));
+            Assert.All(hostButtons, button =>
+            {
+                Assert.True(button.Bounds.Width > 0d);
+                Assert.Equal(button.Content?.ToString(), AutomationProperties.GetName(button));
+            });
             var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
             Assert.True(editorView.Bounds.Width <= 360.5d);
             Assert.True(editorView.Bounds.Height > 0d);
