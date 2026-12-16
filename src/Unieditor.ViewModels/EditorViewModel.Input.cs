@@ -1,4 +1,6 @@
 using Unieditor.Core.Commands;
+using Unieditor.Core.Documents;
+using Unieditor.Core.Editing;
 using Unieditor.Core.Input;
 
 namespace Unieditor.ViewModels;
@@ -12,7 +14,41 @@ public partial class EditorViewModel
             return;
         }
 
+        var slashTrigger = TryGetSlashTrigger(text, out var blockPath, out var slashOffset);
         TextEditingCommands.InsertText(State, text, Shortcuts);
+        if (slashTrigger)
+        {
+            Slash.TryOpenAt(blockPath, slashOffset);
+        }
+    }
+
+    private bool TryGetSlashTrigger(string text, out NodePath blockPath, out int slashOffset)
+    {
+        blockPath = default;
+        slashOffset = 0;
+        if (!string.Equals(text, "/", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var selection = State.Selection;
+        if (selection is null ||
+            !selection.IsCollapsed ||
+            !DocumentText.TryGetTextBlock(State.Document, selection.Start.Path, out var block))
+        {
+            return false;
+        }
+
+        var blockText = block.Node.Delta!.PlainText;
+        var offset = Math.Clamp(selection.Start.Offset, 0, blockText.Length);
+        if (offset > 0 && !char.IsWhiteSpace(blockText[offset - 1]))
+        {
+            return false;
+        }
+
+        blockPath = selection.Start.Path;
+        slashOffset = offset;
+        return true;
     }
 
     public bool InsertNewline()
