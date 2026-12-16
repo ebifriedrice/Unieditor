@@ -39,6 +39,9 @@ public sealed class TableCellBlockViewModel : BlockViewModel
 
     public bool IsHeader => _isHeaderRow || _isHeaderColumn;
 
+    /// <summary>One-based grid description used as the cell's accessible name.</summary>
+    public string AccessibleName => $"Table cell row {_row + 1} column {_column + 1}";
+
     public string? LegacyText => _legacyText;
 
     public bool HasLegacyText => !string.IsNullOrEmpty(_legacyText);
@@ -100,8 +103,16 @@ public sealed class TableCellBlockViewModel : BlockViewModel
             }
         }
 
-        SetField(ref _row, row, nameof(Row));
-        SetField(ref _column, column, nameof(Column));
+        if (SetField(ref _row, row, nameof(Row)))
+        {
+            OnPropertyChanged(nameof(AccessibleName));
+        }
+
+        if (SetField(ref _column, column, nameof(Column)))
+        {
+            OnPropertyChanged(nameof(AccessibleName));
+        }
+
         var isHeaderRow = headerRow && row == 0;
         var isHeaderColumn = headerColumn && column == 0;
         if (_isHeaderRow != isHeaderRow)
@@ -134,14 +145,15 @@ public sealed class TableCellBlockViewModel : BlockViewModel
         OnPropertyChanged(nameof(HasLegacyText));
     }
 
-    private void SetField(ref int field, int value, string propertyName)
+    private bool SetField(ref int field, int value, string propertyName)
     {
         if (field == value)
         {
-            return;
+            return false;
         }
 
         field = value;
         OnPropertyChanged(propertyName);
+        return true;
     }
 }
