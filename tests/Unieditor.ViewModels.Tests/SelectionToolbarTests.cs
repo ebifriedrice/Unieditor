@@ -290,4 +290,50 @@ public sealed class SelectionToolbarTests
         });
         AssertActiveBlockType(toolbar, "heading1");
     }
+
+    [Fact]
+    public void IsEditableFalseHidesToolbarDisablesItemsAndCommands()
+    {
+        var state = TestHelpers.Ranged(
+            TestHelpers.Page(TestHelpers.Paragraph("hello")),
+            new NodePath(0),
+            0,
+            new NodePath(0),
+            5);
+        using var toolbar = CreateToolbar(state, out var editor);
+        var bold = toolbar.FormatItems.Single(item => item.Key == "bold");
+        var heading = toolbar.BlockTypes.Single(item => item.Key == "heading2");
+        toolbar.OpenLinkEditorCommand.Execute(null);
+        Assert.True(toolbar.IsVisible);
+        Assert.True(toolbar.IsLinkEditorOpen);
+        Assert.True(bold.IsEnabled);
+        Assert.True(heading.IsEnabled);
+        Assert.True(heading.Command.CanExecute(null));
+
+        editor.IsEditable = false;
+
+        Assert.False(toolbar.IsVisible);
+        Assert.False(toolbar.IsLinkEditorOpen);
+        Assert.All(toolbar.FormatItems, item => Assert.False(item.IsEnabled));
+        Assert.All(toolbar.BlockTypes, item => Assert.False(item.IsEnabled));
+        Assert.All(toolbar.BlockTypes, item => Assert.False(item.Command.CanExecute(null)));
+        Assert.False(toolbar.OpenLinkEditorCommand.CanExecute(null));
+        Assert.False(toolbar.ApplyLinkCommand.CanExecute(null));
+        Assert.False(toolbar.RemoveLinkCommand.CanExecute(null));
+        Assert.True(toolbar.CancelLinkEditorCommand.CanExecute(null));
+
+        var documentBefore = state.Document;
+        bold.Command.Execute(null);
+        heading.Command.Execute(null);
+
+        Assert.Same(documentBefore, state.Document);
+
+        editor.IsEditable = true;
+
+        Assert.True(toolbar.IsVisible);
+        Assert.True(bold.IsEnabled);
+        Assert.True(heading.IsEnabled);
+        Assert.True(heading.Command.CanExecute(null));
+        Assert.True(toolbar.OpenLinkEditorCommand.CanExecute(null));
+    }
 }
