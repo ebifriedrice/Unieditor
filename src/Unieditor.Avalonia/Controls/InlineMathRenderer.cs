@@ -1,7 +1,6 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using CSharpMath;
 using CSharpMath.Atom;
@@ -34,26 +33,23 @@ internal readonly record struct InlineMathMetrics(
     double Ascent);
 
 /// <summary>
-/// Measures inline math with CSharpMath's <see cref="MathPainter"/> and caches rendered
-/// <see cref="RenderTargetBitmap"/> images keyed by LaTeX, size, color, typeface and render
-/// scale. Invalid or empty LaTeX falls back to a colored source placeholder instead of
-/// propagating a parse error into layout or rendering. The cache is owned by a single
-/// <see cref="RichTextLine"/> and cleared when its styling or content properties change.
+/// Measures inline math with CSharpMath's <see cref="MathPainter"/> and caches reusable
+/// painters keyed by LaTeX, size, color and typeface. Rendering draws the formula's vector
+/// outlines directly into the control's <see cref="DrawingContext"/> so Avalonia rasterizes
+/// them at the actual render scale. Invalid or empty LaTeX falls back to a colored source
+/// placeholder instead of propagating a parse error into layout or rendering. The cache is
+/// owned by a single <see cref="RichTextLine"/> and cleared when its styling or content
+/// properties change.
 /// </summary>
 internal sealed class InlineMathCache : IDisposable
 {
     private const int MaxMetricEntries = 128;
-    private const int MaxImageEntries = 64;
     private const int MaxPainterEntries = 64;
 
     private readonly Dictionary<InlineMathKey, InlineMathMetrics> _metrics = new();
     private readonly Queue<InlineMathKey> _metricOrder = new();
-    private readonly Dictionary<InlineMathImageKey, RenderTargetBitmap> _images = new();
-    private readonly Queue<InlineMathImageKey> _imageOrder = new();
     private readonly Dictionary<InlineMathKey, MathPainter> _painters = new();
     private readonly Queue<InlineMathKey> _painterOrder = new();
-
-    private readonly record struct InlineMathImageKey(InlineMathKey Math, double Scale);
 
     public InlineMathMetrics GetMetrics(
         string latex,
@@ -76,56 +72,6 @@ internal sealed class InlineMathCache : IDisposable
         _metrics[key] = metrics;
         _metricOrder.Enqueue(key);
         return metrics;
-    }
-
-    public RenderTargetBitmap? GetImage(
-        InlineMathKey key,
-        InlineMathMetrics metrics,
-        Typeface typeface,
-        double scale)
-    {
-        double safeScale = NormalizeScale(scale);
-        var imageKey = new InlineMathImageKey(key, safeScale);
-        if (_images.TryGetValue(imageKey, out var cached))
-        {
-            return cached;
-        }
-
-        RenderTargetBitmap? bitmap;
-        try
-        {
-            bitmap = RenderImage(key, metrics, typeface, safeScale);
-        }
-        catch
-        {
-            // A rendering backend failure should never tear down the editor frame.
-            return null;
-        }
-
-        if (bitmap is null)
-        {
-            return null;
-        }
-
-        if (_images.Count >= MaxImageEntries)
-        {
-            EvictImage();
-        }
-
-        _images[imageKey] = bitmap;
-        _imageOrder.Enqueue(imageKey);
-        return bitmap;
-    }
-
-    public void ClearImages()
-    {
-        foreach (var bitmap in _images.Values)
-        {
-            bitmap.Dispose();
-        }
-
-        _images.Clear();
-        _imageOrder.Clear();
     }
 
     public void Draw(
@@ -171,7 +117,6 @@ internal sealed class InlineMathCache : IDisposable
 
     public void Clear()
     {
-        ClearImages();
         _painters.Clear();
         _painterOrder.Clear();
         _metrics.Clear();
@@ -203,11 +148,6 @@ internal sealed class InlineMathCache : IDisposable
             (byte)(value >> 16),
             (byte)(value >> 8),
             (byte)value);
-    }
-
-    private static double NormalizeScale(double scale)
-    {
-        return double.IsFinite(scale) && scale > 0d ? scale : 1d;
     }
 
     private static InlineMathMetrics MeasureCore(
@@ -377,62 +317,6 @@ internal sealed class InlineMathCache : IDisposable
         return painter;
     }
 
-    private static RenderTargetBitmap? RenderImage(
-        InlineMathKey key,
-        InlineMathMetrics metrics,
-        Typeface typeface,
-        double scale)
-    {
-        double width = metrics.Width;
-        double height = metrics.Height;
-        if (!double.IsFinite(width) || width < 0d)
-        {
-            width = 0d;
-        }
-
-        if (!double.IsFinite(height) || height < 0d)
-        {
-            height = 0d;
-        }
-
-        int pixelWidth = Math.Max(1, (int)Math.Ceiling(width * scale));
-        int pixelHeight = Math.Max(1, (int)Math.Ceiling(height * scale));
-        var bitmap = new RenderTargetBitmap(
-            new PixelSize(pixelWidth, pixelHeight),
-            new Vector(96d * scale, 96d * scale));
-        try
-        {
-            using (var context = bitmap.CreateDrawingContext())
-            {
-                var color = UnpackColor(key.ColorArgb);
-                if (metrics.IsFallback)
-                {
-                    var formatted = CreateFormattedText(
-                        "$" + key.Latex + "$",
-                        key.FontSize,
-                        typeface,
-                        new ImmutableSolidColorBrush(color));
-                    context.DrawText(formatted, default);
-                }
-                else
-                {
-                    var painter = CreatePainter(key.Latex, key.FontSize, color);
-                    var canvas = new AvaloniaCanvas(
-                        context,
-                        new Size(pixelWidth / scale, pixelHeight / scale));
-                    painter.Draw(canvas, 0f, (float)metrics.Ascent);
-                }
-            }
-
-            return bitmap;
-        }
-        catch
-        {
-            bitmap.Dispose();
-            throw;
-        }
-    }
-
     private void EvictMetric()
     {
         while (_metricOrder.Count > 0)
@@ -440,19 +324,6 @@ internal sealed class InlineMathCache : IDisposable
             var oldest = _metricOrder.Dequeue();
             if (_metrics.Remove(oldest))
             {
-                return;
-            }
-        }
-    }
-
-    private void EvictImage()
-    {
-        while (_imageOrder.Count > 0)
-        {
-            var oldest = _imageOrder.Dequeue();
-            if (_images.Remove(oldest, out var bitmap))
-            {
-                bitmap.Dispose();
                 return;
             }
         }
