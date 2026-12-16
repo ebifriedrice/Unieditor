@@ -606,6 +606,8 @@
 
   <Style Selector="ToolTip">
     <Setter Property="Focusable" Value="False" />
+    <Setter Property="Transitions" Value="{x:Null}" />
+    <Setter Property="Opacity" Value="1" />
     <Setter Property="Background" Value="{DynamicResource UnieditorTooltipBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorTooltipBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorTooltipBorderThickness}" />
