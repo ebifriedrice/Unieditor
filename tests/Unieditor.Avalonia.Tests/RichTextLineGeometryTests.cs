@@ -68,4 +68,29 @@ public sealed class RichTextLineGeometryTests
         Assert.Equal(3, line.CompositionLength);
         Assert.True(line.GetRangeBounds(2, 9).Width > 0);
     }
+
+    [AvaloniaFact]
+    public void ReplacingContentRebuildsGeometryAndClampsOffsets()
+    {
+        var line = RichTextLineTestSupport.CreateMeasured(
+            new RichTextContent(new[] { new InlineRun("first block text") }),
+            width: 500);
+        double firstWidth = line.DesiredSize.Width;
+        Assert.True(firstWidth > 0);
+        Assert.True(line.HasLayout);
+
+        line.Content = new RichTextContent(new[] { new InlineRun("hi") });
+        Assert.Equal(2, line.LogicalLength);
+        Assert.False(line.HasLayout);
+        line.Measure(new Size(500, double.PositiveInfinity));
+        line.Arrange(new Rect(0, 0, 500, line.DesiredSize.Height));
+        Assert.True(line.HasLayout);
+        Assert.True(line.DesiredSize.Width < firstWidth);
+        Assert.Equal(line.GetCaretRect(0), line.GetCaretRect(-50));
+        Assert.Equal(line.GetCaretRect(2), line.GetCaretRect(999));
+        Assert.Empty(line.GetSelectionRects(999, 5));
+        Assert.NotEmpty(line.GetSelectionRects(-5, 10));
+        Assert.True(line.GetRangeBounds(-5, 10).Width > 0);
+        Assert.Equal(2, line.GetOffsetFromPoint(new Point(10000, 10000)));
+    }
 }
