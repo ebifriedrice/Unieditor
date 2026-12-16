@@ -47,6 +47,12 @@ public sealed class LinkMetadataService : IDisposable
         }
         else
         {
+            if (handler is HttpClientHandler configuredHandler)
+            {
+                configuredHandler.AllowAutoRedirect = false;
+                configuredHandler.UseCookies = false;
+            }
+
             _httpClient = new HttpClient(handler, disposeHandler: false)
             {
                 Timeout = Timeout.InfiniteTimeSpan,
