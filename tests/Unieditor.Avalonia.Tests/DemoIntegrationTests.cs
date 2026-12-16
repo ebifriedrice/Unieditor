@@ -211,6 +211,11 @@ public sealed class DemoIntegrationTests
             Assert.InRange(hostBar.Bounds.Width, 0d, 360.5d);
             Assert.True(hostBar.Bounds.Height > 40d);
             Assert.All(hostBar.Children, child => Assert.True(child.Bounds.Right <= hostBar.Bounds.Width + 0.5d));
+            var hostButtons = hostBar.Children.OfType<Button>().ToList();
+            Assert.Equal(
+                ["New", "Open JSON", "Save JSON", "Insert", "Add link", "Reset sample"],
+                hostButtons.Select(button => button.Content?.ToString()));
+            Assert.All(hostButtons, button => Assert.True(button.Bounds.Width > 0d));
             var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
             Assert.True(editorView.Bounds.Width <= 360.5d);
             Assert.True(editorView.Bounds.Height > 0d);
