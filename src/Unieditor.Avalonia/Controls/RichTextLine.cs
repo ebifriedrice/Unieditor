@@ -37,7 +37,6 @@ public class RichTextLine : Control
     private int[]? _logicalToDisplay;
     private int[]? _displayToLogical;
     private int _displayLength;
-    private double _mathRenderScale = 1d;
 
     private sealed record InlineMathAtom(
         int LogicalIndex,
@@ -1274,12 +1273,6 @@ public class RichTextLine : Control
         return remaining <= relative;
     }
 
-    private double GetRenderScale()
-    {
-        double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d;
-        return double.IsFinite(scale) && scale > 0d ? scale : 1d;
-    }
-
     private double GetEffectiveCaretWidth()
     {
         return double.IsFinite(CaretWidth) && CaretWidth > 0 ? CaretWidth : 0d;
@@ -1375,13 +1368,6 @@ public class RichTextLine : Control
             return;
         }
 
-        double scale = GetRenderScale();
-        if (Math.Abs(scale - _mathRenderScale) > 1e-6)
-        {
-            _mathCache.ClearImages();
-            _mathRenderScale = scale;
-        }
-
         var baseTypeface = new Typeface(FontFamily ?? DefaultFontFamily, FontStyle, FontWeight, FontStretch.Normal);
         var lines = layout.TextLines;
         foreach (var atom in _mathAtoms)
@@ -1437,15 +1423,14 @@ public class RichTextLine : Control
                 height = Math.Max(1d, rect.Height);
             }
 
-            var image = _mathCache.GetImage(atom.Key, metrics, baseTypeface, scale);
-            if (image is null)
-            {
-                continue;
-            }
-
             double left = rect.X + (rect.Width - width) / 2d;
             double top = baselineY - metrics.Ascent;
-            context.DrawImage(image, new Rect(left, top, width, height));
+            _mathCache.Draw(
+                context,
+                atom.Key,
+                metrics,
+                baseTypeface,
+                new Rect(left, top, width, height));
         }
     }
 
