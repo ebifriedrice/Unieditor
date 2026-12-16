@@ -147,7 +147,7 @@ public static class DocumentText
     public static string GetBlockText(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
-        return node.Delta?.PlainText ?? string.Empty;
+        return node.Delta is null ? string.Empty : InlineMathFormat.ToPlainText(node.Delta);
     }
 
     public static int GetBlockLength(Node node)

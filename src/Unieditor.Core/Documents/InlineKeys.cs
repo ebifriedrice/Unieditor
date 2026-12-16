@@ -17,4 +17,5 @@ public static class InlineKeys
     public const string FontFamily = "font_family";
     public const string FontSize = "font_size";
     public const string AutoComplete = "auto_complete";
+    public const string InlineMath = "inline_math";
 }
