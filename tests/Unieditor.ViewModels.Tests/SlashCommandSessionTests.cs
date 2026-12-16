@@ -43,4 +43,40 @@ public sealed class SlashCommandSessionTests
             Assert.True(editor.Slash.Menu.HasItems);
         }
     }
+
+    [Fact]
+    public void DismissClosesSessionWithoutEditingTextAndStopsFurtherFiltering()
+    {
+        var editor = SlashTestHelpers.EditorAt();
+        editor.InsertText("/");
+        editor.InsertText("head");
+        var documentBefore = editor.State.Document;
+        var selectionBefore = editor.State.Selection;
+        var undoCountBefore = editor.State.History.UndoCount;
+        var path = new NodePath(0);
+
+        editor.Slash.Dismiss();
+
+        Assert.False(editor.Slash.IsOpen);
+        Assert.Same(documentBefore, editor.State.Document);
+        Assert.Equal(selectionBefore, editor.State.Selection);
+        Assert.Equal("/head", SlashTestHelpers.BlockText(editor.State.Document, path));
+        Assert.Equal(5, editor.State.Selection!.Start.Offset);
+        Assert.Equal(undoCountBefore, editor.State.History.UndoCount);
+        Assert.Equal(string.Empty, editor.Slash.Query);
+        Assert.Equal(string.Empty, editor.Slash.Menu.Query);
+        Assert.Equal(editor.Slash.Menu.AllItems, editor.Slash.Menu.Items);
+        Assert.Equal(0, editor.Slash.Menu.SelectedIndex);
+        Assert.Same(editor.Slash.Menu.AllItems[0], editor.Slash.Menu.SelectedItem);
+        Assert.Equal(NodePath.Root, editor.Slash.BlockPath);
+        Assert.Equal(0, editor.Slash.StartOffset);
+
+        editor.InsertText("x");
+
+        Assert.Equal("/headx", SlashTestHelpers.BlockText(editor.State.Document, path));
+        Assert.False(editor.Slash.IsOpen);
+        Assert.Equal(string.Empty, editor.Slash.Query);
+        Assert.Equal(string.Empty, editor.Slash.Menu.Query);
+        Assert.Equal(editor.Slash.Menu.AllItems, editor.Slash.Menu.Items);
+    }
 }
