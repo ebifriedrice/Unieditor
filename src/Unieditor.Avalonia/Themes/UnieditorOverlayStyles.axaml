@@ -56,6 +56,9 @@
           <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FF7D7A75" />
           <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0F37352F" />
           <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+          <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
+          <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FFFFFFFF" />
@@ -74,6 +77,9 @@
           <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FF7D7A75" />
           <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0F37352F" />
           <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+          <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
+          <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FF252525" />
@@ -92,6 +98,9 @@
           <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FFADA9A3" />
           <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0EFFFFFF" />
           <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+          <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
+          <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
@@ -134,6 +143,15 @@
       <Thickness x:Key="UnieditorOverlaySearchPadding">8,0</Thickness>
       <Thickness x:Key="UnieditorOverlayActionMenuHeaderMargin">8,4,8,0</Thickness>
       <Thickness x:Key="UnieditorOverlayActionMenuSearchAreaPadding">0,0,0,2</Thickness>
+      <CornerRadius x:Key="UnieditorTooltipCornerRadius">6</CornerRadius>
+      <Thickness x:Key="UnieditorTooltipBorderThickness">1</Thickness>
+      <Thickness x:Key="UnieditorTooltipPadding">10,8</Thickness>
+      <x:Double x:Key="UnieditorTooltipFontSize">12</x:Double>
+      <x:Double x:Key="UnieditorTooltipLineHeight">16</x:Double>
+      <x:Double x:Key="UnieditorTooltipLineGap">2</x:Double>
+      <x:Double x:Key="UnieditorTooltipMaxWidth">280</x:Double>
+      <x:Double x:Key="UnieditorTooltipOffset">6</x:Double>
+      <BoxShadows x:Key="UnieditorTooltipShadow">0 2 6 0 #33191919</BoxShadows>
     </ResourceDictionary>
   </Styles.Resources>
 
@@ -485,6 +503,9 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayGutterCornerRadius}" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="ToolTip.Placement" Value="Bottom" />
+    <Setter Property="ToolTip.HorizontalOffset" Value="0" />
+    <Setter Property="ToolTip.VerticalOffset" Value="{DynamicResource UnieditorTooltipOffset}" />
     <Setter Property="Focusable" Value="False" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -584,5 +605,65 @@
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorOverlayHintFontSize}" />
     <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="ToolTip">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorTooltipBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorTooltipBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorTooltipBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorTooltipCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorTooltipPadding}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTooltipForegroundBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorTooltipFontSize}" />
+    <Setter Property="MaxWidth" Value="{DynamicResource UnieditorTooltipMaxWidth}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_TooltipSurface"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}"
+                BoxShadow="{DynamicResource UnieditorTooltipShadow}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="controls|TooltipHint">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Classes="tooltip-hint-layout">
+          <TextBlock Classes="tooltip-hint-primary"
+                     Text="{TemplateBinding Primary}" />
+          <TextBlock Classes="tooltip-hint-secondary"
+                     Text="{TemplateBinding Secondary}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="StackPanel.tooltip-hint-layout">
+    <Setter Property="Orientation" Value="Vertical" />
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorTooltipLineGap}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="controls|TooltipHint TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTooltipForegroundBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorTooltipFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorTooltipLineHeight}" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
   </Style>
 </Styles>
