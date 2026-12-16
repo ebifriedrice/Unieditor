@@ -379,4 +379,64 @@ public sealed class SlashCommandExecutionTests
                 editor.State.Selection);
         }
     }
+
+    [Fact]
+    public void ExecuteDividerAndMathOnNonEmptyBlockPreserveTextInsertAfterAndSelectFollowingParagraph()
+    {
+        (BlockInsertKind Kind, string Query, string Type)[] cases =
+        [
+            (BlockInsertKind.Divider, "div", BlockTypes.Divider),
+            (BlockInsertKind.MathBlock, "math", BlockTypes.Math),
+        ];
+
+        foreach (var (kind, query, expectedType) in cases)
+        {
+            var path = new NodePath(0);
+            var caretAfterQuery = 6 + 1 + query.Length;
+            // Place the caret immediately after "/query" (before the trailing " beta").
+            var editor = SlashTestHelpers.EditorAt($"alpha /{query} beta", caretAfterQuery);
+            Assert.True(editor.TryOpenAt(path, 6));
+            Assert.Equal(query, editor.Slash.Query);
+            Assert.Equal(kind, editor.Slash.Menu.SelectedItem?.Kind);
+            var undoBefore = editor.State.History.UndoCount;
+            var originalText = $"alpha /{query} beta";
+
+            Assert.True(editor.Slash.ExecuteSelected());
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.Equal(undoBefore + 1, editor.State.History.UndoCount);
+            Assert.Equal(3, editor.State.Document.Root.Children.Count);
+            var current = editor.State.Document.Root.Children[0];
+            Assert.Equal(BlockTypes.Paragraph, current.Type);
+            Assert.Equal("alpha  beta", current.Delta!.PlainText);
+            var inserted = editor.State.Document.Root.Children[1];
+            Assert.Equal(expectedType, inserted.Type);
+            Assert.Null(inserted.Delta);
+            var home = editor.State.Document.Root.Children[2];
+            Assert.Equal(BlockTypes.Paragraph, home.Type);
+            Assert.Equal(string.Empty, home.Delta!.PlainText);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(2), 0)),
+                editor.State.Selection);
+
+            editor.UndoCommand.Execute(null);
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+            var restored = Assert.Single(editor.State.Document.Root.Children);
+            Assert.Equal(BlockTypes.Paragraph, restored.Type);
+            Assert.Equal(originalText, restored.Delta!.PlainText);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(path, caretAfterQuery)),
+                editor.State.Selection);
+
+            editor.RedoCommand.Execute(null);
+
+            Assert.Equal(3, editor.State.Document.Root.Children.Count);
+            Assert.Equal(expectedType, editor.State.Document.Root.Children[1].Type);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(2), 0)),
+                editor.State.Selection);
+        }
+    }
 }
