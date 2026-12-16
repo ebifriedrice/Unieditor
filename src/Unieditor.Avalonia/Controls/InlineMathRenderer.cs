@@ -44,11 +44,14 @@ internal sealed class InlineMathCache : IDisposable
 {
     private const int MaxMetricEntries = 128;
     private const int MaxImageEntries = 64;
+    private const int MaxPainterEntries = 64;
 
     private readonly Dictionary<InlineMathKey, InlineMathMetrics> _metrics = new();
     private readonly Queue<InlineMathKey> _metricOrder = new();
     private readonly Dictionary<InlineMathImageKey, RenderTargetBitmap> _images = new();
     private readonly Queue<InlineMathImageKey> _imageOrder = new();
+    private readonly Dictionary<InlineMathKey, MathPainter> _painters = new();
+    private readonly Queue<InlineMathKey> _painterOrder = new();
 
     private readonly record struct InlineMathImageKey(InlineMathKey Math, double Scale);
 
@@ -125,9 +128,52 @@ internal sealed class InlineMathCache : IDisposable
         _imageOrder.Clear();
     }
 
+    public void Draw(
+        DrawingContext context,
+        InlineMathKey key,
+        InlineMathMetrics metrics,
+        Typeface typeface,
+        Rect bounds)
+    {
+        if (!double.IsFinite(bounds.X) || !double.IsFinite(bounds.Y) ||
+            !double.IsFinite(bounds.Width) || !double.IsFinite(bounds.Height) ||
+            bounds.Width <= 0d || bounds.Height <= 0d)
+        {
+            return;
+        }
+
+        try
+        {
+            using (context.PushClip(bounds))
+            using (context.PushTransform(Matrix.CreateTranslation(bounds.X, bounds.Y)))
+            {
+                if (metrics.IsFallback)
+                {
+                    DrawFallback(context, key, typeface);
+                    return;
+                }
+
+                var painter = GetPainter(key);
+                if (painter is null)
+                {
+                    return;
+                }
+
+                var canvas = new AvaloniaCanvas(context, bounds.Size);
+                painter.Draw(canvas, 0f, (float)metrics.Ascent);
+            }
+        }
+        catch
+        {
+            // A rendering backend failure should never tear down the editor frame.
+        }
+    }
+
     public void Clear()
     {
         ClearImages();
+        _painters.Clear();
+        _painterOrder.Clear();
         _metrics.Clear();
         _metricOrder.Clear();
     }
@@ -289,6 +335,48 @@ internal sealed class InlineMathCache : IDisposable
         return painter;
     }
 
+    private static void DrawFallback(DrawingContext context, InlineMathKey key, Typeface typeface)
+    {
+        var formatted = CreateFormattedText(
+            "$" + key.Latex + "$",
+            key.FontSize,
+            typeface,
+            new ImmutableSolidColorBrush(UnpackColor(key.ColorArgb)));
+        context.DrawText(formatted, default);
+    }
+
+    private MathPainter? GetPainter(InlineMathKey key)
+    {
+        if (_painters.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        MathPainter painter;
+        try
+        {
+            painter = CreatePainter(key.Latex, key.FontSize, UnpackColor(key.ColorArgb));
+        }
+        catch
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrEmpty(painter.ErrorMessage))
+        {
+            return null;
+        }
+
+        if (_painters.Count >= MaxPainterEntries)
+        {
+            EvictPainter();
+        }
+
+        _painters[key] = painter;
+        _painterOrder.Enqueue(key);
+        return painter;
+    }
+
     private static RenderTargetBitmap? RenderImage(
         InlineMathKey key,
         InlineMathMetrics metrics,
@@ -365,6 +453,18 @@ internal sealed class InlineMathCache : IDisposable
             if (_images.Remove(oldest, out var bitmap))
             {
                 bitmap.Dispose();
+                return;
+            }
+        }
+    }
+
+    private void EvictPainter()
+    {
+        while (_painterOrder.Count > 0)
+        {
+            var oldest = _painterOrder.Dequeue();
+            if (_painters.Remove(oldest))
+            {
                 return;
             }
         }
