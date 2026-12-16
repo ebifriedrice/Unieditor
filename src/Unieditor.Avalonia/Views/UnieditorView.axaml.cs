@@ -1148,6 +1148,7 @@ public partial class UnieditorView : UserControl
             }
 
             RefreshGutterFromLastPointer();
+            return;
         }
     }
 
