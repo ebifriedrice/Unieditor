@@ -17,7 +17,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Unieditor.Avalonia.Controls"
         xmlns:views="using:Unieditor.Avalonia.Views">
-  <Style Selector="UserControl.block-view">
+  <Style Selector=".block-view" x:SetterTargetType="Control">
     <Setter Property="Margin" Value="{DynamicResource UnieditorBlockPadding}" />
   </Style>
 
