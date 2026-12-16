@@ -31,27 +31,12 @@ public static class BlockCommands
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(type);
-        if (!state.BlockRegistry.TryGet(type, out var targetDefinition) || !targetDefinition.IsTextBlock)
+        if (!TryResolveConversionTarget(state, type, headingLevel, out var targetDefinition, out var level))
         {
             return false;
         }
 
-        var isHeading = string.Equals(type, BlockTypes.Heading, StringComparison.Ordinal);
-        int? level = null;
-        if (isHeading)
-        {
-            var resolved = headingLevel ?? MinHeadingLevel;
-            if (resolved < MinHeadingLevel || resolved > MaxHeadingLevel)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(headingLevel),
-                    headingLevel,
-                    $"Heading level must be between {MinHeadingLevel} and {MaxHeadingLevel}.");
-            }
-
-            level = resolved;
-        }
-
+        var isHeading = level.HasValue;
         var selection = state.Selection;
         if (selection is null)
         {
@@ -452,6 +437,39 @@ public static class BlockCommands
         transaction.SetNode(path, node.WithAttributes(updated));
         transaction.HistoryKind = HistoryKind.Structural;
         return state.Apply(transaction);
+    }
+
+    private static bool TryResolveConversionTarget(
+        EditorState state,
+        string type,
+        int? headingLevel,
+        out BlockDefinition definition,
+        out int? level)
+    {
+        definition = null!;
+        level = null;
+        if (!state.BlockRegistry.TryGet(type, out var targetDefinition) ||
+            !targetDefinition.IsTextBlock)
+        {
+            return false;
+        }
+
+        definition = targetDefinition;
+        if (string.Equals(type, BlockTypes.Heading, StringComparison.Ordinal))
+        {
+            var resolved = headingLevel ?? MinHeadingLevel;
+            if (resolved < MinHeadingLevel || resolved > MaxHeadingLevel)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(headingLevel),
+                    headingLevel,
+                    $"Heading level must be between {MinHeadingLevel} and {MaxHeadingLevel}.");
+            }
+
+            level = resolved;
+        }
+
+        return true;
     }
 
     private static NodePath EnsureFollowingParagraph(Transaction transaction, NodePath blockPath)
