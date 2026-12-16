@@ -336,4 +336,46 @@ public sealed class SelectionToolbarTests
         Assert.True(heading.Command.CanExecute(null));
         Assert.True(toolbar.OpenLinkEditorCommand.CanExecute(null));
     }
+
+    [Fact]
+    public void ItemCollectionsAndInstancesRemainStableAcrossRefreshes()
+    {
+        var state = TestHelpers.Ranged(
+            TestHelpers.Page(TestHelpers.Paragraph("hello")),
+            new NodePath(0),
+            0,
+            new NodePath(0),
+            5);
+        using var toolbar = CreateToolbar(state, out var editor);
+        var formatCollection = toolbar.FormatItems;
+        var blockCollection = toolbar.BlockTypes;
+        var formatSnapshot = toolbar.FormatItems.ToArray();
+        var blockSnapshot = toolbar.BlockTypes.ToArray();
+
+        Assert.True(editor.SetHeading(2));
+        state.SetSelection(DocumentSelection.Create(new NodePath(0), 1, 3));
+        editor.ToggleBoldCommand.Execute(null);
+        editor.IsEditable = false;
+        toolbar.Refresh();
+        editor.IsEditable = true;
+        toolbar.Refresh();
+
+        Assert.Same(formatCollection, toolbar.FormatItems);
+        Assert.Same(blockCollection, toolbar.BlockTypes);
+        Assert.Equal(formatSnapshot.Length, toolbar.FormatItems.Count);
+        Assert.Equal(blockSnapshot.Length, toolbar.BlockTypes.Count);
+        for (var i = 0; i < formatSnapshot.Length; i++)
+        {
+            Assert.Same(formatSnapshot[i], toolbar.FormatItems[i]);
+        }
+
+        for (var i = 0; i < blockSnapshot.Length; i++)
+        {
+            Assert.Same(blockSnapshot[i], toolbar.BlockTypes[i]);
+        }
+
+        Assert.Same(formatSnapshot[0].Command, toolbar.FormatItems[0].Command);
+        Assert.True(toolbar.FormatItems.Single(item => item.Key == "bold").IsActive);
+        Assert.True(toolbar.BlockTypes.Single(item => item.Key == "heading2").IsActive);
+    }
 }
