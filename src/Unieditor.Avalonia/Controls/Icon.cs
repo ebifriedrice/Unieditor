@@ -1,4 +1,4 @@
-using System.Globalization;
+using System.Collections.Frozen;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,31 +9,26 @@ namespace Unieditor.Avalonia.Controls;
 
 /// <summary>
 /// Lightweight semantic icon surface. <see cref="IconKey"/> accepts the same normalized
-/// keys used by menu catalogs ("plus", "heading1", "drag-handle") and resolves either a
-/// vector geometry from the icon resource dictionary or a resource-driven glyph fallback.
-/// The control renders with the inherited <see cref="Foreground"/> brush, scales crisply to
-/// <see cref="Size"/>, and re-resolves whenever resources or the key change so consumers can
-/// override individual icons at runtime without touching views.
+/// keys used by menu catalogs ("plus", "heading1", "drag-handle") and resolves them through
+/// one central mapping onto official Heroicons v2 24px outline geometry resources
+/// (tailwindlabs/heroicons, MIT; see THIRD-PARTY-NOTICES.md). The control renders with the
+/// inherited <see cref="Foreground"/> brush, scales the 24-unit view box and its 1.5-unit
+/// round stroke crisply to <see cref="Size"/>, and re-resolves whenever resources or the key
+/// change so consumers can override individual icons at runtime without touching views.
 /// </summary>
 public class Icon : Control
 {
-    /// <summary>Prefix for geometry resources, e.g. "plus" -> UnieditorIconPlus.</summary>
+    /// <summary>Prefix for geometry resources, e.g. "plus" -> UneditorIconPlus.</summary>
     public const string GeometryResourcePrefix = "UnieditorIcon";
-
-    /// <summary>Prefix for glyph fallback string resources, e.g. "bold" -> UnieditorIconGlyphBold.</summary>
-    public const string GlyphResourcePrefix = "UnieditorIconGlyph";
 
     /// <summary>Legacy short prefix accepted during resource lookup for compatibility.</summary>
     internal const string ShortGeometryResourcePrefix = "UnedIcon";
 
-    /// <summary>Legacy short glyph prefix accepted during resource lookup for compatibility.</summary>
-    internal const string ShortGlyphResourcePrefix = "UnedIconGlyph";
-
-    /// <summary>Design box all vector geometries are authored in.</summary>
+    /// <summary>Design box all Heroicons outline geometries are authored in.</summary>
     public const double ViewBoxSize = 24d;
 
-    /// <summary>Stroke thickness in view-box units; scaled together with the geometry.</summary>
-    public const double StrokeThickness = 2d;
+    /// <summary>Heroicons 24px outline stroke thickness in view-box units.</summary>
+    public const double StrokeThickness = 1.5d;
 
     public static readonly StyledProperty<string?> IconKeyProperty =
         AvaloniaProperty.Register<Icon, string?>(nameof(IconKey));
@@ -44,9 +39,11 @@ public class Icon : Control
     public static readonly StyledProperty<IBrush?> ForegroundProperty =
         TemplatedControl.ForegroundProperty.AddOwner<Icon>();
 
+    private static readonly FrozenDictionary<string, string> SemanticHeroIcons = CreateSemanticHeroIcons();
+
     private Geometry? _resolvedGeometry;
-    private string? _resolvedGlyph;
     private string? _normalizedKey;
+    private string? _resolvedHeroIconName;
 
     public Icon()
     {
@@ -81,10 +78,10 @@ public class Icon : Control
     /// <summary>The vector geometry resolved for the current key, if any.</summary>
     public Geometry? ResolvedGeometry => _resolvedGeometry;
 
-    /// <summary>The glyph fallback resolved for the current key, if any.</summary>
-    public string? ResolvedGlyph => _resolvedGlyph;
+    /// <summary>The official Heroicons name mapped for the current key, if any.</summary>
+    public string? ResolvedHeroIconName => _resolvedHeroIconName;
 
-    /// <summary>Normalized PascalCase key used for resource lookup.</summary>
+    /// <summary>Normalized PascalCase key used for lookup.</summary>
     public string? NormalizedIconKey => _normalizedKey;
 
     /// <summary>
@@ -116,18 +113,22 @@ public class Icon : Control
         return builder.Length == 0 ? null : builder.ToString();
     }
 
+    /// <summary>
+    /// Looks up the official Heroicons name for a semantic key from the central mapping.
+    /// Returns false for unknown keys.
+    /// </summary>
+    public static bool TryGetHeroIconName(string? iconKey, out string heroIconName)
+    {
+        heroIconName = string.Empty;
+        var normalized = NormalizeKey(iconKey);
+        return normalized is not null && SemanticHeroIcons.TryGetValue(normalized, out heroIconName!);
+    }
+
     public static string GeometryResourceKey(string iconKey)
     {
         var normalized = NormalizeKey(iconKey)
             ?? throw new ArgumentException("Icon key must contain at least one letter or digit.", nameof(iconKey));
         return GeometryResourcePrefix + normalized;
-    }
-
-    public static string GlyphResourceKey(string iconKey)
-    {
-        var normalized = NormalizeKey(iconKey)
-            ?? throw new ArgumentException("Icon key must contain at least one letter or digit.", nameof(iconKey));
-        return GlyphResourcePrefix + normalized;
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -169,10 +170,6 @@ public class Icon : Control
         {
             DrawGeometry(context, geometry, brush, new Rect(offsetX, offsetY, renderWidth, renderHeight));
         }
-        else if (!string.IsNullOrEmpty(_resolvedGlyph))
-        {
-            DrawGlyph(context, _resolvedGlyph, brush, new Rect(offsetX, offsetY, renderWidth, renderHeight));
-        }
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -195,43 +192,112 @@ public class Icon : Control
         }
     }
 
+    private static FrozenDictionary<string, string> CreateSemanticHeroIcons()
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            // Block insert catalog.
+            ["Text"] = "Bars3BottomLeft",
+            ["Heading1"] = "H1",
+            ["Heading2"] = "H2",
+            ["Heading3"] = "H3",
+            ["Bulleted"] = "ListBullet",
+            ["Numbered"] = "NumberedList",
+            ["Todo"] = "CheckCircle",
+            ["Quote"] = "ChatBubbleLeftEllipsis",
+            ["Divider"] = "Minus",
+            ["Callout"] = "LightBulb",
+            ["Code"] = "CodeBracketSquare",
+            ["Math"] = "Calculator",
+            ["Columns2"] = "Squares2x2",
+            ["Columns3"] = "ViewColumns",
+
+            // Actions and chrome.
+            ["Plus"] = "Plus",
+            ["DragHandle"] = "EllipsisVertical",
+            ["MoreHorizontal"] = "EllipsisHorizontal",
+            ["ChevronDown"] = "ChevronDown",
+            ["ChevronRight"] = "ChevronRight",
+            ["Close"] = "XMark",
+            ["Search"] = "MagnifyingGlass",
+            ["Bold"] = "Bold",
+            ["Italic"] = "Italic",
+            ["Underline"] = "Underline",
+            ["Strikethrough"] = "Strikethrough",
+            ["CodeInline"] = "CodeBracket",
+            ["Link"] = "Link",
+            ["TurnInto"] = "ArrowTurnRightDown",
+            ["Duplicate"] = "DocumentDuplicate",
+            ["Trash"] = "Trash",
+            ["MoveUp"] = "ArrowUp",
+            ["MoveDown"] = "ArrowDown",
+            ["Move"] = "ArrowsUpDown",
+            ["Copy"] = "Clipboard",
+            ["InsertAbove"] = "ArrowUpOnSquare",
+            ["InsertBelow"] = "ArrowDownOnSquare",
+            ["Color"] = "Swatch",
+            ["Check"] = "Check",
+            ["Reset"] = "ArrowPath",
+
+            // Formatting extensions.
+            ["Highlight"] = "PaintBrush",
+            ["TextColor"] = "EyeDropper",
+            ["AlignLeft"] = "Bars3BottomLeft",
+            ["AlignCenter"] = "Bars3",
+            ["AlignRight"] = "Bars3BottomRight",
+            ["Palette"] = "Swatch",
+        };
+
+        return map.ToFrozenDictionary(StringComparer.Ordinal);
+    }
+
     private void RefreshResolution()
     {
         var normalized = NormalizeKey(IconKey);
         Geometry? geometry = null;
-        string? glyph = null;
+        string? heroIconName = null;
 
         if (normalized is not null)
         {
-            if (TryFindIconResource(ShortGeometryResourcePrefix + normalized, out var geometryResource) ||
-                TryFindIconResource(GeometryResourcePrefix + normalized, out geometryResource))
+            if (SemanticHeroIcons.TryGetValue(normalized, out var mappedName))
             {
-                geometry = geometryResource as Geometry;
+                heroIconName = mappedName;
             }
 
-            if (geometry is null &&
-                (TryFindIconResource(ShortGlyphResourcePrefix + normalized, out var glyphResource) ||
-                 TryFindIconResource(GlyphResourcePrefix + normalized, out glyphResource)))
+            if (TryFindGeometryResource(normalized, out var geometryResource))
             {
-                if (glyphResource is string text && !string.IsNullOrWhiteSpace(text))
-                {
-                    glyph = text;
-                }
+                geometry = geometryResource;
             }
         }
 
         if (ReferenceEquals(_resolvedGeometry, geometry) &&
-            string.Equals(_resolvedGlyph, glyph, StringComparison.Ordinal) &&
+            string.Equals(_resolvedHeroIconName, heroIconName, StringComparison.Ordinal) &&
             string.Equals(_normalizedKey, normalized, StringComparison.Ordinal))
         {
             return;
         }
 
         _resolvedGeometry = geometry;
-        _resolvedGlyph = glyph;
+        _resolvedHeroIconName = heroIconName;
         _normalizedKey = normalized;
         InvalidateMeasure();
         InvalidateVisual();
+    }
+
+    private bool TryFindGeometryResource(string normalized, out Geometry? geometry)
+    {
+        if (TryFindIconResource(ShortGeometryResourcePrefix + normalized, out var resource) ||
+            TryFindIconResource(GeometryResourcePrefix + normalized, out resource))
+        {
+            if (resource is Geometry value)
+            {
+                geometry = value;
+                return true;
+            }
+        }
+
+        geometry = null;
+        return false;
     }
 
     private bool TryFindIconResource(string key, out object? value)
@@ -264,48 +330,6 @@ public class Icon : Control
         {
             context.DrawGeometry(null, pen, geometry);
         }
-    }
-
-    private void DrawGlyph(DrawingContext context, string glyph, IBrush brush, Rect box)
-    {
-        var family = ResolveGlyphFontFamily();
-        var fontSize = Math.Max(1d, box.Height * 0.75d);
-        var typeface = new Typeface(family, FontStyle.Normal, FontWeight.SemiBold);
-        var probe = new FormattedText(
-            glyph,
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            typeface,
-            fontSize,
-            brush);
-
-        var widthLimit = box.Width * 0.92d;
-        if (probe.Width > widthLimit && probe.Width > 0d)
-        {
-            fontSize *= widthLimit / probe.Width;
-            probe = new FormattedText(
-                glyph,
-                CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight,
-                typeface,
-                fontSize,
-                brush);
-        }
-
-        var x = box.X + (box.Width - probe.Width) / 2d;
-        var y = box.Y + (box.Height - probe.Height) / 2d;
-        context.DrawText(probe, new Point(x, y));
-    }
-
-    private FontFamily ResolveGlyphFontFamily()
-    {
-        if (this.TryFindResource("UnieditorFontFamily", out var resource) &&
-            resource is FontFamily family)
-        {
-            return family;
-        }
-
-        return FontFamily.Default;
     }
 
     private static double SanitizeSize(double size)
