@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Themes;
@@ -223,6 +224,26 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorColorSwatchCheckSize", 12d);
         AssertCornerRadius(theme, "UnieditorColorSwatchCheckCornerRadius", new CornerRadius(6));
         AssertDouble(theme, "UnieditorColorSwatchCheckIconSize", 10d);
+    }
+
+    [AvaloniaFact]
+    public void EmojiFontTokenUsesBundledNotoFamilyWithDefaultFallback()
+    {
+        var theme = new UnieditorTheme();
+
+        Assert.True(theme.TryGetResource("UnieditorEmojiFontFamily", null, out var raw));
+        var family = Assert.IsType<FontFamily>(raw);
+        Assert.Equal("Noto Color Emoji", family.Name);
+        Assert.Equal(["Noto Color Emoji", "$Default"], family.FamilyNames);
+        Assert.NotNull(family.Key);
+        Assert.Contains(
+            "avares://Unieditor.Avalonia/Assets/Fonts/NotoColorEmoji.ttf#Noto Color Emoji",
+            family.Key.Source.ToString(),
+            StringComparison.Ordinal);
+        Assert.True(AssetLoader.Exists(
+            new Uri("avares://Unieditor.Avalonia/Assets/Fonts/NotoColorEmoji.ttf")));
+        Assert.True(FontManager.Current.TryGetGlyphTypeface(new Typeface(family), out var glyphTypeface));
+        Assert.Equal("Noto Color Emoji", glyphTypeface.FamilyName);
     }
 
     [AvaloniaFact]
