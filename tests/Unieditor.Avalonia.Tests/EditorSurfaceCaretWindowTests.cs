@@ -327,4 +327,41 @@ public sealed class EditorSurfaceCaretWindowTests
         }
     }
 
+    [AvaloniaFact]
+    public void DetachingFromDeactivatedWindowReleasesWindowSubscriptions()
+    {
+        var (window, surface, scheduler, editor) = ShowCaretEditor();
+        try
+        {
+            var line = LineFor(surface, editor);
+            InputTestSupport.FocusSurface(surface);
+            DeactivateWindow(window);
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+            var schedules = scheduler.ScheduleCount;
+
+            window.Content = null;
+            ActivateWindow(window);
+
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(line.IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+            Assert.False(scheduler.FireTick());
+            Assert.False(surface.IsCaretVisible);
+            Assert.Equal(schedules, scheduler.ScheduleCount);
+
+            DeactivateWindow(window);
+            ActivateWindow(window);
+
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+            Assert.Equal(schedules, scheduler.ScheduleCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
 }
