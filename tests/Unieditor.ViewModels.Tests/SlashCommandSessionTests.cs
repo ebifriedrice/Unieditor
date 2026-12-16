@@ -162,4 +162,47 @@ public sealed class SlashCommandSessionTests
         Assert.Equal(editor.Slash.Menu.AllItems, editor.Slash.Menu.Items);
         Assert.Equal(0, editor.Slash.Menu.SelectedIndex);
     }
+
+    [Fact]
+    public void MovingCaretWithinQueryNarrowsQueryAndMovingBeforeSlashCloses()
+    {
+        var editor = SlashTestHelpers.EditorAt("x /head", 7);
+        var path = new NodePath(0);
+        Assert.True(editor.TryOpenAt(path, 2));
+        Assert.True(editor.Slash.IsOpen);
+        Assert.Equal("head", editor.Slash.Query);
+
+        editor.SetCaret(new DocumentPosition(path, 6));
+
+        Assert.True(editor.Slash.IsOpen);
+        Assert.Equal("hea", editor.Slash.Query);
+        Assert.Equal("hea", editor.Slash.Menu.Query);
+        Assert.Equal(
+            [BlockInsertKind.Heading1, BlockInsertKind.Heading2, BlockInsertKind.Heading3],
+            editor.Slash.Menu.Items.Select(item => item.Kind));
+
+        editor.SetCaret(new DocumentPosition(path, 3));
+
+        Assert.True(editor.Slash.IsOpen);
+        Assert.Equal(string.Empty, editor.Slash.Query);
+        Assert.Equal(editor.Slash.Menu.AllItems, editor.Slash.Menu.Items);
+
+        editor.SetCaret(new DocumentPosition(path, 2));
+
+        Assert.False(editor.Slash.IsOpen);
+        Assert.Equal("x /head", SlashTestHelpers.BlockText(editor.State.Document, path));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 2)),
+            editor.State.Selection);
+
+        var beforeSlash = SlashTestHelpers.EditorAt("x /head", 7);
+        Assert.True(beforeSlash.TryOpenAt(path, 2));
+        beforeSlash.SetCaret(new DocumentPosition(path, 1));
+
+        Assert.False(beforeSlash.Slash.IsOpen);
+        Assert.Equal("x /head", SlashTestHelpers.BlockText(beforeSlash.State.Document, path));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 1)),
+            beforeSlash.State.Selection);
+    }
 }
