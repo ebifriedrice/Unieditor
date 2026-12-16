@@ -194,12 +194,21 @@ public partial class UnieditorView : UserControl
                 Cursor = grabbingCursor;
             }
         }
+        else if (EditorCursors.UseCustomCursors)
+        {
+            Cursor = EditorCursors.Arrow;
+        }
         else
         {
             ClearValue(CursorProperty);
         }
 
         PART_Surface.SetBlockDragCursor(grabbing);
+    }
+
+    private void OnCursorModeChanged(object? sender, EventArgs e)
+    {
+        ApplyDragCursorState();
     }
 
     public EditorViewModel? Editor
@@ -489,6 +498,7 @@ public partial class UnieditorView : UserControl
         base.OnAttachedToVisualTree(e);
         _isAttached = true;
         PlatformBackDispatcher.Register(_backHandler);
+        EditorCursors.UseCustomCursorsChanged += OnCursorModeChanged;
         PART_Surface.LayoutUpdated += OnSurfaceLayoutUpdated;
         PART_Surface.SizeChanged += OnSurfaceSizeChanged;
         PART_Toolbar.SizeChanged += OnToolbarSizeChanged;
@@ -509,6 +519,7 @@ public partial class UnieditorView : UserControl
     {
         _isAttached = false;
         PlatformBackDispatcher.Unregister(_backHandler);
+        EditorCursors.UseCustomCursorsChanged -= OnCursorModeChanged;
         PART_Surface.LayoutUpdated -= OnSurfaceLayoutUpdated;
         PART_Surface.SizeChanged -= OnSurfaceSizeChanged;
         PART_Toolbar.SizeChanged -= OnToolbarSizeChanged;

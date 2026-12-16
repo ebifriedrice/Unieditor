@@ -138,7 +138,7 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="HorizontalAlignment" Value="Left" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border x:Name="PART_CheckBoxBorder"
@@ -249,7 +249,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Left" />
     <Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="VerticalContentAlignment" Value="Top" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}"
@@ -296,7 +296,7 @@
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}"
@@ -421,7 +421,7 @@
   </Style>
 
   <Style Selector="Border.math-block.math-display">
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
   </Style>
 
   <Style Selector="Border.math-block.math-display:pointerover">
@@ -450,6 +450,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorBlockCornerRadius}" />
   </Style>
   <Style Selector="TextBox.math-input">
+    <Setter Property="Cursor" Value="{controls:EditorCursor IBeam}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorCodeFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorCodeFontSize}" />
@@ -478,7 +479,7 @@
     <Setter Property="FontSize" Value="{DynamicResource UnieditorToolbarFontSize}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}"
@@ -527,7 +528,7 @@
     <Setter Property="Height" Value="{DynamicResource UnieditorPageCoverHeight}" />
     <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverBrush}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPageCoverCornerRadius}" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
   </Style>
   <Style Selector="Border.page-cover.cover-ocean">
     <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverOceanBrush}" />
@@ -572,7 +573,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPageControlRadius}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}"
@@ -636,7 +637,7 @@
     <Setter Property="FontSize" Value="{DynamicResource UnieditorPageControlFontSize}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}"
@@ -684,6 +685,7 @@
     <Setter Property="CornerRadius" Value="0" />
   </Style>
   <Style Selector="TextBox.page-title">
+    <Setter Property="Cursor" Value="{controls:EditorCursor IBeam}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
@@ -723,6 +725,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorEmojiSearchCornerRadius}" />
   </Style>
   <Style Selector="TextBox.emoji-search">
+    <Setter Property="Cursor" Value="{controls:EditorCursor IBeam}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Height" Value="{DynamicResource UnieditorEmojiSearchHeight}" />
     <Setter Property="MinHeight" Value="{DynamicResource UnieditorEmojiSearchHeight}" />
@@ -777,7 +780,7 @@
     <Setter Property="FontSize" Value="{DynamicResource UnieditorEmojiFontSize}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}"
@@ -812,7 +815,7 @@
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}"
@@ -856,7 +859,7 @@
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCoverOptionCornerRadius}" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}"
