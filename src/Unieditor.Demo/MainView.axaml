@@ -41,6 +41,8 @@
                   <MenuItem Header="Callout" Click="OnInsertCalloutClick" />
                   <MenuItem Header="Math block" Click="OnInsertMathClick" />
                   <MenuItem Header="2 columns" Click="OnInsertColumnsClick" />
+                  <MenuItem Header="Image" Click="OnInsertImageClick" />
+                  <MenuItem Header="File" Click="OnInsertFileClick" />
                 </MenuFlyout>
               </Button.Flyout>
             </Button>

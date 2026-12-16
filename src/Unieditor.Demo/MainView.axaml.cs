@@ -7,6 +7,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Services;
+using Unieditor.ViewModels;
 
 namespace Unieditor.Demo;
 
@@ -237,6 +238,28 @@ public partial class MainView : UserControl, IDisposable
         }
 
         _viewModel.Editor.InsertMathBlock();
+        FocusEditor();
+    }
+
+    private void OnInsertImageClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _viewModel.Editor.InsertBlockKind(BlockInsertKind.Image);
+        FocusEditor();
+    }
+
+    private void OnInsertFileClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _viewModel.Editor.InsertBlockKind(BlockInsertKind.File);
         FocusEditor();
     }
 
