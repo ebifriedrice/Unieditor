@@ -98,6 +98,14 @@ public sealed partial class MathBlockViewModel : BlockViewModel
         }
     }
 
+    internal override void OnDocumentReplaced()
+    {
+        base.OnDocumentReplaced();
+        DraftLatex = Latex;
+        IsEditing = false;
+        OnPropertyChanged(nameof(PreviewLatex));
+    }
+
     private bool TryGetSavedLatex(out string latex)
     {
         latex = string.Empty;

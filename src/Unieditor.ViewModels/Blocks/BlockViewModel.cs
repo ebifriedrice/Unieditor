@@ -71,6 +71,16 @@ public partial class BlockViewModel : ObservableObject
     {
     }
 
+    /// <summary>
+    /// Called when the editor replaces its whole document so subclasses can drop transient
+    /// interaction state that does not belong to the document snapshot. The node itself has
+    /// already been reconciled when this runs during a state change, or is about to be
+    /// replaced when the editor resets existing view models before swapping documents.
+    /// </summary>
+    internal virtual void OnDocumentReplaced()
+    {
+    }
+
     protected void NotifyHasChildrenChanged()
     {
         OnPropertyChanged(nameof(HasChildren));

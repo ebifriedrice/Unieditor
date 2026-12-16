@@ -119,6 +119,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(document);
         var start = DocumentText.GetDocumentStartPosition(document);
         var selection = start.HasValue ? DocumentSelection.Collapsed(start.Value) : null;
+        ResetBlockTransientState();
         State.ResetDocument(document, selection, clearHistory);
         Input.Refresh();
     }
@@ -158,10 +159,23 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         if (e.DocumentChanged)
         {
             ReconcileDocument();
+            if (e.Source == EditorChangeSource.Programmatic)
+            {
+                ResetBlockTransientState();
+            }
+
             Input.Refresh();
         }
 
         RefreshDerivedState();
+    }
+
+    private void ResetBlockTransientState()
+    {
+        foreach (var block in EnumerateBlocks())
+        {
+            block.OnDocumentReplaced();
+        }
     }
 
     private void RefreshDerivedState()
