@@ -1,0 +1,98 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Layout;
+using Avalonia.VisualTree;
+using Unieditor.ViewModels.Blocks;
+
+namespace Unieditor.Avalonia.Controls;
+
+/// <summary>
+/// Renders a flat collection of <see cref="BlockViewModel"/> instances, choosing a view for
+/// each item through a <see cref="BlockViewRegistry"/>. The default items panel is a vertical
+/// StackPanel; child collections bind their own nested BlockListView and inherit the registry
+/// from the nearest ancestor list, falling back to
+/// <see cref="BlockViewRegistry.Default"/> when no explicit registry is available.
+/// </summary>
+public class BlockListView : ItemsControl
+{
+    public static readonly StyledProperty<IEnumerable<BlockViewModel>?> BlocksProperty =
+        AvaloniaProperty.Register<BlockListView, IEnumerable<BlockViewModel>?>(nameof(Blocks));
+
+    public static readonly StyledProperty<BlockViewRegistry?> RegistryProperty =
+        AvaloniaProperty.Register<BlockListView, BlockViewRegistry?>(nameof(Registry));
+
+    public BlockListView()
+    {
+        ItemsPanel = new FuncTemplate<Panel?>(static () => new StackPanel
+        {
+            Orientation = Orientation.Vertical,
+        });
+        ItemTemplate = CreateItemTemplate();
+    }
+
+    public IEnumerable<BlockViewModel>? Blocks
+    {
+        get => GetValue(BlocksProperty);
+        set => SetValue(BlocksProperty, value);
+    }
+
+    public BlockViewRegistry? Registry
+    {
+        get => GetValue(RegistryProperty);
+        set => SetValue(RegistryProperty, value);
+    }
+
+    public BlockViewRegistry EffectiveRegistry
+    {
+        get
+        {
+            if (Registry is not null)
+            {
+                return Registry;
+            }
+
+            for (var ancestor = this.GetVisualParent(); ancestor is not null; ancestor = ancestor.GetVisualParent())
+            {
+                if (ancestor is BlockListView list && list.Registry is not null)
+                {
+                    return list.Registry;
+                }
+            }
+
+            return BlockViewRegistry.Default;
+        }
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == BlocksProperty)
+        {
+            ItemsSource = change.GetNewValue<IEnumerable<BlockViewModel>?>();
+        }
+        else if (change.Property == RegistryProperty)
+        {
+            ItemTemplate = CreateItemTemplate();
+        }
+    }
+
+    private IDataTemplate CreateItemTemplate()
+    {
+        return new FuncDataTemplate<BlockViewModel>(
+            (block, _) => CreateView(block),
+            supportsRecycling: false);
+    }
+
+    private Control CreateView(BlockViewModel block)
+    {
+        var view = EffectiveRegistry.CreateView(block);
+        view.DataContext = block;
+        if (!view.Classes.Contains("block-view"))
+        {
+            view.Classes.Add("block-view");
+        }
+
+        return view;
+    }
+}

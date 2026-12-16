@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             x:Class="Unieditor.Avalonia.Views.UnsupportedBlockView"
+             x:DataType="blocks:BlockViewModel"
+             Classes="block-view unsupported-block">
+  <StackPanel Classes="block-layout">
+    <TextBlock Classes="unsupported-label" Text="{Binding Type}" />
+    <controls:BlockListView Classes="block-children"
+                            Blocks="{Binding Children}"
+                            IsVisible="{Binding HasChildren}" />
+  </StackPanel>
+</UserControl>
