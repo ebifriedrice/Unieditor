@@ -362,6 +362,13 @@ public sealed class DemoIntegrationTests
             Assert.Contains("\"type\": \"column_list\"", json);
             Assert.Contains("\"type\": \"math\"", json);
             Assert.Contains("\"latex\"", json);
+            Assert.Contains("\"type\": \"bookmark\"", json);
+            Assert.Contains("\"type\": \"video\"", json);
+            Assert.Contains("\"type\": \"pdf\"", json);
+            Assert.Contains("\"site_name\"", json);
+            Assert.Contains("\"thumbnail_url\"", json);
+            Assert.Contains("\"provider\"", json);
+            Assert.Contains("\"file_name\"", json);
 
             model.NewDocument();
             Assert.Single(model.Editor.Blocks);
