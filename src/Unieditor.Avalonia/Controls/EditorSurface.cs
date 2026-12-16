@@ -77,6 +77,8 @@ public partial class EditorSurface : TemplatedControl
 
         OnApplyTemplateImePartial();
         OnApplyTemplateCursorPartial();
+        ConnectSelectionHandles(e.NameScope.Find<SelectionHandleOverlay>("PART_SelectionHandles"));
+        HookSelectionHandleScrollViewer(ScrollViewer);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

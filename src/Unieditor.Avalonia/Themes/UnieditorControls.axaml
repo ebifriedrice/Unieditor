@@ -45,25 +45,31 @@
             <Border Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}">
-              <ScrollViewer x:Name="PART_ScrollViewer"
-                            HorizontalScrollBarVisibility="Disabled"
-                            VerticalScrollBarVisibility="Auto"
-                            HorizontalContentAlignment="Stretch"
-                            VerticalContentAlignment="Top">
-                <Border x:Name="PART_Page"
-                        MaxWidth="{DynamicResource UnieditorPageMaxWidth}"
-                        Padding="0"
-                        HorizontalAlignment="Stretch">
-                  <StackPanel Classes="page-layout">
-                    <views:PageHeaderView x:Name="PART_PageHeader" />
-                    <Border x:Name="PART_PageBlocks"
-                            Classes="page-blocks"
-                            Padding="{DynamicResource UnieditorEditorPadding}">
-                      <controls:BlockListView x:Name="PART_BlockList" />
-                    </Border>
-                  </StackPanel>
-                </Border>
-              </ScrollViewer>
+              <Grid>
+                <ScrollViewer x:Name="PART_ScrollViewer"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalContentAlignment="Stretch"
+                              VerticalContentAlignment="Top">
+                  <Border x:Name="PART_Page"
+                          MaxWidth="{DynamicResource UnieditorPageMaxWidth}"
+                          Padding="0"
+                          HorizontalAlignment="Stretch">
+                    <StackPanel Classes="page-layout">
+                      <views:PageHeaderView x:Name="PART_PageHeader" />
+                      <Border x:Name="PART_PageBlocks"
+                              Classes="page-blocks"
+                              Padding="{DynamicResource UnieditorEditorPadding}">
+                        <controls:BlockListView x:Name="PART_BlockList" />
+                      </Border>
+                    </StackPanel>
+                  </Border>
+                </ScrollViewer>
+                <controls:SelectionHandleOverlay x:Name="PART_SelectionHandles"
+                                                 Fill="{DynamicResource UnieditorSelectionHandleBrush}"
+                                                 IsHitTestVisible="False"
+                                                 IsVisible="False" />
+              </Grid>
             </Border>
           </ControlTemplate>
         </Setter>
