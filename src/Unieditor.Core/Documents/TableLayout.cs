@@ -44,7 +44,7 @@ public sealed class TableLayout
     private const int MaxInferredRows = 1000;
     private const int MaxInferredColumns = 128;
 
-    internal static readonly TableLayout EmptyLayout = new(
+    public static readonly TableLayout EmptyLayout = new(
         0,
         0,
         isCanonical: false,

@@ -48,11 +48,12 @@ public static class TableCommands
         EditorState state,
         int rows = DefaultRows,
         int columns = DefaultColumns,
-        NodePath? anchorPath = null)
+        NodePath? anchorPath = null,
+        bool before = false)
     {
         ArgumentNullException.ThrowIfNull(state);
         ValidateDimensions(rows, columns);
-        var table = CreateTable(rows, columns);
+        var table = CreateTableNode(rows, columns);
         var transaction = state.CreateTransaction();
         NodePath tablePath;
         if (anchorPath.HasValue)
@@ -67,8 +68,9 @@ public static class TableCommands
 
             var parentPath = anchor.Parent!.Value;
             var anchorIndex = anchor.Segments[^1];
-            transaction.InsertChildren(parentPath, anchorIndex + 1, table);
-            tablePath = parentPath.Append(anchorIndex + 1);
+            var insertIndex = before ? anchorIndex : anchorIndex + 1;
+            transaction.InsertChildren(parentPath, insertIndex, table);
+            tablePath = parentPath.Append(insertIndex);
         }
         else
         {
@@ -714,8 +716,16 @@ public static class TableCommands
         state.Apply(transaction);
     }
 
-    private static Node CreateTable(int rows, int columns)
+    /// <summary>
+    /// Builds a detached canonical table node with <paramref name="rows"/> rows and
+    /// <paramref name="columns"/> columns, each cell holding one empty paragraph. Used by
+    /// insertion commands and slash-command execution which build table replacements inside
+    /// their own transaction. Dimensions outside the supported range throw
+    /// <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    public static Node CreateTableNode(int rows = DefaultRows, int columns = DefaultColumns)
     {
+        ValidateDimensions(rows, columns);
         var cells = new Node[rows * columns];
         for (var row = 0; row < rows; row++)
         {
