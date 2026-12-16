@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -22,8 +23,27 @@ public class RichTextLine : Control
     private static readonly TextDecorationCollection DefaultStrikethroughDecorations = CreateDecorations(TextDecorationLocation.Strikethrough);
     private static readonly TextDecorationCollection DefaultLinkDecorations = CreateDecorations(TextDecorationLocation.Underline);
 
+    private const char InlineMathPlaceholder = '\uFFFC';
+    private const char ReservedSpace = '\u00A0';
+
+    // Inline math atoms reserve their measured width in the display text with invisible
+    // non-breaking spaces; the atom list and offset maps bridge logical text offsets and
+    // the display offsets used by TextLayout hit testing and selection geometry.
+
+    private readonly InlineMathCache _mathCache = new();
     private TextLayout? _layout;
     private double _layoutMaxWidth = double.PositiveInfinity;
+    private List<InlineMathAtom> _mathAtoms = new();
+    private int[]? _logicalToDisplay;
+    private int[]? _displayToLogical;
+    private int _displayLength;
+
+    private sealed record InlineMathAtom(
+        int LogicalIndex,
+        int DisplayStart,
+        int DisplayLength,
+        InlineMathKey Key,
+        InlineMathMetrics Metrics);
 
     static RichTextLine()
     {
@@ -615,7 +635,17 @@ public class RichTextLine : Control
         }
 
         var layout = _layout!;
-        double desiredWidth = LogicalLength == 0 ? 0d : layout.Width;
+        double layoutWidth = layout.Width;
+        if (_mathAtoms.Count > 0)
+        {
+            double inclusiveWidth = layout.WidthIncludingTrailingWhitespace;
+            if (double.IsFinite(inclusiveWidth) && (!double.IsFinite(layoutWidth) || inclusiveWidth > layoutWidth))
+            {
+                layoutWidth = inclusiveWidth;
+            }
+        }
+
+        double desiredWidth = LogicalLength == 0 ? 0d : layoutWidth;
         if (double.IsFinite(widthConstraint))
         {
             desiredWidth = Math.Min(desiredWidth, widthConstraint);
@@ -657,12 +687,14 @@ public class RichTextLine : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         DisposeLayout();
+        _mathCache.Clear();
         base.OnDetachedFromVisualTree(e);
     }
 
     private void OnLayoutPropertyChanged()
     {
         DisposeLayout();
+        _mathCache.Clear();
         InvalidateMeasure();
         InvalidateVisual();
     }
@@ -696,6 +728,10 @@ public class RichTextLine : Control
     {
         _layout?.Dispose();
         _layout = null;
+        _mathAtoms = new List<InlineMathAtom>();
+        _logicalToDisplay = null;
+        _displayToLogical = null;
+        _displayLength = 0;
     }
 
     private TextLayout? EnsureLayout()
@@ -711,56 +747,186 @@ public class RichTextLine : Control
     private void BuildLayout(double maxWidth)
     {
         double normalizedWidth = NormalizeConstraint(maxWidth);
-        var layout = CreateLayout(normalizedWidth);
+        var layout = CreateLayout(
+            normalizedWidth,
+            out var atoms,
+            out var logicalToDisplay,
+            out var displayToLogical,
+            out int displayLength);
         _layout?.Dispose();
         _layout = layout;
         _layoutMaxWidth = normalizedWidth;
+        _mathAtoms = atoms;
+        _logicalToDisplay = logicalToDisplay;
+        _displayToLogical = displayToLogical;
+        _displayLength = displayLength;
     }
 
-    private TextLayout CreateLayout(double maxWidth)
+    private TextLayout CreateLayout(
+        double maxWidth,
+        out List<InlineMathAtom> atoms,
+        out int[] logicalToDisplay,
+        out int[] displayToLogical,
+        out int displayLength)
     {
         var content = Content ?? RichTextContent.Empty;
-        string text = content.Text;
-        bool isEmpty = text.Length == 0;
-        if (isEmpty)
-        {
-            text = " ";
-        }
-
+        string logicalText = content.Text;
         var baseFontFamily = FontFamily ?? DefaultFontFamily;
         var baseForeground = Foreground ?? DefaultForeground;
         var baseTypeface = new Typeface(baseFontFamily, FontStyle, FontWeight, FontStretch.Normal);
 
-        IReadOnlyList<ValueSpan<TextRunProperties>>? overrides = null;
-        if (!isEmpty && content.Runs.Count > 0)
+        var displayToLogicalBuilder = new List<int>(Math.Max(1, logicalText.Length + 1));
+
+        if (logicalText.Length == 0)
         {
-            var list = new List<ValueSpan<TextRunProperties>>(content.Runs.Count);
-            int offset = 0;
-            foreach (var run in content.Runs)
+            atoms = new List<InlineMathAtom>();
+            logicalToDisplay = new[] { 0 };
+            displayToLogical = new[] { 0, 0 };
+            displayLength = 1;
+            return new TextLayout(
+                " ",
+                baseTypeface,
+                FontSize,
+                baseForeground,
+                TextAlignment,
+                TextWrapping,
+                TextTrimming.None,
+                textDecorations: null,
+                FlowDirection.LeftToRight,
+                maxWidth,
+                double.PositiveInfinity,
+                LineHeight,
+                LetterSpacing,
+                int.MaxValue,
+                fontFeatures: null,
+                textStyleOverrides: null,
+                textRunCache: null);
+        }
+
+        var placeholderProperties = new GenericTextRunProperties(
+            baseTypeface,
+            FontSize,
+            textDecorations: null,
+            foregroundBrush: baseForeground,
+            backgroundBrush: null,
+            BaselineAlignment.Baseline,
+            CultureInfo.CurrentCulture,
+            fontFeatures: null);
+        var displayText = new StringBuilder(logicalText.Length);
+        var overrides = new List<ValueSpan<TextRunProperties>>(content.Runs.Count);
+        atoms = new List<InlineMathAtom>();
+        var logicalToDisplayMap = new int[logicalText.Length + 1];
+        logicalToDisplay = logicalToDisplayMap;
+        displayToLogicalBuilder.Add(0);
+        int logicalOffset = 0;
+        int displayOffset = 0;
+        double reservedSpaceWidth = double.NaN;
+
+        void AppendNormalSegment(string segment, TextRunProperties properties)
+        {
+            if (segment.Length == 0)
             {
-                int runLength = run.Text.Length;
-                if (runLength == 0)
+                return;
+            }
+
+            int startDisplay = displayOffset;
+            displayText.Append(segment);
+            for (int i = 0; i < segment.Length; i++)
+            {
+                logicalOffset++;
+                displayOffset++;
+                logicalToDisplayMap[logicalOffset] = displayOffset;
+                displayToLogicalBuilder.Add(logicalOffset);
+            }
+
+            overrides.Add(new ValueSpan<TextRunProperties>(startDisplay, segment.Length, properties));
+        }
+
+        foreach (var run in content.Runs)
+        {
+            if (run.Text.Length == 0)
+            {
+                continue;
+            }
+
+            if (run.InlineMath is null || !run.Text.Contains(InlineMathPlaceholder))
+            {
+                var runProperties = BuildRunProperties(run, baseFontFamily, baseForeground);
+                AppendNormalSegment(run.Text, runProperties);
+                continue;
+            }
+
+            string latexSource = run.InlineMath;
+            var placeholderRunProperties = BuildRunProperties(run, baseFontFamily, baseForeground);
+            var mathForeground = ResolveRunForeground(run, baseForeground);
+            var mathColor = ResolveBrushColor(mathForeground, baseForeground);
+            uint packedColor = InlineMathCache.PackColor(mathColor);
+            string typefaceKey = InlineMathCache.GetTypefaceKey(baseTypeface);
+            int segmentStart = 0;
+            for (int i = 0; i < run.Text.Length; i++)
+            {
+                if (run.Text[i] != InlineMathPlaceholder)
                 {
                     continue;
                 }
 
-                int spanLength = Math.Min(runLength, Math.Max(0, text.Length - offset));
-                if (spanLength > 0)
+                if (i > segmentStart)
                 {
-                    var runProperties = BuildRunProperties(run, baseFontFamily, baseForeground);
-                    list.Add(new ValueSpan<TextRunProperties>(offset, spanLength, runProperties));
-                    offset += spanLength;
+                    AppendNormalSegment(run.Text[segmentStart..i], placeholderRunProperties);
                 }
+
+                var metrics = _mathCache.GetMetrics(
+                    latexSource,
+                    FontSize,
+                    packedColor,
+                    baseTypeface);
+                if (double.IsNaN(reservedSpaceWidth))
+                {
+                    reservedSpaceWidth = MeasureReservedSpaceWidth(baseTypeface, FontSize);
+                }
+
+                // Non-breaking spaces stay invisible while reserving the measured math
+                // width for line wrapping, selection geometry and caret positions.
+                int reservedCount = ComputeReservedSpaceCount(metrics.Width, reservedSpaceWidth);
+                int startDisplay = displayOffset;
+                logicalToDisplayMap[logicalOffset] = displayOffset;
+                displayText.Append(ReservedSpace, reservedCount);
+                for (int k = 0; k < reservedCount; k++)
+                {
+                    displayOffset++;
+                    displayToLogicalBuilder.Add(k == reservedCount - 1 ? logicalOffset + 1 : -1);
+                }
+
+                overrides.Add(new ValueSpan<TextRunProperties>(startDisplay, reservedCount, placeholderProperties));
+                atoms.Add(new InlineMathAtom(
+                    logicalOffset,
+                    startDisplay,
+                    reservedCount,
+                    new InlineMathKey(latexSource, FontSize, packedColor, typefaceKey),
+                    metrics));
+                logicalOffset++;
+                logicalToDisplayMap[logicalOffset] = displayOffset;
+                segmentStart = i + 1;
             }
 
-            if (list.Count > 0)
+            if (segmentStart < run.Text.Length)
             {
-                overrides = list;
+                AppendNormalSegment(run.Text[segmentStart..], placeholderRunProperties);
             }
         }
 
+        if (logicalOffset < logicalText.Length)
+        {
+            AppendNormalSegment(logicalText[logicalOffset..], placeholderProperties);
+        }
+
+        logicalToDisplayMap[logicalOffset] = displayOffset;
+        displayToLogical = displayToLogicalBuilder.ToArray();
+        displayLength = displayOffset;
+
+        IReadOnlyList<ValueSpan<TextRunProperties>>? overridesList = overrides.Count > 0 ? overrides : null;
         return new TextLayout(
-            text,
+            displayText.ToString(),
             baseTypeface,
             FontSize,
             baseForeground,
@@ -775,18 +941,71 @@ public class RichTextLine : Control
             LetterSpacing,
             int.MaxValue,
             fontFeatures: null,
-            overrides,
+            textStyleOverrides: overridesList,
             textRunCache: null);
     }
 
-    private TextRunProperties BuildRunProperties(InlineRun run, FontFamily baseFontFamily, IBrush baseForeground)
+    private double MeasureReservedSpaceWidth(Typeface typeface, double fontSize)
     {
-        var fontFamily = run.Code && CodeFontFamily is not null ? CodeFontFamily : baseFontFamily;
-        double fontSize = run.Code && !double.IsNaN(CodeFontSize) && CodeFontSize > 0 ? CodeFontSize : FontSize;
-        var fontWeight = run.Bold ? BoldFontWeight : FontWeight;
-        var fontStyle = run.Italic ? ItalicFontStyle : FontStyle;
-        var typeface = new Typeface(fontFamily, fontStyle, fontWeight, FontStretch.Normal);
+        try
+        {
+            using var layout = new TextLayout(
+                ReservedSpace.ToString(),
+                typeface,
+                fontSize,
+                Brushes.Black,
+                TextAlignment.Left,
+                TextWrapping.NoWrap,
+                TextTrimming.None,
+                textDecorations: null,
+                FlowDirection.LeftToRight,
+                double.PositiveInfinity,
+                double.PositiveInfinity,
+                lineHeight: double.NaN,
+                LetterSpacing,
+                int.MaxValue,
+                fontFeatures: null,
+                textStyleOverrides: null,
+                textRunCache: null);
+            double width = layout.WidthIncludingTrailingWhitespace;
+            if (!double.IsFinite(width) || width <= 0d)
+            {
+                width = layout.Width;
+            }
 
+            if (double.IsFinite(width) && width > 0d)
+            {
+                return width;
+            }
+        }
+        catch
+        {
+            // Fall through to a font-size based approximation.
+        }
+
+        double fallback = double.IsFinite(fontSize) && fontSize > 0d ? fontSize * 0.25d : 4d;
+        return Math.Max(1d, fallback);
+    }
+
+    private static int ComputeReservedSpaceCount(double mathWidth, double spaceWidth)
+    {
+        if (!double.IsFinite(mathWidth) || mathWidth <= 0d ||
+            !double.IsFinite(spaceWidth) || spaceWidth <= 0d)
+        {
+            return 1;
+        }
+
+        double count = Math.Ceiling(mathWidth / spaceWidth);
+        if (!double.IsFinite(count) || count < 1d)
+        {
+            return 1;
+        }
+
+        return count >= int.MaxValue ? int.MaxValue : (int)count;
+    }
+
+    private IBrush ResolveRunForeground(InlineRun run, IBrush baseForeground)
+    {
         IBrush? foreground = null;
         if (run.FontColor is not null)
         {
@@ -803,7 +1022,33 @@ public class RichTextLine : Control
             foreground = LinkBrush;
         }
 
-        foreground ??= baseForeground;
+        return foreground ?? baseForeground;
+    }
+
+    private static Color ResolveBrushColor(IBrush? brush, IBrush? fallback)
+    {
+        if (brush is ISolidColorBrush solid)
+        {
+            return solid.Color;
+        }
+
+        if (fallback is ISolidColorBrush fallbackSolid)
+        {
+            return fallbackSolid.Color;
+        }
+
+        return Colors.Black;
+    }
+
+    private TextRunProperties BuildRunProperties(InlineRun run, FontFamily baseFontFamily, IBrush baseForeground)
+    {
+        var fontFamily = run.Code && CodeFontFamily is not null ? CodeFontFamily : baseFontFamily;
+        double fontSize = run.Code && !double.IsNaN(CodeFontSize) && CodeFontSize > 0 ? CodeFontSize : FontSize;
+        var fontWeight = run.Bold ? BoldFontWeight : FontWeight;
+        var fontStyle = run.Italic ? ItalicFontStyle : FontStyle;
+        var typeface = new Typeface(fontFamily, fontStyle, fontWeight, FontStretch.Normal);
+
+        var foreground = ResolveRunForeground(run, baseForeground);
 
         IBrush? background = null;
         if (run.BackgroundColor is not null)
@@ -895,6 +1140,125 @@ public class RichTextLine : Control
         }
 
         return offset >= length ? length : offset;
+    }
+
+    private int GetDisplayOffset(int logicalOffset)
+    {
+        int clamped = ClampOffset(logicalOffset);
+        var map = _logicalToDisplay;
+        if (map is null || map.Length == 0)
+        {
+            return clamped;
+        }
+
+        if (clamped >= map.Length)
+        {
+            return _displayLength;
+        }
+
+        return Math.Clamp(map[clamped], 0, _displayLength);
+    }
+
+    private int MapDisplayOffsetToLogical(int displayOffset, Point? point, bool preferBeforeInterior = false)
+    {
+        int length = LogicalLength;
+        if (length == 0)
+        {
+            return 0;
+        }
+
+        var map = _displayToLogical;
+        if (map is null || map.Length == 0)
+        {
+            return Math.Clamp(displayOffset, 0, length);
+        }
+
+        int clamped = Math.Clamp(displayOffset, 0, map.Length - 1);
+        int mapped = map[clamped];
+        if (mapped >= 0)
+        {
+            return Math.Clamp(mapped, 0, length);
+        }
+
+        var atom = FindAtomAtDisplayOffset(clamped);
+        if (atom is null)
+        {
+            return Math.Clamp(clamped, 0, length);
+        }
+
+        bool after = !preferBeforeInterior && ResolveAtomSide(atom, point, clamped);
+        return Math.Clamp(after ? atom.LogicalIndex + 1 : atom.LogicalIndex, 0, length);
+    }
+
+    private InlineMathAtom? FindAtomAtDisplayOffset(int displayOffset)
+    {
+        InlineMathAtom? candidate = null;
+        int low = 0;
+        int high = _mathAtoms.Count - 1;
+        while (low <= high)
+        {
+            int mid = low + ((high - low) / 2);
+            var atom = _mathAtoms[mid];
+            if (atom.DisplayStart <= displayOffset)
+            {
+                candidate = atom;
+                low = mid + 1;
+            }
+            else
+            {
+                high = mid - 1;
+            }
+        }
+
+        if (candidate is { } found &&
+            displayOffset >= found.DisplayStart &&
+            displayOffset < found.DisplayStart + found.DisplayLength)
+        {
+            return found;
+        }
+
+        return null;
+    }
+
+    private bool ResolveAtomSide(InlineMathAtom atom, Point? point, int displayOffset)
+    {
+        var layout = _layout;
+        if (point is { } position && layout is not null)
+        {
+            Rect? best = null;
+            double bestDistance = double.PositiveInfinity;
+            foreach (var rect in layout.HitTestTextRange(atom.DisplayStart, atom.DisplayLength))
+            {
+                if (rect.Width <= 0 || rect.Height <= 0)
+                {
+                    continue;
+                }
+
+                double distance = position.Y < rect.Top
+                    ? rect.Top - position.Y
+                    : position.Y > rect.Bottom
+                        ? position.Y - rect.Bottom
+                        : 0d;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = rect;
+                    if (distance <= 0d)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if (best is { } bounds)
+            {
+                return position.X >= bounds.X + bounds.Width / 2d;
+            }
+        }
+
+        int relative = displayOffset - atom.DisplayStart;
+        int remaining = atom.DisplayStart + atom.DisplayLength - displayOffset;
+        return remaining <= relative;
     }
 
     private double GetEffectiveCaretWidth()
