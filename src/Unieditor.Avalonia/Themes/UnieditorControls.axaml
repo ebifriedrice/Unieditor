@@ -16,6 +16,14 @@
         xmlns:controls="using:Unieditor.Avalonia.Controls">
   <Styles.Resources>
     <ResourceDictionary>
+      <ControlTheme x:Key="{x:Type controls:BlockListView}" TargetType="controls:BlockListView">
+        <Setter Property="Template">
+          <ControlTemplate>
+            <ItemsPresenter Name="PART_ItemsPresenter"
+                            ItemsPanel="{TemplateBinding ItemsPanel}" />
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
       <ControlTheme x:Key="{x:Type controls:RichTextLine}" TargetType="controls:RichTextLine">
         <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource UnieditorBodyFontSize}" />
