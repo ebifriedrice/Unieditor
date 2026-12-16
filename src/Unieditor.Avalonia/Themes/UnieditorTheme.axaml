@@ -38,6 +38,18 @@
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FFF0D58A" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFD1D5DB" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2563EB" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBorderBrush" Color="#FFE5E7EB" />
+      <SolidColorBrush x:Key="UnieditorLinkCardHoverBackgroundBrush" Color="#FFF8FAFC" />
+      <SolidColorBrush x:Key="UnieditorLinkCardHoverBorderBrush" Color="#FF93C5FD" />
+      <SolidColorBrush x:Key="UnieditorLinkCardTitleBrush" Color="#FF1F2937" />
+      <SolidColorBrush x:Key="UnieditorLinkCardDescriptionBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorLinkCardOverlineBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorLinkCardFooterBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorLinkCardThumbnailBackgroundBrush" Color="#FFF3F4F6" />
+      <SolidColorBrush x:Key="UnieditorLinkCardThumbnailForegroundBrush" Color="#FF4B5563" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBadgeBackgroundBrush" Color="#FFE0E7FF" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBadgeForegroundBrush" Color="#FF3730A3" />
       <SolidColorBrush x:Key="UnieditorToolbarSurfaceBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorToolbarBackgroundBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorToolbarBorderBrush" Color="#FFD1D5DB" />
@@ -79,6 +91,18 @@
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FFF0D58A" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFD1D5DB" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2563EB" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBorderBrush" Color="#FFE5E7EB" />
+      <SolidColorBrush x:Key="UnieditorLinkCardHoverBackgroundBrush" Color="#FFF8FAFC" />
+      <SolidColorBrush x:Key="UnieditorLinkCardHoverBorderBrush" Color="#FF93C5FD" />
+      <SolidColorBrush x:Key="UnieditorLinkCardTitleBrush" Color="#FF1F2937" />
+      <SolidColorBrush x:Key="UnieditorLinkCardDescriptionBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorLinkCardOverlineBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorLinkCardFooterBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorLinkCardThumbnailBackgroundBrush" Color="#FFF3F4F6" />
+      <SolidColorBrush x:Key="UnieditorLinkCardThumbnailForegroundBrush" Color="#FF4B5563" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBadgeBackgroundBrush" Color="#FFE0E7FF" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBadgeForegroundBrush" Color="#FF3730A3" />
       <SolidColorBrush x:Key="UnieditorToolbarSurfaceBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorToolbarBackgroundBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorToolbarBorderBrush" Color="#FFD1D5DB" />
@@ -120,6 +144,18 @@
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FF6E5A29" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FF3F3F46" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF60A5FA" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBackgroundBrush" Color="#FF252526" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBorderBrush" Color="#FF3F3F46" />
+      <SolidColorBrush x:Key="UnieditorLinkCardHoverBackgroundBrush" Color="#FF2F2F33" />
+      <SolidColorBrush x:Key="UnieditorLinkCardHoverBorderBrush" Color="#FF60A5FA" />
+      <SolidColorBrush x:Key="UnieditorLinkCardTitleBrush" Color="#FFE5E7EB" />
+      <SolidColorBrush x:Key="UnieditorLinkCardDescriptionBrush" Color="#FF9CA3AF" />
+      <SolidColorBrush x:Key="UnieditorLinkCardOverlineBrush" Color="#FF9CA3AF" />
+      <SolidColorBrush x:Key="UnieditorLinkCardFooterBrush" Color="#FF9CA3AF" />
+      <SolidColorBrush x:Key="UnieditorLinkCardThumbnailBackgroundBrush" Color="#FF2D2D30" />
+      <SolidColorBrush x:Key="UnieditorLinkCardThumbnailForegroundBrush" Color="#FFE5E7EB" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBadgeBackgroundBrush" Color="#FF1E3A5F" />
+      <SolidColorBrush x:Key="UnieditorLinkCardBadgeForegroundBrush" Color="#FF93C5FD" />
       <SolidColorBrush x:Key="UnieditorToolbarSurfaceBrush" Color="#FF2D2D30" />
       <SolidColorBrush x:Key="UnieditorToolbarBackgroundBrush" Color="#FF2D2D30" />
       <SolidColorBrush x:Key="UnieditorToolbarBorderBrush" Color="#FF3F3F46" />
@@ -152,6 +188,11 @@
   <x:Double x:Key="UnieditorHeading6FontSize">14</x:Double>
   <x:Double x:Key="UnieditorCodeFontSize">14</x:Double>
   <x:Double x:Key="UnieditorMathFontSize">24</x:Double>
+  <x:Double x:Key="UnieditorLinkCardTitleFontSize">16</x:Double>
+  <x:Double x:Key="UnieditorLinkCardDescriptionFontSize">14</x:Double>
+  <x:Double x:Key="UnieditorLinkCardOverlineFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorLinkCardBadgeFontSize">11</x:Double>
+  <x:Double x:Key="UnieditorLinkCardGlyphFontSize">22</x:Double>
 
   <FontWeight x:Key="UnieditorBoldFontWeight">Bold</FontWeight>
   <FontWeight x:Key="UnieditorHeading1FontWeight">Bold</FontWeight>
@@ -160,6 +201,8 @@
   <FontWeight x:Key="UnieditorHeading4FontWeight">SemiBold</FontWeight>
   <FontWeight x:Key="UnieditorHeading5FontWeight">SemiBold</FontWeight>
   <FontWeight x:Key="UnieditorHeading6FontWeight">SemiBold</FontWeight>
+  <FontWeight x:Key="UnieditorLinkCardTitleFontWeight">SemiBold</FontWeight>
+  <FontWeight x:Key="UnieditorLinkCardBadgeFontWeight">SemiBold</FontWeight>
 
   <x:Double x:Key="UnieditorBlockSpacing">8</x:Double>
   <x:Double x:Key="UnieditorBlockIndent">24</x:Double>
@@ -183,6 +226,17 @@
   <x:Double x:Key="UnieditorColumnBreakpoint">520</x:Double>
   <Thickness x:Key="UnieditorDividerMargin">0,8</Thickness>
   <Thickness x:Key="UnieditorEditorPadding">48,32</Thickness>
+  <Thickness x:Key="UnieditorLinkCardPadding">12</Thickness>
+  <Thickness x:Key="UnieditorLinkCardBorderThickness">1</Thickness>
+  <CornerRadius x:Key="UnieditorLinkCardCornerRadius">8</CornerRadius>
+  <CornerRadius x:Key="UnieditorLinkCardThumbnailCornerRadius">6</CornerRadius>
+  <CornerRadius x:Key="UnieditorLinkCardBadgeCornerRadius">4</CornerRadius>
+  <Thickness x:Key="UnieditorLinkCardBadgePadding">6,2</Thickness>
+  <Thickness x:Key="UnieditorLinkCardBadgeMargin">0,0,8,0</Thickness>
+  <Thickness x:Key="UnieditorLinkCardTextMargin">12,0,0,0</Thickness>
+  <x:Double x:Key="UnieditorLinkCardTextSpacing">4</x:Double>
+  <x:Double x:Key="UnieditorLinkCardThumbnailWidth">120</x:Double>
+  <x:Double x:Key="UnieditorLinkCardThumbnailHeight">68</x:Double>
 
   <CornerRadius x:Key="UnieditorToolbarCornerRadius">8</CornerRadius>
   <CornerRadius x:Key="UnieditorToolbarButtonCornerRadius">6</CornerRadius>
