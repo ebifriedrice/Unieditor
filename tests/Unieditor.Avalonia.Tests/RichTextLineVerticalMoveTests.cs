@@ -116,4 +116,21 @@ public sealed class RichTextLineVerticalMoveTests
         Assert.False(line.TryMoveVertically(backToFirst, -1, ref goalX, out int atTop));
         Assert.Equal(backToFirst, atTop);
     }
+
+    [AvaloniaFact]
+    public void NaNGoalInitializesFromCaretAndInvalidDirectionIsNoOp()
+    {
+        var content = new RichTextContent(new[] { new InlineRun("one two three four five") });
+        var line = RichTextLineTestSupport.CreateMeasured(content, width: 80);
+        Assert.True(line.LineCount > 1);
+
+        double goalX = double.NaN;
+        Assert.True(line.TryMoveVertically(3, +1, ref goalX, out int moved));
+        Assert.Equal(line.GetCaretX(3), goalX, precision: 1);
+        Assert.True(line.GetCaretRect(moved).Y > 0);
+
+        Assert.False(line.TryMoveVertically(moved, 0, ref goalX, out int unchanged));
+        Assert.Equal(moved, unchanged);
+        Assert.Equal(moved, line.GetOffsetForVerticalMove(moved, 0, out _));
+    }
 }
