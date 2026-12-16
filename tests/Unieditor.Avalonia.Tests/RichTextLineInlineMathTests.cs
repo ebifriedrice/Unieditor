@@ -738,4 +738,66 @@ public sealed class RichTextLineInlineMathTests
             Assert.Equal(atomIndex + 1, scaled.HitRight);
         }
     }
+
+    [AvaloniaFact]
+    public void MalformedInlineMathFallbackRendersAtFractionalRenderScaling()
+    {
+        using var cache = new InlineMathCache();
+        var typeface = new Typeface(
+            FontFamily.Default,
+            FontStyle.Normal,
+            FontWeight.Normal,
+            FontStretch.Normal);
+        const double scale = 2.625;
+        foreach (var latex in new[] { "\\bad{", string.Empty, "   " })
+        {
+            var metrics = cache.GetMetrics(
+                latex,
+                20d,
+                InlineMathCache.PackColor(Colors.Black),
+                typeface);
+            Assert.True(metrics.IsFallback, $"latex '{latex}'");
+            Assert.True(metrics.Width > 0d, $"latex '{latex}'");
+            Assert.True(metrics.Height > 0d, $"latex '{latex}'");
+
+            var window = new Window
+            {
+                Width = 320,
+                Height = 120,
+                Background = Brushes.White,
+            };
+            var line = new RichTextLine
+            {
+                Content = Content(Atom(latex)),
+                FontSize = 20,
+                Foreground = Brushes.Black,
+                TextWrapping = TextWrapping.NoWrap,
+            };
+            window.Content = line;
+            window.Show();
+            try
+            {
+                window.SetRenderScaling(scale);
+                window.UpdateLayout();
+                var pixels = CapturePixels(window, out int pixelWidth, out int pixelHeight);
+                Assert.InRange(
+                    pixelWidth,
+                    (int)Math.Round(320d * scale) - 1,
+                    (int)Math.Round(320d * scale) + 1);
+                Assert.InRange(
+                    pixelHeight,
+                    (int)Math.Round(120d * scale) - 1,
+                    (int)Math.Round(120d * scale) + 1);
+                var ink = FindInkBounds(pixels, pixelWidth, pixelHeight);
+                Assert.NotNull(ink);
+                Assert.True(
+                    CountNonWhitePixels(pixels) > 20,
+                    $"fallback ink for latex '{latex}'");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
 }
