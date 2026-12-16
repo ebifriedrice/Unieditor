@@ -400,4 +400,52 @@ public sealed class DemoLinkCardInsertionTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void AddLinkFlyoutClosesOnEscapeAndSubmitsWithEnter()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Pump(window);
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var (button, flyout) = FindAddLinkButton(view);
+            var form = FindForm(flyout);
+            OpenFlyout(button, flyout, window);
+
+            form.UrlBox.RaiseEvent(new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.Escape,
+            });
+            Pump(window);
+            Assert.False(flyout.IsOpen);
+            Assert.Equal(22, model.Editor.Blocks.Count);
+
+            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(21), 0)));
+            Pump(window);
+            OpenFlyout(button, flyout, window);
+            Assert.Equal(0, form.KindBox.SelectedIndex);
+            form.KindBox.SelectedIndex = 2;
+            form.UrlBox.Text = "https://example.com/files/enter.pdf";
+            form.UrlBox.RaiseEvent(new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.Enter,
+            });
+            Pump(window);
+
+            Assert.False(flyout.IsOpen);
+            Assert.Equal(23, model.Editor.Blocks.Count);
+            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[21]);
+            Assert.True(inserted.IsPdf);
+            Assert.Equal("enter.pdf", inserted.FileName);
+            Assert.Contains("PDF", model.Status);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
