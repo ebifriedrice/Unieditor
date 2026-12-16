@@ -26,12 +26,13 @@ public partial class EditorSurface
         PendingTap,
         Scrolling,
         Suppressed,
-        LongPressDragging,
+        LongPressArmed,
+        BlockDragging,
         HandleDragging,
     }
 
     private readonly Func<DateTime> _clock;
-    private readonly ILongPressScheduler _longPressScheduler;
+    private ILongPressScheduler _longPressScheduler;
 
     private IPointer? _activePointer;
     private IPointer? _passiveTouchPointer;
@@ -48,7 +49,7 @@ public partial class EditorSurface
     private Point _lastClickPoint;
     private int _clickCount;
     private IDisposable? _longPressTimer;
-    private DocumentSelection? _longPressBaseSelection;
+    private BlockViewModel? _longPressBlock;
     private bool _touchSelectionActive;
     private DocumentPosition _handleDragAnchor;
 
@@ -83,6 +84,20 @@ public partial class EditorSurface
             OnPassiveTouchReleased,
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
+    }
+
+    /// <summary>
+    /// Raised when a touch gesture that has been held for the long-press interval moves far
+    /// enough to become a block drag. The hosting view handles the request, takes over pointer
+    /// capture and renders the drag ghost, drop indicator and auto-scroll; the surface does not
+    /// alter the selection itself. Setting <see cref="TouchBlockDragRequestedEventArgs.Handled"/>
+    /// tells the surface the host accepted the drag.
+    /// </summary>
+    public event EventHandler<TouchBlockDragRequestedEventArgs>? TouchBlockDragRequested;
+
+    internal void SetLongPressScheduler(ILongPressScheduler longPressScheduler)
+    {
+        _longPressScheduler = longPressScheduler ?? throw new ArgumentNullException(nameof(longPressScheduler));
     }
 
     partial void OnEditorChangedPointerPartial(EditorViewModel? oldEditor, EditorViewModel? newEditor)
@@ -300,11 +315,19 @@ public partial class EditorSurface
         {
             var releasePoint = e.GetCurrentPoint(this).Position;
             var state = _touchGestureState;
+            var pressPoint = _touchStartPoint;
+            var longPressBlock = _longPressBlock;
             bool isTap = state == TouchGestureState.PendingTap &&
                 IsWithinTouchSlop(releasePoint);
-            bool keepSelection = state is TouchGestureState.LongPressDragging or TouchGestureState.HandleDragging;
+            bool selectWord = state == TouchGestureState.LongPressArmed &&
+                IsWithinTouchSlop(releasePoint);
+            bool keepSelection = state == TouchGestureState.HandleDragging;
             EndPointerDrag(releaseCapture: true);
-            if (keepSelection)
+            if (selectWord)
+            {
+                ApplyLongPressWordSelection(pressPoint, longPressBlock);
+            }
+            else if (keepSelection)
             {
                 var selection = Editor?.Selection;
                 _touchSelectionActive = selection is { IsCollapsed: false };
@@ -328,7 +351,7 @@ public partial class EditorSurface
     private void BeginTouchGesture(IPointer pointer, Point point, ulong timestamp)
     {
         CancelLongPressTimer();
-        _longPressBaseSelection = null;
+        _longPressBlock = null;
         _activePointer = pointer;
         _isPointerDown = true;
         _isDragging = false;
@@ -377,35 +400,34 @@ public partial class EditorSurface
             return;
         }
 
-        if (!TryResolvePointerPosition(_touchStartPoint, out var position))
+        var block = HitTestBlock(_touchStartPoint);
+        if (block is null ||
+            !IsHandleEligible(block) ||
+            !editor.TryFindBlock(block.Path, out var live) ||
+            !ReferenceEquals(live, block))
         {
+            _touchGestureState = TouchGestureState.Suppressed;
             return;
         }
 
-        Focus();
-        ResetVerticalGoalPartial();
-        _pointerInteractionActive = true;
-        _touchSelectionActive = true;
-        editor.SelectWordAt(position);
-        var selection = editor.Selection;
-        if (selection is null || selection.IsCollapsed)
-        {
-            _touchSelectionActive = false;
-            _pointerInteractionActive = false;
-            RefreshSelectionHandles(ensureLayout: false);
-            return;
-        }
-
-        _longPressBaseSelection = selection;
-        _touchGestureState = TouchGestureState.LongPressDragging;
-        RefreshSelectionHandles(ensureLayout: false);
+        _longPressBlock = block;
+        _touchGestureState = TouchGestureState.LongPressArmed;
     }
 
     private void UpdateTouchGesture(Point point)
     {
-        if (_touchGestureState == TouchGestureState.LongPressDragging)
+        if (_touchGestureState == TouchGestureState.LongPressArmed)
         {
-            UpdateLongPressSelectionDrag(point);
+            if (!IsWithinTouchSlop(point))
+            {
+                BeginLongPressBlockDrag(point);
+            }
+
+            return;
+        }
+
+        if (_touchGestureState == TouchGestureState.BlockDragging)
+        {
             return;
         }
 
@@ -443,40 +465,86 @@ public partial class EditorSurface
         }
     }
 
-    private void UpdateLongPressSelectionDrag(Point point)
+    private void BeginLongPressBlockDrag(Point currentPoint)
     {
         var editor = Editor;
+        var block = _longPressBlock;
+        _longPressBlock = null;
         if (editor is null ||
             !editor.IsEditable ||
-            _longPressBaseSelection is not { } baseSelection ||
-            !new Rect(Bounds.Size).Contains(point))
+            block is null ||
+            !IsHandleEligible(block) ||
+            !editor.TryFindBlock(block.Path, out var live) ||
+            !ReferenceEquals(live, block) ||
+            _activePointer is not { } pointer)
+        {
+            _touchGestureState = TouchGestureState.Suppressed;
+            return;
+        }
+
+        _touchGestureState = TouchGestureState.BlockDragging;
+        _touchSelectionActive = false;
+        RefreshSelectionHandles(ensureLayout: false);
+        var args = new TouchBlockDragRequestedEventArgs(
+            pointer,
+            block,
+            _touchStartPoint,
+            currentPoint);
+        TouchBlockDragRequested?.Invoke(this, args);
+        if (args.Handled)
+        {
+            if (_activePointer is not null)
+            {
+                EndPointerDrag(releaseCapture: false);
+                if (ReferenceEquals(pointer.Captured, this))
+                {
+                    pointer.Capture(null);
+                }
+            }
+
+            return;
+        }
+
+        _touchGestureState = TouchGestureState.Suppressed;
+    }
+
+    private void ApplyLongPressWordSelection(Point point, BlockViewModel? block)
+    {
+        var editor = Editor;
+        if (editor is null || !editor.IsEditable)
         {
             return;
         }
 
+        if (!new Rect(Bounds.Size).Contains(point) || block is not TextBlockViewModel)
+        {
+            _touchSelectionActive = false;
+            RefreshSelectionHandles(ensureLayout: false);
+            return;
+        }
+
+        if (!TryResolvePointerPosition(point, out var position))
+        {
+            _touchSelectionActive = false;
+            RefreshSelectionHandles(ensureLayout: false);
+            return;
+        }
+
+        Focus();
         ResetVerticalGoalPartial();
-        if (!TryResolvePointerPosition(point, out var focus))
+        _pointerInteractionActive = true;
+        try
         {
-            return;
+            _touchSelectionActive = true;
+            editor.SelectWordAt(position);
+            if (editor.Selection is null || editor.Selection.IsCollapsed)
+            {
+                _touchSelectionActive = false;
+            }
         }
-
-        DocumentSelection next;
-        if (focus >= baseSelection.Start && focus <= baseSelection.End)
+        finally
         {
-            next = baseSelection;
-        }
-        else
-        {
-            var anchor = focus < baseSelection.Start
-                ? baseSelection.End
-                : baseSelection.Start;
-            next = new DocumentSelection(anchor, focus);
-        }
-
-        _touchSelectionActive = true;
-        if (editor.Selection != next)
-        {
-            editor.SetSelection(next);
+            _pointerInteractionActive = false;
         }
 
         RefreshSelectionHandles(ensureLayout: false);
@@ -496,7 +564,7 @@ public partial class EditorSurface
         }
 
         CancelLongPressTimer();
-        _longPressBaseSelection = null;
+        _longPressBlock = null;
         _activePointer = pointer;
         _isPointerDown = true;
         _isDragging = false;
@@ -537,7 +605,7 @@ public partial class EditorSurface
 
     private bool IsTouchSelectionDragInProgress()
     {
-        return _touchGestureState is TouchGestureState.LongPressDragging or TouchGestureState.HandleDragging;
+        return _touchGestureState == TouchGestureState.HandleDragging;
     }
 
     private void ScrollForTouch(Point point)
@@ -629,7 +697,7 @@ public partial class EditorSurface
     {
         var pointer = _activePointer;
         CancelLongPressTimer();
-        _longPressBaseSelection = null;
+        _longPressBlock = null;
         _activePointer = null;
         _isPointerDown = false;
         _isDragging = false;
