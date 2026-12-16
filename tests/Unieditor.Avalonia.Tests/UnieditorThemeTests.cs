@@ -3,9 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Themes;
+using Unieditor.Avalonia.Views;
 using Unieditor.ViewModels.Presentation;
 using Xunit;
 
@@ -189,6 +191,19 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorPageControlIconSize", 16d);
         AssertCornerRadius(theme, "UnieditorPageControlRadius", new CornerRadius(6));
         AssertDouble(theme, "UnieditorGutterButtonSize", 24d);
+        AssertDouble(theme, "UnieditorEmojiPickerListMaxHeight", 236d);
+        AssertDouble(theme, "UnieditorEmojiSearchHeight", 32d);
+        AssertThickness(theme, "UnieditorEmojiSearchPadding", new Thickness(8, 0));
+        AssertCornerRadius(theme, "UnieditorEmojiSearchCornerRadius", new CornerRadius(6));
+        AssertDouble(theme, "UnieditorEmojiSearchFontSize", 14d);
+        AssertDouble(theme, "UnieditorCoverPickerWidth", 272d);
+        AssertThickness(theme, "UnieditorCoverOptionPadding", new Thickness(2));
+        AssertDouble(theme, "UnieditorCoverSwatchWidth", 58d);
+        AssertDouble(theme, "UnieditorCoverSwatchHeight", 38d);
+        AssertCornerRadius(theme, "UnieditorCoverSwatchCornerRadius", new CornerRadius(6));
+        AssertDouble(theme, "UnieditorCoverPresetSpacing", 6d);
+        AssertDouble(theme, "UnieditorCoverCheckSize", 18d);
+        AssertCornerRadius(theme, "UnieditorCoverCheckCornerRadius", new CornerRadius(9));
         AssertDouble(theme, "UnieditorGutterIconSize", 16d);
         AssertDouble(theme, "UnieditorDropIndicatorThickness", 2d);
         AssertDouble(theme, "UnieditorOverlayIconSize", 20d);
@@ -226,12 +241,51 @@ public sealed class UnieditorThemeTests
     }
 
     [AvaloniaFact]
-    public void ResolveEmojiFontFamilySelectsDefaultOnAndroidAndConfiguredOnDesktop()
+    public void CoverPresetsProvideDistinctLightAndDarkGradientBrushes()
     {
-        var configured = new FontFamily("Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, $Default");
+        var theme = new UnieditorTheme();
+        var resourceKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var preset in PageHeaderView.CoverPresets)
+        {
+            var key = PageHeaderView.CoverBrushResourceKeyForPreset(preset);
+            Assert.True(resourceKeys.Add(key), $"Duplicate cover brush resource key '{key}'.");
+            var light = Assert.IsType<LinearGradientBrush>(Require(theme, key, ThemeVariant.Light));
+            var dark = Assert.IsType<LinearGradientBrush>(Require(theme, key, ThemeVariant.Dark));
+            var fallback = Assert.IsType<LinearGradientBrush>(Require(theme, key, ThemeVariant.Default));
+            Assert.True(light.GradientStops.Count >= 2, $"{key} light stops");
+            Assert.True(dark.GradientStops.Count >= 2, $"{key} dark stops");
+            Assert.Equal(
+                light.GradientStops.Select(stop => stop.Color),
+                fallback.GradientStops.Select(stop => stop.Color));
+            Assert.NotEqual(
+                light.GradientStops.Select(stop => stop.Color),
+                dark.GradientStops.Select(stop => stop.Color));
+        }
 
-        Assert.Same(FontFamily.Default, UnieditorTheme.ResolveEmojiFontFamily(isAndroid: true, configured));
-        Assert.Same(configured, UnieditorTheme.ResolveEmojiFontFamily(isAndroid: false, configured));
+        Assert.Equal(7, resourceKeys.Count);
+        Assert.Equal("UnieditorPageCoverOceanBrush", PageHeaderView.CoverBrushResourceKeyForPreset("ocean"));
+        Assert.Equal("UnieditorPageCoverSlateBrush", PageHeaderView.CoverBrushResourceKeyForPreset("slate"));
+        Assert.Equal("UnieditorPageCoverBrush", PageHeaderView.CoverBrushResourceKeyForPreset("unknown"));
+    }
+
+    [AvaloniaFact]
+    public void EmojiFontTokenUsesBundledNotoFamilyWithDefaultFallback()
+    {
+        var theme = new UnieditorTheme();
+
+        Assert.True(theme.TryGetResource("UnieditorEmojiFontFamily", null, out var raw));
+        var family = Assert.IsType<FontFamily>(raw);
+        Assert.Equal("Noto Color Emoji", family.Name);
+        Assert.Equal(["Noto Color Emoji", "$Default"], family.FamilyNames);
+        Assert.NotNull(family.Key);
+        Assert.Contains(
+            "avares://Unieditor.Avalonia/Assets/Fonts/NotoColorEmoji.ttf#Noto Color Emoji",
+            family.Key.Source.ToString(),
+            StringComparison.Ordinal);
+        Assert.True(AssetLoader.Exists(
+            new Uri("avares://Unieditor.Avalonia/Assets/Fonts/NotoColorEmoji.ttf")));
+        Assert.True(FontManager.Current.TryGetGlyphTypeface(new Typeface(family), out var glyphTypeface));
+        Assert.Equal("Noto Color Emoji", glyphTypeface.FamilyName);
     }
 
     [AvaloniaFact]

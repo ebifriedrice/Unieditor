@@ -115,6 +115,140 @@ public sealed class ExtensionBlockViewModelTests
     }
 
     [Fact]
+    public void CalloutSetIconUpdatesAttributeAndPreservesNodeWithUndoRedo()
+    {
+        var document = TestHelpers.Page(
+            TestHelpers.TextBlock(
+                BlockTypes.Callout,
+                "Remember",
+                TestHelpers.Attrs(
+                    (AttributeKeys.Icon, "🔥"),
+                    (AttributeKeys.BackgroundColor, "#FDE68A")),
+                children: [TestHelpers.Paragraph("child")],
+                id: "callout-1"));
+        var editor = EditorAt(document, new NodePath(0), 3);
+        var callout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(editor.Blocks));
+        var selection = editor.Selection;
+        Assert.Equal("🔥", callout.Icon);
+        Assert.Equal("#FDE68A", callout.BackgroundColor);
+        Assert.True(callout.HasCaret);
+        Assert.Equal(3, callout.CaretOffset);
+
+        Assert.True(callout.SetIcon("📌"));
+        var node = editor.State.Document.Root.Children[0];
+        Assert.Equal("📌", callout.Icon);
+        Assert.Equal("📌", node.Attributes.GetString(AttributeKeys.Icon));
+        Assert.Equal("#FDE68A", node.Attributes.GetString(AttributeKeys.BackgroundColor));
+        Assert.Equal("Remember", node.Delta!.PlainText);
+        Assert.Equal("callout-1", node.Id);
+        Assert.Equal("child", Assert.Single(node.Children).Delta!.PlainText);
+        Assert.Equal(selection, editor.Selection);
+        Assert.True(callout.HasCaret);
+        Assert.Equal(3, callout.CaretOffset);
+        Assert.Equal(1, editor.State.History.UndoCount);
+        Assert.False(callout.SetIcon("📌"));
+        Assert.Equal(1, editor.State.History.UndoCount);
+
+        editor.UndoCommand.Execute(null);
+        Assert.Equal("🔥", callout.Icon);
+        Assert.Equal("🔥", editor.State.Document.Root.Children[0].Attributes.GetString(AttributeKeys.Icon));
+        Assert.Equal(selection, editor.Selection);
+
+        editor.RedoCommand.Execute(null);
+        Assert.Equal("📌", callout.Icon);
+        Assert.Equal("📌", editor.State.Document.Root.Children[0].Attributes.GetString(AttributeKeys.Icon));
+        Assert.Equal(selection, editor.Selection);
+
+        Assert.True(callout.SetIcon(null));
+        node = editor.State.Document.Root.Children[0];
+        Assert.Equal(CalloutBlockViewModel.DefaultIcon, callout.Icon);
+        Assert.False(node.Attributes.ContainsKey(AttributeKeys.Icon));
+        Assert.Equal("#FDE68A", node.Attributes.GetString(AttributeKeys.BackgroundColor));
+        Assert.Equal("Remember", node.Delta!.PlainText);
+        Assert.Equal("child", Assert.Single(node.Children).Delta!.PlainText);
+        Assert.Equal(selection, editor.Selection);
+        Assert.True(callout.HasCaret);
+        Assert.Equal(3, callout.CaretOffset);
+
+        editor.UndoCommand.Execute(null);
+        Assert.Equal("📌", callout.Icon);
+        editor.RedoCommand.Execute(null);
+        Assert.Equal(CalloutBlockViewModel.DefaultIcon, callout.Icon);
+        Assert.False(editor.State.Document.Root.Children[0].Attributes.ContainsKey(AttributeKeys.Icon));
+    }
+
+    [Fact]
+    public void CalloutSetIconRespectsIsEditable()
+    {
+        var document = TestHelpers.Page(
+            TestHelpers.TextBlock(
+                BlockTypes.Callout,
+                "Note",
+                TestHelpers.Attrs((AttributeKeys.Icon, "🔥"))));
+        var editor = EditorAt(document, new NodePath(0), 2);
+        var callout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(editor.Blocks));
+        var selection = editor.Selection;
+
+        editor.IsEditable = false;
+
+        Assert.False(callout.SetIcon("📌"));
+        Assert.False(callout.SetIcon(null));
+        Assert.Equal("🔥", callout.Icon);
+        Assert.Equal("🔥", editor.State.Document.Root.Children[0].Attributes.GetString(AttributeKeys.Icon));
+        Assert.Equal(0, editor.State.History.UndoCount);
+        Assert.Equal(selection, editor.Selection);
+
+        editor.IsEditable = true;
+
+        Assert.True(callout.SetIcon("📌"));
+        Assert.Equal("📌", callout.Icon);
+        Assert.Equal("📌", editor.State.Document.Root.Children[0].Attributes.GetString(AttributeKeys.Icon));
+        Assert.Equal(1, editor.State.History.UndoCount);
+    }
+
+    [Fact]
+    public void CalloutIconPersistsThroughSaveAndLoadJson()
+    {
+        var document = TestHelpers.Page(
+            TestHelpers.TextBlock(
+                BlockTypes.Callout,
+                "Tip",
+                TestHelpers.Attrs(
+                    (AttributeKeys.Icon, "🔥"),
+                    (AttributeKeys.BackgroundColor, "#FDE68A"))));
+        var editor = EditorAt(document, new NodePath(0), 1);
+        var callout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(editor.Blocks));
+        Assert.True(callout.SetIcon("🚀"));
+
+        var json = editor.SaveDocumentJson();
+        var data = JsonNode.Parse(json)!["document"]!["children"]![0]!["data"]!.AsObject();
+        Assert.Equal("🚀", data["icon"]!.GetValue<string>());
+        Assert.Equal("#FDE68A", data["bg_color"]!.GetValue<string>());
+        Assert.Equal("Tip", data["delta"]![0]!["insert"]!.GetValue<string>());
+
+        var loaded = new EditorViewModel(Document.Blank(withInitialText: false));
+        loaded.LoadDocumentJson(json);
+        var loadedCallout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(loaded.Blocks));
+        Assert.Equal("🚀", loadedCallout.Icon);
+        Assert.Equal("#FDE68A", loadedCallout.BackgroundColor);
+        Assert.Equal("Tip", loadedCallout.Content.Text);
+
+        Assert.True(loadedCallout.SetIcon(null));
+        var clearedJson = loaded.SaveDocumentJson();
+        var clearedData = JsonNode.Parse(clearedJson)!["document"]!["children"]![0]!["data"]!.AsObject();
+        Assert.False(clearedData.ContainsKey("icon"));
+        Assert.Equal("#FDE68A", clearedData["bg_color"]!.GetValue<string>());
+        Assert.Equal("Tip", clearedData["delta"]![0]!["insert"]!.GetValue<string>());
+
+        var reloaded = new EditorViewModel(Document.Blank(withInitialText: false));
+        reloaded.LoadDocumentJson(clearedJson);
+        var reloadedCallout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(reloaded.Blocks));
+        Assert.Equal(CalloutBlockViewModel.DefaultIcon, reloadedCallout.Icon);
+        Assert.Equal("#FDE68A", reloadedCallout.BackgroundColor);
+        Assert.Equal("Tip", reloadedCallout.Content.Text);
+    }
+
+    [Fact]
     public void ColumnContainersReconcileChildrenPathsAndNestedSelectionOverlay()
     {
         var document = TestHelpers.Page(

@@ -3,7 +3,23 @@
              x:Class="Unieditor.Avalonia.Views.EmojiPickerView"
              Classes="emoji-picker">
   <StackPanel Classes="emoji-picker-layout">
-    <WrapPanel x:Name="EmojiPanel" Classes="emoji-grid" />
+    <TextBox x:Name="SearchBox"
+             Classes="emoji-search"
+             PlaceholderText="Search emoji"
+             AutomationProperties.Name="Search emoji"
+             TextChanged="OnSearchTextChanged" />
+    <ScrollViewer x:Name="EmojiScroll"
+                  Classes="emoji-scroll"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <StackPanel Classes="emoji-results">
+        <WrapPanel x:Name="EmojiPanel" Classes="emoji-grid" />
+        <TextBlock x:Name="NoResultsLabel"
+                   Classes="emoji-empty"
+                   Text="No emoji found"
+                   IsVisible="False" />
+      </StackPanel>
+    </ScrollViewer>
     <Button x:Name="RemoveButton"
             Classes="emoji-remove-button"
             Content="Remove"
