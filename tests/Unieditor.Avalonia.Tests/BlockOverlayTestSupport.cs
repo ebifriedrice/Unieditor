@@ -112,6 +112,57 @@ internal static class BlockOverlayTestSupport
         Assert.Same(block, view.GutterBlock);
     }
 
+    public static void MoveThroughGutterGap(
+        Window window,
+        UnieditorView view,
+        BlockViewModel block,
+        Control target)
+    {
+        var blockRect = BlockRectInView(view, block);
+        var panelRect = ControlRectInView(view, view.GutterPanel);
+        var dragRect = ControlRectInView(view, view.GutterDragHandle);
+        var targetRect = ControlRectInView(view, target);
+        double y = targetRect.Center.Y;
+        var start = new Point(blockRect.Left + Math.Min(60d, blockRect.Width / 2d), y);
+        Assert.True(blockRect.Contains(start));
+        Assert.True(dragRect.Right < blockRect.Left - 0.5d);
+
+        var gapSamples = new[]
+        {
+            new Point(blockRect.Left - 0.25d, y),
+            new Point((dragRect.Right + blockRect.Left) / 2d, y),
+            new Point(dragRect.Right + 0.25d, y),
+        };
+        Assert.All(gapSamples, gap =>
+        {
+            Assert.False(blockRect.Contains(gap));
+            Assert.False(panelRect.Contains(gap));
+        });
+
+        var xs = new SortedSet<double>(Comparer<double>.Create((a, b) => b.CompareTo(a)));
+        for (double x = start.X; x > targetRect.Center.X; x -= 2d)
+        {
+            xs.Add(x);
+        }
+
+        xs.Add(targetRect.Center.X);
+        foreach (var gap in gapSamples)
+        {
+            xs.Add(gap.X);
+        }
+
+        foreach (var x in xs)
+        {
+            MoveMouse(window, view, new Point(x, y));
+            Assert.True(view.IsGutterVisible, $"Gutter hid at x={x:0.##}.");
+            Assert.Same(block, view.GutterBlock);
+        }
+
+        MoveMouse(window, view, targetRect.Center);
+        Assert.True(view.IsGutterVisible);
+        Assert.Same(block, view.GutterBlock);
+    }
+
     public static void ClickControlInView(Window window, UnieditorView view, Control control)
     {
         var rect = ControlRectInView(view, control);
