@@ -17,6 +17,40 @@ public sealed class RichTextLineInlineMathTests
 
     private static RichTextContent Content(params InlineRun[] runs) => new(runs);
 
+    private static byte[] CapturePixels(Window window)
+    {
+        window.UpdateLayout();
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        try
+        {
+            int width = frame.PixelSize.Width;
+            int height = frame.PixelSize.Height;
+            Assert.True(width > 0);
+            Assert.True(height > 0);
+            var pixels = new byte[width * height * 4];
+            var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+            try
+            {
+                frame.CopyPixels(
+                    new PixelRect(0, 0, width, height),
+                    handle.AddrOfPinnedObject(),
+                    pixels.Length,
+                    width * 4);
+            }
+            finally
+            {
+                handle.Free();
+            }
+
+            return pixels;
+        }
+        finally
+        {
+            frame.Dispose();
+        }
+    }
+
     [AvaloniaFact]
     public void InlineMathReservesMoreWidthThanPlainText()
     {
@@ -79,5 +113,55 @@ public sealed class RichTextLineInlineMathTests
         Assert.Equal(0, endAtom.GetOffsetFromPoint(new Point(-10, 5)));
         Assert.Equal(endAtom.LogicalLength, endAtom.GetOffsetFromPoint(new Point(10000, 5)));
         Assert.True(endAtom.GetCaretRect(endAtom.LogicalLength).X > endAtom.GetCaretRect(5).X);
+    }
+
+    [AvaloniaFact]
+    public void MalformedAndEmptyInlineMathBuildAndRenderWithoutExceptions()
+    {
+        foreach (var latex in new[] { "\\bad{", "\\frac{", string.Empty, "   " })
+        {
+            var line = new RichTextLine
+            {
+                Content = Content(Atom(latex)),
+                FontSize = 16,
+                Foreground = Brushes.Black,
+                SelectionBrush = Brushes.LightBlue,
+                SelectionStart = 0,
+                SelectionEnd = 1,
+                CaretBrush = Brushes.Black,
+                HasCaret = true,
+                CaretOffset = 1,
+            };
+            line.Measure(new Size(300, double.PositiveInfinity));
+            line.Arrange(new Rect(0, 0, 300, line.DesiredSize.Height));
+
+            Assert.True(line.HasLayout, $"latex '{latex}'");
+            Assert.Equal(1, line.LogicalLength);
+            Assert.True(line.DesiredSize.Width > 0, $"latex '{latex}' width={line.DesiredSize.Width} height={line.DesiredSize.Height}");
+            Assert.True(line.DesiredSize.Height > 0, $"latex '{latex}'");
+            Assert.True(line.GetCaretRect(0).Height > 0, $"latex '{latex}'");
+            Assert.True(
+                line.GetCaretRect(1).X >= line.GetCaretRect(0).X,
+                $"latex '{latex}'");
+            Assert.NotEmpty(line.GetSelectionRects(0, 1));
+
+            var window = new Window
+            {
+                Width = 300,
+                Height = 120,
+                Background = Brushes.White,
+                Content = line,
+            };
+            window.Show();
+            try
+            {
+                var pixels = CapturePixels(window);
+                Assert.True(pixels.Length > 0, $"latex '{latex}'");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
     }
 }
