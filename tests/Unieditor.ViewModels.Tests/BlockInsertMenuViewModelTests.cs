@@ -85,4 +85,33 @@ public sealed class BlockInsertMenuViewModelTests
             menu.Items.Select(item => item.Kind));
         Assert.All(menu.Items, item => Assert.Contains(item, all));
     }
+
+    [Fact]
+    public void FilteringIsCaseInsensitiveTrimsQueryAndRequiresEveryToken()
+    {
+        var menu = new BlockInsertMenuViewModel();
+
+        menu.SetQuery("  HEADING 2  ");
+        Assert.Equal("  HEADING 2  ", menu.Query);
+        Assert.Equal([BlockInsertKind.Heading2], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("2 CoL");
+        Assert.Equal([BlockInsertKind.Columns2], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("media code");
+        Assert.Equal([BlockInsertKind.CodeBlock], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("basic heading");
+        Assert.Equal(
+            [BlockInsertKind.Heading1, BlockInsertKind.Heading2, BlockInsertKind.Heading3],
+            menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("heading callout");
+        Assert.Empty(menu.Items);
+        Assert.Equal(-1, menu.SelectedIndex);
+
+        menu.SetQuery("   ");
+        Assert.Equal(menu.AllItems, menu.Items);
+        Assert.Equal(0, menu.SelectedIndex);
+    }
 }
