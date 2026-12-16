@@ -920,4 +920,176 @@
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
+
+  <!-- Notion-like editable tables: framed grid, hairline gaps, header tones and controls. -->
+  <Style Selector="views|TableBlockView.table-block">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorTableBlockPadding}" />
+  </Style>
+
+  <Style Selector="Border.table-frame">
+    <Setter Property="Background" Value="{DynamicResource UnieditorTableGridlineBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorTableBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorTableBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorTableCornerRadius}" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+
+  <Style Selector="ScrollViewer.table-scroll">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Focusable" Value="False" />
+  </Style>
+
+  <Style Selector="controls|TableBlockPanel.table-block-panel">
+    <Setter Property="Background" Value="{DynamicResource UnieditorTableGridlineBrush}" />
+    <Setter Property="Gap" Value="{DynamicResource UnieditorTableGap}" />
+    <Setter Property="MinColumnWidth" Value="{DynamicResource UnieditorTableMinColumnWidth}" />
+    <Setter Property="MinRowHeight" Value="{DynamicResource UnieditorTableMinRowHeight}" />
+    <Setter Property="SplitterBrush" Value="{DynamicResource UnieditorTableSplitterBrush}" />
+    <Setter Property="SplitterActiveBrush" Value="{DynamicResource UnieditorTableSplitterActiveBrush}" />
+    <Setter Property="SplitterThickness" Value="{DynamicResource UnieditorTableSplitterThickness}" />
+  </Style>
+
+  <Style Selector="ItemsControl.table-cells">
+    <Setter Property="Focusable" Value="False" />
+  </Style>
+
+  <Style Selector="views|TableCellView.table-cell">
+    <Setter Property="Padding" Value="0" />
+  </Style>
+
+  <Style Selector="Border.table-cell-surface">
+    <Setter Property="Background" Value="{DynamicResource UnieditorTableCellBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorTableCellBorderThickness}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorTableCellPadding}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
+
+  <Style Selector="views|TableCellView.header-row Border.table-cell-surface">
+    <Setter Property="Background" Value="{DynamicResource UnieditorTableHeaderBackgroundBrush}" />
+  </Style>
+  <Style Selector="views|TableCellView.header-column Border.table-cell-surface">
+    <Setter Property="Background" Value="{DynamicResource UnieditorTableHeaderColumnBackgroundBrush}" />
+  </Style>
+  <Style Selector="views|TableCellView.header-row.header-column Border.table-cell-surface">
+    <Setter Property="Background" Value="{DynamicResource UnieditorTableHeaderCornerBackgroundBrush}" />
+  </Style>
+  <Style Selector="views|TableCellView.active Border.table-cell-surface">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorTableCellActiveBorderBrush}" />
+  </Style>
+
+  <Style Selector="views|TableCellView controls|RichTextLine.block-line">
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorTableCellFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorTableCellLineHeight}" />
+  </Style>
+  <Style Selector="views|TableCellView.header-row controls|RichTextLine.block-line">
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorTableHeaderFontWeight}" />
+  </Style>
+  <Style Selector="views|TableCellView.header-column controls|RichTextLine.block-line">
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorTableHeaderFontWeight}" />
+  </Style>
+
+  <Style Selector="controls|BlockListView.table-cell-blocks">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="controls|BlockListView.table-cell-blocks .block-view" x:SetterTargetType="TemplatedControl">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorTableCellBlockPadding}" />
+  </Style>
+  <Style Selector="TextBlock.table-legacy-text">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorBodyFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorBodyLineHeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTableLegacyTextBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="StackPanel.table-side-controls">
+    <Setter Property="Orientation" Value="Vertical" />
+  </Style>
+
+  <Style Selector="Button.table-control-button">
+    <Setter Property="Width" Value="{DynamicResource UnieditorTableControlSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorTableControlSize}" />
+    <Setter Property="MinWidth" Value="{DynamicResource UnieditorTableControlSize}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorTableControlSize}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorTableControlBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorTableControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorTableControlCornerRadius}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTableControlForegroundBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.table-control-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorTableControlHoverBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTableControlHoverForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.table-control-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorTableControlHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.table-control-button:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+  <Style Selector="Button.table-control-button controls|Icon.table-control-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorTableControlIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTableControlForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.table-control-button:pointerover controls|Icon.table-control-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTableControlHoverForegroundBrush}" />
+  </Style>
+
+  <Style Selector="FlyoutPresenter.table-options-flyout">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorTableOptionsCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorTableOptionsPadding}" />
+  </Style>
+  <Style Selector="StackPanel.table-options-menu">
+    <Setter Property="Width" Value="{DynamicResource UnieditorTableOptionsWidth}" />
+    <Setter Property="Spacing" Value="1" />
+  </Style>
+  <Style Selector="Button.menu-row.table-option">
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorTableOptionsRowMinHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorTableOptionsRowPadding}" />
+  </Style>
+  <Style Selector="Border.table-options-divider">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorTableOptionsDividerMargin}" />
+  </Style>
+  <Style Selector="Button.table-option.destructive TextBlock.menu-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayDestructiveBrush}" />
+  </Style>
+  <Style Selector="Button.table-option.destructive controls|Icon.menu-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayDestructiveBrush}" />
+  </Style>
+  <Style Selector="Button.table-option:disabled TextBlock.menu-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
+  </Style>
+  <Style Selector="Button.table-option:disabled controls|Icon.menu-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
+  </Style>
 </Styles>
