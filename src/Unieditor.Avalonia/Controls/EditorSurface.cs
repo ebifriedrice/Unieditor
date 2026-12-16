@@ -113,6 +113,10 @@ public partial class EditorSurface : TemplatedControl
         {
             OnCaretFocusChanged(change.GetNewValue<bool>());
         }
+        else if (change.Property == IsVisibleProperty)
+        {
+            UpdateCaretBlinkState(reset: true);
+        }
     }
 
     public IEnumerable<(RichTextLine Line, TextBlockViewModel Block)> EnumerateRealizedLines()
