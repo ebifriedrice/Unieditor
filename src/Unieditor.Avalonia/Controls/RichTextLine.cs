@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using Avalonia;
@@ -536,6 +537,100 @@ public class RichTextLine : Control
 
         int displayPosition = layout.HitTestPoint(point).TextPosition;
         return Math.Clamp(MapDisplayOffsetToLogical(displayPosition, point), 0, length);
+    }
+
+    /// <summary>
+    /// Returns the link target of the character cell under <paramref name="point"/> in control
+    /// coordinates, or false when the point falls outside text or on a run without an href.
+    /// The check uses the shaped character cell geometry rather than the nearest caret offset,
+    /// so clicks just before or after a link run and points on adjacent formatting do not
+    /// falsely claim the link. Wrapped lines, inline math placeholders and UTF-16 surrogate
+    /// pairs are resolved through the same display-to-logical mapping used for hit testing.
+    /// </summary>
+    public bool TryGetLinkAt(Point point, [NotNullWhen(true)] out string? href)
+    {
+        href = null;
+        var content = Content;
+        if (content is null || content.Length == 0 || LogicalLength == 0)
+        {
+            return false;
+        }
+
+        EnsureLayout();
+        int hitOffset = GetOffsetFromPoint(point);
+        for (int delta = 0; delta <= 1; delta++)
+        {
+            int candidate = hitOffset - delta;
+            if (candidate < 0 || candidate >= LogicalLength)
+            {
+                continue;
+            }
+
+            if (!IsCharacterCellAt(point, content.Text, candidate))
+            {
+                continue;
+            }
+
+            return TryGetHrefAt(content, candidate, out href);
+        }
+
+        return false;
+    }
+
+    private bool IsCharacterCellAt(Point point, string logicalText, int logicalIndex)
+    {
+        int start = logicalIndex;
+        if (start > 0 &&
+            char.IsLowSurrogate(logicalText[start]) &&
+            char.IsHighSurrogate(logicalText[start - 1]))
+        {
+            start--;
+        }
+
+        int length = 1;
+        if (start + 1 < logicalText.Length &&
+            char.IsHighSurrogate(logicalText[start]) &&
+            char.IsLowSurrogate(logicalText[start + 1]))
+        {
+            length = 2;
+        }
+
+        foreach (var rect in GetSelectionRects(start, length))
+        {
+            if (rect.Width > 0d && rect.Height > 0d && rect.Contains(point))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryGetHrefAt(
+        RichTextContent content,
+        int logicalIndex,
+        [NotNullWhen(true)] out string? href)
+    {
+        href = null;
+        int start = 0;
+        foreach (var run in content.Runs)
+        {
+            int length = run.Text.Length;
+            if (logicalIndex >= start && logicalIndex < start + length)
+            {
+                if (string.IsNullOrWhiteSpace(run.Href))
+                {
+                    return false;
+                }
+
+                href = run.Href;
+                return true;
+            }
+
+            start += length;
+        }
+
+        return false;
     }
 
     /// <summary>

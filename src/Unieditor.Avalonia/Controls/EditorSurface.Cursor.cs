@@ -17,8 +17,10 @@ public partial class EditorSurface
     private EditorViewModel? _cursorSubscribedEditor;
     private bool _hasCursorHoverPoint;
     private Point _lastCursorPoint;
+    private PointerType _lastCursorPointerType = PointerType.Mouse;
     private bool _cursorOverInteractiveControl;
     private bool _dragCursorActive;
+    private ScrollViewer? _cursorScrollViewer;
     private EditorCursorKind _currentCursorKind = EditorCursorKind.Arrow;
 
     /// <summary>The semantic cursor currently applied to the surface by hover or drag state.</summary>
@@ -47,6 +49,7 @@ public partial class EditorSurface
         }
 
         HookCursorEditor(Editor);
+        HookCursorScrollViewer();
         ApplyCursor(EditorCursorKind.Arrow);
     }
 
@@ -98,17 +101,88 @@ public partial class EditorSurface
 
     private void OnCursorAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
+        EditorCursors.UseCustomCursorsChanged += OnCursorModeChanged;
+        LayoutUpdated += OnCursorLayoutUpdated;
         HookCursorEditor(Editor);
+        HookCursorScrollViewer();
         RecomputeCursorFromHover();
     }
 
     private void OnCursorDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
+        EditorCursors.UseCustomCursorsChanged -= OnCursorModeChanged;
+        LayoutUpdated -= OnCursorLayoutUpdated;
+        UnhookCursorScrollViewer();
         _dragCursorActive = false;
         _hasCursorHoverPoint = false;
         _cursorOverInteractiveControl = false;
         HookCursorEditor(null);
         ApplyCursor(EditorCursorKind.Arrow);
+    }
+
+    private void OnCursorModeChanged(object? sender, EventArgs e)
+    {
+        if (_dragCursorActive)
+        {
+            ApplyCursor(EditorCursorKind.Grabbing);
+            return;
+        }
+
+        RecomputeCursorFromHover();
+    }
+
+    private void OnCursorLayoutUpdated(object? sender, EventArgs e)
+    {
+        if (_hasCursorHoverPoint && !_dragCursorActive)
+        {
+            RecomputeCursorFromHover();
+        }
+    }
+
+    private void OnCursorScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (_hasCursorHoverPoint && !_dragCursorActive)
+        {
+            RecomputeCursorFromHover();
+        }
+    }
+
+    private void HookCursorScrollViewer()
+    {
+        if (ReferenceEquals(_cursorScrollViewer, _scrollViewer))
+        {
+            return;
+        }
+
+        if (_cursorScrollViewer is not null)
+        {
+            _cursorScrollViewer.ScrollChanged -= OnCursorScrollChanged;
+        }
+
+        _cursorScrollViewer = _scrollViewer;
+        if (_cursorScrollViewer is not null)
+        {
+            _cursorScrollViewer.ScrollChanged += OnCursorScrollChanged;
+        }
+    }
+
+    private void UnhookCursorScrollViewer()
+    {
+        if (_cursorScrollViewer is null)
+        {
+            return;
+        }
+
+        _cursorScrollViewer.ScrollChanged -= OnCursorScrollChanged;
+        _cursorScrollViewer = null;
+    }
+
+    partial void OnEditorStateChangedCursorPartial()
+    {
+        if (_hasCursorHoverPoint && !_dragCursorActive)
+        {
+            RecomputeCursorFromHover();
+        }
     }
 
     private void HookCursorEditor(EditorViewModel? editor)
@@ -158,6 +232,7 @@ public partial class EditorSurface
         }
 
         _lastCursorPoint = point;
+        _lastCursorPointerType = e.Pointer.Type;
         _hasCursorHoverPoint = true;
         _cursorOverInteractiveControl = IsInteractiveCursorSource(e.Source);
 
@@ -194,13 +269,13 @@ public partial class EditorSurface
             return;
         }
 
-        ApplyCursor(ComputeHoverCursor(PointerType.Mouse));
+        ApplyCursor(ComputeHoverCursor(_lastCursorPointerType));
     }
 
     private EditorCursorKind ComputeHoverCursor(PointerType pointerType)
     {
         var editor = Editor;
-        if (editor is null || !editor.IsEditable || pointerType == PointerType.Touch)
+        if (editor is null || pointerType == PointerType.Touch)
         {
             return EditorCursorKind.Arrow;
         }
@@ -210,9 +285,19 @@ public partial class EditorSurface
             return EditorCursorKind.Arrow;
         }
 
-        return IsPointOverEditableTextLine(_lastCursorPoint)
-            ? EditorCursorKind.IBeam
-            : EditorCursorKind.Arrow;
+        if (!TryGetTextLineAtPoint(_lastCursorPoint, out var line, out _, out var localPoint))
+        {
+            return EditorCursorKind.Arrow;
+        }
+
+        // Link runs advertise the hand pointer even in read-only editors; editable body text
+        // keeps the I-beam and read-only non-link text falls back to the arrow.
+        if (line.TryGetLinkAt(localPoint, out _))
+        {
+            return EditorCursorKind.Pointer;
+        }
+
+        return editor.IsEditable ? EditorCursorKind.IBeam : EditorCursorKind.Arrow;
     }
 
     private bool IsInteractiveCursorSource(object? source)
@@ -241,8 +326,15 @@ public partial class EditorSurface
         return false;
     }
 
-    private bool IsPointOverEditableTextLine(Point pointInSurface)
+    private bool TryGetTextLineAtPoint(
+        Point pointInSurface,
+        out RichTextLine line,
+        out TextBlockViewModel block,
+        out Point localPoint)
     {
+        line = null!;
+        block = null!;
+        localPoint = default;
         if (Bounds.Width <= 0d ||
             Bounds.Height <= 0d ||
             !new Rect(Bounds.Size).Contains(pointInSurface))
@@ -264,24 +356,35 @@ public partial class EditorSurface
             }
         }
 
-        foreach (var (line, _) in EnumerateRealizedLines())
+        foreach (var (candidate, candidateBlock) in EnumerateRealizedLines())
         {
-            if (!line.IsEffectivelyVisible ||
-                line.Bounds.Width <= 0d ||
-                line.Bounds.Height <= 0d)
+            if (!candidate.IsEffectivelyVisible ||
+                candidate.Bounds.Width <= 0d ||
+                candidate.Bounds.Height <= 0d)
             {
                 continue;
             }
 
-            if (!TryTransformRect(new Rect(line.Bounds.Size), line, out var bounds))
+            if (!TryTransformRect(new Rect(candidate.Bounds.Size), candidate, out var bounds))
             {
                 continue;
             }
 
-            if (bounds.Contains(pointInSurface))
+            if (!bounds.Contains(pointInSurface))
             {
-                return true;
+                continue;
             }
+
+            var translated = this.TranslatePoint(pointInSurface, candidate);
+            if (translated is null)
+            {
+                return false;
+            }
+
+            line = candidate;
+            block = candidateBlock;
+            localPoint = translated.Value;
+            return true;
         }
 
         return false;
@@ -309,6 +412,8 @@ public partial class EditorSurface
             EditorCursorKind.IBeam => EditorCursors.IBeam,
             EditorCursorKind.Grab => EditorCursors.Grab,
             EditorCursorKind.Grabbing => EditorCursors.Grabbing,
+            EditorCursorKind.Pointer => EditorCursors.Pointer,
+            EditorCursorKind.ResizeHorizontal => EditorCursors.ResizeHorizontal,
             _ => EditorCursors.Arrow,
         };
     }
