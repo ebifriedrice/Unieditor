@@ -43,4 +43,51 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorMutedTextBrush}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
+
+  <Style Selector="FlyoutPresenter.link-form-presenter">
+    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+
+  <Style Selector="StackPanel.link-form">
+    <Setter Property="Spacing" Value="8" />
+    <Setter Property="MinWidth" Value="240" />
+    <Setter Property="MaxWidth" Value="320" />
+  </Style>
+
+  <Style Selector="TextBlock.link-form-label">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+  </Style>
+
+  <Style Selector="TextBox.link-form-input">
+    <Setter Property="Background" Value="{DynamicResource UnieditorBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="MinWidth" Value="216" />
+  </Style>
+
+  <Style Selector="ComboBox.link-form-select">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+
+  <Style Selector="StackPanel.link-form-actions">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="8" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+
+  <Style Selector="Button.link-form-button">
+    <Setter Property="MinWidth" Value="72" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
 </Styles>
