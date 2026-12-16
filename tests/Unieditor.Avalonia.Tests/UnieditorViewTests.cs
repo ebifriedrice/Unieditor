@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
@@ -175,9 +177,13 @@ public sealed class UnieditorViewTests
             editor.Toolbar.OpenLinkEditorCommand.Execute(null);
             window.UpdateLayout();
 
+            var popup = view.ToolbarView.GetVisualDescendants()
+                .OfType<Popup>()
+                .Single(candidate => candidate.Name == "LinkPopover");
+            Assert.True(popup.IsOpen);
             var afterOpen = GetToolbarRectInView(view);
-            Assert.True(afterOpen.Height > before.Height);
-            Assert.True(afterOpen.Top < before.Top - 0.5d);
+            Assert.True(Math.Abs(afterOpen.Height - before.Height) <= 0.5d);
+            Assert.True(Math.Abs(afterOpen.Top - before.Top) <= 0.5d);
             Assert.True(afterOpen.Bottom <= selection.Top + 0.01d);
             AssertWithinView(view, afterOpen);
 
@@ -186,9 +192,16 @@ public sealed class UnieditorViewTests
             window.UpdateLayout();
 
             var afterError = GetToolbarRectInView(view);
-            Assert.True(afterError.Height >= afterOpen.Height);
+            Assert.True(Math.Abs(afterError.Height - before.Height) <= 0.5d);
             Assert.True(afterError.Bottom <= selection.Top + 0.01d);
             AssertWithinView(view, afterError);
+            Assert.True(popup.IsOpen);
+            Assert.NotNull(popup.Child);
+            var error = popup.Child.GetLogicalDescendants()
+                .OfType<TextBlock>()
+                .Single(text => text.Classes.Contains("toolbar-link-error"));
+            Assert.True(error.IsVisible);
+            Assert.Equal(editor.Toolbar.LinkError, error.Text);
 
             editor.SetCaret(new DocumentPosition(new NodePath(0), 2));
             window.UpdateLayout();
@@ -196,6 +209,7 @@ public sealed class UnieditorViewTests
             Assert.False(editor.Toolbar.IsVisible);
             Assert.False(view.ToolbarView.IsVisible);
             Assert.False(view.ToolbarOverlay.IsVisible);
+            Assert.False(popup.IsOpen);
         }
         finally
         {
@@ -234,17 +248,30 @@ public sealed class UnieditorViewTests
             Assert.True(afterScroll.Bottom <= selectionAfter.Top + 0.01d);
             AssertWithinView(view, afterScroll);
 
-            var beforeResize = afterScroll;
-            view.Width = 340;
-            view.Height = 300;
+            view.Width = 340;            view.Height = 300;
             window.UpdateLayout();
 
             var afterResize = GetToolbarRectInView(view);
             AssertWithinView(view, afterResize);
-            Assert.True(
-                Math.Abs(afterResize.Left - beforeResize.Left) > 0.5d ||
-                Math.Abs(afterResize.Top - beforeResize.Top) > 0.5d);
             var selectionAfterResize = GetSelectionRectInView(view);
+            const double gap = 8d;
+            const double inset = 4d;
+            double expectedY = selectionAfterResize.Top - gap - afterResize.Height;
+            if (expectedY < inset)
+            {
+                expectedY = selectionAfterResize.Bottom + gap;
+            }
+
+            expectedY = Math.Clamp(
+                expectedY,
+                inset,
+                Math.Max(inset, view.Bounds.Height - inset - afterResize.Height));
+            double expectedX = Math.Clamp(
+                selectionAfterResize.Center.X - afterResize.Width / 2d,
+                inset,
+                Math.Max(inset, view.Bounds.Width - inset - afterResize.Width));
+            Assert.True(Math.Abs(afterResize.Left - expectedX) <= 0.5d);
+            Assert.True(Math.Abs(afterResize.Top - expectedY) <= 0.5d);
             Assert.True(
                 afterResize.Bottom <= selectionAfterResize.Top + 0.01d ||
                 afterResize.Top >= selectionAfterResize.Bottom - 0.01d);
@@ -403,7 +430,7 @@ public sealed class UnieditorViewTests
         var overrides = new ResourceDictionary
         {
             ["UnieditorToolbarSurfaceBrush"] = new SolidColorBrush(Color.Parse("#FF00AA00")),
-            ["UnieditorToolbarActiveBackgroundBrush"] = new SolidColorBrush(Color.Parse("#FFFF0000")),
+            ["UnieditorToolbarForegroundBrush"] = new SolidColorBrush(Color.Parse("#FFAA5500")),
             ["UnieditorToolbarActiveForegroundBrush"] = new SolidColorBrush(Color.Parse("#FF0000FF")),
         };
         var view = new UnieditorView { Editor = editor };
@@ -419,11 +446,13 @@ public sealed class UnieditorViewTests
             var boldButton = view.GetVisualDescendants()
                 .OfType<ToolbarButton>()
                 .Single(button => button.DataContext is Unieditor.ViewModels.Toolbar.ToolbarItemViewModel item && item.Key == "bold");
+            var idleForeground = Assert.IsAssignableFrom<ISolidColorBrush>(boldButton.Foreground);
+            Assert.Equal(Color.Parse("#FFAA5500"), idleForeground.Color);
             BoldCommand(view, editor, boldButton);
             window.UpdateLayout();
 
-            var activeBrush = Assert.IsAssignableFrom<ISolidColorBrush>(boldButton.Background);
-            Assert.Equal(Color.Parse("#FFFF0000"), activeBrush.Color);
+            var activeBackground = Assert.IsAssignableFrom<ISolidColorBrush>(boldButton.Background);
+            Assert.Equal(Color.Parse("#00000000"), activeBackground.Color);
             var activeForeground = Assert.IsAssignableFrom<ISolidColorBrush>(boldButton.Foreground);
             Assert.Equal(Color.Parse("#FF0000FF"), activeForeground.Color);
         }

@@ -46,6 +46,10 @@ public sealed class DemoLinkCardInsertionTests
             RequestedThemeVariant = ThemeVariant.Light,
         };
         window.Resources.MergedDictionaries.Add(new UnieditorTheme());
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(LibraryBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorIcons.axaml"),
+        });
         window.Resources.MergedDictionaries.Add(new DemoBrand());
         window.Styles.Add(new FluentTheme());
         window.Styles.Add(new StyleInclude(LibraryBaseUri)
@@ -59,6 +63,10 @@ public sealed class DemoLinkCardInsertionTests
         window.Styles.Add(new StyleInclude(LibraryBaseUri)
         {
             Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(LibraryBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml"),
         });
         window.Styles.Add(new StyleInclude(DemoBaseUri)
         {
