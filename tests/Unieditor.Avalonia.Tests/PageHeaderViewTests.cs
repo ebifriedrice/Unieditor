@@ -126,7 +126,7 @@ public sealed class PageHeaderViewTests
             var blocksBorder = Assert.Single(
                 surface.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_PageBlocks");
-            Assert.Equal(new Thickness(24, 32, 24, 80), blocksBorder.Padding);
+            Assert.Equal(new Thickness(24, 16, 24, 80), blocksBorder.Padding);
             Assert.True(header.Bounds.Bottom <= blocksBorder.Bounds.Top + 0.01d);
             Assert.Contains(header, surface.ScrollViewer!.GetVisualDescendants());
 
@@ -159,11 +159,21 @@ public sealed class PageHeaderViewTests
 
             var paragraph = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var paragraphView = Assert.IsType<ParagraphBlockView>(surface.FindBlockView(paragraph));
+            var paragraphLine = Assert.IsType<RichTextLine>(surface.FindLine(paragraph));
             var titleOrigin = titleBox.TranslatePoint(default, surface);
             var paragraphOrigin = paragraphView.TranslatePoint(default, surface);
+            var lineOrigin = paragraphLine.TranslatePoint(default, surface);
             Assert.NotNull(titleOrigin);
             Assert.NotNull(paragraphOrigin);
-            Assert.Equal(paragraphOrigin.Value.X, titleOrigin.Value.X, precision: 1);
+            Assert.NotNull(lineOrigin);
+            Assert.Equal(paragraphOrigin.Value.X + 6d, titleOrigin.Value.X, precision: 1);
+            Assert.Equal(lineOrigin.Value.X, titleOrigin.Value.X, precision: 1);
+            var paragraphBlockOrigin = paragraphView.TranslatePoint(default, surface);
+            Assert.NotNull(paragraphBlockOrigin);
+            Assert.Equal(titleBox.TranslatePoint(new Point(0, titleBox.Bounds.Height), surface)!.Value.Y + 16d,
+                paragraphBlockOrigin.Value.Y, precision: 1);
+            Assert.Equal(new Thickness(30, 16, 30, 0), header.GetVisualDescendants()
+                .OfType<StackPanel>().Single(panel => panel.Classes.Contains("page-header-content")).Margin);
 
             var frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);

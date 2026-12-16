@@ -161,7 +161,7 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorColumnGap", 16d);
         AssertDouble(theme, "UnieditorColumnBreakpoint", 520d);
         AssertThickness(theme, "UnieditorDividerMargin", new Thickness(0, 4));
-        AssertThickness(theme, "UnieditorEditorPadding", new Thickness(24, 32, 24, 80));
+        AssertThickness(theme, "UnieditorEditorPadding", new Thickness(24, 16, 24, 80));
 
         AssertThickness(theme, "UnieditorLinkCardPadding", new Thickness(12));
         AssertThickness(theme, "UnieditorLinkCardBorderThickness", new Thickness(1));
@@ -177,7 +177,7 @@ public sealed class UnieditorThemeTests
 
         AssertDouble(theme, "UnieditorPageCoverHeight", 180d);
         AssertDouble(theme, "UnieditorPageIconSize", 64d);
-        AssertThickness(theme, "UnieditorPageHeaderPadding", new Thickness(0, 0, 0, 16));
+        AssertThickness(theme, "UnieditorPageHeaderPadding", new Thickness(0));
         AssertDouble(theme, "UnieditorPageControlHeight", 28d);
         AssertCornerRadius(theme, "UnieditorPageControlRadius", new CornerRadius(6));
         AssertDouble(theme, "UnieditorGutterButtonSize", 24d);
