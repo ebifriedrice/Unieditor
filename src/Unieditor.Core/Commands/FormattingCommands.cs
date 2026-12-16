@@ -156,6 +156,25 @@ public static class FormattingCommands
     }
 
     /// <summary>
+    /// Applies a block text direction to every text block intersected by the selection, or
+    /// to the caret block when the selection is collapsed. Values are trimmed and normalised
+    /// to lower case and must be "auto", "ltr" or "rtl"; null, empty or whitespace-only input
+    /// removes the <c>textDirection</c> attribute. Any other value is rejected with false and
+    /// records no history. Unrelated block attributes are preserved, selection is unchanged
+    /// and all blocks update in one structural undo step.
+    /// </summary>
+    public static bool SetTextDirection(EditorState state, string? direction)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryNormalizeTextDirection(direction, out var normalized))
+        {
+            return false;
+        }
+
+        return ApplyBlockAttribute(state, AttributeKeys.TextDirection, normalized);
+    }
+
+    /// <summary>
     /// Returns the font color shared by every non-empty selected character, the effective
     /// color at a collapsed caret with pending overrides applied, or null when the selection
     /// is mixed, uncolored, empty or missing.
@@ -246,6 +265,18 @@ public static class FormattingCommands
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Returns the text direction shared by every text block touched by the selection (or
+    /// the caret block), normalised to lower case. Missing, empty and mixed values return
+    /// null, as do missing selections; an explicit "auto" shared by every block returns
+    /// "auto".
+    /// </summary>
+    public static string? GetTextDirection(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return GetCommonBlockStringValue(state, AttributeKeys.TextDirection, ResolveTextDirectionValue);
     }
 
     /// <summary>
@@ -727,6 +758,31 @@ public static class FormattingCommands
 
         var lower = trimmed.ToLowerInvariant();
         return string.Equals(lower, "left", StringComparison.Ordinal) ? null : lower;
+    }
+
+    private static bool TryNormalizeTextDirection(string? direction, out string? normalized)
+    {
+        normalized = null;
+        var trimmed = direction?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return true;
+        }
+
+        var lower = trimmed.ToLowerInvariant();
+        if (lower is "auto" or "ltr" or "rtl")
+        {
+            normalized = lower;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static string? ResolveTextDirectionValue(string? value)
+    {
+        var trimmed = value?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed.ToLowerInvariant();
     }
 
     private static bool AllCharactersHaveTruthyAttribute(TextBlockSlice slice, string key)
