@@ -332,4 +332,37 @@ public sealed class BlockInsertMenuViewModelTests
         Assert.Empty(menu.Items);
         Assert.False(menu.HasItems);
     }
+
+    [Fact]
+    public void SelectedIndexSetterClampsToItemRangeAndNotifiesSelectedItem()
+    {
+        var menu = new BlockInsertMenuViewModel();
+        var changed = new List<string?>();
+        menu.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+        menu.SelectedIndex = 2;
+        Assert.Equal(2, menu.SelectedIndex);
+        Assert.Same(menu.AllItems[2], menu.SelectedItem);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedIndex), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedItem), changed);
+
+        changed.Clear();
+        menu.SelectedIndex = 999;
+        Assert.Equal(menu.AllItems.Count - 1, menu.SelectedIndex);
+        Assert.Same(menu.AllItems[^1], menu.SelectedItem);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedIndex), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedItem), changed);
+
+        changed.Clear();
+        menu.SelectedIndex = -10;
+        Assert.Equal(-1, menu.SelectedIndex);
+        Assert.Null(menu.SelectedItem);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedIndex), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedItem), changed);
+
+        var empty = new BlockInsertMenuViewModel([]);
+        empty.SelectedIndex = 3;
+        Assert.Equal(-1, empty.SelectedIndex);
+        Assert.Null(empty.SelectedItem);
+    }
 }
