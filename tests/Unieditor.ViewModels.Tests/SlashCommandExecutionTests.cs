@@ -500,4 +500,67 @@ public sealed class SlashCommandExecutionTests
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
             editor.State.Selection);
     }
+
+    [Fact]
+    public void ExecuteColumnsOnEmptyBlockReplaceInPlaceAndSelectFirstCellParagraph()
+    {
+        (BlockInsertKind Kind, int Columns)[] cases =
+        [
+            (BlockInsertKind.Columns2, 2),
+            (BlockInsertKind.Columns3, 3),
+        ];
+
+        foreach (var (kind, columnCount) in cases)
+        {
+            var path = new NodePath(0);
+            var firstCellPath = new NodePath(0, 0, 0);
+            var editor = SlashTestHelpers.EditorAt();
+            editor.InsertText("/");
+            var undoBefore = editor.State.History.UndoCount;
+
+            Assert.True(editor.Slash.Execute(SlashTestHelpers.CatalogItem(kind)));
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.Equal(undoBefore + 1, editor.State.History.UndoCount);
+            var list = Assert.Single(editor.State.Document.Root.Children);
+            Assert.Equal(BlockTypes.ColumnList, list.Type);
+            Assert.Equal(columnCount, list.Children.Count);
+            foreach (var column in list.Children)
+            {
+                Assert.Equal(BlockTypes.Column, column.Type);
+                var cell = Assert.Single(column.Children);
+                Assert.Equal(BlockTypes.Paragraph, cell.Type);
+                Assert.Equal(string.Empty, cell.Delta!.PlainText);
+            }
+
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(firstCellPath, 0)),
+                editor.State.Selection);
+            var listViewModel = Assert.IsType<ColumnListBlockViewModel>(Assert.Single(editor.Blocks));
+            Assert.Equal(columnCount, listViewModel.Children.Count);
+            Assert.All(listViewModel.Children, column => Assert.IsType<ColumnBlockViewModel>(column));
+            var firstCell = Assert.IsType<ParagraphBlockViewModel>(
+                Assert.Single(listViewModel.Children[0].Children));
+            Assert.True(firstCell.HasCaret);
+            Assert.Equal(0, firstCell.CaretOffset);
+            Assert.True(firstCell.Content.IsEmpty);
+
+            editor.UndoCommand.Execute(null);
+
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+            var restored = Assert.Single(editor.State.Document.Root.Children);
+            Assert.Equal(BlockTypes.Paragraph, restored.Type);
+            Assert.Equal("/", restored.Delta!.PlainText);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(path, 1)),
+                editor.State.Selection);
+
+            editor.RedoCommand.Execute(null);
+
+            Assert.Equal(BlockTypes.ColumnList, Assert.Single(editor.State.Document.Root.Children).Type);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(firstCellPath, 0)),
+                editor.State.Selection);
+        }
+    }
 }
