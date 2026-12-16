@@ -114,6 +114,7 @@ public class RichTextLine : Control
         CodeFontSizeProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
         CodeBackgroundBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
         CodeForegroundBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        IsCaretVisibleProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnCaretVisibilityChanged());
     }
 
     /// <summary>Content to render. Null is treated as empty content.</summary>
@@ -223,6 +224,17 @@ public class RichTextLine : Control
     /// <summary>Whether the caret should be drawn.</summary>
     public static readonly StyledProperty<bool> HasCaretProperty =
         AvaloniaProperty.Register<RichTextLine, bool>(nameof(HasCaret), defaultValue: false);
+
+    /// <summary>
+    /// Whether an active caret may draw. Defaults to true so standalone lines render their
+    /// caret whenever <see cref="HasCaret"/> is set. An <c>EditorSurface</c> sets this
+    /// inherited attached property on itself to gate and blink all hosted carets at once.
+    /// </summary>
+    public static readonly AttachedProperty<bool> IsCaretVisibleProperty =
+        AvaloniaProperty.RegisterAttached<RichTextLine, Control, bool>(
+            "IsCaretVisible",
+            defaultValue: true,
+            inherits: true);
 
     /// <summary>Caret offset in block-local UTF-16 units, or -1 when no caret is active.</summary>
     public static readonly StyledProperty<int> CaretOffsetProperty =
@@ -442,6 +454,31 @@ public class RichTextLine : Control
     {
         get => GetValue(HasCaretProperty);
         set => SetValue(HasCaretProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether the visual caret may draw when <see cref="HasCaret"/> is true.
+    /// The value inherits from an ancestor <c>EditorSurface</c> so newly realized lines pick
+    /// up the surface's focus and blink state automatically.
+    /// </summary>
+    public bool IsCaretVisible
+    {
+        get => GetValue(IsCaretVisibleProperty);
+        set => SetValue(IsCaretVisibleProperty, value);
+    }
+
+    /// <summary>Gets the inherited caret visibility for an arbitrary control.</summary>
+    public static bool GetIsCaretVisible(Control control)
+    {
+        ArgumentNullException.ThrowIfNull(control);
+        return control.GetValue(IsCaretVisibleProperty);
+    }
+
+    /// <summary>Sets the inherited caret visibility on a control, typically an EditorSurface.</summary>
+    public static void SetIsCaretVisible(Control control, bool value)
+    {
+        ArgumentNullException.ThrowIfNull(control);
+        control.SetValue(IsCaretVisibleProperty, value);
     }
 
     /// <summary>Gets or sets the caret offset.</summary>
@@ -763,6 +800,14 @@ public class RichTextLine : Control
         _mathCache.Clear();
         InvalidateMeasure();
         InvalidateVisual();
+    }
+
+    private void OnCaretVisibilityChanged()
+    {
+        if (HasCaret)
+        {
+            InvalidateVisual();
+        }
     }
 
     private static TextDecorationCollection CreateDecorations(TextDecorationLocation location)
@@ -1610,7 +1655,7 @@ public class RichTextLine : Control
 
     private void DrawCaret(DrawingContext context)
     {
-        if (!HasCaret || CaretBrush is null)
+        if (!HasCaret || !IsCaretVisible || CaretBrush is null)
         {
             return;
         }
