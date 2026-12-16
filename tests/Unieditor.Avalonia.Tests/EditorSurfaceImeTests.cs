@@ -61,4 +61,41 @@ public sealed class EditorSurfaceImeTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void SettingEditorWhileFocusedRequestsImeClient()
+    {
+        var surface = new EditorSurface();
+        var window = TestThemeSupport.ShowSurface(surface);
+        EditorViewModel? editor = null;
+        try
+        {
+            var requested = new List<TextInputMethodClient>();
+            surface.AddHandler(
+                InputElement.TextInputMethodClientRequestedEvent,
+                (_, e) =>
+                {
+                    if (e.Client is not null)
+                    {
+                        requested.Add(e.Client);
+                    }
+                },
+                RoutingStrategies.Bubble);
+
+            InputTestSupport.FocusSurface(surface);
+            Assert.Empty(requested);
+
+            editor = TextEditor("first");
+            surface.Editor = editor;
+
+            var client = Assert.Single(requested);
+            Assert.Same(surface.ImeClient, client);
+            Assert.Equal("first", client.SurroundingText);
+        }
+        finally
+        {
+            window.Close();
+            editor?.Dispose();
+        }
+    }
 }
