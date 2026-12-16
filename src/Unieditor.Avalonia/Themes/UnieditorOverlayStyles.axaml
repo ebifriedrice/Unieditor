@@ -172,7 +172,6 @@
     <Setter Property="HorizontalAlignment" Value="Right" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  </Style>
 
   <Style Selector="Button.menu-row">
     <Setter Property="Background" Value="{DynamicResource UnieditorOverlayRowBackgroundBrush}" />
