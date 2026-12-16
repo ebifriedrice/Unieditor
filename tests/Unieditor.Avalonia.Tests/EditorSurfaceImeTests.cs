@@ -30,6 +30,16 @@ public sealed class EditorSurfaceImeTests
         return Assert.IsType<EditorImeClient>(surface.ImeClient);
     }
 
+    private static TextInputMethodClient? RaiseClientRequest(EditorSurface surface)
+    {
+        var args = new TextInputMethodClientRequestedEventArgs
+        {
+            RoutedEvent = InputElement.TextInputMethodClientRequestedEvent,
+        };
+        surface.RaiseEvent(args);
+        return args.Client;
+    }
+
     [AvaloniaFact]
     public void ClientRequestSuppliesImeClientAndAdvertisesCapabilities()
     {
@@ -64,6 +74,30 @@ public sealed class EditorSurfaceImeTests
         {
             window.Close();
             editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ClientRequestReturnsNoClientWhenEditorIsMissingOrReadOnly()
+    {
+        var surface = new EditorSurface();
+        var window = TestThemeSupport.ShowSurface(surface);
+        EditorViewModel? readOnlyEditor = null;
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            Assert.Null(RaiseClientRequest(surface));
+
+            readOnlyEditor = TextEditor("abc", 1);
+            readOnlyEditor.IsEditable = false;
+            surface.Editor = readOnlyEditor;
+
+            Assert.Null(RaiseClientRequest(surface));
+        }
+        finally
+        {
+            window.Close();
+            readOnlyEditor?.Dispose();
         }
     }
 
