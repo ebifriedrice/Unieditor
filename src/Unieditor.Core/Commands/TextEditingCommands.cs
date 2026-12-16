@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Unieditor.Core.Blocks;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
+using Unieditor.Core.Input;
 using Unieditor.Core.Text;
 
 namespace Unieditor.Core.Commands;
@@ -176,17 +177,27 @@ public static class TextEditingCommands
     /// <summary>
     /// Inserts text at the current selection. A collapsed caret types with resolved inline
     /// attributes and records a typing history step; a non-collapsed selection is replaced
-    /// using the formatting at the selection start and records a structural step. Empty input
-    /// is a no-op, and text containing line breaks is routed to
-    /// <see cref="InsertMultilineText"/>.
+    /// using the formatting at the selection start and records a structural step. Single
+    /// characters are offered to the character shortcut pipeline first and consumed when a
+    /// rule transforms them into a structural edit. Empty input is a no-op, and text
+    /// containing line breaks is routed to <see cref="InsertMultilineText"/>.
     /// </summary>
-    public static bool InsertText(EditorState state, string text)
+    public static bool InsertText(
+        EditorState state,
+        string text,
+        CharacterShortcutPipeline? shortcuts = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(text);
         if (text.Length == 0)
         {
             return false;
+        }
+
+        if (text.Length == 1 &&
+            (shortcuts ?? CharacterShortcutPipeline.Default).TryHandle(state, text))
+        {
+            return true;
         }
 
         return text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0
