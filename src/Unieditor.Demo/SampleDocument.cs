@@ -104,6 +104,13 @@ internal static class SampleDocument
             new Node(
                 BlockTypes.Paragraph,
                 delta: TextDelta.FromPlainText(
+                    "Display math renders LaTeX equations as block cards. Select the equation below to edit it.")),
+            new Node(
+                BlockTypes.Math,
+                attributes: Attrs((AttributeKeys.Latex, "\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}"))),
+            new Node(
+                BlockTypes.Paragraph,
+                delta: TextDelta.FromPlainText(
                     "This sample is editable. Highlight text to format it, or save the document as JSON.")),
             new Node(
                 BlockTypes.Paragraph,
