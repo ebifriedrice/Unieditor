@@ -321,4 +321,68 @@ public sealed class EditorSurfaceImeTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void FocusLossCommitsPreeditAndEmptyPreeditWithoutCompositionIsNoOp()
+    {
+        var editor = TextEditor("ab", 1);
+        var surface = new EditorSurface { Editor = editor };
+        var other = new Button { Content = "focus target", Width = 100, Height = 30 };
+        var grid = new Grid();
+        grid.Children.Add(surface);
+        grid.Children.Add(other);
+        var window = new Window
+        {
+            Width = 800,
+            Height = 600,
+            Content = grid,
+        };
+        TestThemeSupport.ApplyTheme(window);
+        window.Show();
+        surface.UpdateLayout();
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            var client = Assert.IsType<EditorImeClient>(surface.ImeClient);
+
+            client.SetPreeditText("ni");
+            Assert.Equal("anib", InputTestSupport.TextOf(editor, 0));
+            Assert.True(editor.Input.IsComposing);
+
+            Assert.True(other.Focus());
+            Assert.True(other.IsFocused);
+            Assert.False(surface.IsFocused);
+
+            Assert.Equal("anib", InputTestSupport.TextOf(editor, 0));
+            Assert.False(editor.Input.IsComposing);
+            Assert.Null(editor.State.Composition);
+            Assert.Equal(
+                new DocumentSelection(new DocumentPosition(new NodePath(0), 3), new DocumentPosition(new NodePath(0), 3)),
+                editor.Selection);
+            Assert.Equal(1, editor.State.History.UndoCount);
+
+            int surroundingEvents = 0;
+            int selectionEvents = 0;
+            int cursorEvents = 0;
+            client.SurroundingTextChanged += (_, _) => surroundingEvents++;
+            client.SelectionChanged += (_, _) => selectionEvents++;
+            client.CursorRectangleChanged += (_, _) => cursorEvents++;
+
+            client.SetPreeditText(null);
+            client.SetPreeditText(string.Empty);
+
+            Assert.Equal("anib", InputTestSupport.TextOf(editor, 0));
+            Assert.False(editor.Input.IsComposing);
+            Assert.Null(editor.State.Composition);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.Equal(0, surroundingEvents);
+            Assert.Equal(0, selectionEvents);
+            Assert.Equal(0, cursorEvents);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
