@@ -189,4 +189,49 @@ public sealed class EditorSurfaceImeTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void PreeditOverSelectionReplacesSelectionAndCommitKeepsResult()
+    {
+        var originalSelection = new DocumentSelection(new NodePath(0), 1, 4);
+        var editor = new EditorViewModel(
+            new EditorState(
+                BlockTestSupport.Page(BlockTestSupport.TextBlock(BlockTypes.Paragraph, "Hello")),
+                originalSelection));
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            var client = FocusAndGetClient(surface);
+
+            client.SetPreeditText("你");
+
+            Assert.Equal("H你o", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(new CompositionRange(new NodePath(0), 1, 1), editor.State.Composition);
+            Assert.Equal(new TextSelection(2, 2), client.Selection);
+            Assert.Equal(1, editor.State.History.UndoCount);
+
+            client.SetPreeditText(null);
+
+            Assert.Equal("H你o", InputTestSupport.TextOf(editor, 0));
+            Assert.False(editor.Input.IsComposing);
+            Assert.Null(editor.State.Composition);
+            Assert.Equal(new DocumentSelection(new DocumentPosition(new NodePath(0), 2), new DocumentPosition(new NodePath(0), 2)), editor.Selection);
+            Assert.Equal(1, editor.State.History.UndoCount);
+
+            Assert.True(editor.State.Undo());
+            Assert.Equal("Hello", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(originalSelection, editor.Selection);
+            Assert.Equal(new TextSelection(1, 4), client.Selection);
+            Assert.False(editor.State.CanUndo);
+
+            Assert.True(editor.State.Redo());
+            Assert.Equal("H你o", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(new TextSelection(2, 2), client.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
