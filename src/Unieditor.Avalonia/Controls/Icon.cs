@@ -10,9 +10,9 @@ namespace Unieditor.Avalonia.Controls;
 /// <summary>
 /// Lightweight semantic icon surface. <see cref="IconKey"/> accepts the same normalized
 /// keys used by menu catalogs ("plus", "heading1", "drag-handle") and resolves them through
-/// one central mapping onto official Heroicons v2 24px outline geometry resources
-/// (tailwindlabs/heroicons, MIT; see THIRD-PARTY-NOTICES.md). The control renders with the
-/// inherited <see cref="Foreground"/> brush, scales the 24-unit view box and its 1.5-unit
+/// one central mapping onto official Lucide 24px outline geometry resources
+/// (lucide-icons/lucide, ISC; see THIRD-PARTY-NOTICES.md). The control renders with the
+/// inherited <see cref="Foreground"/> brush, scales the 24-unit view box and its 2-unit
 /// round stroke crisply to <see cref="Size"/>, and re-resolves whenever resources or the key
 /// change so consumers can override individual icons at runtime without touching views.
 /// </summary>
@@ -24,11 +24,11 @@ public class Icon : Control
     /// <summary>Legacy short prefix accepted during resource lookup for compatibility.</summary>
     internal const string ShortGeometryResourcePrefix = "UnedIcon";
 
-    /// <summary>Design box all Heroicons outline geometries are authored in.</summary>
+    /// <summary>Design box all Lucide outline geometries are authored in.</summary>
     public const double ViewBoxSize = 24d;
 
-    /// <summary>Heroicons 24px outline stroke thickness in view-box units.</summary>
-    public const double StrokeThickness = 1.5d;
+    /// <summary>Lucide 24px outline stroke thickness in view-box units.</summary>
+    public const double StrokeThickness = 2d;
 
     public static readonly StyledProperty<string?> IconKeyProperty =
         AvaloniaProperty.Register<Icon, string?>(nameof(IconKey));
@@ -39,11 +39,11 @@ public class Icon : Control
     public static readonly StyledProperty<IBrush?> ForegroundProperty =
         TemplatedControl.ForegroundProperty.AddOwner<Icon>();
 
-    private static readonly FrozenDictionary<string, string> SemanticHeroIcons = CreateSemanticHeroIcons();
+    private static readonly FrozenDictionary<string, string> SemanticLucideIcons = CreateSemanticLucideIcons();
 
     private Geometry? _resolvedGeometry;
     private string? _normalizedKey;
-    private string? _resolvedHeroIconName;
+    private string? _resolvedLucideIconName;
 
     public Icon()
     {
@@ -78,8 +78,8 @@ public class Icon : Control
     /// <summary>The vector geometry resolved for the current key, if any.</summary>
     public Geometry? ResolvedGeometry => _resolvedGeometry;
 
-    /// <summary>The official Heroicons name mapped for the current key, if any.</summary>
-    public string? ResolvedHeroIconName => _resolvedHeroIconName;
+    /// <summary>The official Lucide name mapped for the current key, if any.</summary>
+    public string? ResolvedLucideIconName => _resolvedLucideIconName;
 
     /// <summary>Normalized PascalCase key used for lookup.</summary>
     public string? NormalizedIconKey => _normalizedKey;
@@ -114,14 +114,14 @@ public class Icon : Control
     }
 
     /// <summary>
-    /// Looks up the official Heroicons name for a semantic key from the central mapping.
+    /// Looks up the official Lucide name for a semantic key from the central mapping.
     /// Returns false for unknown keys.
     /// </summary>
-    public static bool TryGetHeroIconName(string? iconKey, out string heroIconName)
+    public static bool TryGetLucideIconName(string? iconKey, out string lucideIconName)
     {
-        heroIconName = string.Empty;
+        lucideIconName = string.Empty;
         var normalized = NormalizeKey(iconKey);
-        return normalized is not null && SemanticHeroIcons.TryGetValue(normalized, out heroIconName!);
+        return normalized is not null && SemanticLucideIcons.TryGetValue(normalized, out lucideIconName!);
     }
 
     public static string GeometryResourceKey(string iconKey)
@@ -192,60 +192,60 @@ public class Icon : Control
         }
     }
 
-    private static FrozenDictionary<string, string> CreateSemanticHeroIcons()
+    private static FrozenDictionary<string, string> CreateSemanticLucideIcons()
     {
         var map = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             // Block insert catalog.
-            ["Text"] = "Bars3BottomLeft",
-            ["Heading1"] = "H1",
-            ["Heading2"] = "H2",
-            ["Heading3"] = "H3",
-            ["Bulleted"] = "ListBullet",
-            ["Numbered"] = "NumberedList",
-            ["Todo"] = "CheckCircle",
-            ["Quote"] = "ChatBubbleLeftEllipsis",
-            ["Divider"] = "Minus",
-            ["Callout"] = "LightBulb",
-            ["Code"] = "CodeBracketSquare",
-            ["Math"] = "Calculator",
-            ["Columns2"] = "Squares2x2",
-            ["Columns3"] = "ViewColumns",
+            ["Text"] = "text-align-start",
+            ["Heading1"] = "heading-1",
+            ["Heading2"] = "heading-2",
+            ["Heading3"] = "heading-3",
+            ["Bulleted"] = "list",
+            ["Numbered"] = "list-ordered",
+            ["Todo"] = "circle-check",
+            ["Quote"] = "quote",
+            ["Divider"] = "minus",
+            ["Callout"] = "lightbulb",
+            ["Code"] = "square-code",
+            ["Math"] = "sigma",
+            ["Columns2"] = "columns-2",
+            ["Columns3"] = "columns-3",
 
             // Actions and chrome.
-            ["Plus"] = "Plus",
-            ["DragHandle"] = "EllipsisVertical",
-            ["MoreHorizontal"] = "EllipsisHorizontal",
-            ["ChevronDown"] = "ChevronDown",
-            ["ChevronRight"] = "ChevronRight",
-            ["Close"] = "XMark",
-            ["Search"] = "MagnifyingGlass",
-            ["Bold"] = "Bold",
-            ["Italic"] = "Italic",
-            ["Underline"] = "Underline",
-            ["Strikethrough"] = "Strikethrough",
-            ["CodeInline"] = "CodeBracket",
-            ["Link"] = "Link",
-            ["TurnInto"] = "ArrowTurnRightDown",
-            ["Duplicate"] = "DocumentDuplicate",
-            ["Trash"] = "Trash",
-            ["MoveUp"] = "ArrowUp",
-            ["MoveDown"] = "ArrowDown",
-            ["Move"] = "ArrowsUpDown",
-            ["Copy"] = "Clipboard",
-            ["InsertAbove"] = "ArrowUpOnSquare",
-            ["InsertBelow"] = "ArrowDownOnSquare",
-            ["Color"] = "Swatch",
-            ["Check"] = "Check",
-            ["Reset"] = "ArrowPath",
+            ["Plus"] = "plus",
+            ["DragHandle"] = "grip-vertical",
+            ["MoreHorizontal"] = "ellipsis",
+            ["ChevronDown"] = "chevron-down",
+            ["ChevronRight"] = "chevron-right",
+            ["Close"] = "x",
+            ["Search"] = "search",
+            ["Bold"] = "letter-b",
+            ["Italic"] = "italic",
+            ["Underline"] = "underline",
+            ["Strikethrough"] = "strikethrough",
+            ["CodeInline"] = "code",
+            ["Link"] = "link",
+            ["TurnInto"] = "corner-right-down",
+            ["Duplicate"] = "copy",
+            ["Trash"] = "trash",
+            ["MoveUp"] = "arrow-up",
+            ["MoveDown"] = "arrow-down",
+            ["Move"] = "arrow-up-down",
+            ["Copy"] = "clipboard",
+            ["InsertAbove"] = "arrow-up-from-line",
+            ["InsertBelow"] = "arrow-down-to-line",
+            ["Color"] = "swatch-book",
+            ["Check"] = "check",
+            ["Reset"] = "rotate-ccw",
 
             // Formatting extensions.
-            ["Highlight"] = "PaintBrush",
-            ["TextColor"] = "EyeDropper",
-            ["AlignLeft"] = "Bars3BottomLeft",
-            ["AlignCenter"] = "Bars3",
-            ["AlignRight"] = "Bars3BottomRight",
-            ["Palette"] = "Swatch",
+            ["Highlight"] = "highlighter",
+            ["TextColor"] = "baseline",
+            ["AlignLeft"] = "text-align-start",
+            ["AlignCenter"] = "text-align-center",
+            ["AlignRight"] = "text-align-end",
+            ["Palette"] = "palette",
         };
 
         return map.ToFrozenDictionary(StringComparer.Ordinal);
@@ -255,13 +255,13 @@ public class Icon : Control
     {
         var normalized = NormalizeKey(IconKey);
         Geometry? geometry = null;
-        string? heroIconName = null;
+        string? lucideIconName = null;
 
         if (normalized is not null)
         {
-            if (SemanticHeroIcons.TryGetValue(normalized, out var mappedName))
+            if (SemanticLucideIcons.TryGetValue(normalized, out var mappedName))
             {
-                heroIconName = mappedName;
+                lucideIconName = mappedName;
             }
 
             if (TryFindGeometryResource(normalized, out var geometryResource))
@@ -271,14 +271,14 @@ public class Icon : Control
         }
 
         if (ReferenceEquals(_resolvedGeometry, geometry) &&
-            string.Equals(_resolvedHeroIconName, heroIconName, StringComparison.Ordinal) &&
+            string.Equals(_resolvedLucideIconName, lucideIconName, StringComparison.Ordinal) &&
             string.Equals(_normalizedKey, normalized, StringComparison.Ordinal))
         {
             return;
         }
 
         _resolvedGeometry = geometry;
-        _resolvedHeroIconName = heroIconName;
+        _resolvedLucideIconName = lucideIconName;
         _normalizedKey = normalized;
         InvalidateMeasure();
         InvalidateVisual();

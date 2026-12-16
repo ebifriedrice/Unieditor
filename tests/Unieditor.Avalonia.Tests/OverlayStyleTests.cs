@@ -157,9 +157,9 @@ public sealed class OverlayStyleTests
             Assert.Equal(new CornerRadius(4), elements.IconTile.CornerRadius);
             Assert.NotNull(elements.IconTile.Background);
             Assert.Equal(20d, elements.MenuIcon.Size);
-            Assert.Equal("Plus", elements.MenuIcon.ResolvedHeroIconName);
+            Assert.Equal("plus", elements.MenuIcon.ResolvedLucideIconName);
             Assert.NotNull(elements.MenuIcon.ResolvedGeometry);
-            Assert.Equal("EllipsisVertical", elements.GutterIcon.ResolvedHeroIconName);
+            Assert.Equal("grip-vertical", elements.GutterIcon.ResolvedLucideIconName);
             Assert.NotNull(elements.GutterIcon.ResolvedGeometry);
             Assert.Equal(14d, elements.Label.FontSize);
             Assert.Equal(12d, elements.Description.FontSize);
@@ -273,7 +273,7 @@ public sealed class OverlayStyleTests
             Assert.Equal(21d, elements.MenuIcon.Size);
             Assert.Equal(21d, elements.MenuIcon.Bounds.Width);
             Assert.Equal(21d, elements.MenuIcon.Bounds.Height);
-            Assert.Equal("Plus", elements.MenuIcon.ResolvedHeroIconName);
+            Assert.Equal("plus", elements.MenuIcon.ResolvedLucideIconName);
             Assert.NotNull(elements.MenuIcon.ResolvedGeometry);
 
             Assert.Equal(textColor, ColorOf(elements.Label.Foreground));
@@ -322,7 +322,7 @@ public sealed class OverlayStyleTests
             Assert.Equal(new CornerRadius(5), elements.Gutter.CornerRadius);
             Assert.Equal(rowBackgroundColor, ColorOf(elements.Gutter.Background));
             Assert.Equal(textColor, ColorOf(elements.GutterIcon.Foreground));
-            Assert.Equal("EllipsisVertical", elements.GutterIcon.ResolvedHeroIconName);
+            Assert.Equal("grip-vertical", elements.GutterIcon.ResolvedLucideIconName);
             Assert.NotNull(elements.GutterIcon.ResolvedGeometry);
         }
         finally
@@ -433,9 +433,9 @@ public sealed class OverlayStyleTests
                 frame.Dispose();
             }
 
-            Assert.Equal("Plus", elements.MenuIcon.ResolvedHeroIconName);
+            Assert.Equal("plus", elements.MenuIcon.ResolvedLucideIconName);
             Assert.NotNull(elements.MenuIcon.ResolvedGeometry);
-            Assert.Equal("EllipsisVertical", elements.GutterIcon.ResolvedHeroIconName);
+            Assert.Equal("grip-vertical", elements.GutterIcon.ResolvedLucideIconName);
             Assert.NotNull(elements.GutterIcon.ResolvedGeometry);
         }
         finally
