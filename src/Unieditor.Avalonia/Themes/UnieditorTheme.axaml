@@ -27,6 +27,10 @@
       <SolidColorBrush x:Key="UnieditorLinkBrush" Color="#FF2563EB" />
       <SolidColorBrush x:Key="UnieditorCodeForegroundBrush" Color="#FFB91C1C" />
       <SolidColorBrush x:Key="UnieditorCodeBackgroundBrush" Color="#FFF3F4F6" />
+      <SolidColorBrush x:Key="UnieditorMathBackgroundBrush" Color="#FFF8FAFC" />
+      <SolidColorBrush x:Key="UnieditorMathBorderBrush" Color="#FFD1D5DB" />
+      <Color x:Key="UnieditorMathTextColor">#FF1F2937</Color>
+      <Color x:Key="UnieditorMathErrorColor">#FFB91C1C</Color>
       <SolidColorBrush x:Key="UnieditorBlockMarkerBrush" Color="#FF6B7280" />
       <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FF2563EB" />
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#FFF5F7FF" />
@@ -64,6 +68,10 @@
       <SolidColorBrush x:Key="UnieditorLinkBrush" Color="#FF2563EB" />
       <SolidColorBrush x:Key="UnieditorCodeForegroundBrush" Color="#FFB91C1C" />
       <SolidColorBrush x:Key="UnieditorCodeBackgroundBrush" Color="#FFF3F4F6" />
+      <SolidColorBrush x:Key="UnieditorMathBackgroundBrush" Color="#FFF8FAFC" />
+      <SolidColorBrush x:Key="UnieditorMathBorderBrush" Color="#FFD1D5DB" />
+      <Color x:Key="UnieditorMathTextColor">#FF1F2937</Color>
+      <Color x:Key="UnieditorMathErrorColor">#FFB91C1C</Color>
       <SolidColorBrush x:Key="UnieditorBlockMarkerBrush" Color="#FF6B7280" />
       <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FF2563EB" />
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#FFF5F7FF" />
@@ -101,6 +109,10 @@
       <SolidColorBrush x:Key="UnieditorLinkBrush" Color="#FF60A5FA" />
       <SolidColorBrush x:Key="UnieditorCodeForegroundBrush" Color="#FFFCA5A5" />
       <SolidColorBrush x:Key="UnieditorCodeBackgroundBrush" Color="#FF2D2D30" />
+      <SolidColorBrush x:Key="UnieditorMathBackgroundBrush" Color="#FF252526" />
+      <SolidColorBrush x:Key="UnieditorMathBorderBrush" Color="#FF3F3F46" />
+      <Color x:Key="UnieditorMathTextColor">#FFE5E7EB</Color>
+      <Color x:Key="UnieditorMathErrorColor">#FFFCA5A5</Color>
       <SolidColorBrush x:Key="UnieditorBlockMarkerBrush" Color="#FF9CA3AF" />
       <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FF60A5FA" />
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#FF252526" />
@@ -139,6 +151,7 @@
   <x:Double x:Key="UnieditorHeading5FontSize">16</x:Double>
   <x:Double x:Key="UnieditorHeading6FontSize">14</x:Double>
   <x:Double x:Key="UnieditorCodeFontSize">14</x:Double>
+  <x:Double x:Key="UnieditorMathFontSize">24</x:Double>
 
   <FontWeight x:Key="UnieditorBoldFontWeight">Bold</FontWeight>
   <FontWeight x:Key="UnieditorHeading1FontWeight">Bold</FontWeight>
@@ -161,6 +174,9 @@
   <Thickness x:Key="UnieditorQuoteBorderThickness">3,0,0,0</Thickness>
   <Thickness x:Key="UnieditorQuotePadding">12,6,12,6</Thickness>
   <Thickness x:Key="UnieditorCodeBlockPadding">12,10</Thickness>
+  <Thickness x:Key="UnieditorMathBlockPadding">16,12</Thickness>
+  <Thickness x:Key="UnieditorMathBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorMathInputPadding">8,6</Thickness>
   <Thickness x:Key="UnieditorCalloutPadding">12,8</Thickness>
   <Thickness x:Key="UnieditorCalloutBorderThickness">1</Thickness>
   <x:Double x:Key="UnieditorColumnGap">16</x:Double>
