@@ -86,4 +86,34 @@ public sealed class RichTextLineRenderTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void RenderWrappedAlignedTextDoesNotThrow()
+    {
+        var window = new Window { Width = 120, Height = 200 };
+        var line = new RichTextLine
+        {
+            Content = new RichTextContent(new[] { new InlineRun("one two three four five six seven") }),
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            SelectionBrush = Brushes.LightBlue,
+            SelectionStart = 4,
+            SelectionEnd = 15,
+            CaretBrush = Brushes.Black,
+            HasCaret = true,
+            CaretOffset = 8,
+        };
+        window.Content = line;
+        window.Show();
+        try
+        {
+            var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            frame.Dispose();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
