@@ -236,4 +236,291 @@ public sealed class UnieditorViewSlashTests
         }
     }
 
+    [AvaloniaFact]
+    public void EnterExecutesHeadingConversionAndHidesMenuWithFocusAndCaretHome()
+    {
+        var (window, view, editor) = ShowSlashEditor();
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            InputTestSupport.TypeText(window, "head");
+            window.UpdateLayout();
+            Assert.True(editor.Slash.IsOpen);
+
+            InputTestSupport.PressKey(window, Key.Enter);
+            window.UpdateLayout();
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.True(view.BlockInsertMenuView.IsVisible);
+            Assert.Null(view.BlockInsertMenuView.Menu);
+            Assert.True(view.Surface.IsFocused);
+
+            var node = Assert.Single(editor.State.Document.Root.Children);
+            Assert.Equal(BlockTypes.Heading, node.Type);
+            Assert.Equal(1, node.Attributes.GetInt(AttributeKeys.Level));
+            Assert.Equal(string.Empty, node.Delta!.PlainText);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+                editor.State.Selection);
+            var heading = Assert.IsType<HeadingBlockViewModel>(Assert.Single(editor.Blocks));
+            Assert.Equal(1, heading.Level);
+            Assert.True(heading.HasCaret);
+            Assert.Equal(0, heading.CaretOffset);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void EscapeDismissesLeavingTextAndFocusInEditor()
+    {
+        var (window, view, editor) = ShowSlashEditor();
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            InputTestSupport.TypeText(window, "head");
+            window.UpdateLayout();
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Null(view.BlockInsertMenuView.Menu);
+            Assert.Equal("/head", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 5)),
+                editor.State.Selection);
+            Assert.True(view.Surface.IsFocused);
+
+            InputTestSupport.TypeText(window, "x");
+            window.UpdateLayout();
+            Assert.Equal("/headx", InputTestSupport.TextOf(editor, 0));
+            Assert.False(view.IsBlockInsertMenuOpen);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void BackspaceEditsQueryThenClosesWhenSlashDeleted()
+    {
+        var (window, view, editor) = ShowSlashEditor();
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            InputTestSupport.TypeText(window, "head");
+            window.UpdateLayout();
+
+            InputTestSupport.PressKey(window, Key.Back);
+            window.UpdateLayout();
+
+            Assert.Equal("/hea", InputTestSupport.TextOf(editor, 0));
+            Assert.True(editor.Slash.IsOpen);
+            Assert.Equal("hea", editor.Slash.Query);
+            Assert.True(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Equal(
+                ["Heading 1", "Heading 2", "Heading 3"],
+                MenuItemRows(view).Select(row => AutomationProperties.GetName(row)));
+            Assert.True(view.Surface.IsFocused);
+
+            for (var i = 0; i < 4; i++)
+            {
+                InputTestSupport.PressKey(window, Key.Back);
+            }
+
+            window.UpdateLayout();
+
+            Assert.Equal(string.Empty, InputTestSupport.TextOf(editor, 0));
+            Assert.False(editor.Slash.IsOpen);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+                editor.State.Selection);
+            Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ClickingRowExecutesSelectedItemAndRefocusesEditor()
+    {
+        var (window, view, editor) = ShowSlashEditor();
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            InputTestSupport.TypeText(window, "head");
+            window.UpdateLayout();
+
+            var row = RowNamed(view, "Heading 2");
+            ClickControl(window, row);
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.True(view.Surface.IsFocused);
+            var node = Assert.Single(editor.State.Document.Root.Children);
+            Assert.Equal(BlockTypes.Heading, node.Type);
+            Assert.Equal(2, node.Attributes.GetInt(AttributeKeys.Level));
+            Assert.Equal(string.Empty, node.Delta!.PlainText);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+                editor.State.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void OutsideClickDismissesWithoutMovingCaretAndRefocusesEditor()
+    {
+        var (window, view, editor) = ShowSlashEditor();
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            InputTestSupport.TypeText(window, "head");
+            window.UpdateLayout();
+            var menu = MenuRectInView(view);
+            var pointInView = new Point(view.Bounds.Width - 4d, view.Bounds.Height - 4d);
+            Assert.False(menu.Contains(pointInView));
+            var pointInWindow = view.TranslatePoint(pointInView, window);
+            Assert.NotNull(pointInWindow);
+
+            InputTestSupport.Click(window, pointInWindow.Value);
+            window.UpdateLayout();
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Equal("/head", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 5)),
+                editor.State.Selection);
+            Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SlashAfterWhitespaceConvertsNonEmptyBlockPreservingText()
+    {
+        var (window, view, editor) = ShowSlashEditor(["hello "], caretOffset: 6);
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            window.UpdateLayout();
+            Assert.True(editor.Slash.IsOpen);
+            Assert.Equal("hello /", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(6, editor.Slash.StartOffset);
+
+            InputTestSupport.TypeText(window, "h2");
+            window.UpdateLayout();
+            Assert.Equal("hello /h2", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal("h2", editor.Slash.Query);
+            Assert.Equal(["Heading 2"], MenuItemRows(view).Select(row => AutomationProperties.GetName(row)));
+
+            InputTestSupport.PressKey(window, Key.Enter);
+            window.UpdateLayout();
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.True(view.Surface.IsFocused);
+            var node = Assert.Single(editor.State.Document.Root.Children);
+            Assert.Equal(BlockTypes.Heading, node.Type);
+            Assert.Equal(2, node.Attributes.GetInt(AttributeKeys.Level));
+            Assert.Equal("hello ", node.Delta!.PlainText);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 6)),
+                editor.State.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void NonTextSlashCommandsExecuteCorrectlyThroughSession()
+    {
+        var cases = new (string Query, string BlockType, int? Columns)[]
+        {
+            ("math", BlockTypes.Math, null),
+            ("divider", BlockTypes.Divider, null),
+            ("columns", BlockTypes.ColumnList, 2),
+        };
+
+        foreach (var (query, blockType, columns) in cases)
+        {
+            var (window, view, editor) = ShowSlashEditor();
+            try
+            {
+                InputTestSupport.TypeText(window, "/");
+                InputTestSupport.TypeText(window, query);
+                window.UpdateLayout();
+                Assert.True(editor.Slash.IsOpen, query);
+                Assert.True(view.BlockInsertMenuOverlay.IsVisible, query);
+
+                InputTestSupport.PressKey(window, Key.Enter);
+                window.UpdateLayout();
+
+                Assert.False(editor.Slash.IsOpen, query);
+                Assert.False(view.IsBlockInsertMenuOpen, query);
+                Assert.False(view.BlockInsertMenuOverlay.IsVisible, query);
+                Assert.True(view.Surface.IsFocused, query);
+                var first = editor.State.Document.Root.Children[0];
+                Assert.Equal(blockType, first.Type);
+                if (columns.HasValue)
+                {
+                    Assert.Equal(columns.Value, first.Children.Count);
+                    Assert.All(first.Children, column =>
+                    {
+                        Assert.Equal(BlockTypes.Column, column.Type);
+                        var cell = Assert.Single(column.Children);
+                        Assert.Equal(BlockTypes.Paragraph, cell.Type);
+                        Assert.Equal(string.Empty, cell.Delta!.PlainText);
+                    });
+                    Assert.Equal(
+                        DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0, 0), 0)),
+                        editor.State.Selection);
+                }
+                else
+                {
+                    Assert.Equal(2, editor.State.Document.Root.Children.Count);
+                    Assert.Equal(BlockTypes.Paragraph, editor.State.Document.Root.Children[1].Type);
+                    Assert.Equal(string.Empty, editor.State.Document.Root.Children[1].Delta!.PlainText);
+                    Assert.Equal(
+                        DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+                        editor.State.Selection);
+                }
+            }
+            finally
+            {
+                window.Close();
+                editor.Dispose();
+            }
+        }
+    }
+
 }
