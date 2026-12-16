@@ -78,4 +78,26 @@ public sealed class RichTextLineLayoutTests
 
         Assert.True(spaced.DesiredSize.Width > normal.DesiredSize.Width);
     }
+
+    [AvaloniaFact]
+    public void EmptyContentHasCaretGeometryAtOrigin()
+    {
+        var line = new RichTextLine
+        {
+            Content = RichTextContent.Empty,
+            TextAlignment = TextAlignment.Center,
+        };
+        line.Measure(new Size(200, double.PositiveInfinity));
+        line.Arrange(new Rect(0, 0, 200, line.DesiredSize.Height));
+
+        Assert.Equal(0, line.LogicalLength);
+        Assert.True(line.HasLayout);
+        var caret = line.GetCaretRect(0);
+        Assert.Equal(0, caret.X);
+        Assert.Equal(0, caret.Y);
+        Assert.True(caret.Height > 0);
+        Assert.Equal(0, line.GetOffsetFromPoint(new Point(150, 50)));
+        Assert.Empty(line.GetSelectionRects(0, 1));
+        Assert.Equal(caret, line.GetRangeBounds(0, 0));
+    }
 }
