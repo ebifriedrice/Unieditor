@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:blocks="using:Unieditor.ViewModels.Blocks"
              xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:views="using:Unieditor.Avalonia.Views"
              x:Class="Unieditor.Avalonia.Views.CalloutBlockView"
              x:DataType="blocks:CalloutBlockViewModel"
              Classes="block-view callout-block-view">
@@ -11,9 +12,21 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
-      <TextBlock Grid.Column="0"
-                 Classes="callout-icon"
-                 Text="{Binding Icon}" />
+      <Button Grid.Column="0"
+              x:Name="IconButton"
+              Classes="callout-icon-button"
+              AutomationProperties.Name="Change callout icon"
+              ToolTip.Tip="Change callout icon"
+              Click="OnIconButtonClick">
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedLeft"
+                  FlyoutPresenterClasses="emoji-picker-flyout"
+                  Opened="OnEmojiFlyoutOpened">
+            <views:EmojiPickerView EmojiSelected="OnEmojiSelected" />
+          </Flyout>
+        </Button.Flyout>
+        <TextBlock Classes="callout-icon" Text="{Binding Icon}" />
+      </Button>
       <controls:RichTextLine Grid.Column="1"
                              Classes="block-line callout-line"
                              Content="{Binding Content}"
