@@ -123,6 +123,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(document);
         var start = DocumentText.GetDocumentStartPosition(document);
         var selection = start.HasValue ? DocumentSelection.Collapsed(start.Value) : null;
+        Slash.Dismiss();
         ResetBlockTransientState();
         State.ResetDocument(document, selection, clearHistory);
         Input.Refresh();
