@@ -1,0 +1,66 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Styling;
+using Unieditor.Avalonia.Controls;
+using Unieditor.Avalonia.Themes;
+using Unieditor.ViewModels;
+
+namespace Unieditor.Avalonia.Tests;
+
+internal static class TestThemeSupport
+{
+    private static readonly Uri BaseUri = new("avares://Unieditor.Avalonia/");
+
+    public static void ApplyTheme(Window window, ResourceDictionary? overrides = null)
+    {
+        window.Resources.MergedDictionaries.Add(new UnieditorTheme());
+        if (overrides is not null)
+        {
+            window.Resources.MergedDictionaries.Add(overrides);
+        }
+
+        window.Styles.Add(new StyleInclude(BaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(BaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml"),
+        });
+    }
+
+    public static Window ShowSurface(
+        EditorSurface surface,
+        double width = 800,
+        double height = 600,
+        ResourceDictionary? overrides = null)
+    {
+        var window = new Window
+        {
+            Width = width,
+            Height = height,
+            RequestedThemeVariant = ThemeVariant.Light,
+            Content = surface,
+        };
+        ApplyTheme(window, overrides);
+        window.Show();
+        surface.UpdateLayout();
+        return window;
+    }
+
+    public static Window ShowEditor(
+        EditorViewModel editor,
+        BlockViewRegistry? viewRegistry = null,
+        double width = 800,
+        double height = 600,
+        ResourceDictionary? overrides = null)
+    {
+        var surface = new EditorSurface
+        {
+            Editor = editor,
+            ViewRegistry = viewRegistry,
+        };
+        return ShowSurface(surface, width, height, overrides);
+    }
+}
