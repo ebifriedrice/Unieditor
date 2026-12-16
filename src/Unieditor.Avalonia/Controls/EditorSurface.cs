@@ -18,6 +18,7 @@ namespace Unieditor.Avalonia.Controls;
 /// </summary>
 public class EditorSurface : TemplatedControl
 {
+    private const double CaretScrollMargin = 4d;
     private ScrollViewer? _scrollViewer;
     BlockListView? _blockList;
 
@@ -254,5 +255,82 @@ public class EditorSurface : TemplatedControl
         }
 
         return found;
+    }
+
+    public void BringCaretIntoView()
+    {
+        EnsureLayoutPass();
+        var scrollViewer = ScrollViewer;
+        if (scrollViewer is null)
+        {
+            return;
+        }
+
+        var caret = FindCaretLine();
+        if (caret is null)
+        {
+            return;
+        }
+
+        var (line, offset) = caret.Value;
+        var localCaret = line.GetCaretRect(offset);
+        var topLeft = line.TranslatePoint(localCaret.TopLeft, scrollViewer);
+        var bottomRight = line.TranslatePoint(localCaret.BottomRight, scrollViewer);
+        if (topLeft is null || bottomRight is null)
+        {
+            return;
+        }
+
+        var rect = NormalizeRect(topLeft.Value, bottomRight.Value);
+        var viewport = scrollViewer.Viewport;
+        if (viewport.Height <= 0)
+        {
+            return;
+        }
+
+        var currentOffset = scrollViewer.Offset;
+        double newY = currentOffset.Y;
+        if (rect.Top < 0)
+        {
+            newY = Math.Max(0, currentOffset.Y + rect.Top - CaretScrollMargin);
+        }
+        else if (rect.Bottom > viewport.Height)
+        {
+            newY = currentOffset.Y + rect.Bottom - viewport.Height + CaretScrollMargin;
+        }
+
+        double maxY = Math.Max(0, scrollViewer.Extent.Height - viewport.Height);
+        newY = Math.Clamp(newY, 0, maxY);
+        if (Math.Abs(newY - currentOffset.Y) > 0.01)
+        {
+            scrollViewer.Offset = new Vector(currentOffset.X, newY);
+        }
+    }
+
+    private (RichTextLine Line, int Offset)? FindCaretLine()
+    {
+        foreach (var (line, block) in EnumerateRealizedLines())
+        {
+            if (block.HasCaret && block.CaretOffset >= 0)
+            {
+                return (line, block.CaretOffset);
+            }
+        }
+
+        if (Editor?.Selection is { } selection)
+        {
+            var position = selection.IsCollapsed ? selection.Start : selection.End;
+            if (Editor.TryFindBlock(position.Path, out var block) &&
+                block is TextBlockViewModel textBlock)
+            {
+                var line = FindLine(textBlock);
+                if (line is not null)
+                {
+                    return (line, position.Offset);
+                }
+            }
+        }
+
+        return null;
     }
 }
