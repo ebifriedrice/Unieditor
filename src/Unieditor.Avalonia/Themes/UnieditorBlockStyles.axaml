@@ -157,14 +157,15 @@
 
   <Style Selector="TextBlock.unsupported-label">
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorSmallLineHeight}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorMutedTextBrush}" />
     <Setter Property="FontStyle" Value="Italic" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
   <Style Selector="Border.code-block">
-    <Setter Property="Background" Value="{DynamicResource UnieditorCodeBackgroundBrush}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorBlockCornerRadius}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorCodeBlockBackgroundBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCodeBlockCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorCodeBlockPadding}" />
   </Style>
 
@@ -175,27 +176,34 @@
   <Style Selector="TextBlock.code-language">
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorCodeFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorSmallLineHeight}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorMutedTextBrush}" />
   </Style>
 
   <Style Selector="controls|RichTextLine.code-line">
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorCodeFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorCodeFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorCodeLineHeight}" />
   </Style>
 
   <Style Selector="Border.callout">
     <Setter Property="Background" Value="{DynamicResource UnieditorCalloutBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorCalloutBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorCalloutBorderThickness}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorBlockCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCardCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorCalloutPadding}" />
   </Style>
 
   <Style Selector="TextBlock.callout-icon">
     <Setter Property="FontSize" Value="{DynamicResource UnieditorBodyFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorBodyLineHeight}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
-    <Setter Property="Margin" Value="{DynamicResource UnieditorMarkerMargin}" />
+    <Setter Property="Margin" Value="0,0,10,0" />
     <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+
+  <Style Selector="views|ColumnBlockView.column-block">
+    <Setter Property="Padding" Value="0" />
   </Style>
 
   <Style Selector="controls|ColumnListPanel.column-list-panel">
@@ -333,7 +341,7 @@
     <Setter Property="Background" Value="{DynamicResource UnieditorMathBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMathBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorMathBorderThickness}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorBlockCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCardCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorMathBlockPadding}" />
   </Style>
 
@@ -374,8 +382,8 @@
 
   <Style Selector="Button.math-button">
     <Setter Property="Background" Value="{DynamicResource UnieditorToolbarButtonBackgroundBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarForegroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorToolbarButtonBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorToolbarButtonBorderThickness}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarButtonPadding}" />
@@ -403,20 +411,22 @@
   </Style>
 
   <Style Selector="Button.math-button:pointerover">
-    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarHoverBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorHoverBrush}" />
   </Style>
 
   <Style Selector="Button.math-button:pressed">
-    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarActiveBackgroundBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarActiveForegroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorPressedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorAccentBrush}" />
   </Style>
 
   <Style Selector="Button.math-button:disabled">
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarDisabledForegroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorDisabledTextBrush}" />
     <Setter Property="Opacity" Value="0.6" />
   </Style>
 
   <Style Selector="Button.math-placeholder">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorMutedTextBrush}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
