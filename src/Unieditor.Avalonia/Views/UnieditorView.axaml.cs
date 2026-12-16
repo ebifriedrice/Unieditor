@@ -77,6 +77,7 @@ public partial class UnieditorView : UserControl
     private BlockViewModel? _dragSource;
     private Point _dragPressPoint;
     private bool _dragActive;
+    private KeyModifiers _gutterPlusPressedModifiers = KeyModifiers.None;
     private BlockViewModel? _dragTarget;
     private bool _dragTargetBefore;
     private Point _lastPointerPoint;
@@ -98,6 +99,11 @@ public partial class UnieditorView : UserControl
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
         PART_GutterDragHandle.PointerCaptureLost += OnDragPointerCaptureLost;
+        PART_GutterPlusButton.AddHandler(
+            PointerPressedEvent,
+            OnGutterPlusPointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
         PART_Surface.AddHandler(
             PointerPressedEvent,
             OnSurfacePointerPressed,
@@ -1031,13 +1037,34 @@ public partial class UnieditorView : UserControl
         return true;
     }
 
+    private void OnGutterPlusPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        var current = e.GetCurrentPoint(PART_GutterPlusButton);
+        if (current.Properties.IsLeftButtonPressed && e.Pointer.IsPrimary)
+        {
+            _gutterPlusPressedModifiers = e.KeyModifiers;
+        }
+        else
+        {
+            _gutterPlusPressedModifiers = KeyModifiers.None;
+        }
+    }
+
     private void OnGutterPlusClick(object? sender, RoutedEventArgs e)
     {
         e.Handled = true;
+        var modifiers = _gutterPlusPressedModifiers;
+        _gutterPlusPressedModifiers = KeyModifiers.None;
         var editor = Editor;
         var block = _hoveredBlock;
         if (editor is null || block is null || !editor.IsEditable || editor.Slash.IsOpen)
         {
+            return;
+        }
+
+        if ((modifiers & KeyModifiers.Alt) != 0)
+        {
+            InsertParagraphAbove(editor, block);
             return;
         }
 
@@ -1047,6 +1074,19 @@ public partial class UnieditorView : UserControl
         }
 
         OpenGutterInsertMenu(editor, block, blockRectInView);
+    }
+
+    private void InsertParagraphAbove(EditorViewModel editor, BlockViewModel block)
+    {
+        if (!IsBlockStillPresent(block, editor) ||
+            !editor.InsertBlockBefore(block.Path, BlockTypes.Paragraph))
+        {
+            return;
+        }
+
+        HideGutterCore();
+        FocusEditor();
+        PART_Surface.BringCaretIntoView();
     }
 
     private void OpenGutterInsertMenu(EditorViewModel editor, BlockViewModel block, Rect blockRectInView)
