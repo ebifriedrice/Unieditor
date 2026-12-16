@@ -160,6 +160,25 @@ public sealed class InputCharacterShortcutPipelineTests
     }
 
     [Fact]
+    public void SingleLinePlainPasteThroughClipboardDoesNotTriggerShortcutPipeline()
+    {
+        var prefixState = InputTestHelpers.StateAt(
+            InputTestHelpers.Page(InputTestHelpers.Paragraph("#")),
+            1);
+
+        Assert.True(ClipboardCommands.Paste(prefixState, new ClipboardPayload(" ")));
+        Assert.Equal(BlockTypes.Paragraph, prefixState.Document.Root.Children[0].Type);
+        Assert.Equal("# ", prefixState.Document.Root.Children[0].Delta!.PlainText);
+
+        var inlineState = InputTestHelpers.StateAt(
+            InputTestHelpers.Page(InputTestHelpers.Paragraph("**bold*")),
+            7);
+        Assert.True(ClipboardCommands.Paste(inlineState, new ClipboardPayload("*")));
+        Assert.Equal("**bold**", inlineState.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Empty(inlineState.Document.Root.Children[0].Delta!.Runs[0].Attributes);
+    }
+
+    [Fact]
     public void ShortcutConversionAndFollowingTypingUndoInOrder()
     {
         var state = InputTestHelpers.StateAt(
