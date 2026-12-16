@@ -66,6 +66,11 @@ public sealed class IconTests
         "palette",
         "image",
         "emoji",
+        "indent-increase",
+        "indent-decrease",
+        "undo",
+        "redo",
+        "keyboard",
     ];
 
     public static TheoryData<string> RequiredKeysData
