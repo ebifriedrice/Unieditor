@@ -481,7 +481,8 @@ public class RichTextLine : Control
             return 0;
         }
 
-        return Math.Clamp(layout.HitTestPoint(point).TextPosition, 0, length);
+        int displayPosition = layout.HitTestPoint(point).TextPosition;
+        return Math.Clamp(MapDisplayOffsetToLogical(displayPosition, point), 0, length);
     }
 
     /// <summary>
@@ -498,14 +499,17 @@ public class RichTextLine : Control
             return default;
         }
 
-        var hit = layout.HitTestTextPosition(clamped);
-        double height = hit.Height > 0 ? hit.Height : layout.Height;
         double width = GetEffectiveCaretWidth();
         if (LogicalLength == 0)
         {
-            return new Rect(0, 0, width, height);
+            var emptyHit = layout.HitTestTextPosition(0);
+            double emptyHeight = emptyHit.Height > 0 ? emptyHit.Height : layout.Height;
+            return new Rect(0, 0, width, emptyHeight);
         }
 
+        int displayOffset = GetDisplayOffset(clamped);
+        var hit = layout.HitTestTextPosition(displayOffset);
+        double height = hit.Height > 0 ? hit.Height : layout.Height;
         return new Rect(hit.X, hit.Y, width, height);
     }
 
@@ -529,7 +533,14 @@ public class RichTextLine : Control
             return Array.Empty<Rect>();
         }
 
-        var rects = layout.HitTestTextRange(clampedStart, clampedEnd - clampedStart);
+        int displayStart = GetDisplayOffset(clampedStart);
+        int displayEnd = GetDisplayOffset(clampedEnd);
+        if (displayEnd <= displayStart)
+        {
+            return Array.Empty<Rect>();
+        }
+
+        var rects = layout.HitTestTextRange(displayStart, displayEnd - displayStart);
         var result = new List<Rect>();
         foreach (var rect in rects)
         {
@@ -1286,9 +1297,16 @@ public class RichTextLine : Control
             return;
         }
 
+        int displayStart = GetDisplayOffset(start);
+        int displayEnd = GetDisplayOffset(end);
+        if (displayEnd <= displayStart)
+        {
+            return;
+        }
+
         var brush = SelectionBrush;
         var radius = SelectionCornerRadius;
-        foreach (var rect in layout.HitTestTextRange(start, end - start))
+        foreach (var rect in layout.HitTestTextRange(displayStart, displayEnd - displayStart))
         {
             if (rect.Width <= 0 || rect.Height <= 0)
             {
@@ -1319,10 +1337,17 @@ public class RichTextLine : Control
             return;
         }
 
+        int displayStart = GetDisplayOffset(start);
+        int displayEnd = GetDisplayOffset(end);
+        if (displayEnd <= displayStart)
+        {
+            return;
+        }
+
         var brush = CompositionBrush;
         double thickness = Math.Max(1d, GetEffectiveCaretWidth());
         var pen = new Pen(brush, thickness);
-        foreach (var rect in layout.HitTestTextRange(start, end - start))
+        foreach (var rect in layout.HitTestTextRange(displayStart, displayEnd - displayStart))
         {
             if (rect.Width <= 0 || rect.Height <= 0)
             {
@@ -1377,7 +1402,7 @@ public class RichTextLine : Control
             return false;
         }
 
-        var caret = layout.HitTestTextPosition(offset);
+        var caret = layout.HitTestTextPosition(GetDisplayOffset(offset));
         int lineIndex = FindLineIndex(lines, caret.Y);
         if (lineIndex < 0)
         {
@@ -1393,8 +1418,18 @@ public class RichTextLine : Control
         double targetTop = GetLineTop(lines, targetIndex);
         var targetLine = lines[targetIndex];
         double targetHeight = targetLine.Height > 0 ? targetLine.Height : 1d;
+        double targetLineWidth = targetLine.Width;
+        if (_mathAtoms.Count > 0)
+        {
+            double inclusiveWidth = targetLine.WidthIncludingTrailingWhitespace;
+            if (double.IsFinite(inclusiveWidth) && inclusiveWidth > targetLineWidth)
+            {
+                targetLineWidth = inclusiveWidth;
+            }
+        }
+
         double lineStartX = targetLine.Start;
-        double lineEndX = targetLine.Start + Math.Max(0d, targetLine.Width);
+        double lineEndX = targetLine.Start + Math.Max(0d, targetLineWidth);
         if (!double.IsFinite(lineStartX))
         {
             lineStartX = 0d;
@@ -1406,19 +1441,28 @@ public class RichTextLine : Control
         }
 
         double clampedX = Math.Clamp(goalX, lineStartX, lineEndX);
-        var hit = layout.HitTestPoint(new Point(clampedX, targetTop + targetHeight / 2d));
-        int candidate = Math.Clamp(hit.TextPosition, 0, LogicalLength);
-
-        int lineStart = targetLine.FirstTextSourceIndex;
-        int lineEnd = lineStart + targetLine.Length;
-        if (targetIndex < lines.Count - 1 && candidate >= lineEnd && lineEnd > lineStart)
+        var targetPoint = new Point(clampedX, targetTop + targetHeight / 2d);
+        var hit = layout.HitTestPoint(targetPoint);
+        int lineStart = Math.Clamp(targetLine.FirstTextSourceIndex, 0, _displayLength);
+        int lineEnd = Math.Clamp(lineStart + targetLine.Length, 0, _displayLength);
+        int displayCandidate = Math.Clamp(hit.TextPosition, 0, _displayLength);
+        if (targetIndex < lines.Count - 1 && displayCandidate >= lineEnd && lineEnd > lineStart)
         {
-            candidate = lineEnd - 1;
+            displayCandidate = lineEnd - 1;
         }
 
-        if (candidate < lineStart)
+        if (displayCandidate < lineStart)
         {
-            candidate = lineStart;
+            displayCandidate = lineStart;
+        }
+
+        int candidate = MapDisplayOffsetToLogical(displayCandidate, targetPoint);
+        if (targetIndex < lines.Count - 1 &&
+            lineEnd > lineStart &&
+            GetDisplayOffset(candidate) >= lineEnd)
+        {
+            int fallbackDisplay = Math.Clamp(lineEnd - 1, lineStart, Math.Max(lineStart, _displayLength - 1));
+            candidate = MapDisplayOffsetToLogical(fallbackDisplay, targetPoint, preferBeforeInterior: true);
         }
 
         newOffset = Math.Clamp(candidate, 0, LogicalLength);
