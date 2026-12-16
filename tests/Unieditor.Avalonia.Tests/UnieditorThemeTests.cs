@@ -546,6 +546,70 @@ public sealed class UnieditorThemeTests
         }
     }
 
+    [AvaloniaFact]
+    public void ThemeProvidesFileMediaTokensForLightAndDark()
+    {
+        var theme = new UnieditorTheme();
+
+        AssertBrush(theme, "UnieditorFileUploadBackgroundBrush", "#FFF7F7F5", "#FF232322");
+        AssertBrush(theme, "UnieditorFileUploadHoverBackgroundBrush", "#FFF1F1EF", "#FF2B2B2A");
+        AssertBrush(theme, "UnieditorFileUploadBorderBrush", "#FFE3E2DF", "#FF3A3A38");
+        AssertBrush(theme, "UnieditorFileUploadDragOverBackgroundBrush", "#142383E2", "#242383E2");
+        AssertBrush(theme, "UnieditorFileUploadDragOverBorderBrush", "#FF2383E2", "#FF8AB4F8");
+        AssertBrush(theme, "UnieditorFileUploadIconBackgroundBrush", "#FFEDECE9", "#FF2E2E2D");
+        AssertBrush(theme, "UnieditorFileUploadIconForegroundBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorFileUploadTitleBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorFileUploadSubtitleBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorFileUploadBrowseBackgroundBrush", "#FF2383E2", "#FF2383E2");
+        AssertBrush(theme, "UnieditorFileUploadBrowseHoverBackgroundBrush", "#FF1F74C9", "#FF3D95EE");
+        AssertBrush(theme, "UnieditorFileUploadBrowseForegroundBrush", "#FFFFFFFF", "#FFFFFFFF");
+        AssertBrush(theme, "UnieditorFileErrorBackgroundBrush", "#FFFDECEC", "#FF3A2323");
+        AssertBrush(theme, "UnieditorFileErrorBorderBrush", "#FFF5C2C2", "#FF6B3232");
+        AssertBrush(theme, "UnieditorFileErrorForegroundBrush", "#FFB42318", "#FFFF8A80");
+        AssertBrush(theme, "UnieditorFileProgressTrackBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorFileProgressFillBrush", "#FF2383E2", "#FF5C9EE6");
+        AssertBrush(theme, "UnieditorMediaCardBackgroundBrush", "#FFF7F7F5", "#FF202020");
+        AssertBrush(theme, "UnieditorMediaCardBorderBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorMediaCardHoverBorderBrush", "#FFD4D3CF", "#FF4A4947");
+        AssertBrush(theme, "UnieditorMediaCardDragOverBorderBrush", "#FF2383E2", "#FF8AB4F8");
+        AssertBrush(theme, "UnieditorMediaToolbarBackgroundBrush", "#FFFFFFFF", "#FF2B2B2A");
+        AssertBrush(theme, "UnieditorMediaToolbarBorderBrush", "#FFE6E5E3", "#FF3A3A38");
+        AssertBrush(theme, "UnieditorMediaToolbarForegroundBrush", "#FF5F5D58", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorMediaToolbarHoverBackgroundBrush", "#0F37352F", "#14FFFFFF");
+        AssertBrush(theme, "UnieditorMediaIconTileBackgroundBrush", "#FFEDECE9", "#FF2E2E2D");
+        AssertBrush(theme, "UnieditorMediaIconTileForegroundBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorMediaMetaTextBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorMediaTitleBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorPdfPreviewSurroundBrush", "#FFF1F1EF", "#FF191919");
+        AssertBrush(theme, "UnieditorPdfPageBackgroundBrush", "#FFFFFFFF", "#FFFFFFFF");
+        AssertBrush(theme, "UnieditorPdfPageBorderBrush", "#FFE3E2DF", "#FF3A3A38");
+        AssertBrush(theme, "UnieditorVideoSurfaceBrush", "#FF101010", "#FF101010");
+        AssertBrush(theme, "UnieditorVideoOverlayBackgroundBrush", "#CC1F1F1E", "#CC1F1F1E");
+        AssertBrush(theme, "UnieditorVideoForegroundBrush", "#FFFFFFFF", "#FFFFFFFF");
+        AssertBrush(theme, "UnieditorVideoMutedForegroundBrush", "#FFD0CECB", "#FFD0CECB");
+        AssertBrush(theme, "UnieditorVideoButtonHoverBackgroundBrush", "#33FFFFFF", "#33FFFFFF");
+        AssertBrush(theme, "UnieditorVideoBigPlayBackgroundBrush", "#CC1F1F1E", "#CC1F1F1E");
+        AssertBrush(theme, "UnieditorVideoBigPlayForegroundBrush", "#FFFFFFFF", "#FFFFFFFF");
+        AssertBrush(theme, "UnieditorFileSkeletonBackgroundBrush", "#FFEDECE9", "#FF262625");
+        AssertBrush(theme, "UnieditorFileDropOverlayBackgroundBrush", "#F2FFFFFF", "#F2191919");
+        AssertBrush(theme, "UnieditorFileDropOverlayBorderBrush", "#FF2383E2", "#FF8AB4F8");
+        AssertBrush(theme, "UnieditorFileDropOverlayForegroundBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorFileDropOverlayMutedBrush", "#FF7D7A75", "#FFADA9A3");
+
+        AssertDouble(theme, "UnieditorFileUploadMinHeight", 68d);
+        AssertThickness(theme, "UnieditorFileUploadPadding", new Thickness(12));
+        AssertCornerRadius(theme, "UnieditorFileUploadCornerRadius", new CornerRadius(10));
+        AssertDouble(theme, "UnieditorFileUploadIconTileSize", 38d);
+        AssertDouble(theme, "UnieditorFileUploadTitleFontSize", 14d);
+        AssertThickness(theme, "UnieditorFileAttachmentPadding", new Thickness(10));
+        AssertThickness(theme, "UnieditorMediaCardPadding", new Thickness(8));
+        AssertDouble(theme, "UnieditorImagePreviewMaxHeight", 520d);
+        AssertDouble(theme, "UnieditorVideoBigPlaySize", 54d);
+        AssertCornerRadius(theme, "UnieditorVideoBigPlayCornerRadius", new CornerRadius(27));
+        AssertDouble(theme, "UnieditorVideoControlsHeight", 42d);
+        AssertThickness(theme, "UnieditorPdfPreviewPadding", new Thickness(14));
+    }
+
     private static object Require(UnieditorTheme theme, string key, ThemeVariant variant)
     {
         Assert.True(theme.TryGetResource(key, variant, out var value), $"Missing theme resource '{key}' for {variant}.");

@@ -1,0 +1,990 @@
+<!--
+  Styles for file upload cards, image/file block views, media toolbars, PDF previews and the
+  inline video player. Include this sheet after the block styles sheet:
+
+      <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorFileStyles.axaml" />
+
+  Every brush, size, spacing and corner radius comes from a dynamic theme token so consumers
+  can restyle or re-theme uploads and media previews without touching view code.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Unieditor.Avalonia.Controls"
+        xmlns:views="using:Unieditor.Avalonia.Views">
+
+  <Style Selector="StackPanel.file-block-layout">
+    <Setter Property="Spacing" Value="0" />
+  </Style>
+  <Style Selector="StackPanel.file-loaded-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileBlockSpacing}" />
+  </Style>
+
+  <!-- Shared compact button template for file/media surfaces. -->
+  <Style Selector="Button.file-upload-area">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.file-upload-area:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.file-upload-area:disabled">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorFileDisabledOpacity}" />
+  </Style>
+
+  <Style Selector="Button.file-upload-browse-button">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadBrowseBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileUploadBrowseForegroundBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadBrowseCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorFileUploadBrowsePadding}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorFileUploadBrowseMinHeight}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileUploadBrowseFontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorLinkCardTitleFontWeight}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.file-upload-browse-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadBrowseHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.file-upload-browse-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadBrowseHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.file-upload-browse-button:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+  <Style Selector="Button.file-upload-browse-button:disabled">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorFileDisabledOpacity}" />
+  </Style>
+
+  <Style Selector="Button.file-upload-cancel-button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileUploadSubtitleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorFileUploadBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadBrowseCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorFileUploadBrowsePadding}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorFileUploadBrowseMinHeight}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileUploadBrowseFontSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.file-upload-cancel-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.file-upload-cancel-button:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+
+  <Style Selector="Button.file-upload-retry-button">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadBrowseBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileUploadBrowseForegroundBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadBrowseCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorFileUploadBrowsePadding}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorFileUploadBrowseMinHeight}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileUploadBrowseFontSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.file-upload-retry-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadBrowseHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.file-upload-retry-button:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+
+  <Style Selector="Button.file-inline-retry">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileErrorForegroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorFileErrorBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadErrorCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorFileInlineRetryPadding}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileInlineRetryFontSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.file-inline-retry:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileErrorBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.file-inline-retry:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorFileErrorForegroundBrush}" />
+  </Style>
+
+  <!-- Upload card surface and states. -->
+  <Style Selector="Border.file-upload-surface">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorFileUploadBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorFileUploadBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorFileUploadPadding}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorFileUploadMinHeight}" />
+  </Style>
+  <Style Selector="Border.file-upload-surface:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Border.file-upload-surface.drag-over">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadDragOverBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorFileUploadDragOverBorderBrush}" />
+  </Style>
+  <Style Selector="Border.file-upload-surface.drag-over:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadDragOverBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorFileUploadDragOverBorderBrush}" />
+  </Style>
+
+  <Style Selector="Grid.file-upload-browse-state">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileUploadStateGap}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Grid.file-upload-uploading-state">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileUploadStateGap}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Grid.file-upload-error-state">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileUploadStateGap}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Grid.file-upload-area-layout">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileUploadGap}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="2,0" />
+  </Style>
+  <Style Selector="Border.file-upload-icon-tile">
+    <Setter Property="Width" Value="{DynamicResource UnieditorFileUploadIconTileSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorFileUploadIconTileSize}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileIconTileRadius}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadIconBackgroundBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|Icon.file-upload-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorFileUploadIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileUploadIconForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.file-upload-text">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileMetaSpacing}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.file-upload-title">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileUploadTitleFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorFileUploadTitleLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorLinkCardTitleFontWeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileUploadTitleBrush}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+  <Style Selector="TextBlock.file-upload-filename">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileUploadTitleFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorFileUploadTitleLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorLinkCardTitleFontWeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileUploadTitleBrush}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+  <Style Selector="TextBlock.file-upload-subtitle">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileUploadSubtitleFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorFileUploadSubtitleLineHeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileUploadSubtitleBrush}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="MaxLines" Value="2" />
+  </Style>
+  <Style Selector="TextBlock.file-upload-percent">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileUploadSubtitleFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileUploadSubtitleBrush}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorFileProgressHeaderPercentMargin}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.file-upload-progress-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileMetaSpacing}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ProgressBar.file-upload-progress">
+    <Setter Property="Height" Value="{DynamicResource UnieditorFileUploadProgressHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorFileUploadProgressHeight}" />
+    <Setter Property="Minimum" Value="0" />
+    <Setter Property="Maximum" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileProgressTrackBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileProgressFillBrush}" />
+  </Style>
+  <Style Selector="Border.file-upload-error-icon-tile">
+    <Setter Property="Width" Value="{DynamicResource UnieditorFileUploadIconTileSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorFileUploadIconTileSize}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileIconTileRadius}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileErrorBackgroundBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|Icon.file-upload-error-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorFileUploadIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileErrorForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.file-upload-error-title">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileUploadErrorFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileErrorForegroundBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="MaxLines" Value="2" />
+  </Style>
+  <Style Selector="StackPanel.file-upload-error-actions">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileActionButtonSpacing}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Media card chrome and toolbar. -->
+  <Style Selector="Border.media-card">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMediaCardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorMediaCardBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMediaCardCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMediaCardPadding}" />
+  </Style>
+  <Style Selector="Border.media-card:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardHoverBorderBrush}" />
+  </Style>
+  <Style Selector="Border.media-toolbar">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMediaToolbarBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaToolbarBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorMediaToolbarBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMediaToolbarCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMediaToolbarPadding}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorMediaToolbarMargin}" />
+  </Style>
+  <Style Selector="StackPanel.media-toolbar-actions">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorMediaToolbarGap}" />
+  </Style>
+  <Style Selector="Button.media-toolbar-button">
+    <Setter Property="Width" Value="{DynamicResource UnieditorMediaToolbarButtonSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMediaToolbarButtonSize}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadBrowseCornerRadius}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMediaToolbarForegroundBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.media-toolbar-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMediaToolbarHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.media-toolbar-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPressedBrush}" />
+  </Style>
+  <Style Selector="Button.media-toolbar-button:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+  <Style Selector="Button.media-toolbar-button:disabled">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorFileDisabledOpacity}" />
+  </Style>
+  <Style Selector="controls|Icon.media-toolbar-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMediaToolbarIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMediaToolbarForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.media-toolbar-button:disabled controls|Icon.media-toolbar-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorDisabledTextBrush}" />
+  </Style>
+
+  <!-- Image preview states. -->
+  <Style Selector="controls|AnimatedImageControl.image-preview">
+    <Setter Property="MaxImageHeight" Value="{DynamicResource UnieditorImagePreviewMaxHeight}" />
+  </Style>
+  <Style Selector="Border.file-preview-loading">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileSkeletonBackgroundBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadErrorCornerRadius}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorFileSkeletonHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorFileLoadingPadding}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="StackPanel.file-loading-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileLoadingSpacing}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorVideoUnavailableMargin}" />
+  </Style>
+  <Style Selector="ProgressBar.file-loading-progress">
+    <Setter Property="Width" Value="{DynamicResource UnieditorFileLoadingProgressWidth}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorFileUploadProgressHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorFileUploadProgressHeight}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileProgressTrackBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileProgressFillBrush}" />
+  </Style>
+  <Style Selector="TextBlock.file-loading-text">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileLoadingFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileUploadSubtitleBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.file-preview-error">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileErrorBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorFileErrorBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadErrorCornerRadius}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorFileSkeletonHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorFileErrorCardPadding}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="StackPanel.file-error-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileUploadErrorSpacing}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorVideoUnavailableMargin}" />
+  </Style>
+  <Style Selector="controls|Icon.file-error-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorFileErrorIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileErrorForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.file-error-text">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileErrorTextFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileErrorForegroundBrush}" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Attachment metadata rows and generic file cards. -->
+  <Style Selector="Grid.file-meta-row">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileMetaRowGap}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorFileMetaRowMargin}" />
+  </Style>
+  <Style Selector="Grid.pdf-meta-row">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileMetaRowGap}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPdfMetaRowMargin}" />
+  </Style>
+  <Style Selector="Border.file-icon-tile">
+    <Setter Property="Width" Value="{DynamicResource UnieditorFileIconTileSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorFileIconTileSize}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileIconTileRadius}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorMediaIconTileBackgroundBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <Style Selector="controls|Icon.file-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorFileIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMediaIconTileForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.file-icon-tile.with-ext controls|Icon.file-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorFilePlaceholderWithExtIconSize}" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorFileIconWithExtMargin}" />
+  </Style>
+  <Style Selector="TextBlock.file-icon-ext">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileIconExtFontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorLinkCardTitleFontWeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMediaIconTileForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorFileIconExtMargin}" />
+  </Style>
+  <Style Selector="StackPanel.file-meta-text">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileMetaSpacing}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.file-title">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileTitleFontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorLinkCardTitleFontWeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMediaTitleBrush}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+  <Style Selector="TextBlock.file-meta-detail">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileMetaFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMediaMetaTextBrush}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+  <Style Selector="StackPanel.file-action-buttons">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileActionButtonSpacing}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.file-action-button">
+    <Setter Property="Width" Value="{DynamicResource UnieditorFileActionButtonSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorFileActionButtonSize}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileActionButtonCornerRadius}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.file-action-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMediaToolbarHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.file-action-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPressedBrush}" />
+  </Style>
+  <Style Selector="Button.file-action-button:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+  <Style Selector="Button.file-action-button:disabled">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorFileDisabledOpacity}" />
+  </Style>
+  <Style Selector="controls|Icon.file-action-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorFileActionIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMediaToolbarForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.file-action-button:disabled controls|Icon.file-action-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorDisabledTextBrush}" />
+  </Style>
+
+  <Style Selector="Border.file-attachment-card">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMediaCardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorFileAttachmentBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileAttachmentCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorFileAttachmentPadding}" />
+  </Style>
+  <Style Selector="Border.file-attachment-card:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardHoverBorderBrush}" />
+  </Style>
+  <Style Selector="Grid.file-attachment-layout">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileAttachmentGap}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.file-attachment-open">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileActionButtonCornerRadius}" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.file-attachment-open:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+  <Style Selector="Grid.file-attachment-open-layout">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileAttachmentGap}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.file-error-banner">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileErrorBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorFileErrorBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileErrorBannerCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorFileErrorBannerPadding}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorFileErrorBannerMargin}" />
+  </Style>
+  <Style Selector="Grid.file-error-banner-layout">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileErrorBannerColumnSpacing}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.file-error-banner-text">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileErrorBannerFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileErrorForegroundBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Inline video player. -->
+  <Style Selector="StackPanel.video-attachment">
+    <Setter Property="Spacing" Value="0" />
+  </Style>
+  <Style Selector="Border.video-card">
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorMediaCardBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorVideoCornerRadius}" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.video-card:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardHoverBorderBrush}" />
+  </Style>
+  <Style Selector="Panel.video-viewport">
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.video-surface">
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoSurfaceBrush}" />
+  </Style>
+  <Style Selector="Image.video-frame-image">
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="StackPanel.video-placeholder">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|Icon.video-placeholder-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorVideoPlaceholderIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoMutedForegroundBrush}" />
+  </Style>
+  <Style Selector="Border.video-loading">
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoOverlayBackgroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="StackPanel.video-message-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileLoadingSpacing}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ProgressBar.video-loading-progress">
+    <Setter Property="Width" Value="{DynamicResource UnieditorVideoProgressWidth}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorFileUploadProgressHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorFileUploadProgressHeight}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoButtonHoverBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
+  </Style>
+  <Style Selector="TextBlock.video-message-text">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorVideoMessageFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.video-unavailable">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorVideoUnavailableSpacing}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorVideoUnavailableMargin}" />
+    <Setter Property="MaxWidth" Value="{DynamicResource UnieditorPageMaxWidth}" />
+  </Style>
+  <Style Selector="controls|Icon.video-unavailable-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorVideoUnavailableIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoMutedForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.video-unavailable-text">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorVideoMessageFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="Button.video-open-external">
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoBigPlayBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorVideoButtonHoverBackgroundBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadBrowseCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorVideoOpenExternalPadding}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorVideoOpenExternalFontSize}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.video-open-external:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoButtonHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.video-open-external:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.video-big-play">
+    <Setter Property="Width" Value="{DynamicResource UnieditorVideoBigPlaySize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorVideoBigPlaySize}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorVideoBigPlayCornerRadius}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoBigPlayBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorVideoButtonHoverBackgroundBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.video-big-play:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoButtonHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.video-big-play:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
+  </Style>
+  <Style Selector="controls|Icon.video-big-play-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorVideoBigPlayIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoBigPlayForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.video-controls">
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoOverlayBackgroundBrush}" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorVideoControlsPadding}" />
+  </Style>
+  <Style Selector="Grid.video-controls-layout">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorVideoControlsGap}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.video-control-button">
+    <Setter Property="Width" Value="{DynamicResource UnieditorVideoButtonSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorVideoButtonSize}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadBrowseCornerRadius}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.video-control-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoButtonHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.video-control-button:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
+  </Style>
+  <Style Selector="controls|Icon.video-control-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorVideoIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.video-time">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorVideoTimeFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoMutedForegroundBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="MinWidth" Value="{DynamicResource UnieditorVideoTimeMinWidth}" />
+  </Style>
+  <Style Selector="Slider.video-seek-slider">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorVideoSliderHeight}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorVideoButtonHoverBackgroundBrush}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+  </Style>
+
+  <!-- PDF preview card. -->
+  <Style Selector="Border.pdf-card">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMediaCardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorPdfCardBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPdfCardCornerRadius}" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Button.pdf-open-area">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.pdf-open-area:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Border.pdf-preview-area">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPdfPreviewSurroundBrush}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorPdfPreviewPadding}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPdfCardCornerRadius}" />
+  </Style>
+  <Style Selector="Border.pdf-preview-area Border.file-preview-loading">
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorPdfPreviewLoadingMinHeight}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPdfPageCornerRadius}" />
+  </Style>
+  <Style Selector="Border.pdf-preview-area StackPanel.file-error-layout">
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorPdfPreviewLoadingMinHeight}" />
+  </Style>
+  <Style Selector="Border.pdf-page">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPdfPageBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorPdfPageBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorPdfPageBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPdfPageCornerRadius}" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorPdfPageMinHeight}" />
+  </Style>
+  <Style Selector="controls|AnimatedImageControl.pdf-image">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+
+  <!-- Drag-over highlights for loaded media and the page drop overlay. -->
+  <Style Selector="views|ImageBlockView.drag-over Border.media-card">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardDragOverBorderBrush}" />
+  </Style>
+  <Style Selector="views|FileBlockView.drag-over Border.media-card">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardDragOverBorderBrush}" />
+  </Style>
+  <Style Selector="views|FileBlockView.drag-over Border.video-card">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardDragOverBorderBrush}" />
+  </Style>
+  <Style Selector="views|FileBlockView.drag-over Border.pdf-card">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardDragOverBorderBrush}" />
+  </Style>
+  <Style Selector="views|FileBlockView.drag-over Border.file-attachment-card">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMediaCardDragOverBorderBrush}" />
+  </Style>
+
+  <Style Selector="Border.file-drop-overlay">
+    <Setter Property="Background" Value="{DynamicResource UnieditorFileDropOverlayBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorFileDropOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorFileDropOverlayBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileDropOverlayCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorFileDropOverlayPadding}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorFileDropOverlayMargin}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="StackPanel.file-drop-overlay-layout">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileDropOverlayGap}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|Icon.file-drop-overlay-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorFileDropOverlayIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileDropOverlayBorderBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.file-drop-overlay-text">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorFileDropOverlayFontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorLinkCardTitleFontWeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorFileDropOverlayForegroundBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+</Styles>

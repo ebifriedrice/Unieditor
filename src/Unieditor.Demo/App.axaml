@@ -15,6 +15,7 @@
     <FluentTheme />
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml" />
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml" />
+    <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorFileStyles.axaml" />
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml" />
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml" />
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorMobileStyles.axaml" />
