@@ -189,4 +189,59 @@ public sealed class LinkCardBlockViewTests
             editor.Dispose();
         }
     }
+
+
+    [AvaloniaFact]
+    public void MalformedAndMissingUrlsRenderSafelyWithFallbackTitles()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "intro"),
+            BlockTestSupport.NonTextBlock(
+                BlockTypes.Bookmark,
+                BlockTestSupport.Attrs((AttributeKeys.Url, "not a url"))),
+            BlockTestSupport.NonTextBlock(BlockTypes.Video),
+            BlockTestSupport.NonTextBlock(
+                BlockTypes.Pdf,
+                BlockTestSupport.Attrs(
+                    (AttributeKeys.Url, "http://["),
+                    (AttributeKeys.FileName, "broken.pdf"))));
+        var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 0);
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var malformed = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[1]);
+            var malformedView = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(malformed));
+            Assert.Equal("not a url", FindText(malformedView, "link-card-title").Text);
+            Assert.Equal(string.Empty, FindText(malformedView, "link-card-site").Text);
+            Assert.Equal(string.Empty, FindText(malformedView, "link-card-domain").Text);
+            Assert.Equal("↗", FindText(malformedView, "link-card-kind-glyph").Text);
+            Assert.True(FindThumbnailFallback(malformedView).IsVisible);
+            Assert.Null(FindThumbnailImage(malformedView).Source);
+            Assert.False(FindText(malformedView, "link-card-description").IsVisible);
+
+            var missing = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[2]);
+            var missingView = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(missing));
+            Assert.Equal(string.Empty, FindText(missingView, "link-card-title").Text);
+            Assert.Equal(string.Empty, FindText(missingView, "link-card-site").Text);
+            Assert.Equal(string.Empty, FindText(missingView, "link-card-domain").Text);
+            Assert.Equal("▶", FindText(missingView, "link-card-kind-glyph").Text);
+            Assert.True(FindThumbnailFallback(missingView).IsVisible);
+            Assert.Null(FindThumbnailImage(missingView).Source);
+
+            var pdf = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[3]);
+            var pdfView = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(pdf));
+            Assert.Equal("broken.pdf", FindText(pdfView, "link-card-title").Text);
+            Assert.Equal(string.Empty, FindText(pdfView, "link-card-domain").Text);
+            Assert.Equal("PDF", FindText(pdfView, "link-card-kind-glyph").Text);
+            Assert.True(FindThumbnailFallback(pdfView).IsVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
