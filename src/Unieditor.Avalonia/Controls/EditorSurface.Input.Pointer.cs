@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Unieditor.Avalonia.Views;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.ViewModels;
@@ -28,6 +30,10 @@ public partial class EditorSurface
     private readonly Func<DateTime> _clock;
 
     private IPointer? _activePointer;
+    private IPointer? _passiveTouchPointer;
+    private Point _passiveTouchStartPoint;
+    private Vector _passiveTouchStartOffset;
+    private bool _passiveTouchScrolling;
     private bool _isPointerDown;
     private bool _isDragging;
     private bool _isTouchPointer;
@@ -48,16 +54,33 @@ public partial class EditorSurface
     internal EditorSurface(Func<DateTime> clock)
     {
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        AddHandler(
+            PointerPressedEvent,
+            OnPassiveTouchPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        AddHandler(
+            PointerMovedEvent,
+            OnPassiveTouchMoved,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        AddHandler(
+            PointerReleasedEvent,
+            OnPassiveTouchReleased,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
     }
 
     partial void OnEditorChangedPointerPartial(EditorViewModel? oldEditor, EditorViewModel? newEditor)
     {
         EndPointerDrag(releaseCapture: true);
+        ClearPassiveTouch(releaseCapture: true);
     }
 
     partial void OnDetachedPointerPartial()
     {
         EndPointerDrag(releaseCapture: true);
+        ClearPassiveTouch(releaseCapture: true);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -242,16 +265,6 @@ public partial class EditorSurface
         base.OnPointerReleased(e);
     }
 
-    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
-    {
-        if (_activePointer is not null && ReferenceEquals(e.Pointer, _activePointer))
-        {
-            EndPointerDrag(releaseCapture: false);
-        }
-
-        base.OnPointerCaptureLost(e);
-    }
-
     private void BeginTouchGesture(IPointer pointer, Point point, ulong timestamp)
     {
         _activePointer = pointer;
@@ -408,6 +421,138 @@ public partial class EditorSurface
         double dx = left.X - right.X;
         double dy = left.Y - right.Y;
         return Math.Sqrt(dx * dx + dy * dy);
+    }
+
+    private void OnPassiveTouchPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Pointer.Type != PointerType.Touch ||
+            !e.Pointer.IsPrimary ||
+            !ShouldTrackPassiveTouch(e.Source))
+        {
+            return;
+        }
+
+        var scrollViewer = ScrollViewer;
+        if (scrollViewer is null)
+        {
+            return;
+        }
+
+        _passiveTouchPointer = e.Pointer;
+        _passiveTouchStartPoint = e.GetPosition(this);
+        _passiveTouchStartOffset = scrollViewer.Offset;
+        _passiveTouchScrolling = false;
+        e.PreventGestureRecognition();
+    }
+
+    private void OnPassiveTouchMoved(object? sender, PointerEventArgs e)
+    {
+        if (_passiveTouchPointer is null ||
+            !ReferenceEquals(e.Pointer, _passiveTouchPointer))
+        {
+            return;
+        }
+
+        var point = e.GetPosition(this);
+        if (!_passiveTouchScrolling)
+        {
+            double dx = point.X - _passiveTouchStartPoint.X;
+            double dy = point.Y - _passiveTouchStartPoint.Y;
+            double absX = Math.Abs(dx);
+            double absY = Math.Abs(dy);
+            if (absY > TouchScrollSlop && absY >= absX)
+            {
+                _passiveTouchScrolling = true;
+                if (!ReferenceEquals(e.Pointer.Captured, this))
+                {
+                    e.Pointer.Capture(this);
+                }
+            }
+            else
+            {
+                return;
+            }
+        }
+
+        ScrollForPassiveTouch(point);
+        e.Handled = true;
+    }
+
+    private void OnPassiveTouchReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_passiveTouchPointer is null ||
+            !ReferenceEquals(e.Pointer, _passiveTouchPointer))
+        {
+            return;
+        }
+
+        bool wasScrolling = _passiveTouchScrolling;
+        ClearPassiveTouch(releaseCapture: true);
+        if (wasScrolling)
+        {
+            e.Handled = true;
+        }
+    }
+
+    private bool ShouldTrackPassiveTouch(object? source)
+    {
+        if (source is not Visual visual)
+        {
+            return false;
+        }
+
+        for (Visual? current = visual;
+             current is not null && !ReferenceEquals(current, this);
+             current = current.GetVisualParent())
+        {
+            if (current is MathBlockView)
+            {
+                return true;
+            }
+        }
+
+        return IsFromInteractiveControl(source);
+    }
+
+    private void ScrollForPassiveTouch(Point point)
+    {
+        var scrollViewer = ScrollViewer;
+        if (scrollViewer is null)
+        {
+            return;
+        }
+
+        double deltaY = point.Y - _passiveTouchStartPoint.Y;
+        SetScrollOffsetY(scrollViewer, _passiveTouchStartOffset.Y - deltaY);
+    }
+
+    private void ClearPassiveTouch(bool releaseCapture)
+    {
+        var pointer = _passiveTouchPointer;
+        _passiveTouchPointer = null;
+        _passiveTouchScrolling = false;
+        if (releaseCapture &&
+            pointer is not null &&
+            ReferenceEquals(pointer.Captured, this))
+        {
+            pointer.Capture(null);
+        }
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        if (_activePointer is not null && ReferenceEquals(e.Pointer, _activePointer))
+        {
+            EndPointerDrag(releaseCapture: false);
+        }
+
+        if (_passiveTouchPointer is not null && ReferenceEquals(e.Pointer, _passiveTouchPointer))
+        {
+            _passiveTouchPointer = null;
+            _passiveTouchScrolling = false;
+        }
+
+        base.OnPointerCaptureLost(e);
     }
 
     private bool IsFromInteractiveControl(object? source)

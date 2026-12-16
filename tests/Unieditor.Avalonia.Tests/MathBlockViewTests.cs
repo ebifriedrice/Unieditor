@@ -303,6 +303,19 @@ public sealed class MathBlockViewTests
             Assert.Contains("JetBrains Mono", textBox.FontFamily.Name);
             Assert.Equal(13.6d, textBox.FontSize);
             Assert.Equal(new Thickness(8, 6), textBox.Padding);
+            Assert.True(textBox.Focus());
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var inputBorder = Assert.Single(
+                textBox.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_BorderElement");
+            Assert.Equal(new Thickness(1), inputBorder.BorderThickness);
+            Assert.Equal(
+                Color.Parse("#FFE6E5E3"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(inputBorder.BorderBrush).Color);
+            Assert.Equal(
+                Color.Parse("#FFFFFFFF"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(inputBorder.Background).Color);
 
             var apply = FindButton(view, "math-apply");
             var cancel = FindButton(view, "math-cancel");

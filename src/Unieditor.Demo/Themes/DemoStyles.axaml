@@ -128,9 +128,17 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
   </Style>
 
+  <Style Selector="TextBox.link-form-input /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRowCornerRadius}" />
+  </Style>
   <Style Selector="TextBox.link-form-input">
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRowCornerRadius}" />

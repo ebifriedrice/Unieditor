@@ -524,6 +524,120 @@ public sealed class SelectionToolbarViewTests
     }
 
     [AvaloniaFact]
+    public void CtrlAndMetaKOpenLinkPopover()
+    {
+        var editor = CreateSelectedEditor();
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            Pump(window);
+            InputTestSupport.FocusSurface(view.Surface);
+            var selection = editor.Selection;
+            Assert.NotNull(selection);
+
+            foreach (var modifiers in new[] { RawInputModifiers.Control, RawInputModifiers.Meta })
+            {
+                InputTestSupport.PressKey(window, Key.K, modifiers);
+                Pump(window);
+                Assert.True(editor.Toolbar.IsLinkEditorOpen);
+                var linkPopup = PopupNamed(window, "LinkPopover");
+                Assert.True(linkPopup.IsOpen);
+                Assert.NotNull(linkPopup.Child);
+                var linkInput = Assert.Single(Descendants<TextBox>(linkPopup.Child));
+                Assert.True(linkInput.IsFocused);
+
+                InputTestSupport.PressKey(window, Key.Escape);
+                Pump(window);
+                Assert.False(editor.Toolbar.IsLinkEditorOpen);
+                Assert.False(linkPopup.IsOpen);
+                Assert.Equal(selection, editor.Selection);
+                Assert.True(view.Surface.IsFocused);
+            }
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void LinkPopoverInputUsesOverlaySurfaceTokens()
+    {
+        var editor = CreateSelectedEditor();
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            Pump(window);
+            editor.Toolbar.OpenLinkEditorCommand.Execute(null);
+            Pump(window);
+            var linkPopup = PopupNamed(window, "LinkPopover");
+            Assert.True(linkPopup.IsOpen);
+            Assert.NotNull(linkPopup.Child);
+            var linkInput = Assert.Single(Descendants<TextBox>(linkPopup.Child));
+            Assert.True(linkInput.Focus());
+            Pump(window);
+            var inputBorder = Assert.Single(
+                linkInput.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_BorderElement");
+            Assert.Equal(Color.Parse("#FFF9F8F7"), BrushColor(inputBorder.Background));
+            Assert.Equal(Color.Parse("#FFE6E5E3"), BrushColor(inputBorder.BorderBrush));
+            Assert.Equal(1d, inputBorder.BorderThickness.Top, precision: 1);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void EscapeClosesToolbarPopoversWithoutClearingSelection()
+    {
+        var editor = CreateSelectedEditor();
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            Pump(window);
+            InputTestSupport.FocusSurface(view.Surface);
+            var selection = editor.Selection;
+            Assert.NotNull(selection);
+
+            editor.Toolbar.OpenColorMenuCommand.Execute(null);
+            Pump(window);
+            var colorPopup = PopupNamed(window, "ColorPopover");
+            Assert.True(colorPopup.IsOpen);
+            Assert.True(view.Surface.IsFocused);
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.False(colorPopup.IsOpen);
+            Assert.False(editor.Toolbar.IsColorMenuOpen);
+            Assert.Equal(selection, editor.Selection);
+            Assert.True(view.Surface.IsFocused);
+
+            editor.Toolbar.OpenBlockTypePickerCommand.Execute(null);
+            Pump(window);
+            var blockPopup = PopupNamed(window, "BlockTypePopover");
+            Assert.True(blockPopup.IsOpen);
+            Assert.True(view.Surface.IsFocused);
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.False(blockPopup.IsOpen);
+            Assert.False(editor.Toolbar.IsBlockTypePickerOpen);
+            Assert.Equal(selection, editor.Selection);
+            Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void ColorPopoverSwitchesTargetsAppliesResetsAndCloses()
     {
         var editor = CreateSelectedEditor();

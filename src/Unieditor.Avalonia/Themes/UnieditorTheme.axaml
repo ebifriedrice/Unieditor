@@ -70,6 +70,8 @@
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FFEDECE9" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorLinkCardBackgroundBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorLinkCardBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorLinkCardHoverBackgroundBrush" Color="#FFF9F8F7" />
@@ -155,6 +157,8 @@
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FFEDECE9" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorLinkCardBackgroundBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorLinkCardBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorLinkCardHoverBackgroundBrush" Color="#FFF9F8F7" />
@@ -240,6 +244,8 @@
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FF2E2E2D" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorLinkCardBackgroundBrush" Color="#FF202020" />
       <SolidColorBrush x:Key="UnieditorLinkCardBorderBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorLinkCardHoverBackgroundBrush" Color="#FF252525" />
@@ -293,6 +299,7 @@
   </ResourceDictionary.ThemeDictionaries>
 
   <FontFamily x:Key="UnieditorFontFamily">Inter, $Default</FontFamily>
+  <FontFamily x:Key="UnieditorEmojiFontFamily">Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, $Default</FontFamily>
   <FontFamily x:Key="UnieditorCodeFontFamily">JetBrains Mono, Cascadia Mono, Consolas, $Default</FontFamily>
 
   <x:Double x:Key="UnieditorBodyFontSize">16</x:Double>
@@ -357,7 +364,7 @@
   <x:Double x:Key="UnieditorColumnGap">16</x:Double>
   <x:Double x:Key="UnieditorColumnBreakpoint">520</x:Double>
   <Thickness x:Key="UnieditorDividerMargin">0,4</Thickness>
-  <Thickness x:Key="UnieditorEditorPadding">24,32,24,80</Thickness>
+  <Thickness x:Key="UnieditorEditorPadding">24,16,24,80</Thickness>
   <Thickness x:Key="UnieditorLinkCardPadding">12</Thickness>
   <Thickness x:Key="UnieditorLinkCardBorderThickness">1</Thickness>
   <CornerRadius x:Key="UnieditorLinkCardCornerRadius">8</CornerRadius>
@@ -372,16 +379,17 @@
 
   <x:Double x:Key="UnieditorPageCoverHeight">180</x:Double>
   <x:Double x:Key="UnieditorPageIconSize">64</x:Double>
-  <Thickness x:Key="UnieditorPageHeaderPadding">0,0,0,16</Thickness>
-  <Thickness x:Key="UnieditorPageHeaderContentPadding">24,32,24,0</Thickness>
-  <Thickness x:Key="UnieditorPageHeaderCoveredContentPadding">24,16,24,0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderPadding">0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderContentPadding">30,32,30,0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderCoveredContentPadding">30,16,30,0</Thickness>
   <Thickness x:Key="UnieditorPageHeaderControlsMargin">0,4,12,0</Thickness>
   <Thickness x:Key="UnieditorPageIconCoverMargin">0,-48,0,0</Thickness>
   <CornerRadius x:Key="UnieditorPageCoverCornerRadius">10,10,0,0</CornerRadius>
   <x:Double x:Key="UnieditorPageHeaderContentSpacing">8</x:Double>
   <x:Double x:Key="UnieditorPageControlsSpacing">6</x:Double>
   <Thickness x:Key="UnieditorPageControlPadding">8,0</Thickness>
-  <x:Double x:Key="UnieditorPageControlIconSize">14</x:Double>
+  <x:Double x:Key="UnieditorPageControlSpacing">6</x:Double>
+  <x:Double x:Key="UnieditorPageControlIconSize">16</x:Double>
   <x:Double x:Key="UnieditorPageControlFontSize">14</x:Double>
   <x:Double x:Key="UnieditorPageControlHeight">28</x:Double>
   <CornerRadius x:Key="UnieditorPageControlRadius">6</CornerRadius>

@@ -144,4 +144,24 @@ public sealed class RichTextLineRenderTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void DarkThemeContrastAdjustsInlineColorsAndDetectsLightHighlights()
+    {
+        var darkText = Color.Parse("#FFF0EFED");
+        var colored = Color.Parse("#FF0F766E");
+        var highlight = Color.Parse("#FFFDE68A");
+
+        Assert.False(RichTextLine.IsLightColor(colored));
+        Assert.True(RichTextLine.IsLightColor(highlight));
+        Assert.True(RichTextLine.IsLightColor(Colors.White));
+        Assert.False(RichTextLine.IsLightColor(Colors.Black));
+
+        var adjusted = RichTextLine.EnsureDarkThemeContrast(colored, darkText);
+        Assert.NotEqual(colored, adjusted);
+        Assert.True(adjusted.R > colored.R && adjusted.G > colored.G && adjusted.B > colored.B);
+        Assert.Equal(darkText, RichTextLine.EnsureDarkThemeContrast(darkText, darkText));
+        Assert.Equal(highlight, RichTextLine.EnsureDarkThemeContrast(highlight, darkText));
+    }
+
 }

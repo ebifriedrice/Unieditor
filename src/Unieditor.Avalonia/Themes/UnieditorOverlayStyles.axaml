@@ -544,7 +544,14 @@
     <Setter Property="Padding" Value="{DynamicResource UnieditorOverlayActionMenuSearchAreaPadding}" />
   </Style>
 
+  <Style Selector="TextBox.action-menu-search /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource UnieditorSubtleSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorSubtleSurfaceBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRowCornerRadius}" />
+  </Style>
   <Style Selector="TextBox.action-menu-search">
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Background" Value="{DynamicResource UnieditorSubtleSurfaceBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
     <Setter Property="PlaceholderForeground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />

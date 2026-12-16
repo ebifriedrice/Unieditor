@@ -95,6 +95,27 @@ public partial class EditorViewModel
             }
         }
 
+        if (gesture.Modifiers == KeyModifiers.None && gesture.Key == EditorKey.Escape)
+        {
+            if (Toolbar.IsLinkEditorOpen)
+            {
+                Toolbar.CancelLinkEditor();
+                return true;
+            }
+
+            if (Toolbar.IsBlockTypePickerOpen)
+            {
+                Toolbar.CloseBlockTypePicker();
+                return true;
+            }
+
+            if (Toolbar.IsColorMenuOpen)
+            {
+                Toolbar.CloseColorMenu();
+                return true;
+            }
+        }
+
         if (!Keymap.TryResolve(gesture, out var commandId))
         {
             return false;
@@ -150,6 +171,15 @@ public partial class EditorViewModel
 
             case EditorCommandIds.ToggleInlineCode:
                 return ExecuteEditable(ToggleInlineCode);
+
+            case EditorCommandIds.OpenLink:
+                if (!IsEditable || !Toolbar.IsVisible)
+                {
+                    return false;
+                }
+
+                Toolbar.OpenLinkEditor();
+                return true;
 
             case EditorCommandIds.InsertNewline:
                 return ExecuteEditable(() => TextEditingCommands.InsertNewline(State, Shortcuts));

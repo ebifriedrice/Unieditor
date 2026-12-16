@@ -56,6 +56,11 @@ public sealed class BlockActionsMenuTests
             Assert.Equal("Search actions…", menuView.SearchBox.PlaceholderText);
             Assert.Equal("Search actions", AutomationProperties.GetName(menuView.SearchBox));
             Assert.Equal(string.Empty, menuView.SearchBox.Text);
+            var searchBorder = Assert.Single(
+                menuView.SearchBox.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_BorderElement");
+            Assert.Equal(new Thickness(0), searchBorder.BorderThickness);
+            Assert.Equal(Color.Parse("#0837352F"), BrushColor(searchBorder.Background));
             Assert.Contains("menu-surface", menuView.MenuSurface.Classes);
             Assert.Contains("action-menu", menuView.MenuSurface.Classes);
             Assert.Equal(new CornerRadius(10), menuView.MenuSurface.CornerRadius);

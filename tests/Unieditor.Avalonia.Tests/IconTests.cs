@@ -64,6 +64,8 @@ public sealed class IconTests
         "align-center",
         "align-right",
         "palette",
+        "image",
+        "emoji",
     ];
 
     public static TheoryData<string> RequiredKeysData
@@ -168,6 +170,8 @@ public sealed class IconTests
             Assert.Equal("strikethrough", byKey["strikethrough"].ResolvedLucideIconName);
             Assert.Equal("list-ordered", byKey["numbered"].ResolvedLucideIconName);
             Assert.Equal("code", byKey["code-inline"].ResolvedLucideIconName);
+            Assert.Equal("image", byKey["image"].ResolvedLucideIconName);
+            Assert.Equal("smile", byKey["emoji"].ResolvedLucideIconName);
             Assert.Equal("DragHandle", byKey["drag-handle"].NormalizedIconKey);
         }
         finally

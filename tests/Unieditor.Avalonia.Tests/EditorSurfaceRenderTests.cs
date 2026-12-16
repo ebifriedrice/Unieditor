@@ -71,7 +71,7 @@ public sealed class EditorSurfaceRenderTests
             var pageBlocks = Assert.Single(
                 surface.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_PageBlocks");
-            Assert.Equal(new Thickness(24, 32, 24, 80), pageBlocks.Padding);
+            Assert.Equal(new Thickness(24, 16, 24, 80), pageBlocks.Padding);
             Assert.Equal(720d, pageBlocks.Bounds.Width, precision: 1);
 
             var paragraph = Assert.IsType<ParagraphBlockViewModel>(

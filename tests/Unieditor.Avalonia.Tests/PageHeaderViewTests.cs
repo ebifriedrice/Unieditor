@@ -126,7 +126,7 @@ public sealed class PageHeaderViewTests
             var blocksBorder = Assert.Single(
                 surface.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_PageBlocks");
-            Assert.Equal(new Thickness(24, 32, 24, 80), blocksBorder.Padding);
+            Assert.Equal(new Thickness(24, 16, 24, 80), blocksBorder.Padding);
             Assert.True(header.Bounds.Bottom <= blocksBorder.Bounds.Top + 0.01d);
             Assert.Contains(header, surface.ScrollViewer!.GetVisualDescendants());
 
@@ -138,6 +138,11 @@ public sealed class PageHeaderViewTests
             Assert.Equal(FontWeight.Bold, titleBox.FontWeight);
             Assert.Equal(new Thickness(0), titleBox.BorderThickness);
             Assert.Equal(new Thickness(0), titleBox.Padding);
+            var titleBorder = Assert.Single(
+                titleBox.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_BorderElement");
+            Assert.Equal(new Thickness(0), titleBorder.BorderThickness);
+            Assert.Equal(0, ColorOf(titleBorder.Background).A);
             Assert.Equal(0, ColorOf(titleBox.Background).A);
             Assert.Equal("Inter", titleBox.FontFamily.Name.Split(',')[0].Trim());
 
@@ -159,11 +164,21 @@ public sealed class PageHeaderViewTests
 
             var paragraph = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var paragraphView = Assert.IsType<ParagraphBlockView>(surface.FindBlockView(paragraph));
+            var paragraphLine = Assert.IsType<RichTextLine>(surface.FindLine(paragraph));
             var titleOrigin = titleBox.TranslatePoint(default, surface);
             var paragraphOrigin = paragraphView.TranslatePoint(default, surface);
+            var lineOrigin = paragraphLine.TranslatePoint(default, surface);
             Assert.NotNull(titleOrigin);
             Assert.NotNull(paragraphOrigin);
-            Assert.Equal(paragraphOrigin.Value.X, titleOrigin.Value.X, precision: 1);
+            Assert.NotNull(lineOrigin);
+            Assert.Equal(paragraphOrigin.Value.X + 6d, titleOrigin.Value.X, precision: 1);
+            Assert.Equal(lineOrigin.Value.X, titleOrigin.Value.X, precision: 1);
+            var paragraphBlockOrigin = paragraphView.TranslatePoint(default, surface);
+            Assert.NotNull(paragraphBlockOrigin);
+            Assert.Equal(titleBox.TranslatePoint(new Point(0, titleBox.Bounds.Height), surface)!.Value.Y + 16d,
+                paragraphBlockOrigin.Value.Y, precision: 1);
+            Assert.Equal(new Thickness(30, 16, 30, 0), header.GetVisualDescendants()
+                .OfType<StackPanel>().Single(panel => panel.Classes.Contains("page-header-content")).Margin);
 
             var frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);
@@ -722,4 +737,210 @@ public sealed class PageHeaderViewTests
             first.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void TitleSitsSixteenPixelsAboveFirstBlockWithAndWithoutCover()
+    {
+        foreach (var cover in new[] { null, "violet" })
+        {
+            var editor = new EditorViewModel(HeaderDocument(
+                "Spacing check",
+                "📝",
+                cover,
+                BlockTestSupport.TextBlock(BlockTypes.Paragraph, "first block"),
+                BlockTestSupport.TextBlock(BlockTypes.Paragraph, "second block")));
+            var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 700);
+            try
+            {
+                Pump(window);
+                var surface = Assert.IsType<EditorSurface>(window.Content);
+                var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+                var title = FindClass<TextBox>(header, "page-title");
+                var first = Assert.IsType<ParagraphBlockView>(surface.FindBlockView(editor.Blocks[0]));
+                var titleBottom = title.TranslatePoint(new Point(0, title.Bounds.Height), surface);
+                var firstTop = first.TranslatePoint(default, surface);
+                Assert.NotNull(titleBottom);
+                Assert.NotNull(firstTop);
+                Assert.Equal(16d, firstTop.Value.Y - titleBottom.Value.Y, precision: 1);
+
+                var titleX = title.TranslatePoint(default, surface);
+                var line = Assert.IsType<RichTextLine>(surface.FindLine(Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0])));
+                var lineX = line.TranslatePoint(default, surface);
+                Assert.NotNull(titleX);
+                Assert.NotNull(lineX);
+                Assert.Equal(lineX.Value.X, titleX.Value.X, precision: 1);
+            }
+            finally
+            {
+                window.Close();
+                editor.Dispose();
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public void PhoneWidthWrapsLongTitleWithoutHorizontalOverflow()
+    {
+        var editor = new EditorViewModel(HeaderDocument(
+            "Welcome to Unieditor",
+            "📝",
+            "violet",
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body")));
+        var window = TestThemeSupport.ShowEditor(editor, width: 411, height: 900);
+        try
+        {
+            Pump(window);
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+            var title = FindClass<TextBox>(header, "page-title");
+            Assert.Equal(TextWrapping.Wrap, title.TextWrapping);
+            Assert.True(title.Bounds.Height > 48d, $"title height {title.Bounds.Height}");
+            var titleOrigin = title.TranslatePoint(default, surface);
+            Assert.NotNull(titleOrigin);
+            Assert.True(titleOrigin.Value.X >= 0d);
+            Assert.True(titleOrigin.Value.X + title.Bounds.Width <= surface.Bounds.Width + 0.5d);
+            Assert.True(title.Bounds.Right <= surface.Bounds.Width + 0.5d);
+            var first = Assert.IsType<ParagraphBlockView>(surface.FindBlockView(editor.Blocks[0]));
+            var titleBottom = title.TranslatePoint(new Point(0, title.Bounds.Height), surface);
+            var firstTop = first.TranslatePoint(default, surface);
+            Assert.NotNull(titleBottom);
+            Assert.NotNull(firstTop);
+            Assert.Equal(16d, firstTop.Value.Y - titleBottom.Value.Y, precision: 1);
+            var headerRight = header.TranslatePoint(new Point(header.Bounds.Width, 0), surface);
+            Assert.NotNull(headerRight);
+            Assert.True(headerRight.Value.X <= surface.Bounds.Width + 0.5d);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void HeaderActionsRestoreEditorFocus()
+    {
+        var editor = new EditorViewModel(HeaderDocument(
+            "Focus",
+            "📝",
+            "violet",
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body")));
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 700);
+        try
+        {
+            Pump(window);
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+            InputTestSupport.FocusSurface(surface);
+
+            ClickControl(window, FindButton(header, "remove-cover-button"));
+            Assert.False(editor.HasPageCover);
+            Assert.True(surface.IsFocused);
+
+            var headerPoint = header.TranslatePoint(new Point(80, 16), window);
+            Assert.NotNull(headerPoint);
+            window.MouseMove(headerPoint.Value, RawInputModifiers.None);
+            Pump(window);
+            ClickControl(window, FindButton(header, "add-cover-button"));
+            Assert.True(editor.HasPageCover);
+            Assert.True(surface.IsFocused);
+
+            ClickControl(window, FindClass<Button>(header, "page-icon-button"));
+            var iconFlyout = Assert.IsType<Flyout>(FindClass<Button>(header, "page-icon-button").Flyout);
+            var picker = Assert.IsType<EmojiPickerView>(iconFlyout.Content);
+            var option = picker.GetVisualDescendants().OfType<Button>()
+                .First(button => button.Classes.Contains("emoji-option"));
+            option.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
+            Assert.False(iconFlyout.IsOpen);
+            Assert.True(surface.IsFocused);
+
+            ClickControl(window, FindClass<Button>(header, "page-icon-button"));
+            var remove = picker.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.Classes.Contains("emoji-remove-button"));
+            remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
+            Assert.False(editor.HasPageIcon);
+            Assert.True(surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void HiddenHeaderControlsIgnoreTouchUntilRevealed()
+    {
+        var editor = new EditorViewModel(HeaderDocument(
+            "Touch",
+            "📝",
+            "violet",
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body")));
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 700);
+        try
+        {
+            Pump(window);
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+            var controls = FindClass<StackPanel>(header, "page-controls");
+            Assert.Equal(0d, controls.Opacity, precision: 3);
+            var removeCover = FindButton(header, "remove-cover-button");
+            var origin = removeCover.TranslatePoint(default, window);
+            Assert.NotNull(origin);
+            var point = new Point(
+                origin.Value.X + removeCover.Bounds.Width / 2d,
+                origin.Value.Y + removeCover.Bounds.Height / 2d);
+            using (var touch = window.TouchBegin(point, RawInputModifiers.None))
+            {
+                window.TouchEnd(touch, point, RawInputModifiers.None);
+            }
+            Pump(window);
+            Assert.True(editor.HasPageCover);
+            Assert.True(surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void PageControlIconsHaveSpacingAndReadableSize()
+    {
+        var editor = new EditorViewModel(HeaderDocument(null, null, null));
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 700);
+        try
+        {
+            Pump(window);
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+            foreach (var className in new[] { "add-cover-button", "add-icon-button" })
+            {
+                var button = FindButton(header, className);
+                var icon = Assert.Single(button.GetVisualDescendants().OfType<Icon>());
+                var label = Assert.Single(
+                    button.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.Classes.Contains("page-control-label"));
+                Assert.Equal(16d, icon.Size);
+                var iconOrigin = icon.TranslatePoint(default, button);
+                var labelOrigin = label.TranslatePoint(default, button);
+                Assert.NotNull(iconOrigin);
+                Assert.NotNull(labelOrigin);
+                Assert.True(iconOrigin.Value.X + icon.Bounds.Width < labelOrigin.Value.X);
+                Assert.Equal(6d, labelOrigin.Value.X - (iconOrigin.Value.X + icon.Bounds.Width), precision: 1);
+            }
+
+            var controls = FindClass<StackPanel>(header, "page-controls");
+            Assert.Equal(6d, controls.Spacing);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
 }

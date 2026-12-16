@@ -36,6 +36,8 @@ public sealed class StandardKeymapTests
             [Gesture(EditorKey.X, KeyModifiers.Meta | KeyModifiers.Shift)] = EditorCommandIds.ToggleStrikethrough,
             [Gesture(EditorKey.E, KeyModifiers.Control)] = EditorCommandIds.ToggleInlineCode,
             [Gesture(EditorKey.E, KeyModifiers.Meta)] = EditorCommandIds.ToggleInlineCode,
+            [Gesture(EditorKey.K, KeyModifiers.Control)] = EditorCommandIds.OpenLink,
+            [Gesture(EditorKey.K, KeyModifiers.Meta)] = EditorCommandIds.OpenLink,
 
             [Gesture(EditorKey.Enter, KeyModifiers.None)] = EditorCommandIds.InsertNewline,
             [Gesture(EditorKey.Enter, KeyModifiers.Shift)] = EditorCommandIds.InsertSoftLineBreak,
