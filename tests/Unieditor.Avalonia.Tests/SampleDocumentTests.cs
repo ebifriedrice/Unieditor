@@ -36,6 +36,13 @@ public sealed class SampleDocumentTests
             Assert.False(model.Editor.HasPageIcon);
             Assert.False(model.Editor.HasPageCover);
 
+            model.ResetSample();
+            Assert.Equal("Welcome to Unieditor", model.Editor.PageTitle);
+            Assert.Equal("📔", model.Editor.PageIcon);
+            Assert.Equal("violet", model.Editor.PageCover);
+            Assert.True(model.Editor.HasPageIcon);
+            Assert.True(model.Editor.HasPageCover);
+
             Assert.True(model.LoadJson(json));
             Assert.Equal("Welcome to Unieditor", model.Editor.PageTitle);
             Assert.Equal("📔", model.Editor.PageIcon);
