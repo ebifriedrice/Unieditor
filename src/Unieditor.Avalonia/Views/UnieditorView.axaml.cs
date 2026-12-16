@@ -1212,6 +1212,12 @@ public partial class UnieditorView : UserControl
 
     private void OnRootKeyDown(object? sender, KeyEventArgs e)
     {
+        if (IsActionsMenuShortcut(e.Key, e.KeyModifiers))
+        {
+            TryOpenActionsMenuFromShortcut(e);
+            return;
+        }
+
         if (e.Key != Key.Escape)
         {
             return;
@@ -1249,8 +1255,73 @@ public partial class UnieditorView : UserControl
         }
     }
 
+    private static bool IsActionsMenuShortcut(Key key, KeyModifiers modifiers)
+    {
+        return IsActionsMenuShortcut(key, modifiers, OperatingSystem.IsMacOS());
+    }
+
+    internal static bool IsActionsMenuShortcut(Key key, KeyModifiers modifiers, bool isMacOS)
+    {
+        // Key.OemQuestion is an alias of Key.Oem2 (same numeric value) on standard
+        // keyboards, so Oem2 covers both names; Oem5 is accepted for layouts that report
+        // the slash key there.
+        if (key is not (Key.Oem2 or Key.Oem5))
+        {
+            return false;
+        }
+
+        var primary = isMacOS ? KeyModifiers.Meta : KeyModifiers.Control;
+        return (modifiers & primary) != 0;
+    }
+
+    private void TryOpenActionsMenuFromShortcut(KeyEventArgs e)
+    {
+        var editor = Editor;
+        if (editor is null ||
+            !editor.IsEditable ||
+            editor.Slash.IsOpen ||
+            _actionsMenuOpen)
+        {
+            return;
+        }
+
+        var block = ResolveShortcutActionsBlock(editor);
+        if (block is null)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        OpenActionsMenu(block);
+    }
+
+    private BlockViewModel? ResolveShortcutActionsBlock(EditorViewModel editor)
+    {
+        if (_gutterVisible &&
+            _hoveredBlock is not null &&
+            IsBlockStillPresent(_hoveredBlock, editor) &&
+            EditorSurface.IsHandleEligible(_hoveredBlock))
+        {
+            return _hoveredBlock;
+        }
+
+        var selection = editor.Selection;
+        if (selection is null)
+        {
+            return null;
+        }
+
+        if (!editor.TryFindBlock(selection.Start.Path, out var block) || block is null)
+        {
+            return null;
+        }
+
+        return EditorSurface.IsHandleEligible(block) ? block : null;
+    }
+
     private void OnViewPointerExited(object? sender, PointerEventArgs e)
     {
+        PART_Surface.ClearHoverCursor();
         if (_dragPointer is not null ||
             _actionsMenuOpen ||
             (_menuOpen && _insertMenuGutterBlock is not null))
