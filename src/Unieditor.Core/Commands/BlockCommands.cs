@@ -418,15 +418,7 @@ public static class BlockCommands
             return null;
         }
 
-        var columns = new Node[columnCount];
-        for (var i = 0; i < columns.Length; i++)
-        {
-            columns[i] = new Node(
-                BlockTypes.Column,
-                children: [new Node(BlockTypes.Paragraph, delta: TextDelta.Empty)]);
-        }
-
-        var columnList = new Node(BlockTypes.ColumnList, children: columns);
+        var columnList = CreateColumnList(columnCount);
         var transaction = state.CreateTransaction();
         NodePath listPath;
         if (IsEmptyPlainParagraph(current))
@@ -482,6 +474,19 @@ public static class BlockCommands
         transaction.SetNode(path, node.WithAttributes(updated));
         transaction.HistoryKind = HistoryKind.Structural;
         return state.Apply(transaction);
+    }
+
+    private static Node CreateColumnList(int columnCount)
+    {
+        var columns = new Node[columnCount];
+        for (var i = 0; i < columns.Length; i++)
+        {
+            columns[i] = new Node(
+                BlockTypes.Column,
+                children: [new Node(BlockTypes.Paragraph, delta: TextDelta.Empty)]);
+        }
+
+        return new Node(BlockTypes.ColumnList, children: columns);
     }
 
     private static bool TryResolveConversionTarget(
