@@ -915,7 +915,12 @@ public static class TextEditingCommands
 
     private static Attributes RemoveBlockTypeAttributes(Attributes attributes)
     {
-        return attributes.Remove(AttributeKeys.Level).Remove(AttributeKeys.Checked);
+        return attributes
+            .Remove(AttributeKeys.Level)
+            .Remove(AttributeKeys.Checked)
+            .Remove(AttributeKeys.Language)
+            .Remove(AttributeKeys.Icon)
+            .Remove(AttributeKeys.BackgroundColor);
     }
 
     private static bool InsertParagraphAfter(Transaction transaction, NodePath blockPath, out DocumentPosition caret)

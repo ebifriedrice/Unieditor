@@ -519,6 +519,10 @@ public static class BlockCommands
         var result = isHeading
             ? attributes.Set(AttributeKeys.Level, JsonValue.Create(level!.Value))
             : attributes.Remove(AttributeKeys.Level);
+        result = result
+            .Remove(AttributeKeys.Language)
+            .Remove(AttributeKeys.Icon)
+            .Remove(AttributeKeys.BackgroundColor);
         if (targetDefinition.IsChecklist)
         {
             if (!result.ContainsKey(AttributeKeys.Checked))
