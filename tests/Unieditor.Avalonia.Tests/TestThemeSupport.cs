@@ -43,6 +43,10 @@ internal static class TestThemeSupport
         {
             Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml"),
         });
+        window.Styles.Add(new StyleInclude(BaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorMobileStyles.axaml"),
+        });
     }
 
     public static Window ShowSurface(

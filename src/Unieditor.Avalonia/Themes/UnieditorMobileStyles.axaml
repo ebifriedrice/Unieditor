@@ -1,0 +1,927 @@
+<!--
+  Mobile editing toolbar, full-screen mobile sheets and compact touch popovers for Unieditor.
+  Merge the semantic tokens and icon dictionary first, then include this sheet after the
+  toolbar and overlay styles, after a base theme such as FluentTheme:
+
+      <Application.Resources>
+        <ResourceDictionary>
+          <ResourceDictionary.MergedDictionaries>
+            <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
+            <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorIcons.axaml" />
+          </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+      </Application.Resources>
+      <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml" />
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml" />
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml" />
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml" />
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorMobileStyles.axaml" />
+      </Application.Styles>
+
+  Every selector targets a semantic class or control type and pulls brushes, radii, spacing
+  and font metrics from dynamic theme tokens. The Styles.Resources block carries light/dark
+  fallbacks for the mobile keys plus mobile-only metrics so this sheet also works before the
+  full theme refresh has merged; application or window resources always take precedence.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Unieditor.Avalonia.Controls"
+        xmlns:views="using:Unieditor.Avalonia.Views">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+          <SolidColorBrush x:Key="UnieditorMobileToolbarBackgroundBrush" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarBorderBrush" Color="#FFE6E5E3" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarForegroundBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarMutedForegroundBrush" Color="#FF7D7A75" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarHoverBrush" Color="#0F37352F" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarPressedBrush" Color="#2937352F" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarActiveBackgroundBrush" Color="#1A2383E2" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarActiveForegroundBrush" Color="#FF2383E2" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarDividerBrush" Color="#FFE6E5E3" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarDisabledForegroundBrush" Color="#FFBCBAB6" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetBackgroundBrush" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetDividerBrush" Color="#FFF0EFED" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetTextBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetMutedTextBrush" Color="#FF7D7A75" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetSectionHeaderBrush" Color="#FFA19E99" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetHoverBrush" Color="#0F37352F" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetPressedBrush" Color="#2937352F" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetSelectedBrush" Color="#1A37352F" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetAccentBrush" Color="#FF2383E2" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetDestructiveBrush" Color="#FFD44C47" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverSurfaceBrush" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverBorderBrush" Color="#FFE6E5E3" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverTextBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverMutedTextBrush" Color="#FF7D7A75" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverHoverBrush" Color="#0F37352F" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverPressedBrush" Color="#2937352F" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverSelectedBrush" Color="#1A37352F" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverInputBackgroundBrush" Color="#FFF9F8F7" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverErrorBrush" Color="#FFEB5757" />
+          <BoxShadows x:Key="UnieditorMobilePopoverShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="UnieditorMobileToolbarBackgroundBrush" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarBorderBrush" Color="#FFE6E5E3" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarForegroundBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarMutedForegroundBrush" Color="#FF7D7A75" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarHoverBrush" Color="#0F37352F" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarPressedBrush" Color="#2937352F" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarActiveBackgroundBrush" Color="#1A2383E2" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarActiveForegroundBrush" Color="#FF2383E2" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarDividerBrush" Color="#FFE6E5E3" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarDisabledForegroundBrush" Color="#FFBCBAB6" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetBackgroundBrush" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetDividerBrush" Color="#FFF0EFED" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetTextBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetMutedTextBrush" Color="#FF7D7A75" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetSectionHeaderBrush" Color="#FFA19E99" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetHoverBrush" Color="#0F37352F" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetPressedBrush" Color="#2937352F" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetSelectedBrush" Color="#1A37352F" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetAccentBrush" Color="#FF2383E2" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetDestructiveBrush" Color="#FFD44C47" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverSurfaceBrush" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverBorderBrush" Color="#FFE6E5E3" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverTextBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverMutedTextBrush" Color="#FF7D7A75" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverHoverBrush" Color="#0F37352F" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverPressedBrush" Color="#2937352F" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverSelectedBrush" Color="#1A37352F" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverInputBackgroundBrush" Color="#FFF9F8F7" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverErrorBrush" Color="#FFEB5757" />
+          <BoxShadows x:Key="UnieditorMobilePopoverShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="UnieditorMobileToolbarBackgroundBrush" Color="#FF202020" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarBorderBrush" Color="#FF383836" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarForegroundBrush" Color="#FFF0EFED" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarMutedForegroundBrush" Color="#FFADA9A3" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarHoverBrush" Color="#14FFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarPressedBrush" Color="#26FFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarActiveBackgroundBrush" Color="#332383E2" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarActiveForegroundBrush" Color="#FF8AB4F8" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarDividerBrush" Color="#FF383836" />
+          <SolidColorBrush x:Key="UnieditorMobileToolbarDisabledForegroundBrush" Color="#FF7D7A75" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetBackgroundBrush" Color="#FF1F1F1E" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetDividerBrush" Color="#FF2E2E2D" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetTextBrush" Color="#FFF0EFED" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetMutedTextBrush" Color="#FFADA9A3" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetSectionHeaderBrush" Color="#FFADA9A3" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetHoverBrush" Color="#0EFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetPressedBrush" Color="#1AFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetSelectedBrush" Color="#1AFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetAccentBrush" Color="#FF5C9EE6" />
+          <SolidColorBrush x:Key="UnieditorMobileSheetDestructiveBrush" Color="#FFFF7369" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverSurfaceBrush" Color="#FF252525" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverBorderBrush" Color="#FF383836" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverTextBrush" Color="#FFF0EFED" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverMutedTextBrush" Color="#FFADA9A3" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverHoverBrush" Color="#0EFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverPressedBrush" Color="#1AFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverSelectedBrush" Color="#1AFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverInputBackgroundBrush" Color="#FF1E1E1D" />
+          <SolidColorBrush x:Key="UnieditorMobilePopoverErrorBrush" Color="#FFFF8A80" />
+          <BoxShadows x:Key="UnieditorMobilePopoverShadow">0 0 0 1 #FF383836, 0 14 28 -6 #33191919, 0 2 4 -1 #1E191919</BoxShadows>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <x:Double x:Key="UnieditorMobileToolbarHeight">52</x:Double>
+      <x:Double x:Key="UnieditorMobileToolbarButtonSize">40</x:Double>
+      <x:Double x:Key="UnieditorMobileToolbarIconSize">20</x:Double>
+      <x:Double x:Key="UnieditorMobileToolbarChevronSize">14</x:Double>
+      <x:Double x:Key="UnieditorMobileToolbarFontSize">14</x:Double>
+      <Thickness x:Key="UnieditorMobileToolbarPadding">4,0</Thickness>
+      <Thickness x:Key="UnieditorMobileToolbarActionPadding">12,0</Thickness>
+      <Thickness x:Key="UnieditorMobileToolbarTextButtonPadding">10,0</Thickness>
+      <x:Double x:Key="UnieditorMobileToolbarItemSpacing">2</x:Double>
+      <x:Double x:Key="UnieditorMobileToolbarDividerWidth">1</x:Double>
+      <x:Double x:Key="UnieditorMobileToolbarDividerHeight">22</x:Double>
+      <Thickness x:Key="UnieditorMobileToolbarDividerMargin">4,0</Thickness>
+      <Thickness x:Key="UnieditorMobileToolbarPinnedPadding">4</Thickness>
+      <x:Double x:Key="UnieditorMobileToolbarDisabledOpacity">0.45</x:Double>
+      <CornerRadius x:Key="UnieditorMobileToolbarButtonRadius">8</CornerRadius>
+
+      <x:Double x:Key="UnieditorMobileSheetHeaderHeight">56</x:Double>
+      <x:Double x:Key="UnieditorMobileSheetTouchTarget">44</x:Double>
+      <x:Double x:Key="UnieditorMobileSheetTitleFontSize">16</x:Double>
+      <x:Double x:Key="UnieditorMobileSheetActionFontSize">16</x:Double>
+      <x:Double x:Key="UnieditorMobileSheetRowHeight">54</x:Double>
+      <x:Double x:Key="UnieditorMobileSheetRowFontSize">16</x:Double>
+      <x:Double x:Key="UnieditorMobileSheetRowIconSize">20</x:Double>
+      <x:Double x:Key="UnieditorMobileSheetRowGap">16</x:Double>
+      <Thickness x:Key="UnieditorMobileSheetRowPadding">16,0</Thickness>
+      <x:Double x:Key="UnieditorMobileSheetShortcutFontSize">14</x:Double>
+      <x:Double x:Key="UnieditorMobileSheetSectionHeaderFontSize">13</x:Double>
+      <Thickness x:Key="UnieditorMobileSheetSectionHeaderMargin">16,14,16,6</Thickness>
+      <x:Double x:Key="UnieditorMobileSheetGroupGapHeight">8</x:Double>
+      <x:Double x:Key="UnieditorMobileSheetFooterMinHeight">44</x:Double>
+      <Thickness x:Key="UnieditorMobileSheetFooterPadding">16,10</Thickness>
+      <x:Double x:Key="UnieditorMobileSheetFooterFontSize">13</x:Double>
+      <Thickness x:Key="UnieditorMobileSheetHeaderPadding">4</Thickness>
+      <CornerRadius x:Key="UnieditorMobileSheetHeaderButtonRadius">8</CornerRadius>
+      <Thickness x:Key="UnieditorMobileSheetHeaderButtonPadding">12,0</Thickness>
+      <x:Double x:Key="UnieditorMobileSheetHeaderButtonMinWidth">64</x:Double>
+      <x:Double x:Key="UnieditorMobileSheetDisabledOpacity">0.45</x:Double>
+
+      <x:Double x:Key="UnieditorMobilePopoverMaxWidth">420</x:Double>
+      <Thickness x:Key="UnieditorMobilePopoverMargin">12</Thickness>
+      <Thickness x:Key="UnieditorMobilePopoverPadding">12</Thickness>
+      <x:Double x:Key="UnieditorMobilePopoverSpacing">12</x:Double>
+      <CornerRadius x:Key="UnieditorMobilePopoverCornerRadius">14</CornerRadius>
+      <Thickness x:Key="UnieditorMobilePopoverBorderThickness">1</Thickness>
+      <x:Double x:Key="UnieditorMobilePopoverTitleFontSize">16</x:Double>
+      <x:Double x:Key="UnieditorMobilePopoverLabelFontSize">14</x:Double>
+      <Thickness x:Key="UnieditorMobilePopoverCloseButtonPadding">0</Thickness>
+      <x:Double x:Key="UnieditorMobilePopoverCloseIconSize">18</x:Double>
+
+      <x:Double x:Key="UnieditorMobileColorTabHeight">44</x:Double>
+      <Thickness x:Key="UnieditorMobileColorTabPadding">8,0</Thickness>
+      <CornerRadius x:Key="UnieditorMobileColorTabRadius">8</CornerRadius>
+      <x:Double x:Key="UnieditorMobileColorTabFontSize">14</x:Double>
+      <x:Double x:Key="UnieditorMobileColorSwatchCellWidth">42</x:Double>
+      <x:Double x:Key="UnieditorMobileColorSwatchCellHeight">44</x:Double>
+      <x:Double x:Key="UnieditorMobileColorSwatchSize">24</x:Double>
+      <CornerRadius x:Key="UnieditorMobileColorSwatchRadius">12</CornerRadius>
+      <x:Double x:Key="UnieditorMobileColorSwatchCheckSize">14</x:Double>
+      <CornerRadius x:Key="UnieditorMobileColorSwatchCheckRadius">7</CornerRadius>
+      <x:Double x:Key="UnieditorMobileColorSwatchCheckIconSize">10</x:Double>
+      <x:Double x:Key="UnieditorMobileColorDefaultHeight">48</x:Double>
+      <x:Double x:Key="UnieditorMobileColorDefaultFontSize">15</x:Double>
+      <CornerRadius x:Key="UnieditorMobileColorDefaultRadius">8</CornerRadius>
+
+      <x:Double x:Key="UnieditorMobileLinkInputHeight">44</x:Double>
+      <Thickness x:Key="UnieditorMobileLinkInputPadding">12,0</Thickness>
+      <x:Double x:Key="UnieditorMobileLinkInputFontSize">15</x:Double>
+      <x:Double x:Key="UnieditorMobileLinkActionHeight">44</x:Double>
+      <Thickness x:Key="UnieditorMobileLinkActionPadding">14,0</Thickness>
+      <x:Double x:Key="UnieditorMobileLinkActionSpacing">8</x:Double>
+      <x:Double x:Key="UnieditorMobileLinkActionFontSize">15</x:Double>
+      <CornerRadius x:Key="UnieditorMobileLinkActionRadius">8</CornerRadius>
+      <x:Double x:Key="UnieditorMobileLinkErrorFontSize">12</x:Double>
+      <CornerRadius x:Key="UnieditorMobileLinkInputRadius">8</CornerRadius>
+      <Thickness x:Key="UnieditorMobileLinkInputBorderThickness">1</Thickness>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- Persistent mobile toolbar. -->
+  <Style Selector="views|MobileToolbarView">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileToolbarFontSize}" />
+    <Setter Property="Focusable" Value="False" />
+  </Style>
+
+  <Style Selector="Border.mobile-toolbar">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileToolbarBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMobileToolbarBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileToolbarHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobileToolbarPadding}" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+
+  <Style Selector="Grid.mobile-toolbar-layout">
+    <Setter Property="ColumnSpacing" Value="0" />
+  </Style>
+
+  <Style Selector="ScrollViewer.mobile-toolbar-scroll">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <Style Selector="StackPanel.mobile-toolbar-actions">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorMobileToolbarItemSpacing}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,0,4,0" />
+  </Style>
+
+  <Style Selector="Button.mobile-toolbar-button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileToolbarForegroundBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileToolbarButtonRadius}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileToolbarButtonSize}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileToolbarButtonSize}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileToolbarFontSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.mobile-toolbar-icon-button">
+    <Setter Property="Width" Value="{DynamicResource UnieditorMobileToolbarButtonSize}" />
+    <Setter Property="MinWidth" Value="{DynamicResource UnieditorMobileToolbarButtonSize}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.mobile-toolbar-text-button">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobileToolbarTextButtonPadding}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="StackPanel.mobile-toolbar-text-content">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="4" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.mobile-toolbar-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileToolbarForegroundBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileToolbarFontSize}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+
+  <Style Selector="controls|Icon.mobile-toolbar-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMobileToolbarIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileToolbarForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="controls|Icon.mobile-toolbar-chevron">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMobileToolbarChevronSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileToolbarMutedForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.mobile-toolbar-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileToolbarHoverBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-toolbar-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileToolbarPressedBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-toolbar-button.active">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileToolbarActiveBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileToolbarActiveForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-toolbar-button.active controls|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileToolbarActiveForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-toolbar-button:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileToolbarDisabledForegroundBrush}" />
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorMobileToolbarDisabledOpacity}" />
+  </Style>
+  <Style Selector="Button.mobile-toolbar-button:disabled controls|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileToolbarDisabledForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Border.mobile-toolbar-divider">
+    <Setter Property="Width" Value="{DynamicResource UnieditorMobileToolbarDividerWidth}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileToolbarDividerHeight}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorMobileToolbarDividerMargin}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileToolbarDividerBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="ItemsControl.mobile-toolbar-format-items">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Focusable" Value="False" />
+  </Style>
+  <Style Selector="StackPanel.mobile-toolbar-format-panel">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorMobileToolbarItemSpacing}" />
+  </Style>
+
+  <Style Selector="Border.mobile-toolbar-pinned">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileToolbarBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMobileToolbarDividerBrush}" />
+    <Setter Property="BorderThickness" Value="1,0,0,0" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobileToolbarPinnedPadding}" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
+
+  <Style Selector="Button.mobile-toolbar-hide-keyboard">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileToolbarForegroundBrush}" />
+  </Style>
+
+  <!-- Full-screen mobile sheets. -->
+  <Style Selector="Border.mobile-sheet">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileSheetBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMobileSheetDividerBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+
+  <Style Selector="Border.mobile-sheet-header">
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileSheetHeaderHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileSheetHeaderHeight}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileSheetBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMobileSheetDividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobileSheetHeaderPadding}" />
+  </Style>
+
+  <Style Selector="TextBlock.mobile-sheet-title">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetTextBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileSheetTitleFontSize}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+
+  <Style Selector="Button.mobile-sheet-header-button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetAccentBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileSheetHeaderButtonRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobileSheetHeaderButtonPadding}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileSheetTouchTarget}" />
+    <Setter Property="MinWidth" Value="{DynamicResource UnieditorMobileSheetHeaderButtonMinWidth}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileSheetActionFontSize}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.mobile-sheet-header-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileSheetHoverBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-sheet-header-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileSheetPressedBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-sheet-close-button">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetTextBrush}" />
+    <Setter Property="MinWidth" Value="{DynamicResource UnieditorMobileSheetTouchTarget}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|Icon.mobile-sheet-close-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMobileSheetRowIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="ScrollViewer.mobile-sheet-scroll">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileSheetBackgroundBrush}" />
+  </Style>
+
+  <Style Selector="StackPanel.mobile-sheet-rows">
+    <Setter Property="Orientation" Value="Vertical" />
+  </Style>
+
+  <Style Selector="TextBlock.mobile-sheet-section-header">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetSectionHeaderBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileSheetSectionHeaderFontSize}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorMobileSheetSectionHeaderMargin}" />
+  </Style>
+
+  <Style Selector="Border.mobile-sheet-group-gap">
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileSheetGroupGapHeight}" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <Style Selector="Button.mobile-sheet-row">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMobileSheetDividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileSheetRowHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileSheetRowHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobileSheetRowPadding}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileSheetRowFontSize}" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.mobile-sheet-row.destructive">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetDestructiveBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-sheet-row:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileSheetHoverBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-sheet-row:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileSheetPressedBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-sheet-row:disabled">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorMobileSheetDisabledOpacity}" />
+  </Style>
+
+  <Style Selector="Grid.mobile-sheet-row-grid">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorMobileSheetRowGap}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.mobile-sheet-row controls|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetTextBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-sheet-row.destructive controls|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetDestructiveBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-sheet-row:disabled controls|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetMutedTextBrush}" />
+  </Style>
+  <Style Selector="controls|Icon.mobile-sheet-row-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMobileSheetRowIconSize}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.mobile-sheet-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetTextBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileSheetRowFontSize}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="Button.mobile-sheet-row.destructive TextBlock.mobile-sheet-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetDestructiveBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-sheet-row:disabled TextBlock.mobile-sheet-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetMutedTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.mobile-sheet-shortcut">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetMutedTextBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileSheetShortcutFontSize}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+  <Style Selector="controls|Icon.mobile-sheet-check">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMobileSheetRowIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|Icon.mobile-sheet-chevron">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMobileSheetRowIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetMutedTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.mobile-sheet-footer">
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileSheetFooterMinHeight}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobileSheetBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMobileSheetDividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobileSheetFooterPadding}" />
+  </Style>
+  <Style Selector="TextBlock.mobile-sheet-footer-text">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetMutedTextBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileSheetFooterFontSize}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Compact touch popovers above the mobile toolbar. -->
+  <Style Selector="Border.mobile-popover-dismiss">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Border.mobile-popover-card">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMobilePopoverBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorMobilePopoverBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobilePopoverCornerRadius}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource UnieditorMobilePopoverShadow}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobilePopoverPadding}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorMobilePopoverMargin}" />
+    <Setter Property="MaxWidth" Value="{DynamicResource UnieditorMobilePopoverMaxWidth}" />
+  </Style>
+  <Style Selector="StackPanel.mobile-popover-layout">
+    <Setter Property="Orientation" Value="Vertical" />
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorMobilePopoverSpacing}" />
+  </Style>
+
+  <Style Selector="Grid.mobile-popover-header">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.mobile-popover-title">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobilePopoverTitleFontSize}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.mobile-popover-close-button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverMutedTextBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileSheetHeaderButtonRadius}" />
+    <Setter Property="Width" Value="{DynamicResource UnieditorMobileSheetTouchTarget}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileSheetTouchTarget}" />
+    <Setter Property="MinWidth" Value="{DynamicResource UnieditorMobileSheetTouchTarget}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileSheetTouchTarget}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobilePopoverCloseButtonPadding}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.mobile-popover-close-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-popover-close-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverPressedBrush}" />
+  </Style>
+  <Style Selector="controls|Icon.mobile-popover-close-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMobilePopoverCloseIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverMutedTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Grid.mobile-color-tabs">
+    <Setter Property="ColumnSpacing" Value="8" />
+  </Style>
+  <Style Selector="Button.mobile-color-tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverMutedTextBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileColorTabRadius}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileColorTabHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileColorTabHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobileColorTabPadding}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileColorTabFontSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.mobile-color-tab:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-color-tab:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverPressedBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-color-tab.active">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverSelectedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+  </Style>
+
+  <Style Selector="WrapPanel.mobile-color-swatch-panel">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="ItemWidth" Value="{DynamicResource UnieditorMobileColorSwatchCellWidth}" />
+    <Setter Property="ItemHeight" Value="{DynamicResource UnieditorMobileColorSwatchCellHeight}" />
+  </Style>
+  <Style Selector="Button.mobile-color-swatch">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileColorTabRadius}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Width" Value="{DynamicResource UnieditorMobileColorSwatchCellWidth}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileColorSwatchCellHeight}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.mobile-color-swatch:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverHoverBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-color-swatch:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverPressedBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-color-swatch.active">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverSelectedBrush}" />
+  </Style>
+  <Style Selector="Border.mobile-color-swatch-chip">
+    <Setter Property="Width" Value="{DynamicResource UnieditorMobileColorSwatchSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileColorSwatchSize}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileColorSwatchRadius}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.mobile-color-swatch-check">
+    <Setter Property="Width" Value="{DynamicResource UnieditorMobileColorSwatchCheckSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileColorSwatchCheckSize}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileColorSwatchCheckRadius}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverSurfaceBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|Icon.mobile-color-swatch-check-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMobileColorSwatchCheckIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.mobile-color-default-row">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileColorDefaultRadius}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileColorDefaultHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileColorDefaultHeight}" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileColorDefaultFontSize}" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.mobile-color-default-row:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverHoverBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-color-default-row:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverPressedBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-color-default-row.active">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverSelectedBrush}" />
+  </Style>
+  <Style Selector="Grid.mobile-color-default-grid">
+    <Setter Property="ColumnSpacing" Value="12" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|Icon.mobile-color-default-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMobileSheetRowIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.mobile-color-default-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileColorDefaultFontSize}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|Icon.mobile-color-default-check">
+    <Setter Property="Size" Value="{DynamicResource UnieditorMobileSheetRowIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBox.mobile-link-input /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverInputBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMobilePopoverBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorMobileLinkInputBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileLinkInputRadius}" />
+  </Style>
+  <Style Selector="TextBox.mobile-link-input">
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverInputBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource UnieditorMobilePopoverMutedTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMobilePopoverBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorMobileLinkInputBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileLinkInputRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobileLinkInputPadding}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileLinkInputHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileLinkInputHeight}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileLinkInputFontSize}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.mobile-link-error">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverErrorBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileLinkErrorFontSize}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="StackPanel.mobile-link-actions">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorMobileLinkActionSpacing}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+  <Style Selector="Button.mobile-link-action-button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverTextBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMobileLinkActionRadius}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorMobileLinkActionHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorMobileLinkActionHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMobileLinkActionPadding}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorMobileLinkActionFontSize}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.mobile-link-action-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverHoverBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-link-action-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMobilePopoverPressedBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-link-action-button.apply-link-button">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetAccentBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.mobile-link-action-button.remove-link-button">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobileSheetDestructiveBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-link-action-button.cancel-link-button">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverMutedTextBrush}" />
+  </Style>
+  <Style Selector="Button.mobile-link-action-button:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMobilePopoverMutedTextBrush}" />
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorMobileToolbarDisabledOpacity}" />
+  </Style>
+</Styles>
