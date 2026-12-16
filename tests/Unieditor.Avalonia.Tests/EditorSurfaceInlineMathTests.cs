@@ -146,4 +146,54 @@ public sealed class EditorSurfaceInlineMathTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void TypingDollarDelimitedLatexCreatesRenderedAtom()
+    {
+        var editor = BlockTestSupport.EditorAt(
+            BlockTestSupport.Page(BlockTestSupport.TextBlock(BlockTypes.Paragraph, string.Empty)),
+            new NodePath(0),
+            0);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            surface.UpdateLayout();
+
+            foreach (char character in "$x^2$")
+            {
+                InputTestSupport.TypeText(window, character.ToString());
+            }
+
+            surface.UpdateLayout();
+
+            var block = InputTestSupport.BlockAt(editor, 0);
+            Assert.Equal("\uFFFC", block.Content.Text);
+            Assert.Equal(1, block.Content.Length);
+            var atomRun = Assert.Single(block.Content.Runs);
+            Assert.Equal("\uFFFC", atomRun.Text);
+            Assert.Equal("x^2", atomRun.InlineMath);
+            Assert.Equal(1, editor.Selection!.Start.Offset);
+            Assert.Equal(1, block.CaretOffset);
+
+            var line = FindFirstLine(surface);
+            Assert.True(line.HasLayout);
+            Assert.Equal(1, line.LogicalLength);
+            Assert.Equal(1, line.LineCount);
+            Assert.True(line.Bounds.Width > 0);
+            Assert.True(line.Bounds.Height > 0);
+            Assert.True(line.GetCaretRect(0).Height > 0);
+            Assert.True(line.GetCaretRect(1).X > line.GetCaretRect(0).X);
+            Assert.NotEmpty(line.GetSelectionRects(0, 1));
+
+            var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            frame.Dispose();
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
