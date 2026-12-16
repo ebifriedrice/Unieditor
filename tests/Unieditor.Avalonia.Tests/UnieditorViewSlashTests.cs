@@ -523,4 +523,118 @@ public sealed class UnieditorViewSlashTests
         }
     }
 
+    [AvaloniaFact]
+    public void MenuFlipsAboveCaretNearViewportBottom()
+    {
+        var lines = new string[16];
+        for (var i = 0; i < lines.Length; i++)
+        {
+            lines[i] = $"row {i} ";
+        }
+
+        var (window, view, editor) = ShowSlashEditor(lines, caretBlock: 11, caretOffset: 7, width: 900, height: 600);
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            window.UpdateLayout();
+
+            Assert.True(editor.Slash.IsOpen);
+            var caret = CaretRectInView(view, 11);
+            var menu = MenuRectInView(view);
+            Assert.True(menu.Height > 300d);
+            Assert.True(
+                caret.Bottom + 6d + menu.Height > view.Bounds.Height - 8d,
+                "fixture should not fit below the caret");
+            Assert.True(caret.Top - 6d - menu.Height >= 8d - 0.5d);
+            Assert.True(menu.Bottom <= caret.Top - 6d + 0.5d, $"menu.Bottom {menu.Bottom} caret.Top {caret.Top}");
+            AssertMenuInsideView(view, menu);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void MenuClampsHorizontallyNearRightEdge()
+    {
+        var text = new string('x', 50) + " ";
+        var (window, view, editor) = ShowSlashEditor([text], caretOffset: text.Length, width: 600, height: 600);
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            window.UpdateLayout();
+
+            Assert.True(editor.Slash.IsOpen);
+            var caret = CaretRectInView(view);
+            var menu = MenuRectInView(view);
+            var maxLeft = view.Bounds.Width - 8d - menu.Width;
+            Assert.True(caret.Left > maxLeft + 20d, $"caret left {caret.Left}, max left {maxLeft}");
+            Assert.Equal(maxLeft, menu.Left, precision: 1);
+            AssertMenuInsideView(view, menu);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void MenuRepositionsOnFilterScrollAndResize()
+    {
+        var lines = new string[80];
+        for (var i = 0; i < lines.Length; i++)
+        {
+            lines[i] = $"row {i} ";
+        }
+
+        var (window, view, editor) = ShowSlashEditor(lines, caretBlock: 5, caretOffset: 6, width: 800, height: 600);
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            window.UpdateLayout();
+            var fullMenu = MenuRectInView(view);
+
+            InputTestSupport.TypeText(window, "head");
+            window.UpdateLayout();
+            var filteredMenu = MenuRectInView(view);
+            var filteredCaret = CaretRectInView(view, 5);
+            Assert.True(filteredMenu.Height < fullMenu.Height - 100d);
+            Assert.InRange(filteredMenu.Top, filteredCaret.Bottom + 5.5d, filteredCaret.Bottom + 6.5d);
+            AssertMenuInsideView(view, filteredMenu);
+
+            var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
+            Assert.True(scrollViewer.Extent.Height > scrollViewer.Viewport.Height);
+            var menuBeforeScroll = MenuRectInView(view);
+            var caretBeforeScroll = CaretRectInView(view, 5);
+            scrollViewer.Offset = new Vector(0, 40);
+            window.UpdateLayout();
+
+            var menuAfterScroll = MenuRectInView(view);
+            var caretAfterScroll = CaretRectInView(view, 5);
+            Assert.True(caretAfterScroll.Top < caretBeforeScroll.Top - 30d);
+            Assert.True(menuAfterScroll.Top < menuBeforeScroll.Top - 30d);
+            Assert.True(Math.Abs(menuAfterScroll.Height - menuBeforeScroll.Height) < 0.5d);
+            Assert.InRange(menuAfterScroll.Top, caretAfterScroll.Bottom + 5.5d, caretAfterScroll.Bottom + 6.5d);
+            AssertMenuInsideView(view, menuAfterScroll);
+
+            view.Width = 360d;
+            view.Height = 420d;
+            window.UpdateLayout();
+
+            var menuAfterResize = MenuRectInView(view);
+            AssertMenuInsideView(view, menuAfterResize);
+            Assert.True(
+                Math.Abs(menuAfterResize.Left - menuAfterScroll.Left) > 0.5d ||
+                Math.Abs(menuAfterResize.Top - menuAfterScroll.Top) > 0.5d);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
 }
