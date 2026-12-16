@@ -251,6 +251,17 @@ public partial class MainView : UserControl, IDisposable
         FocusEditor();
     }
 
+    private void OnInsertTableClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _viewModel.Editor.InsertTable();
+        FocusEditor();
+    }
+
     private void OnAddLinkClick(object? sender, RoutedEventArgs e)
     {
         if (_disposed)

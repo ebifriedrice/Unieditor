@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
+using Unieditor.Core.Documents;
 using Unieditor.ViewModels.Blocks;
 
 namespace Unieditor.Avalonia.Controls;
@@ -72,6 +73,49 @@ public partial class EditorSurface
     }
 
     /// <summary>
+    /// Returns the innermost realized block under <paramref name="pointInSurface"/> for touch
+    /// long-press and word selection, including blocks nested inside table cells even though
+    /// those blocks are not handle-eligible for gutter actions or block dragging. Structural
+    /// column and cell containers are skipped; an area with no deeper block resolves to its
+    /// enclosing table block.
+    /// </summary>
+    internal BlockViewModel? HitTestTouchBlock(Point pointInSurface)
+    {
+        EnsureLayoutPass();
+        if (Bounds.Width <= 0d ||
+            Bounds.Height <= 0d ||
+            !new Rect(Bounds.Size).Contains(pointInSurface))
+        {
+            return null;
+        }
+
+        BlockViewModel? best = null;
+        var bestDepth = -1;
+        var bestArea = double.PositiveInfinity;
+        foreach (var view in EnumerateRealizedBlockViews())
+        {
+            if (view.DataContext is not BlockViewModel block ||
+                block is ColumnBlockViewModel or ColumnListBlockViewModel or TableCellBlockViewModel ||
+                !TryGetViewBounds(view, out var bounds) ||
+                !bounds.Contains(pointInSurface))
+            {
+                continue;
+            }
+
+            var area = bounds.Width * bounds.Height;
+            if (block.Depth > bestDepth ||
+                (block.Depth == bestDepth && area < bestArea))
+            {
+                best = block;
+                bestDepth = block.Depth;
+                bestArea = area;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
     /// Enumerates every realized, visible block view with its bounds transformed into surface
     /// coordinates. The list includes structural containers and is refreshed from the current
     /// arranged visual tree on each call; drag targeting filters containers and resolves
@@ -122,6 +166,17 @@ public partial class EditorSurface
     internal static bool IsHandleEligible(BlockViewModel block)
     {
         ArgumentNullException.ThrowIfNull(block);
-        return block is not ColumnBlockViewModel and not ColumnListBlockViewModel;
+        if (block is ColumnBlockViewModel or ColumnListBlockViewModel or TableCellBlockViewModel)
+        {
+            return false;
+        }
+
+        if (!block.Path.IsRoot &&
+            TableLayout.TryGetTablePosition(block.Editor.State.Document, block.Path, out _))
+        {
+            return false;
+        }
+
+        return true;
     }
 }

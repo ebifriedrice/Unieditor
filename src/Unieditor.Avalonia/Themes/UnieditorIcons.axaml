@@ -53,6 +53,12 @@
   <StreamGeometry x:Key="UnieditorIconColumns2">M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z M12 3v18</StreamGeometry>
   <!-- Columns3: columns-3.svg -->
   <StreamGeometry x:Key="UnieditorIconColumns3">M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z M9 3v18 M15 3v18</StreamGeometry>
+  <!-- Table: table.svg -->
+  <StreamGeometry x:Key="UnieditorIconTable">M 12 3 v18 M 3 9 h18 M 3 15 h18 M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z</StreamGeometry>
+  <!-- TableHeaderRow: panel-top.svg -->
+  <StreamGeometry x:Key="UnieditorIconTableHeaderRow">M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z M 3 9 h18</StreamGeometry>
+  <!-- TableHeaderColumn: panel-left.svg -->
+  <StreamGeometry x:Key="UnieditorIconTableHeaderColumn">M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z M 9 3 v18</StreamGeometry>
 
   <!-- Actions and chrome. -->
   <!-- Plus: plus.svg -->

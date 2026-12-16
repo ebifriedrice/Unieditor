@@ -11,7 +11,7 @@ public sealed class BlockMenuCatalogTests
     {
         var items = BlockMenuCatalog.CreateDefault();
 
-        Assert.Equal(14, items.Count);
+        Assert.Equal(15, items.Count);
         Assert.Equal(
             [
                 BlockInsertKind.Paragraph,
@@ -23,6 +23,7 @@ public sealed class BlockMenuCatalogTests
                 BlockInsertKind.TodoList,
                 BlockInsertKind.Quote,
                 BlockInsertKind.Divider,
+                BlockInsertKind.Table,
                 BlockInsertKind.Callout,
                 BlockInsertKind.CodeBlock,
                 BlockInsertKind.MathBlock,
@@ -30,7 +31,7 @@ public sealed class BlockMenuCatalogTests
                 BlockInsertKind.Columns3,
             ],
             items.Select(item => item.Kind));
-        Assert.Equal(9, items.Count(item => item.Group == "Basic blocks"));
+        Assert.Equal(10, items.Count(item => item.Group == "Basic blocks"));
         Assert.Equal(5, items.Count(item => item.Group == "Media & layout"));
         Assert.Equal(items.Count, items.Select(item => item.Key).Distinct(StringComparer.Ordinal).Count());
         Assert.All(items, item =>
@@ -97,6 +98,13 @@ public sealed class BlockMenuCatalogTests
         Assert.Equal("divider", byKind[BlockInsertKind.Divider].IconKey);
         Assert.Equal(["divider", "hr", "line", "---"], byKind[BlockInsertKind.Divider].Keywords);
         Assert.Equal("---", byKind[BlockInsertKind.Divider].ShortcutHint);
+
+        Assert.Equal("Table", byKind[BlockInsertKind.Table].Title);
+        Assert.Equal("Create a simple table.", byKind[BlockInsertKind.Table].Description);
+        Assert.Equal("table", byKind[BlockInsertKind.Table].IconKey);
+        Assert.Equal(["table", "grid", "spreadsheet"], byKind[BlockInsertKind.Table].Keywords);
+        Assert.Equal("Basic blocks", byKind[BlockInsertKind.Table].Group);
+        Assert.Null(byKind[BlockInsertKind.Table].ShortcutHint);
 
         Assert.Equal("Callout", byKind[BlockInsertKind.Callout].Title);
         Assert.Equal("Make writing stand out.", byKind[BlockInsertKind.Callout].Description);

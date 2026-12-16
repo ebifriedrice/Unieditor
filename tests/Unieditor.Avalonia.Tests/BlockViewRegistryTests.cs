@@ -45,7 +45,7 @@ public sealed class BlockViewRegistryTests
         var editor = new EditorViewModel(BlockTestSupport.CreateComplexDocument());
         var registry = BlockViewRegistry.CreateDefault();
 
-        Assert.Equal(14, registry.Count);
+        Assert.Equal(16, registry.Count);
         var expected = new Dictionary<Type, Type>
         {
             [typeof(ParagraphBlockViewModel)] = typeof(ParagraphBlockView),
@@ -56,6 +56,8 @@ public sealed class BlockViewRegistryTests
             [typeof(QuoteBlockViewModel)] = typeof(QuoteBlockView),
             [typeof(DividerBlockViewModel)] = typeof(DividerBlockView),
             [typeof(MathBlockViewModel)] = typeof(MathBlockView),
+            [typeof(TableBlockViewModel)] = typeof(TableBlockView),
+            [typeof(TableCellBlockViewModel)] = typeof(TableCellView),
             [typeof(UnsupportedBlockViewModel)] = typeof(UnsupportedBlockView),
         };
 

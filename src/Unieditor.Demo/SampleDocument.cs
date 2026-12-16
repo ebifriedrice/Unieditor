@@ -142,6 +142,34 @@ internal static class SampleDocument
                 attributes: Attrs(
                     (AttributeKeys.Url, "https://example.com/files/unieditor-guide.pdf"),
                     (AttributeKeys.FileName, "unieditor-guide.pdf"))),
+            Heading(2, "Tables"),
+            new Node(
+                BlockTypes.Table,
+                Attrs(
+                    (AttributeKeys.ColsLen, 3),
+                    (AttributeKeys.RowsLen, 3),
+                    (AttributeKeys.HeaderRow, true),
+                    (AttributeKeys.ColDefaultWidth, 160d),
+                    (AttributeKeys.RowDefaultHeight, 40d),
+                    (AttributeKeys.ColMinimumWidth, 40d)),
+                children:
+                [
+                    TableCell(0, 0, "Feature"),
+                    TableCell(0, 1, "Status"),
+                    TableCell(0, 2, "Notes"),
+                    TableCell(
+                        1,
+                        0,
+                        new TextDelta(
+                            new TextInsert("Editable "),
+                            new TextInsert("cells", Attrs((InlineKeys.Bold, true))),
+                            new TextInsert(" hold rich text, links and lists."))),
+                    TableCell(1, 1, "Ready"),
+                    TableCell(1, 2, "Click any cell and type."),
+                    TableCell(2, 0, "Keyboard"),
+                    TableCell(2, 1, "Tab moves"),
+                    TableCell(2, 2, "Tab advances to the next cell and adds a row at the end."),
+                ]),
             new Node(
                 BlockTypes.Paragraph,
                 delta: TextDelta.Empty),
@@ -162,6 +190,21 @@ internal static class SampleDocument
             delta: TextDelta.FromPlainText(text));
     }
 
+    private static Node TableCell(int row, int column, string text)
+    {
+        return TableCell(row, column, TextDelta.FromPlainText(text));
+    }
+
+    private static Node TableCell(int row, int column, TextDelta delta)
+    {
+        return new Node(
+            BlockTypes.TableCell,
+            Attrs(
+                (AttributeKeys.RowPosition, row),
+                (AttributeKeys.ColPosition, column)),
+            children: [new Node(BlockTypes.Paragraph, delta: delta)]);
+    }
+
     private static Attributes Attrs(params (string Key, object Value)[] pairs)
     {
         var entries = new KeyValuePair<string, JsonNode?>[pairs.Length];
@@ -172,6 +215,7 @@ internal static class SampleDocument
             {
                 bool boolean => JsonValue.Create(boolean),
                 int number => JsonValue.Create(number),
+                double number => JsonValue.Create(number),
                 string text => JsonValue.Create(text),
                 _ => throw new ArgumentException($"Unsupported sample attribute value for '{key}'.", nameof(pairs)),
             };

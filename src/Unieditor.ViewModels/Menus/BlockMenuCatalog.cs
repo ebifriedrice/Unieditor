@@ -73,6 +73,15 @@ public static class BlockMenuCatalog
         ["divider", "hr", "line", "---"],
         "---");
 
+    private static readonly BlockMenuItem TableItem = new(
+        "table",
+        BlockInsertKind.Table,
+        "Table",
+        "Create a simple table.",
+        "table",
+        BasicBlocksGroup,
+        ["table", "grid", "spreadsheet"]);
+
     private static readonly BlockMenuItem CalloutItem = new(
         "callout",
         BlockInsertKind.Callout,
@@ -129,6 +138,7 @@ public static class BlockMenuCatalog
         TodoListItem,
         QuoteItem,
         DividerItem,
+        TableItem,
         CalloutItem,
         CodeBlockItem,
         MathBlockItem,

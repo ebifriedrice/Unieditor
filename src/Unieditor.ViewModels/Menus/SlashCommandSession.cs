@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Unieditor.Core.Blocks;
+using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Text;
@@ -372,6 +373,9 @@ public sealed class SlashCommandSession : ObservableObject
                 columnCount = 3;
                 replacement = CreateColumnList(3);
                 break;
+            case BlockInsertKind.Table:
+                replacement = TableCommands.CreateTableNode();
+                break;
             default:
                 return false;
         }
@@ -393,7 +397,7 @@ public sealed class SlashCommandSession : ObservableObject
         }
 
         NodePath homePath;
-        if (columnCount.HasValue)
+        if (columnCount.HasValue || kind == BlockInsertKind.Table)
         {
             homePath = newBlockPath.Append(0).Append(0);
         }

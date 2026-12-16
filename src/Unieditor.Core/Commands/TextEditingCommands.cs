@@ -1121,6 +1121,20 @@ public static class TextEditingCommands
             (startPosition, endPosition) = (endPosition, startPosition);
         }
 
+        var startInTableCell = TableLayout.TryGetTablePosition(document, startPosition.Path, out var startCell);
+        var endInTableCell = TableLayout.TryGetTablePosition(document, endPosition.Path, out var endCell);
+        if (startInTableCell || endInTableCell)
+        {
+            if (!startInTableCell ||
+                !endInTableCell ||
+                startCell.TablePath != endCell.TablePath ||
+                startCell.Row != endCell.Row ||
+                startCell.Column != endCell.Column)
+            {
+                return false;
+            }
+        }
+
         if (startPosition.Path == endPosition.Path)
         {
             if (startPosition.Offset == endPosition.Offset)

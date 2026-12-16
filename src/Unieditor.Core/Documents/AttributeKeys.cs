@@ -10,6 +10,16 @@ public static class AttributeKeys
     public const string Checked = "checked";
     public const string Align = "align";
     public const string ColumnWidth = "width";
+    public const string ColsLen = "colsLen";
+    public const string RowsLen = "rowsLen";
+    public const string RowPosition = "rowPosition";
+    public const string ColPosition = "colPosition";
+    public const string ColumnWidths = "columnWidths";
+    public const string ColDefaultWidth = "colDefaultWidth";
+    public const string RowDefaultHeight = "rowDefaultHeight";
+    public const string ColMinimumWidth = "colMinimumWidth";
+    public const string HeaderRow = "headerRow";
+    public const string HeaderColumn = "headerColumn";
     public const string TextDirection = "textDirection";
     public const string BgColor = "bgColor";
     public const string Language = "language";
