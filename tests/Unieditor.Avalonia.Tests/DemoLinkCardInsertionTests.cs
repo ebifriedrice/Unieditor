@@ -352,4 +352,52 @@ public sealed class DemoLinkCardInsertionTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void AddLinkFlyoutDisablesAddWhileFetchingAndCancelCancelsRequest()
+    {
+        var responseSource = new TaskCompletionSource<HttpResponseMessage>();
+        var cancellationObserved = new TaskCompletionSource<bool>();
+        var handler = new FakeHttpMessageHandler((request, ct) =>
+        {
+            ct.Register(() =>
+            {
+                cancellationObserved.TrySetResult(true);
+                responseSource.TrySetCanceled(ct);
+            });
+            return responseSource.Task;
+        });
+        using var service = new LinkMetadataService(handler, PublicDns());
+        var view = new MainView { LinkMetadataServiceOverride = service };
+        var window = ShowMainView(view);
+        try
+        {
+            Pump(window);
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var (button, flyout) = FindAddLinkButton(view);
+            var form = FindForm(flyout);
+            OpenFlyout(button, flyout, window);
+            form.UrlBox.Text = "https://example.com/slow";
+            form.AddButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
+
+            Assert.True(flyout.IsOpen);
+            Assert.False(form.AddButton.IsEnabled);
+            Assert.True(form.CancelButton.IsEnabled);
+            Assert.Equal("Fetching link preview...", model.Status);
+            Assert.Equal(1, handler.RequestCount);
+            Assert.Equal(22, model.Editor.Blocks.Count);
+
+            form.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
+            Assert.False(flyout.IsOpen);
+            Assert.True(form.AddButton.IsEnabled);
+            Assert.True(cancellationObserved.Task.IsCompleted);
+            Assert.Equal(22, model.Editor.Blocks.Count);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
