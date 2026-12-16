@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:toolbar="using:Unieditor.ViewModels.Toolbar"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             x:Class="Unieditor.Avalonia.Views.SelectionToolbarView"
+             x:DataType="toolbar:SelectionToolbarViewModel"
+             x:Name="Root"
+             Classes="selection-toolbar"
+             IsVisible="{Binding IsVisible}">
+  <Border Classes="toolbar-surface">
+    <StackPanel Classes="toolbar-layout">
+      <WrapPanel Classes="toolbar-rows" Orientation="Horizontal">
+        <controls:ToolbarButton x:Name="BlockTypeButton"
+                                Classes="toolbar-button block-type-button"
+                                Content="Block type"
+                                ToolTip.Tip="Block type"
+                                AutomationProperties.Name="Block type"
+                                Click="OnBlockTypeButtonClick" />
+        <ItemsControl Classes="toolbar-format-items"
+                      ItemsSource="{Binding FormatItems}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel Classes="toolbar-format-panel" Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="toolbar:ToolbarItemViewModel">
+              <controls:ToolbarButton Classes="toolbar-button format-button"
+                                      IsActive="{Binding IsActive}"
+                                      Command="{Binding Command}"
+                                      CommandParameter="{Binding CommandParameter}"
+                                      IsEnabled="{Binding IsEnabled}"
+                                      Content="{Binding Key, Converter={x:Static views:ToolbarGlyphConverter.Instance}}"
+                                      ToolTip.Tip="{Binding ToolTip}"
+                                      AutomationProperties.Name="{Binding Label}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <controls:ToolbarButton x:Name="LinkButton"
+                                Classes="toolbar-button link-button"
+                                Content="Link"
+                                ToolTip.Tip="Link"
+                                AutomationProperties.Name="Link"
+                                Command="{Binding OpenLinkEditorCommand}" />
+      </WrapPanel>
+      <Border x:Name="BlockTypePicker"
+              Classes="toolbar-block-picker"
+              IsVisible="False">
+        <ItemsControl Classes="toolbar-block-type-items"
+                      ItemsSource="{Binding BlockTypes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="toolbar:BlockTypeItemViewModel">
+              <controls:ToolbarButton Classes="toolbar-button block-type-item"
+                                      IsActive="{Binding IsActive}"
+                                      Content="{Binding Label}"
+                                      Command="{Binding Command}"
+                                      IsEnabled="{Binding IsEnabled}"
+                                      ToolTip.Tip="{Binding Label}"
+                                      AutomationProperties.Name="{Binding Label}"
+                                      Click="OnBlockTypeItemClick" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+      <Border x:Name="LinkEditor"
+              Classes="toolbar-link-editor"
+              IsVisible="{Binding IsLinkEditorOpen}">
+        <StackPanel Classes="toolbar-link-editor-layout">
+          <WrapPanel Classes="toolbar-link-editor-fields" Orientation="Horizontal">
+            <TextBox x:Name="LinkUrlTextBox"
+                     Classes="toolbar-link-input"
+                     Text="{Binding LinkUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     PlaceholderText="https://example.com"
+                     AutomationProperties.Name="Link URL"
+                     KeyDown="OnLinkInputKeyDown" />
+            <controls:ToolbarButton x:Name="ApplyLinkButton"
+                                    Classes="toolbar-button link-action-button apply-link-button"
+                                    Content="Apply"
+                                    Command="{Binding ApplyLinkCommand}" />
+            <controls:ToolbarButton x:Name="RemoveLinkButton"
+                                    Classes="toolbar-button link-action-button remove-link-button"
+                                    Content="Remove"
+                                    Command="{Binding RemoveLinkCommand}"
+                                    IsVisible="{Binding CanRemoveLink}"
+                                    IsEnabled="{Binding CanRemoveLink}" />
+            <controls:ToolbarButton x:Name="CancelLinkButton"
+                                    Classes="toolbar-button link-action-button cancel-link-button"
+                                    Content="Cancel"
+                                    Command="{Binding CancelLinkEditorCommand}" />
+          </WrapPanel>
+          <TextBlock x:Name="LinkErrorText"
+                     Classes="toolbar-link-error"
+                     Text="{Binding LinkError}"
+                     IsVisible="{Binding LinkError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>
