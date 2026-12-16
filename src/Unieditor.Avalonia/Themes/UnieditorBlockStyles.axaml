@@ -1,6 +1,7 @@
 <!--
   Block view styles and typography mapping for Unieditor. Merge the semantic tokens first and
-  include this sheet after the control themes (and after a base theme such as FluentTheme):
+  include this sheet after the control themes (and after a base theme such as FluentTheme),
+  followed by the toolbar styles sheet:
 
       <Application.Resources>
         <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
@@ -9,6 +10,7 @@
         <FluentTheme />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml" />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml" />
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml" />
       </Application.Styles>
 
   All selectors target semantic classes or block view types, and every brush, font size and
