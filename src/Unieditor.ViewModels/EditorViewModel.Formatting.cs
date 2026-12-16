@@ -98,4 +98,80 @@ public partial class EditorViewModel
     {
         return FormattingCommands.IsBackgroundColorActive(State, color);
     }
+
+    /// <summary>
+    /// Applies a block alignment to every text block touched by the selection, or the caret
+    /// block when collapsed. Null, empty, whitespace-only and "left" input remove the
+    /// attribute; "center" and "right" are accepted case-insensitively. Returns false when
+    /// the editor is read-only, the value is invalid or nothing changed.
+    /// </summary>
+    public bool SetAlignment(string? alignment)
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        return FormattingCommands.SetAlignment(State, alignment);
+    }
+
+    /// <summary>
+    /// Returns the common alignment for the text blocks touched by the selection, or null
+    /// for the left default, mixed alignments or a missing selection. Read-only queries work
+    /// regardless of <see cref="IsEditable"/>.
+    /// </summary>
+    public string? GetAlignment()
+    {
+        return FormattingCommands.GetAlignment(State);
+    }
+
+    /// <summary>
+    /// Returns whether every text block touched by the selection resolves to
+    /// <paramref name="alignment"/>. Read-only queries work regardless of
+    /// <see cref="IsEditable"/>.
+    /// </summary>
+    public bool IsAlignmentActive(string alignment)
+    {
+        return FormattingCommands.IsAlignmentActive(State, alignment);
+    }
+
+    /// <summary>
+    /// Applies a block text direction to every text block touched by the selection, or the
+    /// caret block when collapsed. Null, empty and whitespace-only input remove the
+    /// attribute; "auto", "ltr" and "rtl" are accepted case-insensitively. Returns false
+    /// when the editor is read-only, the value is invalid or nothing changed.
+    /// </summary>
+    public bool SetTextDirection(string? direction)
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        return FormattingCommands.SetTextDirection(State, direction);
+    }
+
+    /// <summary>
+    /// Returns the common text direction for the text blocks touched by the selection, or
+    /// null when absent or mixed. Read-only queries work regardless of
+    /// <see cref="IsEditable"/>.
+    /// </summary>
+    public string? GetTextDirection()
+    {
+        return FormattingCommands.GetTextDirection(State);
+    }
+
+    /// <summary>
+    /// Clears supported inline formatting from the selection, or clears pending overrides
+    /// at a collapsed caret. Returns false when the editor is read-only or nothing changed.
+    /// </summary>
+    public bool ClearFormatting()
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        return FormattingCommands.ClearFormatting(State);
+    }
 }
