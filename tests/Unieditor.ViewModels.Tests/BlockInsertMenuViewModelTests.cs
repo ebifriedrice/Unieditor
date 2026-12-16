@@ -180,4 +180,53 @@ public sealed class BlockInsertMenuViewModelTests
         Assert.Equal("head", menu.Query);
         Assert.Equal(3, menu.Items.Count);
     }
+
+    [Fact]
+    public void OpenAndCloseResetQueryFilterAndSelection()
+    {
+        var menu = new BlockInsertMenuViewModel();
+        var all = menu.AllItems;
+        var first = all[0];
+
+        menu.Open("head");
+        Assert.Equal("head", menu.Query);
+        Assert.Equal(
+            [BlockInsertKind.Heading1, BlockInsertKind.Heading2, BlockInsertKind.Heading3],
+            menu.Items.Select(item => item.Kind));
+        Assert.Equal(0, menu.SelectedIndex);
+        Assert.Equal(BlockInsertKind.Heading1, menu.SelectedItem?.Kind);
+
+        menu.MoveSelection(1);
+        Assert.Equal(BlockInsertKind.Heading2, menu.SelectedItem?.Kind);
+
+        menu.Open();
+        Assert.Equal(string.Empty, menu.Query);
+        Assert.Equal(all, menu.Items);
+        Assert.Equal(0, menu.SelectedIndex);
+        Assert.Same(first, menu.SelectedItem);
+        Assert.True(menu.HasItems);
+
+        menu.SetQuery("columns");
+        menu.MoveSelection(1);
+        Assert.Equal(BlockInsertKind.Columns3, menu.SelectedItem?.Kind);
+
+        menu.Close();
+        Assert.Equal(string.Empty, menu.Query);
+        Assert.Equal(all, menu.Items);
+        Assert.Equal(0, menu.SelectedIndex);
+        Assert.Same(first, menu.SelectedItem);
+        Assert.True(menu.HasItems);
+
+        menu.Open("zzzz");
+        Assert.Empty(menu.Items);
+        Assert.Equal(-1, menu.SelectedIndex);
+        Assert.Null(menu.SelectedItem);
+        Assert.False(menu.HasItems);
+
+        menu.Open();
+        Assert.Equal(all, menu.Items);
+        Assert.Equal(0, menu.SelectedIndex);
+        Assert.Same(first, menu.SelectedItem);
+        Assert.True(menu.HasItems);
+    }
 }
