@@ -886,6 +886,47 @@ public sealed class UnieditorViewSlashTests
     }
 
     [AvaloniaFact]
+    public void ShowBlockInsertMenuEscapeDismissesOnReadOnlyEditorWithoutStaleOverlay()
+    {
+        var editor = new EditorViewModel(new EditorState(BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body"))));
+        editor.IsEditable = false;
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            window.UpdateLayout();
+            InputTestSupport.FocusSurface(view.Surface);
+            var menu = new BlockInsertMenuViewModel();
+            var chosen = 0;
+            var dismissed = 0;
+            Assert.True(view.ShowBlockInsertMenu(
+                menu,
+                new Rect(120, 80, 12, 24),
+                _ => chosen++,
+                () => dismissed++));
+            window.UpdateLayout();
+            Assert.True(view.IsBlockInsertMenuOpen);
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+
+            Assert.Equal(0, chosen);
+            Assert.Equal(1, dismissed);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Null(view.BlockInsertMenuView.Menu);
+            Assert.True(view.Surface.IsFocused);
+            Assert.Equal("body", InputTestSupport.TextOf(editor, 0));
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void ShowBlockInsertMenuFlipsClampsAndHideClosesWithoutCallbacks()
     {
         var editor = new EditorViewModel(new EditorState(BlockTestSupport.Page(
