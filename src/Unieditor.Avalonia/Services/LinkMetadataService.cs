@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 
@@ -62,6 +63,112 @@ public sealed class LinkMetadataService : IDisposable
     public void Dispose()
     {
         _httpClient.Dispose();
+    }
+
+    /// <summary>
+    /// Fetches an HTML page and returns its extracted link metadata, or null when the URL is
+    /// unsafe, DNS resolves to a non-public address, the request fails or times out, the
+    /// response is not HTML, the body exceeds 256 KB, or a redirect leaves the safe public
+    /// http/https space. Redirects are handled manually up to three hops and every target is
+    /// revalidated before it is requested. No cookies, credentials or caller headers are sent,
+    /// and no failure escapes as an exception.
+    /// </summary>
+    public async Task<LinkMetadata?> FetchAsync(string url, CancellationToken ct = default)
+    {
+        if (!TryGetSafePublicUri(url, out var currentUri) || ct.IsCancellationRequested)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(RequestTimeout);
+            var token = timeoutCts.Token;
+
+            for (var redirects = 0; ; redirects++)
+            {
+                if (!await IsSafeResolvedUriAsync(currentUri, token).ConfigureAwait(false))
+                {
+                    return null;
+                }
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, currentUri);
+                request.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+                request.Headers.TryAddWithoutValidation("Accept", "text/html,application/xhtml+xml");
+                using var response = await _httpClient
+                    .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
+                    .ConfigureAwait(false);
+
+                if (IsRedirectStatus(response.StatusCode))
+                {
+                    if (redirects >= MaxRedirects)
+                    {
+                        return null;
+                    }
+
+                    var location = response.Headers.Location;
+                    if (location is null)
+                    {
+                        return null;
+                    }
+
+                    Uri target;
+                    try
+                    {
+                        target = location.IsAbsoluteUri ? location : new Uri(currentUri, location);
+                    }
+                    catch (UriFormatException)
+                    {
+                        return null;
+                    }
+
+                    if (!TryGetSafePublicUri(target.AbsoluteUri, out var nextUri))
+                    {
+                        return null;
+                    }
+
+                    currentUri = nextUri;
+                    continue;
+                }
+
+                if ((int)response.StatusCode < 200 || (int)response.StatusCode >= 300)
+                {
+                    return null;
+                }
+
+                var content = response.Content;
+                var contentType = content?.Headers.ContentType;
+                if (!IsHtmlMediaType(contentType?.MediaType))
+                {
+                    return null;
+                }
+
+                if (content!.Headers.ContentLength is long contentLength &&
+                    contentLength > MaxResponseBytes)
+                {
+                    return null;
+                }
+
+                var bytes = await ReadLimitedBytesAsync(content, MaxResponseBytes, token)
+                    .ConfigureAwait(false);
+                if (bytes is null)
+                {
+                    return null;
+                }
+
+                var html = DecodeHtml(bytes, contentType?.CharSet);
+                return ParseHtmlMetadata(html, currentUri);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -357,6 +464,117 @@ public sealed class LinkMetadataService : IDisposable
         }
 
         return value.Trim();
+    }
+
+    private async Task<bool> IsSafeResolvedUriAsync(Uri uri, CancellationToken cancellationToken)
+    {
+        if (!TryGetSafePublicUri(uri.AbsoluteUri, out var safeUri))
+        {
+            return false;
+        }
+
+        if (safeUri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6)
+        {
+            return true;
+        }
+
+        try
+        {
+            var addresses = await _dnsResolver(safeUri.DnsSafeHost, cancellationToken)
+                .ConfigureAwait(false);
+            if (addresses is null || addresses.Length == 0)
+            {
+                return false;
+            }
+
+            foreach (var address in addresses)
+            {
+                if (!IsSafePublicAddress(address))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsRedirectStatus(HttpStatusCode statusCode)
+    {
+        return statusCode is
+            HttpStatusCode.MovedPermanently or
+            HttpStatusCode.Found or
+            HttpStatusCode.SeeOther or
+            HttpStatusCode.TemporaryRedirect or
+            HttpStatusCode.PermanentRedirect;
+    }
+
+    private static bool IsHtmlMediaType(string? mediaType)
+    {
+        return string.Equals(mediaType, "text/html", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(mediaType, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task<byte[]?> ReadLimitedBytesAsync(
+        HttpContent content,
+        int maxBytes,
+        CancellationToken cancellationToken)
+    {
+        using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var buffer = new MemoryStream();
+        var chunk = new byte[8192];
+        var total = 0;
+        while (true)
+        {
+            var read = await stream
+                .ReadAsync(chunk.AsMemory(0, chunk.Length), cancellationToken)
+                .ConfigureAwait(false);
+            if (read == 0)
+            {
+                break;
+            }
+
+            total += read;
+            if (total > maxBytes)
+            {
+                return null;
+            }
+
+            buffer.Write(chunk, 0, read);
+        }
+
+        return buffer.ToArray();
+    }
+
+    private static string DecodeHtml(byte[] bytes, string? charset)
+    {
+        var encoding = Encoding.UTF8;
+        if (!string.IsNullOrWhiteSpace(charset))
+        {
+            try
+            {
+                encoding = Encoding.GetEncoding(charset.Trim().Trim('"'));
+            }
+            catch (Exception)
+            {
+                encoding = Encoding.UTF8;
+            }
+        }
+
+        using var stream = new MemoryStream(bytes, writable: false);
+        using var reader = new StreamReader(
+            stream,
+            encoding,
+            detectEncodingFromByteOrderMarks: true);
+        return reader.ReadToEnd();
     }
 
     private static bool IsSafePublicIPv4(IPAddress address)
