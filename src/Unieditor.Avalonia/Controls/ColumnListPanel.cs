@@ -1,13 +1,16 @@
 using Avalonia;
 using Avalonia.Controls;
+using Unieditor.Core.Documents;
 
 namespace Unieditor.Avalonia.Controls;
 
 /// <summary>
-/// Lays out column children side by side with equal widths and a gap when the available width
-/// is finite and at least <see cref="Breakpoint"/>. Narrower or infinite widths stack children
-/// vertically at full width. Gap and breakpoint are styled properties so styles can bind them
-/// to theme tokens without visual constants in code.
+/// Lays out column children side by side with proportional widths and a gap when the
+/// available width is finite and at least <see cref="Breakpoint"/>. Width shares come from
+/// <see cref="ColumnWidths"/> and fall back to equal shares when the list is unset, malformed
+/// or has the wrong length. Narrower or infinite widths stack children vertically at full
+/// width. Gap and breakpoint are styled properties so styles can bind them to theme tokens
+/// without visual constants in code.
 /// </summary>
 public class ColumnListPanel : Panel
 {
@@ -16,6 +19,9 @@ public class ColumnListPanel : Panel
 
     public static readonly StyledProperty<double> BreakpointProperty =
         AvaloniaProperty.Register<ColumnListPanel, double>(nameof(Breakpoint));
+
+    public static readonly StyledProperty<IReadOnlyList<double>?> ColumnWidthsProperty =
+        AvaloniaProperty.Register<ColumnListPanel, IReadOnlyList<double>?>(nameof(ColumnWidths));
 
     public double Gap
     {
@@ -29,6 +35,29 @@ public class ColumnListPanel : Panel
         set => SetValue(BreakpointProperty, value);
     }
 
+    /// <summary>
+    /// Optional normalized or raw width shares for the visible column children. Null, empty,
+    /// mismatched, non-finite or non-positive lists fall back to equal shares.
+    /// </summary>
+    public IReadOnlyList<double>? ColumnWidths
+    {
+        get => GetValue(ColumnWidthsProperty);
+        set => SetValue(ColumnWidthsProperty, value);
+    }
+
+    /// <summary>
+    /// The ratios currently used for layout, including a live drag preview when one is
+    /// active. Malformed committed widths fall back to equal shares.
+    /// </summary>
+    public IReadOnlyList<double> EffectiveWidths
+    {
+        get
+        {
+            var count = GetVisibleChildren().Count;
+            return count == 0 ? Array.Empty<double>() : ResolveEffectiveWidths(count);
+        }
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         var children = GetVisibleChildren();
@@ -37,16 +66,19 @@ public class ColumnListPanel : Panel
             return default;
         }
 
-        var gap = Math.Max(0d, Gap);
+        var gap = EffectiveGap;
         if (IsRow(availableSize.Width))
         {
-            var totalGap = gap * (children.Count - 1);
-            var columnWidth = Math.Max(0d, (availableSize.Width - totalGap) / children.Count);
+            var widths = ComputeColumnWidths(
+                availableSize.Width,
+                children.Count,
+                gap,
+                ResolveEffectiveWidths(children.Count));
             double height = 0d;
-            foreach (var child in children)
+            for (var i = 0; i < children.Count; i++)
             {
-                child.Measure(new Size(columnWidth, availableSize.Height));
-                height = Math.Max(height, child.DesiredSize.Height);
+                children[i].Measure(new Size(widths[i], availableSize.Height));
+                height = Math.Max(height, children[i].DesiredSize.Height);
             }
 
             return new Size(availableSize.Width, height);
@@ -80,7 +112,7 @@ public class ColumnListPanel : Panel
             return finalSize;
         }
 
-        var gap = Math.Max(0d, Gap);
+        var gap = EffectiveGap;
         var finiteWidth = double.IsFinite(finalSize.Width);
         var finiteHeight = double.IsFinite(finalSize.Height);
         var width = finiteWidth
@@ -88,15 +120,19 @@ public class ColumnListPanel : Panel
             : children.Max(child => child.DesiredSize.Width);
         if (IsRow(width))
         {
-            var totalGap = gap * (children.Count - 1);
-            var columnWidth = Math.Max(0d, (width - totalGap) / children.Count);
+            var widths = ComputeColumnWidths(
+                width,
+                children.Count,
+                gap,
+                ResolveEffectiveWidths(children.Count));
             var rowHeight = finiteHeight
                 ? finalSize.Height
                 : children.Max(child => child.DesiredSize.Height);
             double x = 0d;
-            foreach (var child in children)
+            for (var i = 0; i < children.Count; i++)
             {
-                child.Arrange(new Rect(x, 0d, columnWidth, rowHeight));
+                var columnWidth = widths[i];
+                children[i].Arrange(new Rect(x, 0d, columnWidth, rowHeight));
                 x += columnWidth + gap;
             }
 
@@ -122,10 +158,63 @@ public class ColumnListPanel : Panel
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == GapProperty || change.Property == BreakpointProperty)
+        if (change.Property == GapProperty ||
+            change.Property == BreakpointProperty ||
+            change.Property == ColumnWidthsProperty)
         {
             InvalidateMeasure();
         }
+    }
+
+    private double EffectiveGap
+    {
+        get
+        {
+            var gap = Gap;
+            return double.IsFinite(gap) && gap > 0d ? gap : 0d;
+        }
+    }
+
+    private double[] ResolveEffectiveWidths(int count)
+    {
+        var widths = ColumnWidths;
+        if (widths is not null &&
+            widths.Count == count &&
+            ColumnLayout.TryNormalizeWidths(widths, out var normalized))
+        {
+            return normalized;
+        }
+
+        return ColumnLayout.EqualWidths(count);
+    }
+
+    private static double[] ComputeColumnWidths(
+        double availableWidth,
+        int count,
+        double gap,
+        double[] ratios)
+    {
+        var totalGap = gap * (count - 1);
+        var contentWidth = Math.Max(0d, availableWidth - totalGap);
+        if (!double.IsFinite(contentWidth))
+        {
+            contentWidth = 0d;
+        }
+
+        var widths = new double[count];
+        for (var i = 0; i < count; i++)
+        {
+            var ratio = i < ratios.Length ? ratios[i] : 0d;
+            var width = contentWidth * ratio;
+            if (!double.IsFinite(width) || width <= 0d)
+            {
+                width = 0d;
+            }
+
+            widths[i] = width;
+        }
+
+        return widths;
     }
 
     private bool IsRow(double width)
