@@ -18,11 +18,27 @@ namespace Unieditor.ViewModels.Toolbar;
 /// </summary>
 public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 {
+    private const string InvalidLinkMessage = "Enter a valid http, https, or mailto link.";
+    private const string ApplyLinkFailedMessage = "The link could not be applied to the current selection.";
+
     private readonly List<IRelayCommand> _commandStates = new();
+    private DocumentSelection? _lastSelection;
     private bool _disposed;
 
     [ObservableProperty]
     private bool _isVisible;
+
+    [ObservableProperty]
+    private bool _isLinkEditorOpen;
+
+    [ObservableProperty]
+    private string _linkUrl = string.Empty;
+
+    [ObservableProperty]
+    private bool _canRemoveLink;
+
+    [ObservableProperty]
+    private string? _linkError;
 
     public SelectionToolbarViewModel(EditorViewModel editor)
     {
@@ -51,7 +67,15 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
             CreateBlockType("todo", "To-do list", CoreBlockTypes.TodoList, null),
             CreateBlockType("quote", "Quote", CoreBlockTypes.Quote, null),
         ];
+        OpenLinkEditorCommand = new RelayCommand(OpenLinkEditor, () => Editor.IsEditable);
+        ApplyLinkCommand = new RelayCommand(ApplyLink, () => Editor.IsEditable);
+        RemoveLinkCommand = new RelayCommand(RemoveLink, () => Editor.IsEditable);
+        CancelLinkEditorCommand = new RelayCommand(CancelLinkEditor);
+        _commandStates.Add(OpenLinkEditorCommand);
+        _commandStates.Add(ApplyLinkCommand);
+        _commandStates.Add(RemoveLinkCommand);
 
+        _lastSelection = editor.State.Selection;
         editor.State.Changed += OnStateChanged;
         editor.PropertyChanged += OnEditorPropertyChanged;
         Refresh();
@@ -63,6 +87,14 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<BlockTypeItemViewModel> BlockTypes { get; }
 
+    public IRelayCommand OpenLinkEditorCommand { get; }
+
+    public IRelayCommand ApplyLinkCommand { get; }
+
+    public IRelayCommand RemoveLinkCommand { get; }
+
+    public IRelayCommand CancelLinkEditorCommand { get; }
+
     /// <summary>
     /// Recomputes visibility and item state from the current editor state. Collections and
     /// item instances are never replaced; only observable properties are updated.
@@ -71,12 +103,23 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
     {
         var state = Editor.State;
         var selection = state.Selection;
+        var selectionChanged = !Equals(_lastSelection, selection);
+        _lastSelection = selection;
+
         var isEditable = Editor.IsEditable;
         IReadOnlyList<TextBlockSlice> slices =
             selection is not null && !selection.IsCollapsed
                 ? DocumentText.GetSelectionSlices(state)
                 : Array.Empty<TextBlockSlice>();
         IsVisible = isEditable && slices.Any(slice => slice.Length > 0);
+
+        if (IsLinkEditorOpen && (selectionChanged || !IsVisible))
+        {
+            IsLinkEditorOpen = false;
+            LinkError = null;
+        }
+
+        CanRemoveLink = FormattingCommands.GetLinkAtSelection(state) is not null;
 
         foreach (var item in FormatItems)
         {
@@ -180,6 +223,179 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
             () => Editor.IsEditable);
         _commandStates.Add(command);
         return new BlockTypeItemViewModel(key, label, type, headingLevel, command);
+    }
+
+    private void OpenLinkEditor()
+    {
+        if (!Editor.IsEditable)
+        {
+            return;
+        }
+
+        var existing = FormattingCommands.GetLinkAtSelection(Editor.State);
+        LinkUrl = existing ?? string.Empty;
+        CanRemoveLink = existing is not null;
+        LinkError = null;
+        IsLinkEditorOpen = true;
+    }
+
+    private void ApplyLink()
+    {
+        if (!Editor.IsEditable)
+        {
+            return;
+        }
+
+        var trimmed = LinkUrl.Trim();
+        if (trimmed.Length == 0)
+        {
+            RemoveLink();
+            return;
+        }
+
+        if (!TryNormalizeLink(trimmed, out var normalized))
+        {
+            LinkError = InvalidLinkMessage;
+            return;
+        }
+
+        if (!Editor.SetLink(normalized))
+        {
+            LinkError = ApplyLinkFailedMessage;
+            return;
+        }
+
+        LinkUrl = normalized;
+        LinkError = null;
+        IsLinkEditorOpen = false;
+    }
+
+    private void RemoveLink()
+    {
+        if (!Editor.IsEditable)
+        {
+            return;
+        }
+
+        Editor.RemoveLink();
+        CanRemoveLink = false;
+        LinkError = null;
+        IsLinkEditorOpen = false;
+    }
+
+    private void CancelLinkEditor()
+    {
+        IsLinkEditorOpen = false;
+        LinkError = null;
+    }
+
+    private static bool TryNormalizeLink(string trimmed, out string normalized)
+    {
+        normalized = string.Empty;
+        if (trimmed.Any(char.IsWhiteSpace))
+        {
+            return false;
+        }
+
+        if (TryGetScheme(trimmed, out var scheme))
+        {
+            if (IsAllowedLinkScheme(scheme))
+            {
+                if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) &&
+                    IsAllowedLinkScheme(uri.Scheme) &&
+                    HasLinkTarget(uri))
+                {
+                    normalized = trimmed;
+                    return true;
+                }
+
+                return false;
+            }
+
+            var colon = trimmed.IndexOf(':');
+            if (!trimmed.Contains("://", StringComparison.Ordinal) &&
+                colon >= 0 &&
+                IsAllDigits(trimmed.AsSpan(colon + 1)))
+            {
+                return TryPrefixHttps(trimmed, out normalized);
+            }
+
+            return false;
+        }
+
+        return TryPrefixHttps(trimmed, out normalized);
+    }
+
+    private static bool TryGetScheme(string value, out string scheme)
+    {
+        scheme = string.Empty;
+        var colon = value.IndexOf(':');
+        if (colon <= 0 || !char.IsAsciiLetter(value[0]))
+        {
+            return false;
+        }
+
+        for (var i = 1; i < colon; i++)
+        {
+            var c = value[i];
+            if (!char.IsAsciiLetterOrDigit(c) && c is not ('+' or '-' or '.'))
+            {
+                return false;
+            }
+        }
+
+        scheme = value[..colon];
+        return true;
+    }
+
+    private static bool IsAllowedLinkScheme(string scheme)
+    {
+        return string.Equals(scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(scheme, "mailto", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasLinkTarget(Uri uri)
+    {
+        if (string.Equals(uri.Scheme, "mailto", StringComparison.OrdinalIgnoreCase))
+        {
+            return uri.OriginalString.Length > uri.Scheme.Length + 1;
+        }
+
+        return !string.IsNullOrEmpty(uri.Host);
+    }
+
+    private static bool IsAllDigits(ReadOnlySpan<char> value)
+    {
+        if (value.IsEmpty)
+        {
+            return false;
+        }
+
+        foreach (var c in value)
+        {
+            if (!char.IsAsciiDigit(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryPrefixHttps(string value, out string normalized)
+    {
+        normalized = string.Empty;
+        var candidate = "https://" + value;
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ||
+            !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrEmpty(uri.Host))
+        {
+            return false;
+        }
+
+        normalized = candidate;
+        return true;
     }
 
     private void OnStateChanged(object? sender, EditorStateChangedEventArgs e)
