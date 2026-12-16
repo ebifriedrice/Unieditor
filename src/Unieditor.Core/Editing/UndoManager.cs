@@ -128,6 +128,28 @@ public sealed class UndoManager
         }
     }
 
+    /// <summary>
+    /// Removes the currently open composition entry and closes the group. Cancelling an IME
+    /// composition after the document has been restored to its pre-composition content must
+    /// leave no undo step behind, even though persistent document edits produce fresh node
+    /// and document instances that are not reference-equal to the snapshots before the edit.
+    /// </summary>
+    public bool DiscardOpenComposition()
+    {
+        if (_openKind != HistoryKind.Composition)
+        {
+            return false;
+        }
+
+        _openKind = null;
+        if (_undo.Count > 0 && _undo[^1].Kind == HistoryKind.Composition)
+        {
+            _undo.RemoveAt(_undo.Count - 1);
+        }
+
+        return true;
+    }
+
     public bool TryUndo(out EditorSnapshot snapshot)
     {
         SealOpenGroup();
