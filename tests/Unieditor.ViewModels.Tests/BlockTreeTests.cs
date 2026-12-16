@@ -62,7 +62,7 @@ public sealed class BlockTreeTests
         var divider = TestHelpers.NonTextBlock(BlockTypes.Divider);
         var unknownChild = TestHelpers.Paragraph("inside callout");
         var unknown = TestHelpers.NonTextBlock(
-            "callout",
+            "card",
             TestHelpers.Attrs(("color", "blue")),
             [unknownChild]);
 
@@ -125,7 +125,7 @@ public sealed class BlockTreeTests
         Assert.False(dividerBlock.IsTextBlock);
 
         var unsupported = Assert.IsType<UnsupportedBlockViewModel>(editor.Blocks[12]);
-        Assert.Equal("callout", unsupported.Type);
+        Assert.Equal("card", unsupported.Type);
         Assert.False(unsupported.IsTextBlock);
         Assert.True(unsupported.HasChildren);
         var unsupportedChild = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(unsupported.Children));

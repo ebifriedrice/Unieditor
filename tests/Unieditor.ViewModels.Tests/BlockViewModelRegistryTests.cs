@@ -106,21 +106,21 @@ public sealed class BlockViewModelRegistryTests
         var editor = new EditorViewModel(state, registry);
         var original = editor.Blocks[0];
 
-        registry.Register("callout", (owner, node, path, depth) =>
+        registry.Register("card", (owner, node, path, depth) =>
             new CalloutBlockViewModel(owner, node, path, depth));
 
         var transaction = state.CreateTransaction();
         transaction.InsertChildren(
             NodePath.Root,
             1,
-            new Node("callout", children: [TestHelpers.Paragraph("inside")]));
+            new Node("card", children: [TestHelpers.Paragraph("inside")]));
         transaction.HistoryKind = HistoryKind.Structural;
         Assert.True(state.Apply(transaction));
 
         Assert.Equal(2, editor.Blocks.Count);
         Assert.Same(original, editor.Blocks[0]);
         var callout = Assert.IsType<CalloutBlockViewModel>(editor.Blocks[1]);
-        Assert.Equal("callout", callout.Type);
+        Assert.Equal("card", callout.Type);
         var child = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(callout.Children));
         Assert.Equal("inside", child.Content.Text);
         Assert.Equal(new NodePath(1, 0), child.Path);
