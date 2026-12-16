@@ -137,6 +137,25 @@ public static class FormattingCommands
     }
 
     /// <summary>
+    /// Applies a block alignment to every text block intersected by the selection, or to the
+    /// caret block when the selection is collapsed. Values are trimmed and normalised to
+    /// lower case; "center" and "right" set the <c>align</c> attribute, while null, empty,
+    /// whitespace-only input and the default value "left" remove it. Any other value is
+    /// rejected with false and records no history. Unrelated block attributes are preserved,
+    /// selection is unchanged and all blocks update in one structural undo step.
+    /// </summary>
+    public static bool SetAlignment(EditorState state, string? alignment)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryNormalizeAlignment(alignment, out var normalized, out var remove))
+        {
+            return false;
+        }
+
+        return ApplyBlockAttribute(state, AttributeKeys.Align, remove ? null : normalized);
+    }
+
+    /// <summary>
     /// Returns the font color shared by every non-empty selected character, the effective
     /// color at a collapsed caret with pending overrides applied, or null when the selection
     /// is mixed, uncolored, empty or missing.
@@ -182,6 +201,51 @@ public static class FormattingCommands
         var normalized = NormalizeInlineValue(color);
         return normalized is not null &&
             string.Equals(GetBackgroundColorAtSelection(state), normalized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Returns the alignment shared by every text block touched by the selection (or the
+    /// caret block). Missing, empty and explicit "left" attributes all mean the default and
+    /// are returned as null; "center" or "right" is returned only when every affected block
+    /// agrees. Mixed alignments, missing selections and empty block sets return null.
+    /// </summary>
+    public static string? GetAlignment(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return GetCommonBlockStringValue(state, AttributeKeys.Align, ResolveAlignmentValue);
+    }
+
+    /// <summary>
+    /// Returns true when every text block touched by the selection (or the caret block)
+    /// resolves to <paramref name="alignment"/>. Null, empty and "left" address the default
+    /// alignment; "center" and "right" match their explicit attribute case-insensitively.
+    /// Invalid arguments, mixed alignments and empty or missing selections return false.
+    /// </summary>
+    public static bool IsAlignmentActive(EditorState state, string alignment)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryNormalizeAlignment(alignment, out var normalized, out var remove))
+        {
+            return false;
+        }
+
+        var slices = GetSelectedSlices(state);
+        if (slices.Count == 0)
+        {
+            return false;
+        }
+
+        var expected = remove ? null : normalized;
+        foreach (var slice in slices)
+        {
+            var actual = ResolveAlignmentValue(slice.Node.Attributes.GetString(AttributeKeys.Align));
+            if (!string.Equals(actual, expected, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -542,16 +606,127 @@ public static class FormattingCommands
         return state.Apply(transaction);
     }
 
+    private static bool ApplyBlockAttribute(EditorState state, string key, string? value)
+    {
+        var slices = GetSelectedSlices(state);
+        if (slices.Count == 0)
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        var changed = false;
+        foreach (var slice in slices)
+        {
+            var node = transaction.Document.GetNode(slice.Path);
+            var updatedAttributes = value is null
+                ? node.Attributes.Remove(key)
+                : node.Attributes.Set(key, JsonValue.Create(value));
+            if (updatedAttributes.Equals(node.Attributes))
+            {
+                continue;
+            }
+
+            transaction.SetNode(slice.Path, node.WithAttributes(updatedAttributes));
+            changed = true;
+        }
+
+        if (!changed)
+        {
+            return false;
+        }
+
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    private static IReadOnlyList<TextBlockSlice> GetSelectedSlices(EditorState state)
+    {
+        var selection = state.Selection;
+        return selection is null
+            ? Array.Empty<TextBlockSlice>()
+            : DocumentText.GetSelectionSlices(state.Document, selection);
+    }
+
     private static string? GetCommonStringAttribute(EditorState state, string key)
     {
         var value = GetCommonMarks(state).GetString(key);
         return string.IsNullOrEmpty(value) ? null : value;
     }
 
+    private static string? GetCommonBlockStringValue(
+        EditorState state,
+        string key,
+        Func<string?, string?> resolve)
+    {
+        var slices = GetSelectedSlices(state);
+        if (slices.Count == 0)
+        {
+            return null;
+        }
+
+        var first = true;
+        string? common = null;
+        foreach (var slice in slices)
+        {
+            var value = resolve(slice.Node.Attributes.GetString(key));
+            if (first)
+            {
+                first = false;
+                common = value;
+            }
+            else if (!string.Equals(common, value, StringComparison.Ordinal))
+            {
+                return null;
+            }
+        }
+
+        return common;
+    }
+
     private static string? NormalizeInlineValue(string? value)
     {
         var trimmed = value?.Trim();
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
+
+    private static bool TryNormalizeAlignment(string? alignment, out string? normalized, out bool remove)
+    {
+        normalized = null;
+        remove = false;
+        var trimmed = alignment?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            remove = true;
+            return true;
+        }
+
+        var lower = trimmed.ToLowerInvariant();
+        if (string.Equals(lower, "left", StringComparison.Ordinal))
+        {
+            remove = true;
+            return true;
+        }
+
+        if (lower is "center" or "right")
+        {
+            normalized = lower;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static string? ResolveAlignmentValue(string? value)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
+        var lower = trimmed.ToLowerInvariant();
+        return string.Equals(lower, "left", StringComparison.Ordinal) ? null : lower;
     }
 
     private static bool AllCharactersHaveTruthyAttribute(TextBlockSlice slice, string key)
