@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Unieditor.Avalonia.Controls;
+using Unieditor.Avalonia.Input;
 using Unieditor.Core.Editing;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Blocks;
@@ -13,14 +14,25 @@ using Unieditor.ViewModels.Toolbar;
 
 namespace Unieditor.Avalonia.Views;
 
+/// <summary>Identifies which full-screen mobile sheet is currently hosted.</summary>
+public enum MobileSheetKind
+{
+    None,
+    InsertBlock,
+    TurnInto,
+    Actions,
+}
+
 /// <summary>
 /// Composes an <see cref="EditorSurface"/> with a floating <see cref="SelectionToolbarView"/>
-/// overlay and a reusable block insert menu overlay. The view owns the positioning and
-/// subscription choreography for both overlays but never owns the editor view model:
-/// assigning <see cref="Editor"/> wires the surface, toolbar and slash command menu, and
+/// overlay, a reusable block insert menu overlay and the touch-first mobile editing toolbar
+/// with its full-screen sheets and compact link/color popovers. The view owns the positioning
+/// and subscription choreography for every overlay but never owns the editor view model:
+/// assigning <see cref="Editor"/> wires the surface, toolbars and slash command menu, and
 /// detaching or replacing the editor tears those subscriptions down cleanly. The menu
 /// overlay can also be driven directly through <see cref="ShowBlockInsertMenu"/> for future
-/// gutter plus-menu hosts.
+/// gutter plus-menu hosts, and the mobile sheets can be opened directly for tests and host
+/// integrations.
 /// </summary>
 public partial class UnieditorView : UserControl
 {
@@ -79,6 +91,13 @@ public partial class UnieditorView : UserControl
     private Point _lastPointerPoint;
     private PointerType _lastPointerType = PointerType.Mouse;
     private bool _hasPointerPoint;
+    private bool _touchEditing;
+    private bool _mobileToolbarVisible;
+    private bool _mobileSheetOpen;
+    private MobileSheetKind _mobileSheetKind;
+    private bool _mobileColorOpen;
+    private DocumentSelection? _mobileColorSelection;
+    private MobileToolbarViewModel? _subscribedMobileToolbar;
 
     public UnieditorView()
     {
@@ -114,6 +133,16 @@ public partial class UnieditorView : UserControl
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
         PointerExited += OnViewPointerExited;
+        PART_MobileToolbar.InsertRequested += OnMobileInsertRequested;
+        PART_MobileToolbar.TurnIntoRequested += OnMobileTurnIntoRequested;
+        PART_MobileToolbar.ColorRequested += OnMobileColorRequested;
+        PART_MobileToolbar.MoreRequested += OnMobileMoreRequested;
+        PART_MobileToolbar.HideKeyboardRequested += OnMobileHideKeyboardRequested;
+        PART_MobileSheet.ItemChosen += OnMobileSheetItemChosen;
+        PART_MobileSheet.DismissRequested += OnMobileSheetDismissRequested;
+        PART_MobileColorSheet.DismissRequested += OnMobileColorDismissRequested;
+        PART_Surface.GotFocus += OnSurfaceFocusChanged;
+        PART_Surface.LostFocus += OnSurfaceFocusChanged;
     }
 
     public EditorViewModel? Editor
@@ -153,6 +182,39 @@ public partial class UnieditorView : UserControl
     public BlockActionsMenuView ActionsMenuView => PART_ActionsMenu;
 
     public Canvas ActionsMenuOverlay => PART_ActionsMenuOverlay;
+
+    public MobileToolbarView MobileToolbarView => PART_MobileToolbar;
+
+    public MobileSheetView MobileSheetView => PART_MobileSheet;
+
+    public Panel MobileSheetOverlay => PART_MobileSheetOverlay;
+
+    public MobileColorSheetView MobileColorSheetView => PART_MobileColorSheet;
+
+    public MobileLinkSheetView MobileLinkEditorView => PART_MobileLinkSheet;
+
+    public Panel MobilePopoverOverlay => PART_MobilePopoverOverlay;
+
+    /// <summary>True while the persistent touch toolbar is shown and docked in its grid row.</summary>
+    public bool IsMobileToolbarVisible => _mobileToolbarVisible && PART_MobileToolbar.IsVisible;
+
+    /// <summary>True while touch editing has activated the mobile toolbar session.</summary>
+    public bool IsMobileToolbarActive => _touchEditing && Editor is { IsEditable: true };
+
+    /// <summary>True while a full-screen mobile sheet is open.</summary>
+    public bool IsMobileSheetOpen => _mobileSheetOpen && PART_MobileSheetOverlay.IsVisible;
+
+    /// <summary>The currently hosted full-screen mobile sheet, or None when closed.</summary>
+    public MobileSheetKind ActiveMobileSheet =>
+        _mobileSheetOpen ? _mobileSheetKind : MobileSheetKind.None;
+
+    /// <summary>True while the compact mobile color picker is open.</summary>
+    public bool IsMobileColorPickerOpen =>
+        _mobileColorOpen && PART_MobilePopoverOverlay.IsVisible && PART_MobileColorSheet.IsVisible;
+
+    /// <summary>True while the compact mobile link editor is open.</summary>
+    public bool IsMobileLinkEditorOpen =>
+        Editor?.MobileToolbar.IsLinkEditorOpen == true && PART_MobileLinkSheet.IsVisible;
 
     /// <summary>True while the gutter controls are visible for the hovered block.</summary>
     public bool IsGutterVisible => _gutterVisible && PART_GutterOverlay.IsVisible;
@@ -249,10 +311,20 @@ public partial class UnieditorView : UserControl
                 oldEditor?.Slash.Dismiss();
             }
 
+            ResetMobileState();
             PART_Surface.Editor = editor;
             PART_Toolbar.Toolbar = editor?.Toolbar;
+            PART_MobileToolbar.Toolbar = editor?.MobileToolbar;
+            PART_MobileColorSheet.Toolbar = editor?.Toolbar;
+            PART_MobileLinkSheet.Toolbar = editor?.MobileToolbar;
             UpdateSubscriptions();
+            if (oldEditor is not null && oldEditor.MobileToolbar.IsLinkEditorOpen)
+            {
+                oldEditor.MobileToolbar.CancelLinkEditorCommand.Execute(null);
+            }
+
             SyncSlashMenuState();
+            UpdateMobileToolbarVisibility();
             RequestToolbarPositionUpdate();
             RequestBlockInsertMenuPositionUpdate();
             RequestGutterPositionUpdate();
@@ -277,6 +349,7 @@ public partial class UnieditorView : UserControl
         SizeChanged += OnViewSizeChanged;
         UpdateSubscriptions();
         SyncSlashMenuState();
+        UpdateMobileToolbarVisibility();
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
         RequestGutterPositionUpdate();
@@ -297,7 +370,13 @@ public partial class UnieditorView : UserControl
         HideActionsMenuCore();
         HideGutterCore();
         HideBlockInsertMenuCore();
+        ResetMobileState();
         UpdateSubscriptions();
+        if (Editor is not null && Editor.MobileToolbar.IsLinkEditorOpen)
+        {
+            Editor.MobileToolbar.CancelLinkEditorCommand.Execute(null);
+        }
+
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -332,6 +411,21 @@ public partial class UnieditorView : UserControl
             if (_subscribedToolbar is not null)
             {
                 _subscribedToolbar.PropertyChanged += OnToolbarPropertyChanged;
+            }
+        }
+
+        var desiredMobileToolbar = _isAttached ? Editor?.MobileToolbar : null;
+        if (!ReferenceEquals(_subscribedMobileToolbar, desiredMobileToolbar))
+        {
+            if (_subscribedMobileToolbar is not null)
+            {
+                _subscribedMobileToolbar.PropertyChanged -= OnMobileToolbarPropertyChanged;
+            }
+
+            _subscribedMobileToolbar = desiredMobileToolbar;
+            if (_subscribedMobileToolbar is not null)
+            {
+                _subscribedMobileToolbar.PropertyChanged += OnMobileToolbarPropertyChanged;
             }
         }
 
@@ -380,6 +474,7 @@ public partial class UnieditorView : UserControl
         HandleEditorStateChangedForGutterAndActions();
         RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
+        HandleMobileEditorStateChanged();
     }
 
     private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -399,6 +494,12 @@ public partial class UnieditorView : UserControl
 
             CancelDrag(releaseCapture: true, hideGutter: false);
             HideGutterCore();
+            CloseMobileOverlaysForReadOnly();
+        }
+
+        if (e.PropertyName == nameof(EditorViewModel.IsEditable))
+        {
+            UpdateMobileToolbarVisibility();
         }
     }
 
@@ -406,6 +507,23 @@ public partial class UnieditorView : UserControl
     {
         RequestToolbarPositionUpdate();
         RequestGutterPositionUpdate();
+    }
+
+    private void OnMobileToolbarPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MobileToolbarViewModel.IsLinkEditorOpen))
+        {
+            if (Editor?.MobileToolbar.IsLinkEditorOpen == true)
+            {
+                ShowMobileLinkOverlayCore();
+            }
+            else
+            {
+                HideMobileLinkOverlayCore(focusEditor: true);
+            }
+
+            UpdateMobileToolbarVisibility();
+        }
     }
 
     private void OnSlashPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1067,9 +1185,27 @@ public partial class UnieditorView : UserControl
 
     private void OnSurfacePointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (Editor is null || e.Pointer.Type == PointerType.Touch)
+        var editor = Editor;
+        if (editor is null)
         {
             return;
+        }
+
+        if (e.Pointer.Type == PointerType.Touch)
+        {
+            if (editor.IsEditable)
+            {
+                _touchEditing = true;
+                UpdateMobileToolbarVisibility();
+            }
+
+            return;
+        }
+
+        if (_touchEditing)
+        {
+            _touchEditing = false;
+            UpdateMobileToolbarVisibility();
         }
 
         var current = e.GetCurrentPoint(PART_Surface);
@@ -1138,6 +1274,27 @@ public partial class UnieditorView : UserControl
             return;
         }
 
+        if (_mobileSheetOpen)
+        {
+            e.Handled = true;
+            HideMobileSheetCore(focusEditor: true);
+            return;
+        }
+
+        if (_mobileColorOpen)
+        {
+            e.Handled = true;
+            HideMobileColorPickerCore(focusEditor: true);
+            return;
+        }
+
+        if (Editor?.MobileToolbar.IsLinkEditorOpen == true)
+        {
+            e.Handled = true;
+            Editor.MobileToolbar.CancelLinkEditorCommand.Execute(null);
+            return;
+        }
+
         if (_actionsMenuOpen)
         {
             e.Handled = true;
@@ -1168,6 +1325,423 @@ public partial class UnieditorView : UserControl
         }
 
         HideGutterCore();
+    }
+
+    private void OnMobileInsertRequested(object? sender, EventArgs e)
+    {
+        ShowMobileInsertBlockSheet();
+    }
+
+    private void OnMobileTurnIntoRequested(object? sender, EventArgs e)
+    {
+        ShowMobileTurnIntoSheet();
+    }
+
+    private void OnMobileColorRequested(object? sender, EventArgs e)
+    {
+        ShowMobileColorPicker();
+    }
+
+    private void OnMobileMoreRequested(object? sender, EventArgs e)
+    {
+        ShowMobileActionsSheet();
+    }
+
+    private void OnMobileHideKeyboardRequested(object? sender, EventArgs e)
+    {
+        HideKeyboardCore();
+    }
+
+    private void OnMobileSheetItemChosen(object? sender, MobileSheetItem item)
+    {
+        var editor = Editor;
+        if (editor is null || !_mobileSheetOpen)
+        {
+            return;
+        }
+
+        switch (_mobileSheetKind)
+        {
+            case MobileSheetKind.InsertBlock:
+                if (item.BlockItem is not null)
+                {
+                    editor.MobileToolbar.InsertBlockItem(item.BlockItem);
+                }
+
+                CloseMobileSheetAndFocus();
+                break;
+
+            case MobileSheetKind.TurnInto:
+                if (item.BlockItem is not null)
+                {
+                    editor.MobileToolbar.ConvertBlock(item.BlockItem);
+                }
+
+                CloseMobileSheetAndFocus();
+                break;
+
+            case MobileSheetKind.Actions:
+                HandleMobileActionChosen(editor, item);
+                break;
+        }
+    }
+
+    private void OnMobileSheetDismissRequested(object? sender, EventArgs e)
+    {
+        if (_mobileSheetOpen)
+        {
+            HideMobileSheetCore(focusEditor: true);
+        }
+    }
+
+    private void OnMobileColorDismissRequested(object? sender, EventArgs e)
+    {
+        HideMobileColorPickerCore(focusEditor: true);
+    }
+
+    private void OnMobilePopoverDismissPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (Editor?.MobileToolbar.IsLinkEditorOpen == true)
+        {
+            e.Handled = true;
+            Editor.MobileToolbar.CancelLinkEditorCommand.Execute(null);
+            return;
+        }
+
+        if (_mobileColorOpen)
+        {
+            e.Handled = true;
+            HideMobileColorPickerCore(focusEditor: true);
+        }
+    }
+
+    private void OnSurfaceFocusChanged(object? sender, FocusChangedEventArgs e)
+    {
+        UpdateMobileToolbarVisibility();
+    }
+
+    /// <summary>
+    /// Opens the full-screen Insert block sheet populated from the shared catalog and
+    /// projection in <see cref="MobileToolbarViewModel.GetInsertSheetItems"/>.
+    /// </summary>
+    public void ShowMobileInsertBlockSheet()
+    {
+        if (Editor is not { IsEditable: true } editor)
+        {
+            return;
+        }
+
+        DismissMobilePopoversForOverlay();
+        PART_MobileSheet.Open(
+            "Insert block",
+            editor.MobileToolbar.GetInsertSheetItems(),
+            showCancelButton: true);
+        ShowMobileSheetCore(MobileSheetKind.InsertBlock);
+    }
+
+    /// <summary>
+    /// Opens the full-screen Turn into sheet populated from the shared conversion catalog,
+    /// marking the current block type with a check icon.
+    /// </summary>
+    public void ShowMobileTurnIntoSheet()
+    {
+        if (Editor is not { IsEditable: true } editor)
+        {
+            return;
+        }
+
+        DismissMobilePopoversForOverlay();
+        PART_MobileSheet.Open(
+            "Turn into",
+            editor.MobileToolbar.GetTurnIntoSheetItems(),
+            showCancelButton: true);
+        ShowMobileSheetCore(MobileSheetKind.TurnInto);
+    }
+
+    /// <summary>
+    /// Opens the full-screen Actions sheet with the supported block actions and block count
+    /// footer. Exposed for hosts and tests that drive the drawer directly.
+    /// </summary>
+    public void ShowMobileActionsSheet()
+    {
+        if (Editor is not { IsEditable: true } editor)
+        {
+            return;
+        }
+
+        DismissMobilePopoversForOverlay();
+        PART_MobileSheet.Open(
+            "Actions",
+            editor.MobileToolbar.GetActionSheetItems(),
+            showCancelButton: false,
+            footerText: editor.MobileToolbar.GetCurrentBlockCountText());
+        ShowMobileSheetCore(MobileSheetKind.Actions);
+    }
+
+    /// <summary>Opens the compact mobile color picker above the toolbar.</summary>
+    public void ShowMobileColorPicker()
+    {
+        if (Editor is not { IsEditable: true } editor)
+        {
+            return;
+        }
+
+        HideMobileSheetCore(focusEditor: false);
+        if (editor.MobileToolbar.IsLinkEditorOpen)
+        {
+            editor.MobileToolbar.CancelLinkEditorCommand.Execute(null);
+        }
+
+        _mobileColorOpen = true;
+        _mobileColorSelection = editor.Selection;
+        PART_MobileColorSheet.Toolbar = editor.Toolbar;
+        PART_MobileLinkSheet.IsVisible = false;
+        PART_MobileColorSheet.IsVisible = true;
+        PART_MobilePopoverOverlay.IsVisible = true;
+        UpdateMobileToolbarVisibility();
+    }
+
+    /// <summary>Opens the compact mobile link editor above the toolbar.</summary>
+    public void ShowMobileLinkEditor()
+    {
+        if (Editor is not { IsEditable: true } editor)
+        {
+            return;
+        }
+
+        HideMobileSheetCore(focusEditor: false);
+        HideMobileColorPickerCore(focusEditor: false);
+        editor.MobileToolbar.OpenLinkEditorCommand.Execute(null);
+        if (editor.MobileToolbar.IsLinkEditorOpen && !PART_MobileLinkSheet.IsVisible)
+        {
+            ShowMobileLinkOverlayCore();
+        }
+    }
+
+    /// <summary>
+    /// Clears editor focus, dismisses any mobile overlays and asks the platform to hide the
+    /// soft keyboard. The next touch on the surface focuses it again and restores the toolbar.
+    /// </summary>
+    public void HideKeyboard()
+    {
+        HideKeyboardCore();
+    }
+
+    private void ShowMobileSheetCore(MobileSheetKind kind)
+    {
+        _mobileSheetOpen = true;
+        _mobileSheetKind = kind;
+        PART_MobileSheet.IsVisible = true;
+        PART_MobileSheetOverlay.IsVisible = true;
+        UpdateMobileToolbarVisibility();
+    }
+
+    private void HideMobileSheetCore(bool focusEditor)
+    {
+        bool wasOpen = _mobileSheetOpen || PART_MobileSheetOverlay.IsVisible;
+        _mobileSheetOpen = false;
+        _mobileSheetKind = MobileSheetKind.None;
+        PART_MobileSheetOverlay.IsVisible = false;
+        PART_MobileSheet.IsVisible = false;
+        if (focusEditor && wasOpen && Editor is not null)
+        {
+            FocusEditor();
+        }
+
+        UpdateMobileToolbarVisibility();
+    }
+
+    private void CloseMobileSheetAndFocus()
+    {
+        HideMobileSheetCore(focusEditor: true);
+        PART_Surface.BringCaretIntoView();
+    }
+
+    private void HandleMobileActionChosen(EditorViewModel editor, MobileSheetItem item)
+    {
+        switch (item.ActionKey)
+        {
+            case "turn-into":
+                ShowMobileTurnIntoSheet();
+                break;
+
+            case "color":
+                HideMobileSheetCore(focusEditor: false);
+                ShowMobileColorPicker();
+                break;
+
+            default:
+                editor.MobileToolbar.ExecuteAction(item.ActionKey);
+                CloseMobileSheetAndFocus();
+                break;
+        }
+    }
+
+    private void ShowMobileLinkOverlayCore()
+    {
+        if (Editor is not { } editor)
+        {
+            return;
+        }
+
+        HideMobileColorPickerCore(focusEditor: false);
+        PART_MobileLinkSheet.Toolbar = editor.MobileToolbar;
+        PART_MobileLinkSheet.IsVisible = true;
+        PART_MobilePopoverOverlay.IsVisible = true;
+        PART_MobileLinkSheet.FocusInput();
+        UpdateMobileToolbarVisibility();
+    }
+
+    private void HideMobileLinkOverlayCore(bool focusEditor)
+    {
+        bool wasVisible = PART_MobileLinkSheet.IsVisible;
+        PART_MobileLinkSheet.IsVisible = false;
+        if (!PART_MobileColorSheet.IsVisible)
+        {
+            PART_MobilePopoverOverlay.IsVisible = false;
+        }
+
+        if (focusEditor && wasVisible && Editor is not null)
+        {
+            FocusEditor();
+        }
+
+        UpdateMobileToolbarVisibility();
+    }
+
+    private void HideMobileColorPickerCore(bool focusEditor)
+    {
+        bool wasOpen = _mobileColorOpen || PART_MobileColorSheet.IsVisible;
+        _mobileColorOpen = false;
+        _mobileColorSelection = null;
+        PART_MobileColorSheet.IsVisible = false;
+        if (!PART_MobileLinkSheet.IsVisible)
+        {
+            PART_MobilePopoverOverlay.IsVisible = false;
+        }
+
+        if (focusEditor && wasOpen && Editor is not null)
+        {
+            FocusEditor();
+        }
+
+        UpdateMobileToolbarVisibility();
+    }
+
+    private void DismissMobilePopoversForOverlay()
+    {
+        if (Editor?.MobileToolbar.IsLinkEditorOpen == true)
+        {
+            Editor.MobileToolbar.CancelLinkEditorCommand.Execute(null);
+        }
+
+        HideMobileColorPickerCore(focusEditor: false);
+    }
+
+    private void CloseMobileOverlaysForReadOnly()
+    {
+        if (Editor?.MobileToolbar.IsLinkEditorOpen == true)
+        {
+            Editor.MobileToolbar.CancelLinkEditorCommand.Execute(null);
+        }
+
+        HideMobileSheetCore(focusEditor: false);
+        HideMobileColorPickerCore(focusEditor: false);
+        _touchEditing = false;
+        UpdateMobileToolbarVisibility();
+    }
+
+    private void ResetMobileState()
+    {
+        _touchEditing = false;
+        _mobileToolbarVisible = false;
+        _mobileSheetOpen = false;
+        _mobileSheetKind = MobileSheetKind.None;
+        _mobileColorOpen = false;
+        _mobileColorSelection = null;
+        if (PART_MobileToolbar is not null)
+        {
+            PART_MobileToolbar.IsVisible = false;
+        }
+
+        if (PART_MobileSheetOverlay is not null)
+        {
+            PART_MobileSheetOverlay.IsVisible = false;
+            PART_MobileSheet.IsVisible = false;
+        }
+
+        if (PART_MobilePopoverOverlay is not null)
+        {
+            PART_MobilePopoverOverlay.IsVisible = false;
+            PART_MobileColorSheet.IsVisible = false;
+            PART_MobileLinkSheet.IsVisible = false;
+        }
+    }
+
+    private void HandleMobileEditorStateChanged()
+    {
+        if (_mobileColorOpen && !Equals(Editor?.Selection, _mobileColorSelection))
+        {
+            HideMobileColorPickerCore(focusEditor: false);
+        }
+
+        if (Editor is { IsEditable: false })
+        {
+            CloseMobileOverlaysForReadOnly();
+        }
+        else
+        {
+            UpdateMobileToolbarVisibility();
+        }
+    }
+
+    private void HideKeyboardCore()
+    {
+        if (Editor?.MobileToolbar.IsLinkEditorOpen == true)
+        {
+            Editor.MobileToolbar.CancelLinkEditorCommand.Execute(null);
+        }
+
+        HideMobileSheetCore(focusEditor: false);
+        HideMobileColorPickerCore(focusEditor: false);
+        _touchEditing = false;
+        var focusManager = TopLevel.GetTopLevel(this)?.FocusManager;
+        focusManager?.Focus(null, NavigationMethod.Unspecified, KeyModifiers.None);
+        KeyboardDismissal.Hide();
+        UpdateMobileToolbarVisibility();
+    }
+
+    private void UpdateMobileToolbarVisibility()
+    {
+        var editor = Editor;
+        bool visible = editor is { IsEditable: true } &&
+            _touchEditing &&
+            (PART_Surface.IsFocused ||
+                _mobileSheetOpen ||
+                _mobileColorOpen ||
+                editor.MobileToolbar.IsLinkEditorOpen);
+        if (_mobileToolbarVisible == visible && PART_MobileToolbar.IsVisible == visible)
+        {
+            return;
+        }
+
+        _mobileToolbarVisible = visible;
+        PART_MobileToolbar.IsVisible = visible;
+        if (!_isAttached)
+        {
+            return;
+        }
+
+        if (visible &&
+            Editor is { Selection: { IsCollapsed: true } })
+        {
+            PART_Surface.BringCaretIntoView();
+        }
+
+        RequestToolbarPositionUpdate();
+        RequestBlockInsertMenuPositionUpdate();
+        RequestGutterPositionUpdate();
+        RequestActionsMenuPositionUpdate();
     }
 
     private void UpdateGutterHover(Point pointInView, PointerType pointerType, bool allowPinnedMenus)
