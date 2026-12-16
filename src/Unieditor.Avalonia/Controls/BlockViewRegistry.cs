@@ -21,6 +21,13 @@ public sealed class BlockViewRegistry
     public static BlockViewRegistry CreateDefault()
     {
         var registry = new BlockViewRegistry();
+        registry.Register<ParagraphBlockViewModel, ParagraphBlockView>();
+        registry.Register<HeadingBlockViewModel, HeadingBlockView>();
+        registry.Register<BulletedListBlockViewModel, BulletedListBlockView>();
+        registry.Register<NumberedListBlockViewModel, NumberedListBlockView>();
+        registry.Register<TodoBlockViewModel, TodoBlockView>();
+        registry.Register<QuoteBlockViewModel, QuoteBlockView>();
+        registry.Register<DividerBlockViewModel, DividerBlockView>();
         registry.Register<UnsupportedBlockViewModel, UnsupportedBlockView>();
         return registry;
     }
