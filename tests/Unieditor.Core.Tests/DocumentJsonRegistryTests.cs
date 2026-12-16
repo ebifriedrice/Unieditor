@@ -115,6 +115,56 @@ public sealed class DocumentJsonRegistryTests
     }
 
     [Fact]
+    public void InlineMathDeltaAndMathBlockRoundTripThroughRegistry()
+    {
+        var registry = BlockRegistry.CreateDefault();
+        var paragraphDelta = new TextDelta(
+            new TextInsert("Before "),
+            new TextInsert(
+                InlineMathFormat.Placeholder,
+                InlineMathFormat.CreateAttributes("\\frac{1}{2}")),
+            new TextInsert(" after"));
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(BlockTypes.Paragraph, delta: paragraphDelta),
+                new Node(
+                    BlockTypes.Math,
+                    Attributes.Empty.Set(AttributeKeys.Latex, "\\int_0^1 x^2 dx")),
+            ]));
+
+        var json = DocumentJson.Serialize(document, registry);
+
+        var parsedChildren = JsonNode.Parse(json)!["document"]!["children"]!;
+        var mathInsert = parsedChildren[0]!["data"]![AttributeKeys.Delta]![1]!;
+        Assert.Equal(InlineMathFormat.Placeholder, mathInsert!["insert"]!.GetValue<string>());
+        Assert.Equal(
+            "\\frac{1}{2}",
+            mathInsert["attributes"]![InlineKeys.InlineMath]!.GetValue<string>());
+        Assert.Equal(BlockTypes.Math, parsedChildren[1]!["type"]!.GetValue<string>());
+        Assert.Equal(
+            "\\int_0^1 x^2 dx",
+            parsedChildren[1]!["data"]![AttributeKeys.Latex]!.GetValue<string>());
+
+        var reloaded = DocumentJson.Deserialize(json, registry);
+        var paragraph = reloaded.Root.Children[0];
+        Assert.Equal("Before \uFFFC after", paragraph.Delta!.PlainText);
+        Assert.Equal("Before $\\frac{1}{2}$ after", InlineMathFormat.ToPlainText(paragraph.Delta));
+        Assert.Equal(3, paragraph.Delta.Runs.Count);
+        Assert.Equal(InlineMathFormat.Placeholder, paragraph.Delta.Runs[1].Text);
+        Assert.Equal(
+            "\\frac{1}{2}",
+            paragraph.Delta.Runs[1].Attributes.GetString(InlineKeys.InlineMath));
+
+        var math = reloaded.Root.Children[1];
+        Assert.Equal(BlockTypes.Math, math.Type);
+        Assert.Null(math.Delta);
+        Assert.Equal("\\int_0^1 x^2 dx", math.Attributes.GetString(AttributeKeys.Latex));
+        Assert.Equal(json, DocumentJson.Serialize(reloaded, registry));
+    }
+
+    [Fact]
     public void NodeOverloadsUseRegistryAndRejectNullRegistry()
     {
         var registry = CreateCustomRegistry();
