@@ -234,4 +234,49 @@ public sealed class EditorSurfaceImeTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void ResetRequestedCancelsCompositionWithoutLeavingHistory()
+    {
+        var originalSelection = new DocumentSelection(new NodePath(0), 1, 4);
+        var editor = new EditorViewModel(
+            new EditorState(
+                BlockTestSupport.Page(BlockTestSupport.TextBlock(BlockTypes.Paragraph, "Hello")),
+                originalSelection));
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            var client = FocusAndGetClient(surface);
+            int resetRequests = 0;
+            client.ResetRequested += (_, _) => resetRequests++;
+
+            client.SetPreeditText("n");
+            Assert.Equal("Hno", InputTestSupport.TextOf(editor, 0));
+            Assert.True(editor.Input.IsComposing);
+            Assert.Equal(1, editor.State.History.UndoCount);
+
+            client.RaiseResetRequest();
+
+            Assert.Equal(1, resetRequests);
+            Assert.Equal("Hello", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(originalSelection, editor.Selection);
+            Assert.Equal(new TextSelection(1, 4), client.Selection);
+            Assert.False(editor.Input.IsComposing);
+            Assert.Null(editor.State.Composition);
+            Assert.Equal(0, editor.State.History.UndoCount);
+            Assert.False(editor.State.CanUndo);
+            Assert.False(editor.State.CanRedo);
+            Assert.False(editor.State.History.IsGroupOpen);
+
+            client.RaiseResetRequest();
+            Assert.Equal(2, resetRequests);
+            Assert.Equal("Hello", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(0, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
