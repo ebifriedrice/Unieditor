@@ -1,0 +1,188 @@
+using Avalonia;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Unieditor.Avalonia.Input;
+using Unieditor.Core.Commands;
+using Unieditor.Core.Editing;
+using Unieditor.Core.Input;
+using Unieditor.ViewModels;
+
+namespace Unieditor.Avalonia.Controls;
+
+public partial class EditorSurface
+{
+    private EditorViewModel? _subscribedEditor;
+    private bool _isAttached;
+    private bool _pointerInteractionActive = false;
+
+    private void OnEditorChanged(EditorViewModel? oldEditor, EditorViewModel? newEditor)
+    {
+        ResetVerticalGoalPartial();
+        UpdateStateSubscription();
+        OnEditorChangedPointerPartial(oldEditor, newEditor);
+        OnEditorChangedClipboardPartial(oldEditor, newEditor);
+    }
+
+    partial void ResetVerticalGoalPartial();
+
+    partial void TryHandleVerticalCommandPartial(EditorViewModel editor, string commandId, ref bool handled);
+
+    partial void OnEditorChangedPointerPartial(EditorViewModel? oldEditor, EditorViewModel? newEditor);
+
+    partial void OnEditorChangedClipboardPartial(EditorViewModel? oldEditor, EditorViewModel? newEditor);
+
+    partial void OnAttachedClipboardPartial();
+
+    partial void OnDetachedClipboardPartial();
+
+    partial void OnDetachedPointerPartial();
+
+    private void UpdateStateSubscription()
+    {
+        var desired = _isAttached ? Editor : null;
+        if (ReferenceEquals(_subscribedEditor, desired))
+        {
+            return;
+        }
+
+        if (_subscribedEditor is not null)
+        {
+            _subscribedEditor.State.Changed -= OnEditorStateChanged;
+        }
+
+        _subscribedEditor = desired;
+        if (_subscribedEditor is not null)
+        {
+            _subscribedEditor.State.Changed += OnEditorStateChanged;
+        }
+    }
+
+    private void OnEditorStateChanged(object? sender, EditorStateChangedEventArgs e)
+    {
+        if (!_isAttached || _pointerInteractionActive)
+        {
+            return;
+        }
+
+        if (e.SelectionChanged || e.DocumentChanged)
+        {
+            BringCaretIntoView();
+        }
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _isAttached = true;
+        UpdateStateSubscription();
+        OnAttachedClipboardPartial();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _isAttached = false;
+        UpdateStateSubscription();
+        OnDetachedClipboardPartial();
+        OnDetachedPointerPartial();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        var editor = Editor;
+        if (e.Handled || editor is null || !ReferenceEquals(e.Source, this))
+        {
+            base.OnKeyDown(e);
+            return;
+        }
+
+        if (!AvaloniaKeyMapper.TryMapGesture(e.Key, e.KeyModifiers, out var gesture) ||
+            !editor.Keymap.TryResolve(gesture, out var commandId))
+        {
+            base.OnKeyDown(e);
+            return;
+        }
+
+        bool verticalHandled = false;
+        TryHandleVerticalCommandPartial(editor, commandId, ref verticalHandled);
+        if (verticalHandled)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        ResetVerticalGoalPartial();
+        if (editor.HandleKey(gesture))
+        {
+            e.Handled = true;
+            BringCaretIntoView();
+            return;
+        }
+
+        base.OnKeyDown(e);
+    }
+
+    protected override void OnTextInput(TextInputEventArgs e)
+    {
+        var editor = Editor;
+        if (editor is null || !ReferenceEquals(e.Source, this))
+        {
+            base.OnTextInput(e);
+            return;
+        }
+
+        var text = e.Text;
+        if (string.IsNullOrEmpty(text) || !editor.IsEditable)
+        {
+            base.OnTextInput(e);
+            return;
+        }
+
+        if (text is "\r" or "\n" or "\r\n")
+        {
+            ResetVerticalGoalPartial();
+            editor.InsertNewline();
+            BringCaretIntoView();
+            e.Handled = true;
+            return;
+        }
+
+        if (HasDisallowedControlCharacter(text))
+        {
+            base.OnTextInput(e);
+            return;
+        }
+
+        ResetVerticalGoalPartial();
+        if (editor.Input.IsComposing)
+        {
+            editor.Input.Commit(text);
+        }
+        else
+        {
+            editor.InsertText(text);
+        }
+
+        BringCaretIntoView();
+        e.Handled = true;
+    }
+
+    private static bool HasDisallowedControlCharacter(string text)
+    {
+        foreach (var character in text)
+        {
+            if (character is '\r' or '\n')
+            {
+                continue;
+            }
+
+            if (char.IsControl(character))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+}

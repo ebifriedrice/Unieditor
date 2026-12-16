@@ -16,7 +16,7 @@ namespace Unieditor.Avalonia.Controls;
 /// helpers for the input adapter and toolbar that will be layered on next, while remaining
 /// free of input handling itself.
 /// </summary>
-public class EditorSurface : TemplatedControl
+public partial class EditorSurface : TemplatedControl
 {
     private const double CaretScrollMargin = 4d;
     private ScrollViewer? _scrollViewer;
@@ -70,6 +70,10 @@ public class EditorSurface : TemplatedControl
             {
                 _blockList.Blocks = Editor?.Blocks;
             }
+
+            OnEditorChanged(
+                change.OldValue as EditorViewModel,
+                change.NewValue as EditorViewModel);
         }
         else if (change.Property == ViewRegistryProperty)
         {
