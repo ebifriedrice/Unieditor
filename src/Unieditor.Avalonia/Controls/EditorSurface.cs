@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.VisualTree;
+using Unieditor.Core.Documents;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Blocks;
 
@@ -74,5 +76,49 @@ public class EditorSurface : TemplatedControl
                 _blockList.Registry = ViewRegistry;
             }
         }
+    }
+
+    public IEnumerable<(RichTextLine Line, TextBlockViewModel Block)> EnumerateRealizedLines()
+    {
+        foreach (var line in this.GetVisualDescendants().OfType<RichTextLine>())
+        {
+            if (line.DataContext is TextBlockViewModel block)
+            {
+                yield return (line, block);
+            }
+        }
+    }
+
+    public RichTextLine? FindLine(TextBlockViewModel block)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        foreach (var (line, candidate) in EnumerateRealizedLines())
+        {
+            if (ReferenceEquals(candidate, block))
+            {
+                return line;
+            }
+        }
+
+        return null;
+    }
+
+    public Control? FindBlockView(BlockViewModel block)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        foreach (var control in this.GetVisualDescendants().OfType<Control>())
+        {
+            if (ReferenceEquals(control.DataContext, block) && control.Classes.Contains("block-view"))
+            {
+                return control;
+            }
+        }
+
+        return null;
+    }
+
+    public BlockViewModel? FindBlock(NodePath path)
+    {
+        return Editor is not null && Editor.TryFindBlock(path, out var block) ? block : null;
     }
 }
