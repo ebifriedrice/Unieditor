@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
+using Unieditor.Avalonia.Views;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.ViewModels;
@@ -21,6 +22,7 @@ public partial class EditorSurface : TemplatedControl
     private const double CaretScrollMargin = 4d;
     private ScrollViewer? _scrollViewer;
     BlockListView? _blockList;
+    private PageHeaderView? _pageHeader;
 
     public static readonly StyledProperty<EditorViewModel?> EditorProperty =
         AvaloniaProperty.Register<EditorSurface, EditorViewModel?>(nameof(Editor));
@@ -50,15 +52,23 @@ public partial class EditorSurface : TemplatedControl
 
     public BlockListView? RootBlockList => _blockList;
 
+    public PageHeaderView? PageHeader => _pageHeader;
+
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
         _scrollViewer = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
         _blockList = e.NameScope.Find<BlockListView>("PART_BlockList");
+        _pageHeader = e.NameScope.Find<PageHeaderView>("PART_PageHeader");
         if (_blockList is not null)
         {
             _blockList.Registry = ViewRegistry;
             _blockList.Blocks = Editor?.Blocks;
+        }
+
+        if (_pageHeader is not null)
+        {
+            _pageHeader.Editor = Editor;
         }
 
         OnApplyTemplateImePartial();
@@ -72,6 +82,11 @@ public partial class EditorSurface : TemplatedControl
             if (_blockList is not null)
             {
                 _blockList.Blocks = Editor?.Blocks;
+            }
+
+            if (_pageHeader is not null)
+            {
+                _pageHeader.Editor = Editor;
             }
 
             OnEditorChanged(
@@ -129,6 +144,29 @@ public partial class EditorSurface : TemplatedControl
     public BlockViewModel? FindBlock(NodePath path)
     {
         return Editor is not null && Editor.TryFindBlock(path, out var block) ? block : null;
+    }
+
+    /// <summary>
+    /// Moves focus from the page header into the first text block at offset zero, applying
+    /// the same caret scrolling used by keyboard navigation. Returns the focus result.
+    /// </summary>
+    public bool FocusFirstBlock()
+    {
+        var editor = Editor;
+        if (editor is null)
+        {
+            return false;
+        }
+
+        var first = editor.EnumerateBlocks().OfType<TextBlockViewModel>().FirstOrDefault();
+        if (first is not null)
+        {
+            ResetVerticalGoalPartial();
+            editor.SetCaret(new DocumentPosition(first.Path, 0));
+            BringCaretIntoView();
+        }
+
+        return Focus();
     }
 
     public bool TryGetCaretRect(TextBlockViewModel block, int offset, out Rect rectInSurface)

@@ -120,6 +120,14 @@ public sealed class UnieditorViewTests
             "fourth paragraph",
             "fifth paragraph",
             "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor",
+            "seventh paragraph",
+            "eighth paragraph",
+            "ninth paragraph",
+            "tenth paragraph",
+            "eleventh paragraph",
+            "twelfth paragraph",
+            "thirteenth paragraph",
+            "fourteenth paragraph",
         ], selectionBlock: 5, start: 25, end: 36);
         var view = new UnieditorView { Editor = editor };
         var window = TestThemeSupport.ShowView(view, width: 900, height: 600);
@@ -139,7 +147,12 @@ public sealed class UnieditorViewTests
                     new DocumentPosition(new NodePath(0), 10)));
             window.UpdateLayout();
 
+            var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
+            scrollViewer.Offset = new Vector(0, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
+            window.UpdateLayout();
+            Assert.True(scrollViewer.Offset.Y > 0d);
             var topSelection = GetSelectionRectInView(view);
+            Assert.True(topSelection.Top < 60d);
             var flippedToolbar = GetToolbarRectInView(view);
             AssertWithinView(view, flippedToolbar);
             Assert.True(flippedToolbar.Top >= topSelection.Bottom - 0.01d);
