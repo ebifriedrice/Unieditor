@@ -1,5 +1,6 @@
 using System.Net;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -7,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
@@ -117,6 +119,11 @@ public sealed class DemoLinkCardInsertionTests
         Assert.True(flyout.IsOpen);
     }
 
+    private static Color ColorOf(IBrush? brush)
+    {
+        return Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+    }
+
     private static Func<string, CancellationToken, Task<IPAddress[]>> PublicDns()
     {
         return (_, _) => Task.FromResult(new[] { PublicAddress });
@@ -155,6 +162,62 @@ public sealed class DemoLinkCardInsertionTests
             Pump(window);
             Assert.False(flyout.IsOpen);
             Assert.Equal(25, model.Editor.Blocks.Count);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void AddLinkFlyoutUsesOverlaySurfaceAndFormTokens()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Pump(window);
+            var (button, flyout) = FindAddLinkButton(view);
+            Assert.Equal(Colors.Transparent, ColorOf(button.Background));
+            Assert.Equal(Color.Parse("#FF7D7A75"), ColorOf(button.Foreground));
+            Assert.Equal(14d, button.FontSize);
+            Assert.Equal(28d, button.Height);
+            Assert.Equal(new CornerRadius(6), button.CornerRadius);
+            Assert.Equal("Add link", AutomationProperties.GetName(button));
+
+            OpenFlyout(button, flyout, window);
+            var form = FindForm(flyout);
+            var presenter = Assert.Single(form.Root.GetVisualAncestors().OfType<FlyoutPresenter>());
+            Assert.Equal(Color.Parse("#FFFFFFFF"), ColorOf(presenter.Background));
+            Assert.Equal(Color.Parse("#FFE6E5E3"), ColorOf(presenter.BorderBrush));
+            Assert.Equal(new Thickness(1), presenter.BorderThickness);
+            Assert.Equal(new CornerRadius(10), presenter.CornerRadius);
+            Assert.Equal(new Thickness(12), presenter.Padding);
+
+            var labels = form.Root.GetLogicalDescendants().OfType<TextBlock>()
+                .Where(label => label.Classes.Contains("link-form-label"))
+                .ToList();
+            Assert.Equal(2, labels.Count);
+            Assert.All(labels, label =>
+            {
+                Assert.Equal(12d, label.FontSize);
+                Assert.Equal(Color.Parse("#FF7D7A75"), ColorOf(label.Foreground));
+            });
+            Assert.Equal(Color.Parse("#FFF9F8F7"), ColorOf(form.UrlBox.Background));
+            Assert.Equal(Color.Parse("#FF2C2C2B"), ColorOf(form.UrlBox.Foreground));
+            Assert.Equal(Color.Parse("#FFE6E5E3"), ColorOf(form.UrlBox.BorderBrush));
+            Assert.Equal(new CornerRadius(6), form.UrlBox.CornerRadius);
+            Assert.Equal(12d, form.UrlBox.FontSize);
+            Assert.Equal(Color.Parse("#FFF9F8F7"), ColorOf(form.KindBox.Background));
+            Assert.Equal(Color.Parse("#FF2C2C2B"), ColorOf(form.KindBox.Foreground));
+            Assert.Equal(new CornerRadius(6), form.KindBox.CornerRadius);
+            Assert.Equal(12d, form.KindBox.FontSize);
+            Assert.Equal(Colors.Transparent, ColorOf(form.AddButton.Background));
+            Assert.Equal(14d, form.AddButton.FontSize);
+            Assert.Equal(28d, form.AddButton.Height);
+            Assert.Equal(new CornerRadius(6), form.AddButton.CornerRadius);
+            Assert.Equal("Add link card", AutomationProperties.GetName(form.AddButton));
+            Assert.Equal("Cancel add link", AutomationProperties.GetName(form.CancelButton));
         }
         finally
         {
