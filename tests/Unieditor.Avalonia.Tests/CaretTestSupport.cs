@@ -36,6 +36,29 @@ internal static class CaretTestSupport
         return (window, surface, scheduler, editor);
     }
 
+    public static void DeactivateWindow(WindowBase window)
+    {
+        Assert.True(window.IsActive);
+        InvokeWindowActivation(window, "HandleDeactivated");
+        Assert.False(window.IsActive);
+    }
+
+    public static void ActivateWindow(WindowBase window)
+    {
+        Assert.False(window.IsActive);
+        InvokeWindowActivation(window, "HandleActivated");
+        Assert.True(window.IsActive);
+    }
+
+    private static void InvokeWindowActivation(WindowBase window, string methodName)
+    {
+        var method = typeof(WindowBase).GetMethod(
+            methodName,
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.NotNull(method);
+        method.Invoke(window, null);
+    }
+
     public static RichTextLine LineFor(EditorSurface surface, EditorViewModel editor, int blockIndex = 0)
     {
         return Assert.IsType<RichTextLine>(
