@@ -617,6 +617,42 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
+    public void MainViewHostActionsFocusEditorAfterNewResetAndUnavailableOpen()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            PumpMain(window);
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            var surface = editorView.Surface;
+
+            ClickMainButton(window, MainViewButton(view, "New"));
+            Assert.Single(model.Editor.Blocks);
+            Assert.True(surface.IsFocused);
+            Assert.NotNull(model.Editor.Selection);
+            Assert.Equal(new NodePath(0), model.Editor.Selection!.Start.Path);
+
+            ClickMainButton(window, MainViewButton(view, "Reset sample"));
+            Assert.Equal(25, model.Editor.Blocks.Count);
+            Assert.True(surface.IsFocused);
+
+            ClickMainButton(window, MainViewButton(view, "Open JSON"));
+            Assert.Contains("picker", model.Status, StringComparison.OrdinalIgnoreCase);
+            Assert.True(surface.IsFocused);
+
+            ClickMainButton(window, MainViewButton(view, "Save JSON"));
+            Assert.Contains("picker", model.Status, StringComparison.OrdinalIgnoreCase);
+            Assert.True(surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void MainViewPhoneTouchDragOverCardsMathAndTodoScrollsAndTapToggles()
     {
         var view = new MainView();

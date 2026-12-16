@@ -101,6 +101,7 @@ public partial class MainView : UserControl, IDisposable
         if (topLevel?.StorageProvider is not { CanOpen: true } storage)
         {
             _viewModel.Status = "File picker is not available.";
+            FocusEditor();
             return;
         }
 
@@ -115,6 +116,11 @@ public partial class MainView : UserControl, IDisposable
 
             if (files.Count == 0 || _disposed)
             {
+                if (!_disposed)
+                {
+                    FocusEditor();
+                }
+
                 return;
             }
 
@@ -126,16 +132,15 @@ public partial class MainView : UserControl, IDisposable
                 return;
             }
 
-            if (_viewModel.LoadJson(json))
-            {
-                FocusEditor();
-            }
+            _viewModel.LoadJson(json);
+            FocusEditor();
         }
         catch (Exception ex)
         {
             if (!_disposed)
             {
                 _viewModel.Status = $"Could not open file: {ex.Message}";
+                FocusEditor();
             }
         }
     }
@@ -151,6 +156,7 @@ public partial class MainView : UserControl, IDisposable
         if (topLevel?.StorageProvider is not { CanSave: true } storage)
         {
             _viewModel.Status = "File picker is not available.";
+            FocusEditor();
             return;
         }
 
@@ -167,6 +173,11 @@ public partial class MainView : UserControl, IDisposable
 
             if (file is null || _disposed)
             {
+                if (!_disposed)
+                {
+                    FocusEditor();
+                }
+
                 return;
             }
 
@@ -183,6 +194,7 @@ public partial class MainView : UserControl, IDisposable
             if (!_disposed)
             {
                 _viewModel.Status = $"Saved JSON to {file.Name}.";
+                FocusEditor();
             }
         }
         catch (Exception ex)
@@ -190,6 +202,7 @@ public partial class MainView : UserControl, IDisposable
             if (!_disposed)
             {
                 _viewModel.Status = $"Could not save file: {ex.Message}";
+                FocusEditor();
             }
         }
     }
