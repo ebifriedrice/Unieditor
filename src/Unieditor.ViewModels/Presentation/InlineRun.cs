@@ -26,7 +26,7 @@ public sealed record InlineRun(
     /// Inline attribute key used by the future inline math extension. The run's raw text holds
     /// the U+FFFC placeholder while this attribute carries the LaTeX source.
     /// </summary>
-    public const string InlineMathKey = "inline_math";
+    public const string InlineMathKey = InlineKeys.InlineMath;
 
     /// <summary>
     /// Projects a text string and its Core inline attributes into a presentation run.
