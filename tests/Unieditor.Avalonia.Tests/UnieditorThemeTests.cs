@@ -54,6 +54,8 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorCalloutBorderBrush", "#FFEDECE9", "#FF2E2E2D");
         AssertBrush(theme, "UnieditorDividerBrush", "#FFE6E5E3", "#FF383836");
         AssertBrush(theme, "UnieditorCheckBoxAccentBrush", "#FF2383E2", "#FF2383E2");
+        AssertBrush(theme, "UnieditorCheckBoxGlyphBrush", "#FFFFFFFF", "#FFFFFFFF");
+        AssertBrush(theme, "UnieditorInlineLightBackgroundForegroundBrush", "#FF2C2C2B", "#FF2C2C2B");
 
         AssertBrush(theme, "UnieditorLinkCardBackgroundBrush", "#FFFFFFFF", "#FF202020");
         AssertBrush(theme, "UnieditorLinkCardBorderBrush", "#FFE6E5E3", "#FF383836");
@@ -106,6 +108,8 @@ public sealed class UnieditorThemeTests
         Assert.Contains("Inter", family.Name);
         Assert.True(theme.TryGetResource("UnieditorCodeFontFamily", null, out var codeFamily));
         Assert.Contains("JetBrains Mono", Assert.IsType<FontFamily>(codeFamily).Name);
+        Assert.True(theme.TryGetResource("UnieditorEmojiFontFamily", null, out var emojiFamily));
+        Assert.Contains("Noto Color Emoji", Assert.IsType<FontFamily>(emojiFamily).Name);
 
         AssertDouble(theme, "UnieditorBodyFontSize", 16d);
         AssertDouble(theme, "UnieditorBodyLineHeight", 24d);
@@ -178,7 +182,11 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorPageCoverHeight", 180d);
         AssertDouble(theme, "UnieditorPageIconSize", 64d);
         AssertThickness(theme, "UnieditorPageHeaderPadding", new Thickness(0));
+        AssertThickness(theme, "UnieditorPageHeaderContentPadding", new Thickness(30, 32, 30, 0));
+        AssertThickness(theme, "UnieditorPageHeaderCoveredContentPadding", new Thickness(30, 16, 30, 0));
         AssertDouble(theme, "UnieditorPageControlHeight", 28d);
+        AssertDouble(theme, "UnieditorPageControlSpacing", 6d);
+        AssertDouble(theme, "UnieditorPageControlIconSize", 16d);
         AssertCornerRadius(theme, "UnieditorPageControlRadius", new CornerRadius(6));
         AssertDouble(theme, "UnieditorGutterButtonSize", 24d);
         AssertDouble(theme, "UnieditorGutterIconSize", 16d);
