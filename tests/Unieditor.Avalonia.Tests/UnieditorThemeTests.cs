@@ -55,6 +55,43 @@ public sealed class UnieditorThemeTests
         Assert.True(theme.TryGetResource("UnieditorBlockSpacing", null, out _));
         Assert.True(theme.TryGetResource("UnieditorBlockIndent", null, out _));
         Assert.True(theme.TryGetResource("UnieditorCardRadius", null, out _));
+
+        Assert.True(theme.TryGetResource("UnieditorDividerThickness", null, out var dividerThickness));
+        Assert.Equal(1d, Assert.IsType<double>(dividerThickness));
+        Assert.True(theme.TryGetResource("UnieditorPageMaxWidth", null, out var pageMaxWidth));
+        Assert.Equal(760d, Assert.IsType<double>(pageMaxWidth));
+        Assert.True(theme.TryGetResource("UnieditorBlockPadding", null, out var blockPadding));
+        Assert.Equal(new Thickness(0, 2), Assert.IsType<Thickness>(blockPadding));
+        Assert.True(theme.TryGetResource("UnieditorListIndent", null, out var listIndent));
+        Assert.Equal(new Thickness(24, 2, 0, 0), Assert.IsType<Thickness>(listIndent));
+        Assert.True(theme.TryGetResource("UnieditorMarkerMargin", null, out var markerMargin));
+        Assert.Equal(new Thickness(0, 2, 8, 0), Assert.IsType<Thickness>(markerMargin));
+        Assert.True(theme.TryGetResource("UnieditorQuoteBorderThickness", null, out var quoteBorderThickness));
+        Assert.Equal(new Thickness(3, 0, 0, 0), Assert.IsType<Thickness>(quoteBorderThickness));
+        Assert.True(theme.TryGetResource("UnieditorQuotePadding", null, out var quotePadding));
+        Assert.Equal(new Thickness(12, 6, 12, 6), Assert.IsType<Thickness>(quotePadding));
+        Assert.True(theme.TryGetResource("UnieditorDividerMargin", null, out var dividerMargin));
+        Assert.Equal(new Thickness(0, 8), Assert.IsType<Thickness>(dividerMargin));
+        Assert.True(theme.TryGetResource("UnieditorEditorPadding", null, out var editorPadding));
+        Assert.Equal(new Thickness(48, 32), Assert.IsType<Thickness>(editorPadding));
+
+        AssertThemeBrush(theme, "UnieditorBlockMarkerBrush");
+        AssertThemeBrush(theme, "UnieditorQuoteBorderBrush");
+        AssertThemeBrush(theme, "UnieditorQuoteBackgroundBrush");
+        AssertThemeBrush(theme, "UnieditorDividerBrush");
+        AssertThemeBrush(theme, "UnieditorCheckBoxAccentBrush");
+    }
+
+    private static void AssertThemeBrush(UnieditorTheme theme, string key)
+    {
+        Assert.True(theme.TryGetResource(key, ThemeVariant.Light, out var light));
+        Assert.True(theme.TryGetResource(key, ThemeVariant.Dark, out var dark));
+        Assert.True(theme.TryGetResource(key, ThemeVariant.Default, out var fallback));
+        var lightBrush = Assert.IsAssignableFrom<ISolidColorBrush>(light);
+        var darkBrush = Assert.IsAssignableFrom<ISolidColorBrush>(dark);
+        var fallbackBrush = Assert.IsAssignableFrom<ISolidColorBrush>(fallback);
+        Assert.NotEqual(lightBrush.Color, darkBrush.Color);
+        Assert.Equal(lightBrush.Color, fallbackBrush.Color);
     }
 
     [AvaloniaFact]
