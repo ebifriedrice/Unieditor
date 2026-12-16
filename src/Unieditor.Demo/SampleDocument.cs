@@ -145,7 +145,11 @@ internal static class SampleDocument
                 delta: TextDelta.Empty),
         };
 
-        return new Document(new Node(BlockTypes.Page, children: nodes));
+        var pageAttributes = Attrs(
+            (AttributeKeys.PageTitle, "Welcome to Unieditor"),
+            (AttributeKeys.PageIcon, "📔"),
+            (AttributeKeys.PageCover, "violet"));
+        return new Document(new Node(BlockTypes.Page, attributes: pageAttributes, children: nodes));
     }
 
     private static Node Heading(int level, string text)
