@@ -110,7 +110,7 @@ public sealed class ColumnResizeTests
             Pump(window);
 
             Assert.Null(panel.HoveredSplitterIndex);
-            Assert.Null(panel.Cursor);
+            Assert.Same(EditorCursors.Arrow, panel.Cursor);
         }
         finally
         {
@@ -366,7 +366,7 @@ public sealed class ColumnResizeTests
             window.MouseMove(gapWindowPoint, RawInputModifiers.None);
             Pump(window);
             Assert.Null(panel.HoveredSplitterIndex);
-            Assert.Null(panel.Cursor);
+            Assert.Same(EditorCursors.Arrow, panel.Cursor);
 
             MouseDown(window, gapWindowPoint);
             MouseDrag(window, new Point(gapWindowPoint.X + 40d, gapWindowPoint.Y));
