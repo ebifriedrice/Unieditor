@@ -81,6 +81,8 @@ public sealed class SelectionToolbarLinkTests
     [InlineData("not a url")]
     [InlineData("mailto:")]
     [InlineData("http://")]
+    [InlineData("https://")]
+    [InlineData("://bad")]
     public void ApplyLinkRejectsInvalidUrlsAndKeepsEditorOpen(string input)
     {
         using var toolbar = CreateToolbar(0, 5, out _, out var state);
