@@ -65,10 +65,15 @@ public partial class EditorSurface
     {
     }
 
-    internal EditorSurface(Func<DateTime> clock, ILongPressScheduler? longPressScheduler)
+    internal EditorSurface(
+        Func<DateTime> clock,
+        ILongPressScheduler? longPressScheduler,
+        ICaretBlinkScheduler? caretBlinkScheduler = null)
     {
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _longPressScheduler = longPressScheduler ?? new DispatcherLongPressScheduler();
+        _caretBlinkScheduler = caretBlinkScheduler ?? new DispatcherCaretBlinkScheduler();
+        UpdateCaretVisibility();
         AddHandler(
             PointerPressedEvent,
             OnPassiveTouchPressed,
@@ -148,6 +153,7 @@ public partial class EditorSurface
         {
             Focus();
             ResetVerticalGoalPartial();
+            ResetCaretBlink();
             if (TryBeginSelectionHandleDrag(e.Pointer, point, isStartHandle, e.Timestamp))
             {
                 RequestInputPaneActivation();
@@ -166,6 +172,7 @@ public partial class EditorSurface
 
         Focus();
         ResetVerticalGoalPartial();
+        ResetCaretBlink();
 
         if (e.Pointer.Type == PointerType.Touch)
         {

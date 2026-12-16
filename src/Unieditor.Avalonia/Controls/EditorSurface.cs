@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Views;
 using Unieditor.Core.Documents;
@@ -107,6 +108,10 @@ public partial class EditorSurface : TemplatedControl
             {
                 _blockList.Registry = ViewRegistry;
             }
+        }
+        else if (change.Property == IsFocusedProperty)
+        {
+            OnCaretFocusChanged(change.GetNewValue<bool>());
         }
     }
 
