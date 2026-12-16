@@ -385,4 +385,37 @@ public sealed class EditorSurfaceImeTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void TextInputWhileComposingReplacesPreeditWithIncomingText()
+    {
+        var editor = TextEditor(string.Empty, 0);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            var client = FocusAndGetClient(surface);
+
+            client.SetPreeditText("ni");
+            Assert.Equal("ni", InputTestSupport.TextOf(editor, 0));
+            Assert.True(editor.Input.IsComposing);
+
+            InputTestSupport.TypeText(window, "你");
+
+            Assert.Equal("你", InputTestSupport.TextOf(editor, 0));
+            Assert.False(editor.Input.IsComposing);
+            Assert.Null(editor.State.Composition);
+            Assert.Equal(
+                new DocumentSelection(new DocumentPosition(new NodePath(0), 1), new DocumentPosition(new NodePath(0), 1)),
+                editor.Selection);
+            Assert.Equal(1, editor.State.History.UndoCount);
+
+            Assert.True(editor.State.Undo());
+            Assert.Equal(string.Empty, InputTestSupport.TextOf(editor, 0));
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
