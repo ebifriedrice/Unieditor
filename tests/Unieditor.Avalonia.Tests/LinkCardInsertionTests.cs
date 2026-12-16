@@ -166,4 +166,25 @@ public sealed class LinkCardInsertionTests
         Assert.Contains("preview", result.StatusMessage);
         Assert.Single(handler.Requests);
     }
+
+    [Fact]
+    public async Task CreateAsyncHonorsPreCancelledTokenBeforeFetching()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var handler = new FakeHttpMessageHandler(_ =>
+            throw new InvalidOperationException("Handler must not be called."));
+        using var service = new LinkMetadataService(handler, PublicDns());
+
+        var result = await LinkCardInsertion.CreateAsync(
+            service,
+            LinkCardKind.Bookmark,
+            "https://example.com/article",
+            cts.Token);
+
+        Assert.False(result.Success);
+        Assert.True(result.IsCancelled);
+        Assert.Null(result.Data);
+        Assert.Equal(0, handler.RequestCount);
+    }
 }
