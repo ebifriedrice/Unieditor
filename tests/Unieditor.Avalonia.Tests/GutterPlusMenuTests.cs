@@ -164,6 +164,53 @@ public sealed class GutterPlusMenuTests
     }
 
     [AvaloniaFact]
+    public void EscapeClosesPlusMenuAndRestoresFocusWithoutTouchingDocumentOrSelection()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            ["alpha", "bravo", "charlie"],
+            height: 800);
+        try
+        {
+            var selection = DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 2));
+            editor.SetSelection(selection);
+            window.UpdateLayout();
+            var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            BlockOverlayTestSupport.HoverBlock(window, view, block);
+            BlockOverlayTestSupport.ClickControlInView(window, view, view.GutterPlusButton);
+            Assert.True(view.IsBlockInsertMenuOpen);
+            Assert.True(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.NotNull(view.BlockInsertMenuView.Menu);
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(block, view.GutterBlock);
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Null(view.BlockInsertMenuView.Menu);
+            Assert.True(view.Surface.IsFocused);
+            Assert.Equal(selection, editor.Selection);
+            Assert.Equal(3, editor.State.Document.Root.Children.Count);
+            Assert.Equal("alpha", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal("bravo", InputTestSupport.TextOf(editor, 1));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(block, view.GutterBlock);
+
+            InputTestSupport.TypeText(window, "x");
+            window.UpdateLayout();
+
+            Assert.Equal("brxavo", InputTestSupport.TextOf(editor, 1));
+            Assert.Equal(3, editor.State.Document.Root.Children.Count);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void PlusButtonAfterTravelThroughGutterGapOpensInsertMenuForSameBlock()
     {
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(
