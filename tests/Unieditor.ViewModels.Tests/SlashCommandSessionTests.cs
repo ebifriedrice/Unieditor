@@ -314,4 +314,34 @@ public sealed class SlashCommandSessionTests
         Assert.Equal(string.Empty, undoEditor.Slash.Menu.Query);
         Assert.Equal(undoEditor.Slash.Menu.AllItems, undoEditor.Slash.Menu.Items);
     }
+
+    [Fact]
+    public void SessionRaisesObservableNotificationsForOpenQueryAndClose()
+    {
+        var editor = SlashTestHelpers.EditorAt();
+        var changed = new List<string?>();
+        editor.Slash.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+        editor.InsertText("/");
+
+        Assert.Contains(nameof(SlashCommandSession.IsOpen), changed);
+        Assert.Contains(nameof(SlashCommandSession.BlockPath), changed);
+        Assert.Contains(nameof(SlashCommandSession.StartOffset), changed);
+        Assert.Contains(nameof(SlashCommandSession.StartPosition), changed);
+
+        changed.Clear();
+        editor.InsertText("head");
+
+        Assert.Contains(nameof(SlashCommandSession.Query), changed);
+        Assert.Equal("head", editor.Slash.Query);
+
+        changed.Clear();
+        editor.Slash.Dismiss();
+
+        Assert.Contains(nameof(SlashCommandSession.IsOpen), changed);
+        Assert.Contains(nameof(SlashCommandSession.Query), changed);
+        Assert.Contains(nameof(SlashCommandSession.BlockPath), changed);
+        Assert.Contains(nameof(SlashCommandSession.StartOffset), changed);
+        Assert.Contains(nameof(SlashCommandSession.StartPosition), changed);
+    }
 }
