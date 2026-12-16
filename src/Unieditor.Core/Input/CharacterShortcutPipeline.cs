@@ -6,8 +6,8 @@ namespace Unieditor.Core.Input;
 /// An ordered set of <see cref="ICharacterShortcutRule"/> instances. Rules are attempted in
 /// registration order and the first rule returning true consumes the input; when no rule
 /// handles it the caller falls back to ordinary text insertion. The default pipeline holds
-/// the built-in inline delimiter, block prefix and horizontal rule shortcuts, while
-/// extensions can create a custom pipeline or register additional rules on their own.
+/// the built-in inline delimiter, inline math, block prefix and horizontal rule shortcuts,
+/// while extensions can create a custom pipeline or register additional rules on their own.
 /// </summary>
 public sealed class CharacterShortcutPipeline
 {
@@ -39,6 +39,7 @@ public sealed class CharacterShortcutPipeline
         pipeline.Register(new InlineDelimiterShortcutRule());
         pipeline.Register(new BlockPrefixShortcutRule());
         pipeline.Register(new HorizontalRuleShortcutRule());
+        pipeline.Register(new InlineMathShortcutRule());
         return pipeline;
     }
 

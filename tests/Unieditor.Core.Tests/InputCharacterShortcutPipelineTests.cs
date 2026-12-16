@@ -35,11 +35,12 @@ public sealed class InputCharacterShortcutPipelineTests
     {
         var pipeline = CharacterShortcutPipeline.CreateDefault();
 
-        Assert.Equal(3, pipeline.Rules.Count);
+        Assert.Equal(4, pipeline.Rules.Count);
         Assert.IsType<InlineDelimiterShortcutRule>(pipeline.Rules[0]);
         Assert.IsType<BlockPrefixShortcutRule>(pipeline.Rules[1]);
         Assert.IsType<HorizontalRuleShortcutRule>(pipeline.Rules[2]);
-        Assert.Equal(3, CharacterShortcutPipeline.Default.Rules.Count);
+        Assert.IsType<InlineMathShortcutRule>(pipeline.Rules[3]);
+        Assert.Equal(4, CharacterShortcutPipeline.Default.Rules.Count);
     }
 
     [Fact]
