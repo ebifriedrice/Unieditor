@@ -304,4 +304,52 @@ public sealed class DemoLinkCardInsertionTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void AddLinkFlyoutInsertsFallbackBookmarkWhenFetchFails()
+    {
+        var handler = new FakeHttpMessageHandler(_ => TestHttpResponses.Status(HttpStatusCode.NotFound));
+        using var service = new LinkMetadataService(handler, PublicDns());
+        var view = new MainView { LinkMetadataServiceOverride = service };
+        var window = ShowMainView(view);
+        try
+        {
+            Pump(window);
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(21), 0)));
+            Pump(window);
+
+            var (button, flyout) = FindAddLinkButton(view);
+            var form = FindForm(flyout);
+            OpenFlyout(button, flyout, window);
+            form.UrlBox.Text = "https://www.example.com/missing";
+            form.AddButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
+
+            Assert.False(flyout.IsOpen);
+            Assert.Equal(1, handler.RequestCount);
+            Assert.Equal(23, model.Editor.Blocks.Count);
+            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[21]);
+            Assert.True(inserted.IsBookmark);
+            Assert.Equal(new NodePath(21), inserted.Path);
+            Assert.Equal("https://www.example.com/missing", inserted.Url);
+            Assert.Equal(string.Empty, inserted.Title);
+            Assert.Equal(string.Empty, inserted.Description);
+            Assert.Equal("example.com", inserted.SiteName);
+            Assert.Equal("example.com", inserted.DisplayTitle);
+            Assert.Equal(string.Empty, inserted.ThumbnailUrl);
+            Assert.Equal(string.Empty, inserted.Provider);
+            Assert.Equal(string.Empty, inserted.FileName);
+            Assert.Contains("Could not fetch", model.Status);
+            Assert.Contains("preview", model.Status);
+            Assert.Equal(new NodePath(22), model.Editor.Selection!.Start.Path);
+            Assert.IsType<LinkCardBlockView>(editorView.Surface.FindBlockView(inserted));
+            Assert.True(editorView.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
