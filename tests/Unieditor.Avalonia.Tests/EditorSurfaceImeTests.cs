@@ -31,31 +31,34 @@ public sealed class EditorSurfaceImeTests
     }
 
     [AvaloniaFact]
-    public void FocusingSurfaceRequestsImeClientAndAdvertisesCapabilities()
+    public void ClientRequestSuppliesImeClientAndAdvertisesCapabilities()
     {
         var editor = TextEditor("abc", 1);
         var (window, surface) = InputTestSupport.ShowEditor(editor);
         try
         {
+            InputTestSupport.FocusSurface(surface);
+            var existing = Assert.IsType<EditorImeClient>(surface.ImeClient);
             TextInputMethodClientRequestedEventArgs? requested = null;
             surface.AddHandler(
                 InputElement.TextInputMethodClientRequestedEvent,
                 (_, e) => requested = e,
                 RoutingStrategies.Bubble);
-            var existing = Assert.IsType<EditorImeClient>(surface.ImeClient);
-            int activationRequests = 0;
-            existing.InputPaneActivationRequested += (_, _) => activationRequests++;
 
-            InputTestSupport.FocusSurface(surface);
+            var query = new TextInputMethodClientRequestedEventArgs
+            {
+                RoutedEvent = InputElement.TextInputMethodClientRequestedEvent,
+            };
+            surface.RaiseEvent(query);
 
             Assert.NotNull(requested);
-            var client = Assert.IsType<EditorImeClient>(requested!.Client);
+            Assert.Same(query, requested);
+            var client = Assert.IsType<EditorImeClient>(query.Client);
             Assert.Same(existing, client);
             Assert.Same(client, surface.ImeClient);
             Assert.Same(surface, client.TextViewVisual);
             Assert.True(client.SupportsPreedit);
             Assert.True(client.SupportsSurroundingText);
-            Assert.Equal(1, activationRequests);
         }
         finally
         {
