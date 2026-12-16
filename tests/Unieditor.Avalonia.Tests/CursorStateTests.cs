@@ -324,6 +324,87 @@ public sealed class CursorStateTests
     }
 
     [AvaloniaFact]
+    public void PointerLeavingViewResetsSurfaceCursorToArrow()
+    {
+        var (window, view, editor) = ShowMixed();
+        try
+        {
+            var paragraph = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            MoveOverLine(window, view, paragraph);
+            AssertCursorKind(view, EditorCursorKind.IBeam);
+
+            window.MouseMove(new Point(-10d, -10d), RawInputModifiers.None);
+            window.UpdateLayout();
+            AssertCursorKind(view, EditorCursorKind.Arrow);
+            Assert.Same(EditorCursors.Arrow, view.Surface.Cursor);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ReplacingEditorDuringDragRestoresIdleCursorsAndDetachDoesNotThrow()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo", "charlie"]);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, view.GutterDragHandle).Center;
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+
+            window.MouseDown(
+                BlockOverlayTestSupport.WindowPoint(view, window, handleCenter),
+                MouseButton.Left,
+                RawInputModifiers.None);
+            window.MouseMove(
+                BlockOverlayTestSupport.WindowPoint(view, window, dropPoint),
+                RawInputModifiers.LeftMouseButton);
+            window.UpdateLayout();
+            Assert.True(view.IsBlockDragActive);
+            AssertCursorKind(view, EditorCursorKind.Grabbing);
+
+            var replacement = BlockTestSupport.EditorAt(
+                BlockTestSupport.Page(
+                    BlockTestSupport.TextBlock(BlockTypes.Paragraph, "replacement"),
+                    BlockTestSupport.TextBlock(BlockTypes.Paragraph, "second")),
+                new NodePath(0),
+                0);
+            try
+            {
+                view.Editor = replacement;
+                window.UpdateLayout();
+                Assert.False(view.IsBlockDragActive);
+                Assert.Same(EditorCursors.Grab, view.GutterDragHandle.Cursor);
+                Assert.NotEqual(EditorCursorKind.Grabbing, view.SurfaceCursorKind);
+                Assert.NotSame(EditorCursors.Grabbing, view.Cursor);
+                Assert.False(view.IsBlockActionsMenuOpen);
+                Assert.False(view.DropIndicator.IsVisible);
+
+                window.Content = null;
+                window.UpdateLayout();
+                Assert.False(view.IsBlockDragActive);
+                Assert.NotEqual(EditorCursorKind.Grabbing, view.SurfaceCursorKind);
+                Assert.Same(EditorCursors.Grab, view.GutterDragHandle.Cursor);
+            }
+            finally
+            {
+                replacement.Dispose();
+            }
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void ClickWithoutDraggingReturnsToIdleGrabCursorAndOpensActionsMenu()
     {
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo"]);
