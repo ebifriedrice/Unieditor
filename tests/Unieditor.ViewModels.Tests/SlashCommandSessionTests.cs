@@ -205,4 +205,38 @@ public sealed class SlashCommandSessionTests
             DocumentSelection.Collapsed(new DocumentPosition(path, 1)),
             beforeSlash.State.Selection);
     }
+
+    [Fact]
+    public void RangeSelectionOrCaretMovingToAnotherBlockClosesSession()
+    {
+        var rangedEditor = SlashTestHelpers.EditorAt("/head", 5);
+        var path = new NodePath(0);
+        Assert.True(rangedEditor.TryOpenAt(path, 0));
+
+        rangedEditor.SetSelection(DocumentSelection.Create(path, 1, 3));
+
+        Assert.False(rangedEditor.Slash.IsOpen);
+        Assert.Equal("/head", SlashTestHelpers.BlockText(rangedEditor.State.Document, path));
+        Assert.Equal(DocumentSelection.Create(path, 1, 3), rangedEditor.State.Selection);
+        Assert.Equal(string.Empty, rangedEditor.Slash.Query);
+
+        var acrossBlocks = SlashTestHelpers.EditorAt(
+            path,
+            5,
+            TestHelpers.Paragraph("/head"),
+            TestHelpers.Paragraph("next"));
+        Assert.True(acrossBlocks.TryOpenAt(path, 0));
+        Assert.True(acrossBlocks.Slash.IsOpen);
+
+        acrossBlocks.SetCaret(new DocumentPosition(new NodePath(1), 0));
+
+        Assert.False(acrossBlocks.Slash.IsOpen);
+        Assert.Equal("/head", SlashTestHelpers.BlockText(acrossBlocks.State.Document, path));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            acrossBlocks.State.Selection);
+        Assert.Equal(string.Empty, acrossBlocks.Slash.Query);
+        Assert.Equal(string.Empty, acrossBlocks.Slash.Menu.Query);
+        Assert.Equal(acrossBlocks.Slash.Menu.AllItems, acrossBlocks.Slash.Menu.Items);
+    }
 }
