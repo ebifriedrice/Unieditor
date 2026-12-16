@@ -7,17 +7,17 @@ namespace Unieditor.ViewModels.Tests;
 
 public sealed class BlockViewModelRegistryTests
 {
-    private sealed class CalloutBlockViewModel : BlockViewModel
+    private sealed class CustomCalloutBlockViewModel : BlockViewModel
     {
-        public CalloutBlockViewModel(EditorViewModel editor, Node node, NodePath path, int depth)
+        public CustomCalloutBlockViewModel(EditorViewModel editor, Node node, NodePath path, int depth)
             : base(editor, node, path, depth)
         {
         }
     }
 
-    private sealed class ColumnsBlockViewModel : BlockViewModel
+    private sealed class CustomColumnsBlockViewModel : BlockViewModel
     {
-        public ColumnsBlockViewModel(EditorViewModel editor, Node node, NodePath path, int depth)
+        public CustomColumnsBlockViewModel(EditorViewModel editor, Node node, NodePath path, int depth)
             : base(editor, node, path, depth)
         {
         }
@@ -45,6 +45,15 @@ public sealed class BlockViewModelRegistryTests
             registry.Create(editor, TestHelpers.TextBlock(BlockTypes.Quote), path, depth));
         Assert.IsType<DividerBlockViewModel>(
             registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Divider), path, depth));
+        Assert.IsType<CodeBlockViewModel>(
+            registry.Create(editor, TestHelpers.TextBlock(BlockTypes.Code), path, depth));
+        Assert.IsType<CalloutBlockViewModel>(
+            registry.Create(editor, TestHelpers.TextBlock(BlockTypes.Callout), path, depth));
+        Assert.IsType<ColumnListBlockViewModel>(
+            registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.ColumnList), path, depth));
+        Assert.IsType<ColumnBlockViewModel>(
+            registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Column), path, depth));
+        Assert.Equal(11, registry.Count);
 
         var unsupportedNode = TestHelpers.NonTextBlock("future_block");
         var unsupported = Assert.IsType<UnsupportedBlockViewModel>(
@@ -77,7 +86,7 @@ public sealed class BlockViewModelRegistryTests
         IBlockViewModelRegistry contract = registry;
 
         contract.Register("columns", (editor, node, path, depth) =>
-            new ColumnsBlockViewModel(editor, node, path, depth));
+            new CustomColumnsBlockViewModel(editor, node, path, depth));
 
         var editor = TestHelpers.Editor(TestHelpers.Paragraph("seed"));
         var node = TestHelpers.NonTextBlock("columns");
@@ -85,7 +94,7 @@ public sealed class BlockViewModelRegistryTests
 
         var created = registry.Create(editor, node, path, 2);
 
-        var columns = Assert.IsType<ColumnsBlockViewModel>(created);
+        var columns = Assert.IsType<CustomColumnsBlockViewModel>(created);
         Assert.Same(editor, columns.Editor);
         Assert.Equal("columns", columns.Type);
         Assert.Equal(path, columns.Path);
@@ -107,7 +116,7 @@ public sealed class BlockViewModelRegistryTests
         var original = editor.Blocks[0];
 
         registry.Register("card", (owner, node, path, depth) =>
-            new CalloutBlockViewModel(owner, node, path, depth));
+            new CustomCalloutBlockViewModel(owner, node, path, depth));
 
         var transaction = state.CreateTransaction();
         transaction.InsertChildren(
@@ -119,7 +128,7 @@ public sealed class BlockViewModelRegistryTests
 
         Assert.Equal(2, editor.Blocks.Count);
         Assert.Same(original, editor.Blocks[0]);
-        var callout = Assert.IsType<CalloutBlockViewModel>(editor.Blocks[1]);
+        var callout = Assert.IsType<CustomCalloutBlockViewModel>(editor.Blocks[1]);
         Assert.Equal("card", callout.Type);
         var child = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(callout.Children));
         Assert.Equal("inside", child.Content.Text);
