@@ -47,6 +47,12 @@ public sealed class EditorSurfacePointerTests
         return BlockTestSupport.EditorAt(BlockTestSupport.Page(nodes), new NodePath(0), 0);
     }
 
+    private static void TouchTap(Window window, Point point)
+    {
+        using var touch = window.TouchBegin(point, RawInputModifiers.None);
+        window.TouchEnd(touch, point, RawInputModifiers.None);
+    }
+
     private static void TouchDrag(Window window, Point start, Point end)
     {
         using var touch = window.TouchBegin(start, RawInputModifiers.None);
@@ -366,6 +372,48 @@ public sealed class EditorSurfacePointerTests
     }
 
     [AvaloniaFact]
+    public void TouchSmallJitterReleasesAsTap()
+    {
+        var editor = TextEditor("hello world", 0);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            surface.UpdateLayout();
+            var line = Assert.IsType<RichTextLine>(
+                surface.FindLine(InputTestSupport.BlockAt(editor, 0)));
+            var startSurface = InputTestSupport.SurfacePoint(
+                surface,
+                line,
+                CharLocalPoint(line, 4));
+            var endSurface = new Point(startSurface.X + 3, startSurface.Y + 2);
+            Assert.True(surface.TryHitTest(endSurface, out var expected));
+            Assert.NotEqual(0, expected.Offset);
+
+            using var touch = window.TouchBegin(
+                ToWindow(window, surface, startSurface),
+                RawInputModifiers.None);
+            window.TouchMove(
+                touch,
+                ToWindow(window, surface, endSurface),
+                RawInputModifiers.None);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+                editor.Selection);
+
+            window.TouchEnd(
+                touch,
+                ToWindow(window, surface, endSurface),
+                RawInputModifiers.None);
+            Assert.Equal(DocumentSelection.Collapsed(expected), editor.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void TouchHorizontalDragIsIgnored()
     {
         var editor = LongEditor();
@@ -432,6 +480,55 @@ public sealed class EditorSurfacePointerTests
             surface.UpdateLayout();
             Assert.Equal(0, scrollViewer.Offset.Y);
             Assert.Equal(initialSelection, editor.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TouchDoubleAndTripleTapSelectWordThenBlock()
+    {
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var editor = TextEditor("hello world", 0);
+        var (window, surface) = InputTestSupport.ShowEditor(editor, () => now);
+        try
+        {
+            surface.UpdateLayout();
+            var line = Assert.IsType<RichTextLine>(
+                surface.FindLine(InputTestSupport.BlockAt(editor, 0)));
+            var local = CharLocalPoint(line, 7);
+            int expected = line.GetOffsetFromPoint(local);
+            var point = ToWindow(
+                window,
+                surface,
+                InputTestSupport.SurfacePoint(surface, line, local));
+
+            TouchTap(window, point);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), expected)),
+                editor.Selection);
+
+            TouchTap(window, point);
+            Assert.Equal(new DocumentSelection(new NodePath(0), 6, 11), editor.Selection);
+            var block = InputTestSupport.BlockAt(editor, 0);
+            Assert.Equal(6, block.SelectionStart);
+            Assert.Equal(11, block.SelectionEnd);
+            Assert.False(block.HasCaret);
+
+            TouchTap(window, point);
+            Assert.Equal(new DocumentSelection(new NodePath(0), 0, 11), editor.Selection);
+            Assert.Equal(0, block.SelectionStart);
+            Assert.Equal(11, block.SelectionEnd);
+            Assert.False(block.HasCaret);
+
+            now = now.AddSeconds(2);
+            TouchTap(window, point);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), expected)),
+                editor.Selection);
         }
         finally
         {
