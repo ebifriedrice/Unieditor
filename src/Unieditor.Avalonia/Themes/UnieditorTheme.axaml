@@ -4,9 +4,11 @@
       <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
 
   Consumers may override any key after the include. Control themes that map these tokens to
-  RichTextLine and EditorSurface properties live in Themes/UnieditorControls.axaml, and the
-  block view typography and chrome styles live in Themes/UnieditorBlockStyles.axaml; include
-  both style sheets after merging this dictionary.
+  RichTextLine and EditorSurface properties live in Themes/UnieditorControls.axaml, the block
+  view typography and chrome styles live in Themes/UnieditorBlockStyles.axaml, and the
+  selection toolbar styles live in Themes/UnieditorToolbarStyles.axaml. Include all three
+  style sheets after merging this dictionary, in the order controls, block styles, toolbar
+  styles.
 -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -30,6 +32,22 @@
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#FFF5F7FF" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFD1D5DB" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2563EB" />
+      <SolidColorBrush x:Key="UnieditorToolbarSurfaceBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorToolbarBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorToolbarBorderBrush" Color="#FFD1D5DB" />
+      <SolidColorBrush x:Key="UnieditorToolbarForegroundBrush" Color="#FF1F2937" />
+      <SolidColorBrush x:Key="UnieditorToolbarMutedForegroundBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorToolbarHoverBrush" Color="#FFF3F4F6" />
+      <SolidColorBrush x:Key="UnieditorToolbarHoverBackgroundBrush" Color="#FFF3F4F6" />
+      <SolidColorBrush x:Key="UnieditorToolbarActiveBackgroundBrush" Color="#FFDBEAFE" />
+      <SolidColorBrush x:Key="UnieditorToolbarActiveForegroundBrush" Color="#FF1D4ED8" />
+      <SolidColorBrush x:Key="UnieditorToolbarErrorBrush" Color="#FFB91C1C" />
+      <SolidColorBrush x:Key="UnieditorToolbarDisabledForegroundBrush" Color="#FF9CA3AF" />
+      <SolidColorBrush x:Key="UnieditorToolbarButtonBackgroundBrush" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorToolbarButtonBorderBrush" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorToolbarInputBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorToolbarLinkEditorBackgroundBrush" Color="#FFF8FAFC" />
+      <BoxShadows x:Key="UnieditorToolbarShadow">0 4 12 0 #33000000</BoxShadows>
     </ResourceDictionary>
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="UnieditorBackgroundBrush" Color="#FFFFFFFF" />
@@ -49,6 +67,22 @@
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#FFF5F7FF" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFD1D5DB" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2563EB" />
+      <SolidColorBrush x:Key="UnieditorToolbarSurfaceBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorToolbarBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorToolbarBorderBrush" Color="#FFD1D5DB" />
+      <SolidColorBrush x:Key="UnieditorToolbarForegroundBrush" Color="#FF1F2937" />
+      <SolidColorBrush x:Key="UnieditorToolbarMutedForegroundBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorToolbarHoverBrush" Color="#FFF3F4F6" />
+      <SolidColorBrush x:Key="UnieditorToolbarHoverBackgroundBrush" Color="#FFF3F4F6" />
+      <SolidColorBrush x:Key="UnieditorToolbarActiveBackgroundBrush" Color="#FFDBEAFE" />
+      <SolidColorBrush x:Key="UnieditorToolbarActiveForegroundBrush" Color="#FF1D4ED8" />
+      <SolidColorBrush x:Key="UnieditorToolbarErrorBrush" Color="#FFB91C1C" />
+      <SolidColorBrush x:Key="UnieditorToolbarDisabledForegroundBrush" Color="#FF9CA3AF" />
+      <SolidColorBrush x:Key="UnieditorToolbarButtonBackgroundBrush" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorToolbarButtonBorderBrush" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorToolbarInputBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorToolbarLinkEditorBackgroundBrush" Color="#FFF8FAFC" />
+      <BoxShadows x:Key="UnieditorToolbarShadow">0 4 12 0 #33000000</BoxShadows>
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="UnieditorBackgroundBrush" Color="#FF1E1E1E" />
@@ -68,6 +102,22 @@
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#FF252526" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FF3F3F46" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF60A5FA" />
+      <SolidColorBrush x:Key="UnieditorToolbarSurfaceBrush" Color="#FF2D2D30" />
+      <SolidColorBrush x:Key="UnieditorToolbarBackgroundBrush" Color="#FF2D2D30" />
+      <SolidColorBrush x:Key="UnieditorToolbarBorderBrush" Color="#FF3F3F46" />
+      <SolidColorBrush x:Key="UnieditorToolbarForegroundBrush" Color="#FFE5E7EB" />
+      <SolidColorBrush x:Key="UnieditorToolbarMutedForegroundBrush" Color="#FF9CA3AF" />
+      <SolidColorBrush x:Key="UnieditorToolbarHoverBrush" Color="#FF3A3A3E" />
+      <SolidColorBrush x:Key="UnieditorToolbarHoverBackgroundBrush" Color="#FF3A3A3E" />
+      <SolidColorBrush x:Key="UnieditorToolbarActiveBackgroundBrush" Color="#FF1E3A5F" />
+      <SolidColorBrush x:Key="UnieditorToolbarActiveForegroundBrush" Color="#FF93C5FD" />
+      <SolidColorBrush x:Key="UnieditorToolbarErrorBrush" Color="#FFFCA5A5" />
+      <SolidColorBrush x:Key="UnieditorToolbarDisabledForegroundBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorToolbarButtonBackgroundBrush" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorToolbarButtonBorderBrush" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorToolbarInputBackgroundBrush" Color="#FF1E1E1E" />
+      <SolidColorBrush x:Key="UnieditorToolbarLinkEditorBackgroundBrush" Color="#FF252526" />
+      <BoxShadows x:Key="UnieditorToolbarShadow">0 4 12 0 #66000000</BoxShadows>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
@@ -105,4 +155,22 @@
   <Thickness x:Key="UnieditorQuotePadding">12,6,12,6</Thickness>
   <Thickness x:Key="UnieditorDividerMargin">0,8</Thickness>
   <Thickness x:Key="UnieditorEditorPadding">48,32</Thickness>
+
+  <CornerRadius x:Key="UnieditorToolbarCornerRadius">8</CornerRadius>
+  <CornerRadius x:Key="UnieditorToolbarButtonCornerRadius">6</CornerRadius>
+  <Thickness x:Key="UnieditorToolbarBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorToolbarButtonBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorToolbarPadding">6</Thickness>
+  <Thickness x:Key="UnieditorToolbarButtonPadding">8,4</Thickness>
+  <Thickness x:Key="UnieditorToolbarInputPadding">6,4</Thickness>
+  <Thickness x:Key="UnieditorToolbarPickerPadding">4</Thickness>
+  <Thickness x:Key="UnieditorToolbarLinkEditorPadding">4</Thickness>
+  <x:Double x:Key="UnieditorToolbarFontSize">14</x:Double>
+  <x:Double x:Key="UnieditorToolbarButtonMinWidth">32</x:Double>
+  <x:Double x:Key="UnieditorToolbarButtonMinHeight">30</x:Double>
+  <x:Double x:Key="UnieditorToolbarItemSpacing">4</x:Double>
+  <x:Double x:Key="UnieditorToolbarLineSpacing">4</x:Double>
+  <x:Double x:Key="UnieditorToolbarLayoutSpacing">4</x:Double>
+  <x:Double x:Key="UnieditorToolbarBlockPickerMinWidth">160</x:Double>
+  <x:Double x:Key="UnieditorToolbarLinkInputMinWidth">220</x:Double>
 </ResourceDictionary>
