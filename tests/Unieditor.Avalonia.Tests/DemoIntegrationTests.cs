@@ -25,6 +25,10 @@ public sealed class DemoIntegrationTests
 {
     private static readonly Uri LibraryBaseUri = new("avares://Unieditor.Avalonia/");
     private static readonly Uri DemoBaseUri = new("avares://Unieditor.Demo/");
+    private const string SampleIntro =
+        "Unieditor is a quiet, block-based editor. Everything on this page is editable, so click into any line and start typing.";
+    private const string SampleHint =
+        "Type '/' to insert blocks. Select text for formatting.";
 
     private static Window ShowMainView(MainView view, double width = 960, double height = 720)
     {
@@ -77,13 +81,14 @@ public sealed class DemoIntegrationTests
             Assert.Equal(0, model.Editor.Selection.Start.Offset);
 
             var blocks = model.Editor.Blocks;
-            Assert.Equal(22, blocks.Count);
-            Assert.Equal(29, model.Editor.EnumerateBlocks().Count());
+            Assert.Equal(25, blocks.Count);
+            Assert.Equal(32, model.Editor.EnumerateBlocks().Count());
             Assert.Equal(
                 [
+                    BlockTypes.Paragraph,
+                    BlockTypes.Callout,
                     BlockTypes.Heading,
                     BlockTypes.Paragraph,
-                    BlockTypes.Code,
                     BlockTypes.Heading,
                     BlockTypes.BulletedList,
                     BlockTypes.NumberedList,
@@ -91,13 +96,15 @@ public sealed class DemoIntegrationTests
                     BlockTypes.TodoList,
                     BlockTypes.TodoList,
                     BlockTypes.Quote,
-                    BlockTypes.Callout,
+                    BlockTypes.Code,
+                    BlockTypes.Heading,
                     BlockTypes.ColumnList,
-                    BlockTypes.Divider,
                     BlockTypes.Heading,
                     BlockTypes.Paragraph,
                     BlockTypes.Math,
                     BlockTypes.Paragraph,
+                    BlockTypes.Divider,
+                    BlockTypes.Heading,
                     BlockTypes.Paragraph,
                     BlockTypes.Bookmark,
                     BlockTypes.Video,
@@ -105,10 +112,13 @@ public sealed class DemoIntegrationTests
                     BlockTypes.Paragraph,
                 ],
                 blocks.Select(block => block.Type));
-            Assert.Single(blocks[4].Children);
+            Assert.DoesNotContain(blocks.OfType<HeadingBlockViewModel>(), heading => heading.Level == 1);
+            Assert.Equal(SampleIntro, Assert.IsType<ParagraphBlockViewModel>(blocks[0]).Content.Text);
+            Assert.Equal(SampleHint, Assert.IsType<CalloutBlockViewModel>(blocks[1]).Content.Text);
+            Assert.Single(blocks[5].Children);
 
             var surface = editorView.Surface;
-            var codeBlock = Assert.IsType<CodeBlockViewModel>(blocks[2]);
+            var codeBlock = Assert.IsType<CodeBlockViewModel>(blocks[11]);
             Assert.Equal("csharp", codeBlock.Language);
             var codeView = Assert.IsType<CodeBlockView>(surface.FindBlockView(codeBlock));
             Assert.Single(
@@ -118,15 +128,16 @@ public sealed class DemoIntegrationTests
             Assert.Contains("code-line", codeLine.Classes);
             Assert.Contains("Console.WriteLine", codeLine.Content!.Text);
 
-            var calloutBlock = Assert.IsType<CalloutBlockViewModel>(blocks[10]);
+            var calloutBlock = Assert.IsType<CalloutBlockViewModel>(blocks[1]);
             Assert.Equal("💡", calloutBlock.Icon);
+            Assert.Null(calloutBlock.BackgroundColor);
             Assert.IsType<CalloutBlockView>(surface.FindBlockView(calloutBlock));
             var calloutIcon = Assert.Single(
                 surface.FindBlockView(calloutBlock)!.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.Classes.Contains("callout-icon"));
             Assert.Equal("💡", calloutIcon.Text);
 
-            var inlineMathParagraph = Assert.IsType<ParagraphBlockViewModel>(blocks[16]);
+            var inlineMathParagraph = Assert.IsType<ParagraphBlockViewModel>(blocks[17]);
             Assert.Contains(
                 inlineMathParagraph.Content.Runs,
                 run => run.InlineMath == "E = mc^2");
@@ -154,7 +165,7 @@ public sealed class DemoIntegrationTests
             Assert.NotNull(initialFrame);
             initialFrame.Dispose();
 
-            var mathBlock = Assert.IsType<MathBlockViewModel>(blocks[15]);
+            var mathBlock = Assert.IsType<MathBlockViewModel>(blocks[16]);
             Assert.Equal("\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}", mathBlock.Latex);
             Assert.Equal(mathBlock.Latex, mathBlock.DraftLatex);
             Assert.Equal(mathBlock.Latex, mathBlock.PreviewLatex);
@@ -165,7 +176,7 @@ public sealed class DemoIntegrationTests
             Assert.False(mathSurface.EnablePanning);
             Assert.NotNull(mathSurface.Content);
 
-            var columnList = Assert.IsType<ColumnListBlockViewModel>(blocks[11]);
+            var columnList = Assert.IsType<ColumnListBlockViewModel>(blocks[13]);
             Assert.Equal(2, columnList.Columns.Count);
             Assert.IsType<ColumnListBlockView>(surface.FindBlockView(columnList));
             Assert.Equal(2, surface.GetVisualDescendants().OfType<ColumnBlockView>().Count());
@@ -181,7 +192,7 @@ public sealed class DemoIntegrationTests
             InputTestSupport.TypeText(window, "Hello ");
             window.UpdateLayout();
 
-            Assert.Equal("Hello Unieditor Demo", InputTestSupport.TextOf(model.Editor, 0));
+            Assert.Equal("Hello " + SampleIntro, InputTestSupport.TextOf(model.Editor, 0));
 
             model.Editor.SetSelection(DocumentSelection.Create(new NodePath(0), 0, 5));
             Dispatcher.UIThread.RunJobs();
@@ -246,27 +257,27 @@ public sealed class DemoIntegrationTests
             var model = Assert.IsType<DemoViewModel>(view.DataContext);
             var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
             model.Editor.SetSelection(DocumentSelection.Collapsed(
-                new DocumentPosition(new NodePath(21), 0)));
+                new DocumentPosition(new NodePath(24), 0)));
 
             items[2].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            Assert.Equal(23, model.Editor.Blocks.Count);
-            var insertedMath = Assert.IsType<MathBlockViewModel>(model.Editor.Blocks[21]);
-            Assert.Equal(new NodePath(21), insertedMath.Path);
+            Assert.Equal(26, model.Editor.Blocks.Count);
+            var insertedMath = Assert.IsType<MathBlockViewModel>(model.Editor.Blocks[24]);
+            Assert.Equal(new NodePath(24), insertedMath.Path);
             Assert.Equal(string.Empty, insertedMath.Latex);
-            var followingParagraph = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[22]);
-            Assert.Equal(new NodePath(22), followingParagraph.Path);
-            Assert.Equal(new NodePath(22), model.Editor.Selection!.Start.Path);
+            var followingParagraph = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[25]);
+            Assert.Equal(new NodePath(25), followingParagraph.Path);
+            Assert.Equal(new NodePath(25), model.Editor.Selection!.Start.Path);
             Assert.IsType<MathBlockView>(editorView.Surface.FindBlockView(insertedMath));
             Assert.True(editorView.Surface.IsFocused);
 
             items[0].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            Assert.Equal(23, model.Editor.Blocks.Count);
-            var insertedCode = Assert.IsType<CodeBlockViewModel>(model.Editor.Blocks[22]);
-            Assert.Equal(new NodePath(22), insertedCode.Path);
+            Assert.Equal(26, model.Editor.Blocks.Count);
+            var insertedCode = Assert.IsType<CodeBlockViewModel>(model.Editor.Blocks[25]);
+            Assert.Equal(new NodePath(25), insertedCode.Path);
             Assert.True(editorView.Surface.IsFocused);
         }
         finally
@@ -289,7 +300,7 @@ public sealed class DemoIntegrationTests
             var surface = editorView.Surface;
             var blocks = model.Editor.Blocks;
 
-            var bookmark = Assert.IsType<LinkCardBlockViewModel>(blocks[18]);
+            var bookmark = Assert.IsType<LinkCardBlockViewModel>(blocks[21]);
             Assert.True(bookmark.IsBookmark);
             Assert.Equal("https://avaloniaui.net", bookmark.Url);
             Assert.Equal("Avalonia UI", bookmark.Title);
@@ -301,7 +312,7 @@ public sealed class DemoIntegrationTests
             Assert.True(FindLinkCardFallback(bookmarkView).IsVisible);
             Assert.Null(FindLinkCardImage(bookmarkView).Source);
 
-            var video = Assert.IsType<LinkCardBlockViewModel>(blocks[19]);
+            var video = Assert.IsType<LinkCardBlockViewModel>(blocks[22]);
             Assert.True(video.IsVideo);
             Assert.Equal("Getting Started with Avalonia", video.Title);
             Assert.Equal("YouTube", video.Provider);
@@ -314,7 +325,7 @@ public sealed class DemoIntegrationTests
             Assert.True(FindLinkCardFallback(videoView).IsVisible);
             Assert.Null(FindLinkCardImage(videoView).Source);
 
-            var pdf = Assert.IsType<LinkCardBlockViewModel>(blocks[20]);
+            var pdf = Assert.IsType<LinkCardBlockViewModel>(blocks[23]);
             Assert.True(pdf.IsPdf);
             Assert.Equal("unieditor-guide.pdf", pdf.DisplayTitle);
             Assert.Equal("unieditor-guide.pdf", pdf.FileName);
@@ -358,10 +369,11 @@ public sealed class DemoIntegrationTests
         var model = new DemoViewModel();
         try
         {
-            Assert.Equal(22, model.Editor.Blocks.Count);
+            Assert.Equal(25, model.Editor.Blocks.Count);
             var json = model.SaveJson();
             Assert.Contains("\"document\"", json);
-            Assert.Contains("Unieditor Demo", json);
+            Assert.Contains("Welcome to Unieditor", json);
+            Assert.Contains("Type '/' to insert blocks. Select text for formatting.", json);
             Assert.Contains("\"type\": \"code\"", json);
             Assert.Contains("\"type\": \"callout\"", json);
             Assert.Contains("\"type\": \"column_list\"", json);
@@ -380,7 +392,7 @@ public sealed class DemoIntegrationTests
             Assert.Contains("New", model.Status);
 
             model.ResetSample();
-            Assert.Equal(22, model.Editor.Blocks.Count);
+            Assert.Equal(25, model.Editor.Blocks.Count);
             Assert.Contains("restored", model.Status);
 
             Assert.False(model.LoadJson("not json"));
@@ -389,8 +401,8 @@ public sealed class DemoIntegrationTests
             var loaded = model.LoadJson(json);
             Assert.True(loaded);
             Assert.Contains("Opened", model.Status);
-            Assert.Equal(22, model.Editor.Blocks.Count);
-            Assert.Equal("Unieditor Demo", InputTestSupport.TextOf(model.Editor, 0));
+            Assert.Equal(25, model.Editor.Blocks.Count);
+            Assert.Equal(SampleIntro, InputTestSupport.TextOf(model.Editor, 0));
         }
         finally
         {
