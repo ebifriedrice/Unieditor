@@ -378,4 +378,28 @@ public sealed class SelectionToolbarTests
         Assert.True(toolbar.FormatItems.Single(item => item.Key == "bold").IsActive);
         Assert.True(toolbar.BlockTypes.Single(item => item.Key == "heading2").IsActive);
     }
+
+    [Fact]
+    public void FormatItemsRefreshForPendingMarksAtCollapsedCaret()
+    {
+        var state = TestHelpers.Collapsed(
+            TestHelpers.Page(TestHelpers.Paragraph("hi")),
+            new NodePath(0),
+            2);
+        using var toolbar = CreateToolbar(state, out var editor);
+        var bold = toolbar.FormatItems.Single(item => item.Key == "bold");
+        Assert.False(toolbar.IsVisible);
+        Assert.False(bold.IsActive);
+
+        editor.ToggleBoldCommand.Execute(null);
+
+        Assert.False(toolbar.IsVisible);
+        Assert.True(bold.IsActive);
+        Assert.True(state.PendingMarks.GetBool(InlineKeys.Bold));
+
+        editor.ToggleBoldCommand.Execute(null);
+
+        Assert.False(bold.IsActive);
+        Assert.False(toolbar.IsVisible);
+    }
 }
