@@ -778,4 +778,43 @@ public sealed class SlashCommandExecutionTests
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(2), 0)),
             dividerEditor.State.Selection);
     }
+
+    [Fact]
+    public void MoveSelectionAndDirectExecuteUseHighlightedAndExplicitItems()
+    {
+        var path = new NodePath(0);
+        var editor = SlashTestHelpers.EditorAt();
+        editor.InsertText("/");
+        editor.InsertText("head");
+        editor.Slash.MoveSelection(1);
+        Assert.Equal(BlockInsertKind.Heading2, editor.Slash.Menu.SelectedItem?.Kind);
+
+        Assert.True(editor.Slash.ExecuteSelected());
+
+        Assert.False(editor.Slash.IsOpen);
+        var selected = Assert.Single(editor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.Heading, selected.Type);
+        Assert.Equal(2, selected.Attributes.GetInt(AttributeKeys.Level));
+        Assert.Equal(string.Empty, selected.Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 0)),
+            editor.State.Selection);
+
+        var directEditor = SlashTestHelpers.EditorAt();
+        directEditor.InsertText("/");
+        Assert.True(directEditor.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.Heading3)));
+
+        Assert.False(directEditor.Slash.IsOpen);
+        var direct = Assert.Single(directEditor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.Heading, direct.Type);
+        Assert.Equal(3, direct.Attributes.GetInt(AttributeKeys.Level));
+        Assert.Equal(string.Empty, direct.Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 0)),
+            directEditor.State.Selection);
+
+        directEditor.Slash.MoveSelection(1);
+        Assert.Equal(0, directEditor.Slash.Menu.SelectedIndex);
+        Assert.Equal(string.Empty, directEditor.Slash.Menu.Query);
+    }
 }
