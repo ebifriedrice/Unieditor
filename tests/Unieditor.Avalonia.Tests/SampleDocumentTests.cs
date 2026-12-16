@@ -62,15 +62,15 @@ public sealed class SampleDocumentTests
         {
             var editor = model.Editor;
             var blocks = editor.Blocks;
-            Assert.Equal(25, blocks.Count);
-            Assert.Equal(32, editor.EnumerateBlocks().Count());
+            Assert.Equal(27, blocks.Count);
+            Assert.Equal(52, editor.EnumerateBlocks().Count());
             Assert.Equal(BlockTypes.Page, editor.State.Document.Root.Type);
             Assert.Equal(new NodePath(0), editor.Selection!.Start.Path);
             Assert.Equal(0, editor.Selection.Start.Offset);
 
             Assert.DoesNotContain(blocks.OfType<HeadingBlockViewModel>(), heading => heading.Level == 1);
             Assert.Equal(
-                ["Text and formatting", "Lists and structure", "Columns", "Math", "Link cards"],
+                ["Text and formatting", "Lists and structure", "Columns", "Math", "Link cards", "Tables"],
                 blocks.OfType<HeadingBlockViewModel>().Select(heading => heading.Content.Text).ToArray());
 
             var intro = Assert.IsType<ParagraphBlockViewModel>(blocks[0]);
@@ -135,12 +135,35 @@ public sealed class SampleDocumentTests
             Assert.Equal("unieditor-guide.pdf", pdf.FileName);
             Assert.Equal("https://example.com/files/unieditor-guide.pdf", pdf.Url);
 
-            var trailing = Assert.IsType<ParagraphBlockViewModel>(blocks[24]);
+            var tableHeading = Assert.IsType<HeadingBlockViewModel>(blocks[24]);
+            Assert.Equal("Tables", tableHeading.Content.Text);
+            var table = Assert.IsType<TableBlockViewModel>(blocks[25]);
+            Assert.Equal(3, table.Rows);
+            Assert.Equal(3, table.Columns);
+            Assert.True(table.HeaderRow);
+            Assert.False(table.HeaderColumn);
+            Assert.Equal(
+                ["Feature", "Status", "Notes"],
+                Enumerable.Range(0, 3)
+                    .Select(column => Assert.IsType<ParagraphBlockViewModel>(
+                        Assert.Single(Assert.IsType<TableCellBlockViewModel>(table.CellAt(0, column)).Blocks))
+                        .Content.Text)
+                    .ToArray());
+            var editableCell = Assert.IsType<TableCellBlockViewModel>(table.CellAt(1, 0));
+            var editableParagraph = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(editableCell.Blocks));
+            Assert.Equal("Editable cells hold rich text, links and lists.", editableParagraph.Content.Text);
+            Assert.Contains(editableParagraph.Content.Runs, run => run.Text == "cells" && run.Bold);
+            var keyboardCell = Assert.IsType<TableCellBlockViewModel>(table.CellAt(2, 2));
+            Assert.Equal(
+                "Tab advances to the next cell and adds a row at the end.",
+                Assert.IsType<ParagraphBlockViewModel>(Assert.Single(keyboardCell.Blocks)).Content.Text);
+
+            var trailing = Assert.IsType<ParagraphBlockViewModel>(blocks[26]);
             Assert.Equal(string.Empty, trailing.Content.Text);
 
             var textBlocks = editor.EnumerateBlocks().OfType<TextBlockViewModel>().ToList();
-            Assert.Equal(24, textBlocks.Count);
-            Assert.Equal(988, textBlocks.Sum(block => block.Content.Length));
+            Assert.Equal(34, textBlocks.Count);
+            Assert.Equal(1161, textBlocks.Sum(block => block.Content.Length));
         }
         finally
         {
