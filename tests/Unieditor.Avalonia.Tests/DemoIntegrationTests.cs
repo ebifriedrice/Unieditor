@@ -30,7 +30,7 @@ public sealed class DemoIntegrationTests
     private const string SampleHint =
         "Type '/' to insert blocks. Select text for formatting.";
 
-    private static Window ShowMainView(MainView view, double width = 960, double height = 720)
+    private static Window ShowMainView(MainView view, double width = 1100, double height = 820)
     {
         var window = new Window
         {
@@ -39,6 +39,10 @@ public sealed class DemoIntegrationTests
             RequestedThemeVariant = ThemeVariant.Light,
         };
         window.Resources.MergedDictionaries.Add(new UnieditorTheme());
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(LibraryBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorIcons.axaml"),
+        });
         window.Resources.MergedDictionaries.Add(new DemoBrand());
         window.Styles.Add(new FluentTheme());
         window.Styles.Add(new StyleInclude(LibraryBaseUri)
@@ -52,6 +56,10 @@ public sealed class DemoIntegrationTests
         window.Styles.Add(new StyleInclude(LibraryBaseUri)
         {
             Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(LibraryBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml"),
         });
         window.Styles.Add(new StyleInclude(DemoBaseUri)
         {
