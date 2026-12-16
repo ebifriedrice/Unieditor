@@ -633,6 +633,18 @@ public class ColumnListPanel : Panel
         }
 
         var dx = position.X - _dragStartPoint.X;
+        if (Math.Abs(dx) <= 1e-9d)
+        {
+            if (_previewWidths is not null)
+            {
+                _previewWidths = null;
+                InvalidateMeasure();
+            }
+
+            _dragMoved = false;
+            return;
+        }
+
         var candidateLeft = start[leftIndex] + dx / _dragContentWidth;
         if (!double.IsFinite(candidateLeft))
         {
