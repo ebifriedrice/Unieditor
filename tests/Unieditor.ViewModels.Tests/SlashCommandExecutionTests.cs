@@ -654,4 +654,36 @@ public sealed class SlashCommandExecutionTests
             DocumentSelection.Collapsed(new DocumentPosition(cellPath, 4)),
             editor.State.Selection);
     }
+
+    [Fact]
+    public void ExecuteSelectedAndExecuteReturnFalseWhenClosedOrWithoutSelection()
+    {
+        var editor = SlashTestHelpers.EditorAt();
+        var item = SlashTestHelpers.CatalogItem(BlockInsertKind.Heading1);
+        var initialDocument = editor.State.Document;
+
+        Assert.False(editor.Slash.ExecuteSelected());
+        Assert.False(editor.Slash.Execute(item));
+        Assert.Same(initialDocument, editor.State.Document);
+        Assert.Equal(0, editor.State.History.UndoCount);
+
+        editor.InsertText("/");
+        editor.InsertText("zzzz");
+        var noMatchDocument = editor.State.Document;
+        var undoBefore = editor.State.History.UndoCount;
+
+        Assert.True(editor.Slash.IsOpen);
+        Assert.Null(editor.Slash.Menu.SelectedItem);
+        Assert.False(editor.Slash.ExecuteSelected());
+        Assert.True(editor.Slash.IsOpen);
+        Assert.Same(noMatchDocument, editor.State.Document);
+        Assert.Equal(undoBefore, editor.State.History.UndoCount);
+        Assert.Equal("/zzzz", SlashTestHelpers.BlockText(editor.State.Document, new NodePath(0)));
+
+        editor.Slash.Dismiss();
+
+        Assert.False(editor.Slash.Execute(item));
+        Assert.Same(noMatchDocument, editor.State.Document);
+        Assert.Equal(undoBefore, editor.State.History.UndoCount);
+    }
 }
