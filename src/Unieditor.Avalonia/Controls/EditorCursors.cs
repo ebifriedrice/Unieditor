@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Input;
-using Avalonia.Media;
 using Avalonia.Media.Imaging;
 
 namespace Unieditor.Avalonia.Controls;
@@ -12,52 +11,151 @@ public enum EditorCursorKind
     IBeam,
     Grab,
     Grabbing,
+    Pointer,
+    ResizeHorizontal,
 }
 
 /// <summary>
-/// Cached cursor instances for editor interactions. Text and platform cursors use Avalonia's
-/// standard cursor factory, while the grab and grabbing hands are rendered from simple vector
-/// rectangles into 32px bitmaps with a dark outline and white fill so the same shape stays
-/// visible over light and dark page backgrounds. Bitmap cursor creation can be unavailable on
-/// some platforms or before the platform is initialized, so every path falls back to a cached
-/// standard cursor (Hand or SizeAll) and never throws from property access.
+/// Cached cursor instances for editor interactions. By default every shape resolves to the
+/// platform standard cursor the host operating system provides (Arrow, Ibeam, Hand and
+/// SizeWestEast), so Unieditor looks native out of the box and matches system cursor themes.
+/// Setting <see cref="UseCustomCursors"/> to true opts the host into the bespoke Lucide
+/// cursor artwork instead: mouse-pointer-2 for the default arrow, text-cursor for the
+/// I-beam, pointer for interactive hand targets, hand-grab and hand-fist for gutter drag
+/// states and move-horizontal for column splitters. Custom cursors are rendered once into
+/// cached 24px anti-aliased bitmaps, and bitmap cursor creation can be unavailable on some
+/// platforms or before the platform is initialized, so every path falls back to a cached
+/// standard cursor and never throws from property access.
 /// </summary>
 public static class EditorCursors
 {
-    private const int CursorBitmapSize = 32;
-    private const double OutlineWidth = 3d;
-
-    private static readonly Lazy<Cursor?> ArrowLazy = new(() => CreateStandardCursor(StandardCursorType.Arrow));
-    private static readonly Lazy<Cursor?> IBeamLazy = new(() => CreateStandardCursor(StandardCursorType.Ibeam));
-    private static readonly Lazy<Cursor?> HandLazy = new(() => CreateStandardCursor(StandardCursorType.Hand));
-    private static readonly Lazy<(Cursor? Cursor, bool IsCustom)> GrabLazy =
-        new(() => CreateCustomOrFallbackValue(() => RenderHandCursor(grabbing: false), GrabHotspot, StandardCursorType.Hand));
-    private static readonly Lazy<(Cursor? Cursor, bool IsCustom)> GrabbingLazy =
-        new(() => CreateCustomOrFallbackValue(() => RenderHandCursor(grabbing: true), GrabbingHotspot, StandardCursorType.SizeAll));
-
+    private static volatile bool _useCustomCursors;
     private static readonly List<RenderTargetBitmap> KeptBitmaps = new();
+    private static readonly object KeptBitmapsGate = new();
 
-    /// <summary>Hotspot for the open-hand grab cursor, near the index fingertip.</summary>
-    public static PixelPoint GrabHotspot { get; } = new(13, 5);
+    private static readonly Lazy<Cursor?> SystemArrowLazy =
+        new(() => CreateStandardCursor(StandardCursorType.Arrow));
+    private static readonly Lazy<Cursor?> SystemIBeamLazy =
+        new(() => CreateStandardCursor(StandardCursorType.Ibeam));
+    private static readonly Lazy<Cursor?> SystemHandLazy =
+        new(() => CreateStandardCursor(StandardCursorType.Hand));
+    private static readonly Lazy<Cursor?> SystemResizeHorizontalLazy =
+        new(() => CreateStandardCursor(StandardCursorType.SizeWestEast));
+
+    private static readonly Lazy<(Cursor? Cursor, bool IsCustom)> CustomArrowLazy =
+        new(() => CreateCustomCursor(EditorCursorKind.Arrow, ArrowHotspot, StandardCursorType.Arrow));
+    private static readonly Lazy<(Cursor? Cursor, bool IsCustom)> CustomIBeamLazy =
+        new(() => CreateCustomCursor(EditorCursorKind.IBeam, IBeamHotspot, StandardCursorType.Ibeam));
+    private static readonly Lazy<(Cursor? Cursor, bool IsCustom)> CustomPointerLazy =
+        new(() => CreateCustomCursor(EditorCursorKind.Pointer, PointerHotspot, StandardCursorType.Hand));
+    private static readonly Lazy<(Cursor? Cursor, bool IsCustom)> CustomGrabLazy =
+        new(() => CreateCustomCursor(EditorCursorKind.Grab, GrabHotspot, StandardCursorType.Hand));
+    private static readonly Lazy<(Cursor? Cursor, bool IsCustom)> CustomGrabbingLazy =
+        new(() => CreateCustomCursor(EditorCursorKind.Grabbing, GrabbingHotspot, StandardCursorType.Hand));
+    private static readonly Lazy<(Cursor? Cursor, bool IsCustom)> CustomResizeHorizontalLazy =
+        new(() => CreateCustomCursor(
+            EditorCursorKind.ResizeHorizontal,
+            ResizeHorizontalHotspot,
+            StandardCursorType.SizeWestEast));
+
+    /// <summary>
+    /// Opt-in switch for the bespoke Lucide cursor artwork. Defaults to false, which keeps
+    /// the platform standard cursors everywhere in the editor chrome. Set this before
+    /// loading Unieditor's style sheets or constructing editor controls so style-resolved
+    /// cursors pick up the chosen mode; controls that resolve cursors dynamically and are
+    /// already alive are refreshed through <see cref="UseCustomCursorsChanged"/>.
+    /// </summary>
+    public static bool UseCustomCursors
+    {
+        get => _useCustomCursors;
+        set
+        {
+            if (_useCustomCursors == value)
+            {
+                return;
+            }
+
+            _useCustomCursors = value;
+            UseCustomCursorsChanged?.Invoke(null, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Raised after <see cref="UseCustomCursors"/> changes so live controls can refresh.</summary>
+    public static event EventHandler? UseCustomCursorsChanged;
+
+    /// <summary>Hotspot for the default arrow cursor, at the arrow tip.</summary>
+    public static PixelPoint ArrowHotspot { get; } = EditorCursorArt.MapHotspot(2.9d, 2.9d);
+
+    /// <summary>Hotspot for the text I-beam cursor, at its center.</summary>
+    public static PixelPoint IBeamHotspot { get; } = EditorCursorArt.MapHotspot(12d, 12d);
+
+    /// <summary>Hotspot for the pointer hand cursor, at the index fingertip.</summary>
+    public static PixelPoint PointerHotspot { get; } = EditorCursorArt.MapHotspot(8d, 2d);
+
+    /// <summary>Alias for <see cref="PointerHotspot"/> matching the public Hand cursor property.</summary>
+    public static PixelPoint HandHotspot => PointerHotspot;
+
+    /// <summary>Hotspot for the open-hand grab cursor, near the middle fingertip.</summary>
+    public static PixelPoint GrabHotspot { get; } = EditorCursorArt.MapHotspot(12d, 6d);
 
     /// <summary>Hotspot for the closed-hand grabbing cursor, at the palm center.</summary>
-    public static PixelPoint GrabbingHotspot { get; } = new(16, 15);
+    public static PixelPoint GrabbingHotspot { get; } = EditorCursorArt.MapHotspot(12d, 12d);
 
-    public static Cursor? Arrow => ArrowLazy.Value;
+    /// <summary>Hotspot for the horizontal resize cursor, at its center.</summary>
+    public static PixelPoint ResizeHorizontalHotspot { get; } = EditorCursorArt.MapHotspot(12d, 12d);
 
-    public static Cursor? IBeam => IBeamLazy.Value;
+    public static Cursor? Arrow => UseCustomCursors ? CustomArrowLazy.Value.Cursor : SystemArrowLazy.Value;
 
-    public static Cursor? Hand => HandLazy.Value;
+    public static Cursor? IBeam => UseCustomCursors ? CustomIBeamLazy.Value.Cursor : SystemIBeamLazy.Value;
 
-    public static Cursor? Grab => GrabLazy.Value.Cursor;
+    /// <summary>Interactive hand pointer used by links and chrome buttons.</summary>
+    public static Cursor? Hand => UseCustomCursors ? CustomPointerLazy.Value.Cursor : SystemHandLazy.Value;
 
-    public static Cursor? Grabbing => GrabbingLazy.Value.Cursor;
+    /// <summary>Semantic alias for <see cref="Hand"/> used by link hover states.</summary>
+    public static Cursor? Pointer => Hand;
+
+    /// <summary>Open hand used while hovering the gutter drag handle.</summary>
+    public static Cursor? Grab => UseCustomCursors ? CustomGrabLazy.Value.Cursor : SystemHandLazy.Value;
+
+    /// <summary>Closed hand used while dragging a block.</summary>
+    public static Cursor? Grabbing => UseCustomCursors ? CustomGrabbingLazy.Value.Cursor : SystemHandLazy.Value;
+
+    /// <summary>Left-right resize cursor used on column splitters.</summary>
+    public static Cursor? ResizeHorizontal =>
+        UseCustomCursors ? CustomResizeHorizontalLazy.Value.Cursor : SystemResizeHorizontalLazy.Value;
+
+    /// <summary>True when the arrow cursor was created from the rendered bitmap rather than fallback.</summary>
+    public static bool ArrowUsesCustomBitmap => UseCustomCursors && CustomArrowLazy.Value.IsCustom;
+
+    /// <summary>True when the I-beam cursor was created from the rendered bitmap rather than fallback.</summary>
+    public static bool IBeamUsesCustomBitmap => UseCustomCursors && CustomIBeamLazy.Value.IsCustom;
+
+    /// <summary>True when the hand pointer cursor was created from the rendered bitmap rather than fallback.</summary>
+    public static bool HandUsesCustomBitmap => UseCustomCursors && CustomPointerLazy.Value.IsCustom;
+
+    /// <summary>True when the pointer cursor was created from the rendered bitmap rather than fallback.</summary>
+    public static bool PointerUsesCustomBitmap => HandUsesCustomBitmap;
 
     /// <summary>True when the grab cursor was created from the rendered bitmap rather than fallback.</summary>
-    public static bool GrabUsesCustomBitmap => GrabLazy.Value.IsCustom;
+    public static bool GrabUsesCustomBitmap => UseCustomCursors && CustomGrabLazy.Value.IsCustom;
 
     /// <summary>True when the grabbing cursor was created from the rendered bitmap rather than fallback.</summary>
-    public static bool GrabbingUsesCustomBitmap => GrabbingLazy.Value.IsCustom;
+    public static bool GrabbingUsesCustomBitmap => UseCustomCursors && CustomGrabbingLazy.Value.IsCustom;
+
+    /// <summary>True when the horizontal resize cursor was created from the rendered bitmap rather than fallback.</summary>
+    public static bool ResizeHorizontalUsesCustomBitmap =>
+        UseCustomCursors && CustomResizeHorizontalLazy.Value.IsCustom;
+
+    private static (Cursor? Cursor, bool IsCustom) CreateCustomCursor(
+        EditorCursorKind kind,
+        PixelPoint hotspot,
+        StandardCursorType fallbackType)
+    {
+        return CreateCustomOrFallbackValue(
+            () => EditorCursorArt.Render(kind),
+            hotspot,
+            fallbackType);
+    }
 
     /// <summary>
     /// Attempts to create a bitmap cursor and falls back to a standard cursor of
@@ -72,7 +170,16 @@ public static class EditorCursors
         try
         {
             var bitmap = bitmapFactory();
-            return (new Cursor(bitmap, hotspot), true);
+            var cursor = new Cursor(bitmap, hotspot);
+            // Keep rendered bitmaps rooted for the lifetime of the process because platform
+            // cursor implementations may keep a native reference without owning the managed
+            // bitmap, and these cached cursors are process-wide.
+            lock (KeptBitmapsGate)
+            {
+                KeptBitmaps.Add(bitmap);
+            }
+
+            return (cursor, true);
         }
         catch
         {
@@ -90,78 +197,5 @@ public static class EditorCursors
         {
             return null;
         }
-    }
-
-    private static RenderTargetBitmap RenderHandCursor(bool grabbing)
-    {
-        var bitmap = new RenderTargetBitmap(
-            new PixelSize(CursorBitmapSize, CursorBitmapSize),
-            new Vector(96d, 96d));
-        var shapes = grabbing ? CreateGrabbingShapes() : CreateGrabShapes();
-        var outlinePen = new Pen(Brushes.Black, OutlineWidth);
-        using (var context = bitmap.CreateDrawingContext())
-        {
-            // Stroke every shape first, then fill all shapes. Filling covers the internal
-            // halves of the strokes and any seams between overlapping fingers and palm,
-            // leaving a clean dark outline around the combined white silhouette.
-            foreach (var shape in shapes)
-            {
-                context.DrawRectangle(
-                    null,
-                    outlinePen,
-                    shape.Bounds,
-                    shape.Radius,
-                    shape.Radius,
-                    default);
-            }
-
-            foreach (var shape in shapes)
-            {
-                context.DrawRectangle(
-                    Brushes.White,
-                    null,
-                    shape.Bounds,
-                    shape.Radius,
-                    shape.Radius,
-                    default);
-            }
-        }
-
-        // Keep rendered bitmaps rooted for the lifetime of the process because platform
-        // cursor implementations may keep a native reference without owning the managed
-        // bitmap, and these cached cursors are process-wide.
-        KeptBitmaps.Add(bitmap);
-        return bitmap;
-    }
-
-    private readonly record struct Shape(Rect Bounds, double Radius);
-
-    private static Shape[] CreateGrabShapes()
-    {
-        // Open hand: palm, four upright fingers and a thumb extending to the left.
-        return
-        [
-            new Shape(new Rect(8.5d, 14d, 15.5d, 13.5d), 5.5d),
-            new Shape(new Rect(8.5d, 5.5d, 3.6d, 13d), 1.8d),
-            new Shape(new Rect(12.4d, 3.8d, 3.6d, 14.5d), 1.8d),
-            new Shape(new Rect(16.3d, 4.6d, 3.6d, 14d), 1.8d),
-            new Shape(new Rect(20.2d, 7d, 3.4d, 12d), 1.7d),
-            new Shape(new Rect(4.2d, 14.5d, 7.5d, 4.4d), 2.2d),
-        ];
-    }
-
-    private static Shape[] CreateGrabbingShapes()
-    {
-        // Closed fist: compact palm, four folded knuckles along the top and a thumb
-        // crossing the front left edge.
-        return
-        [
-            new Shape(new Rect(8.2d, 11.5d, 16.5d, 14.5d), 5.5d),
-            new Shape(new Rect(8.5d, 8.2d, 4d, 7.5d), 2d),
-            new Shape(new Rect(12.8d, 7.2d, 4d, 8d), 2d),
-            new Shape(new Rect(17.1d, 8d, 4d, 7.5d), 2d),
-            new Shape(new Rect(21.4d, 10d, 3.4d, 6.5d), 1.7d),
-            new Shape(new Rect(5.2d, 14.8d, 8d, 4.6d), 2.3d),
-        ];
     }
 }

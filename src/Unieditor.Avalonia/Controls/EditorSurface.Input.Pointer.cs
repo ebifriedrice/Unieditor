@@ -107,16 +107,28 @@ public partial class EditorSurface
 
     partial void OnEditorChangedPointerPartial(EditorViewModel? oldEditor, EditorViewModel? newEditor)
     {
+        ReleaseLinkPointerCapture();
         EndPointerDrag(releaseCapture: true);
+        ClearLinkPress();
         ClearPassiveTouch(releaseCapture: true);
         ResetTouchSelectionState();
     }
 
     partial void OnDetachedPointerPartial()
     {
+        ReleaseLinkPointerCapture();
         EndPointerDrag(releaseCapture: true);
+        ClearLinkPress();
         ClearPassiveTouch(releaseCapture: true);
         ResetTouchSelectionState();
+    }
+
+    private void ReleaseLinkPointerCapture()
+    {
+        if (_linkPressPointer is { } pointer && ReferenceEquals(pointer.Captured, this))
+        {
+            pointer.Capture(null);
+        }
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -195,6 +207,16 @@ public partial class EditorSurface
 
         if (!editor.IsEditable)
         {
+            int readOnlyClickCount = UpdateClickCount(point);
+            TrackLinkPress(e.Pointer, point, readOnlyClickCount, e.KeyModifiers);
+            if (_linkPressPointer is not null && ReferenceEquals(_linkPressPointer, e.Pointer))
+            {
+                _linkPressReadOnly = true;
+                e.Pointer.Capture(this);
+                e.Handled = true;
+                return;
+            }
+
             base.OnPointerPressed(e);
             return;
         }
@@ -209,6 +231,7 @@ public partial class EditorSurface
         _pointerInteractionActive = true;
         bool shifted = (e.KeyModifiers & global::Avalonia.Input.KeyModifiers.Shift) != 0;
         int clickCount = UpdateClickCount(point);
+        TrackLinkPress(e.Pointer, point, clickCount, e.KeyModifiers);
         bool startDrag;
         if (shifted)
         {
@@ -251,6 +274,19 @@ public partial class EditorSurface
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
+        if (_linkPressPointer is not null && ReferenceEquals(e.Pointer, _linkPressPointer))
+        {
+            var linkPoint = e.GetCurrentPoint(this);
+            if (!linkPoint.Properties.IsLeftButtonPressed)
+            {
+                _linkPressMoved = true;
+            }
+            else
+            {
+                MarkLinkPressMovedIfNeeded(e.Pointer, linkPoint.Position);
+            }
+        }
+
         if (e.Pointer.Type != PointerType.Touch)
         {
             ClearTouchSelectionForNonTouchInput();
@@ -310,6 +346,22 @@ public partial class EditorSurface
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
+        if (_linkPressReadOnly &&
+            _linkPressPointer is not null &&
+            ReferenceEquals(e.Pointer, _linkPressPointer))
+        {
+            var releasePoint = e.GetPosition(this);
+            TryConsumeLinkClick(e.Pointer, releasePoint);
+            if (ReferenceEquals(e.Pointer.Captured, this))
+            {
+                e.Pointer.Capture(null);
+            }
+
+            e.Handled = true;
+            base.OnPointerReleased(e);
+            return;
+        }
+
         if (!_isPointerDown ||
             _activePointer is null ||
             !ReferenceEquals(e.Pointer, _activePointer))
@@ -350,6 +402,8 @@ public partial class EditorSurface
             return;
         }
 
+        var mouseReleasePoint = e.GetPosition(this);
+        TryConsumeLinkClick(e.Pointer, mouseReleasePoint);
         EndPointerDrag(releaseCapture: true);
         e.Handled = true;
         base.OnPointerReleased(e);
@@ -658,13 +712,24 @@ public partial class EditorSurface
     private void ApplyTouchTap(Point point)
     {
         var editor = Editor;
-        if (editor is null || !editor.IsEditable)
+        if (editor is null)
         {
             return;
         }
 
         if (!new Rect(Bounds.Size).Contains(point))
         {
+            return;
+        }
+
+        if (!editor.IsEditable)
+        {
+            int readOnlyTapCount = UpdateClickCount(point);
+            if (readOnlyTapCount == 1 && TryGetLaunchUriAt(point, out var readOnlyUri))
+            {
+                _ = OpenLinkAsync(readOnlyUri);
+            }
+
             return;
         }
 
@@ -689,6 +754,11 @@ public partial class EditorSurface
                     break;
                 default:
                     editor.BeginSelection(position);
+                    if (TryGetLaunchUriAt(point, out var uri))
+                    {
+                        _ = OpenLinkAsync(uri);
+                    }
+
                     break;
             }
 
@@ -716,6 +786,7 @@ public partial class EditorSurface
         _isTouchPointer = false;
         _touchGestureState = TouchGestureState.None;
         _pointerInteractionActive = false;
+        ClearLinkPress();
         if (releaseCapture && pointer is not null && ReferenceEquals(pointer.Captured, this))
         {
             pointer.Capture(null);
@@ -870,6 +941,11 @@ public partial class EditorSurface
 
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
+        if (_linkPressPointer is not null && ReferenceEquals(e.Pointer, _linkPressPointer))
+        {
+            ClearLinkPress();
+        }
+
         if (_activePointer is not null && ReferenceEquals(e.Pointer, _activePointer))
         {
             EndPointerDrag(releaseCapture: false);

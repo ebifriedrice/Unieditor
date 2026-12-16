@@ -62,33 +62,7 @@ public partial class LinkCardBlockView : UserControl
 
     public static bool TryCreateLaunchUri(string? url, [NotNullWhen(true)] out Uri? uri)
     {
-        uri = null;
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            return false;
-        }
-
-        var trimmed = url.Trim();
-        try
-        {
-            if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed))
-            {
-                return false;
-            }
-
-            if (!string.Equals(parsed.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            uri = parsed;
-            return true;
-        }
-        catch (UriFormatException)
-        {
-            return false;
-        }
+        return LinkUriHelper.TryCreateLaunchUri(url, allowMailto: false, out uri);
     }
 
     internal async Task<bool> OpenUrlAsync()

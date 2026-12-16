@@ -120,7 +120,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Focusable" Value="False" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
   </Style>
   <Style Selector="controls|ToolbarButton.toolbar-icon-button:pointerover">
     <Setter Property="Background" Value="{DynamicResource UnieditorToolbarHoverBrush}" />
@@ -167,6 +167,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
   </Style>
   <Style Selector="TextBox.toolbar-link-input">
+    <Setter Property="Cursor" Value="{controls:EditorCursor IBeam}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
@@ -205,7 +206,7 @@
     <Setter Property="FontSize" Value="{DynamicResource UnieditorToolbarFontSize}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="PART_Border"
@@ -263,7 +264,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Focusable" Value="False" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="PART_Border"
@@ -314,7 +315,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Focusable" Value="False" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="PART_Border"

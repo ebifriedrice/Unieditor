@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Unieditor.Core.Documents;
 
 namespace Unieditor.Avalonia.Controls;
@@ -43,7 +44,6 @@ public class ColumnListPanel : Panel
     private const double SplitterHitWidth = 10d;
     private const double DoubleClickDistance = 6d;
     private static readonly TimeSpan DoubleClickInterval = TimeSpan.FromMilliseconds(500);
-    private static readonly Cursor SizeWestEastCursor = new(StandardCursorType.SizeWestEast);
 
     private readonly Func<DateTime> _clock;
     private readonly SplitterIndicatorVisual _splitterIndicator;
@@ -88,6 +88,20 @@ public class ColumnListPanel : Panel
             OnPanelPointerMoved,
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        EditorCursors.UseCustomCursorsChanged += OnCursorModeChanged;
+    }
+
+    private void OnCursorModeChanged(object? sender, EventArgs e)
+    {
+        if (_splitterCursorActive)
+        {
+            Cursor = EditorCursors.ResizeHorizontal;
+        }
     }
 
     /// <summary>
@@ -549,6 +563,7 @@ public class ColumnListPanel : Panel
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        EditorCursors.UseCustomCursorsChanged -= OnCursorModeChanged;
         CancelActiveDrag(releaseCapture: true, invalidate: false);
         ClearHover(invalidate: false);
         UnhookEscape();
@@ -802,7 +817,7 @@ public class ColumnListPanel : Panel
             }
 
             _cursorBeforeSplitter = Cursor;
-            Cursor = SizeWestEastCursor;
+            Cursor = EditorCursors.ResizeHorizontal;
             _splitterCursorActive = true;
             return;
         }

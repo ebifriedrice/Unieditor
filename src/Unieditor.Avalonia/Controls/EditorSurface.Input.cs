@@ -73,6 +73,8 @@ public partial class EditorSurface
         }
     }
 
+    partial void OnEditorStateChangedCursorPartial();
+
     private void OnEditorStateChanged(object? sender, EditorStateChangedEventArgs e)
     {
         if (!_isAttached)
@@ -87,6 +89,11 @@ public partial class EditorSurface
             if (!_pointerInteractionActive)
             {
                 BringCaretIntoView();
+            }
+
+            if (e.DocumentChanged)
+            {
+                OnEditorStateChangedCursorPartial();
             }
         }
     }

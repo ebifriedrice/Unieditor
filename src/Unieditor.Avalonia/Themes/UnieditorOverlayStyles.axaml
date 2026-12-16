@@ -228,7 +228,7 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorOverlayLabelFontSize}" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="PART_Border"
@@ -351,7 +351,7 @@
     <Setter Property="Padding" Value="{DynamicResource UnieditorOverlayIconButtonPadding}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="PART_Border"
@@ -419,7 +419,7 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="PART_Border"
@@ -459,7 +459,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayGutterCornerRadius}" />
     <Setter Property="Background" Value="{DynamicResource UnieditorOverlayRowBackgroundBrush}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
   </Style>
 
   <Style Selector="Border.gutter-button:pointerover">
@@ -502,7 +502,7 @@
     <Setter Property="MinHeight" Value="{DynamicResource UnieditorGutterButtonSize}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayGutterCornerRadius}" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="ToolTip.Placement" Value="Bottom" />
     <Setter Property="ToolTip.HorizontalOffset" Value="0" />
     <Setter Property="ToolTip.VerticalOffset" Value="{DynamicResource UnieditorTooltipOffset}" />
@@ -569,6 +569,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRowCornerRadius}" />
   </Style>
   <Style Selector="TextBox.action-menu-search">
+    <Setter Property="Cursor" Value="{controls:EditorCursor IBeam}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Background" Value="{DynamicResource UnieditorSubtleSurfaceBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />

@@ -3,7 +3,13 @@
 ## Lucide
 
 Unieditor embeds the path data of selected Lucide icons as Avalonia `StreamGeometry`
-resources in `src/Unieditor.Avalonia/Themes/UnieditorIcons.axaml`.
+resources in `src/Unieditor.Avalonia/Themes/UnieditorIcons.axaml`. The opt-in bespoke
+editor cursors are rendered from the path data of the official Lucide icons
+`mouse-pointer-2`, `text-cursor`, `pointer`, `hand-grab`, `hand-fist` and
+`move-horizontal`, vendored as SVG files under
+`src/Unieditor.Avalonia/Assets/Lucide/` and copied verbatim into
+`src/Unieditor.Avalonia/Controls/EditorCursorArt.cs`. The same ISC license and
+attribution below cover those cursor assets.
 
 - Source: https://github.com/lucide-icons/lucide
 - Icon directory: https://github.com/lucide-icons/lucide/tree/main/icons

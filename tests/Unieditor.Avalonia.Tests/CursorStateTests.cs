@@ -192,20 +192,36 @@ public sealed class CursorStateTests
     }
 
     [AvaloniaFact]
-    public void CustomCursorCreationFallsBackSafelyAndCachesInstances()
+    public void SystemCursorModeUsesPlatformCursorsAndFallsBackSafely()
     {
+        Assert.False(EditorCursors.UseCustomCursors);
         Assert.NotNull(EditorCursors.Arrow);
         Assert.NotNull(EditorCursors.IBeam);
         Assert.NotNull(EditorCursors.Hand);
+        Assert.NotNull(EditorCursors.Pointer);
         Assert.NotNull(EditorCursors.Grab);
         Assert.NotNull(EditorCursors.Grabbing);
+        Assert.NotNull(EditorCursors.ResizeHorizontal);
+        Assert.Same(EditorCursors.Hand, EditorCursors.Pointer);
+        Assert.Same(EditorCursors.Hand, EditorCursors.Grab);
+        Assert.Same(EditorCursors.Hand, EditorCursors.Grabbing);
         Assert.Same(EditorCursors.Grab, EditorCursors.Grab);
         Assert.Same(EditorCursors.Grabbing, EditorCursors.Grabbing);
-        Assert.True(EditorCursors.GrabUsesCustomBitmap);
-        Assert.True(EditorCursors.GrabbingUsesCustomBitmap);
-        Assert.NotSame(EditorCursors.Grab, EditorCursors.Grabbing);
+        Assert.False(EditorCursors.ArrowUsesCustomBitmap);
+        Assert.False(EditorCursors.IBeamUsesCustomBitmap);
+        Assert.False(EditorCursors.HandUsesCustomBitmap);
+        Assert.False(EditorCursors.GrabUsesCustomBitmap);
+        Assert.False(EditorCursors.GrabbingUsesCustomBitmap);
+        Assert.False(EditorCursors.ResizeHorizontalUsesCustomBitmap);
+        Assert.Equal("Arrow", EditorCursors.Arrow?.ToString());
+        Assert.Equal("Ibeam", EditorCursors.IBeam?.ToString());
+        Assert.Equal("Hand", EditorCursors.Hand?.ToString());
+        Assert.Equal("Hand", EditorCursors.Grab?.ToString());
+        Assert.Equal("Hand", EditorCursors.Grabbing?.ToString());
+        Assert.Equal("SizeWestEast", EditorCursors.ResizeHorizontal?.ToString());
         Assert.NotSame(EditorCursors.IBeam, EditorCursors.Arrow);
-        Assert.NotSame(EditorCursors.Hand, EditorCursors.Grab);
+        Assert.NotSame(EditorCursors.Hand, EditorCursors.Arrow);
+        Assert.NotSame(EditorCursors.Hand, EditorCursors.ResizeHorizontal);
         Assert.NotEqual(EditorCursors.GrabHotspot, EditorCursors.GrabbingHotspot);
 
         var failed = EditorCursors.CreateCustomOrFallbackValue(
