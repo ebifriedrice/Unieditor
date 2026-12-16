@@ -36,6 +36,41 @@ public sealed class EditorSurfacePointerTests
         return new Point(bounds.Left + bounds.Width * 0.25, bounds.Top + bounds.Height * 0.5);
     }
 
+    private static EditorViewModel LongEditor(int blockCount = 60)
+    {
+        var nodes = new Node[blockCount];
+        for (int i = 0; i < blockCount; i++)
+        {
+            nodes[i] = BlockTestSupport.TextBlock(BlockTypes.Paragraph, $"line {i}");
+        }
+
+        return BlockTestSupport.EditorAt(BlockTestSupport.Page(nodes), new NodePath(0), 0);
+    }
+
+    private static void TouchDrag(Window window, Point start, Point end)
+    {
+        using var touch = window.TouchBegin(start, RawInputModifiers.None);
+        window.TouchMove(touch, end, RawInputModifiers.None);
+        window.TouchEnd(touch, end, RawInputModifiers.None);
+    }
+
+    private static Point VisibleTextPoint(EditorSurface surface)
+    {
+        surface.UpdateLayout();
+        var bounds = new Rect(0, 0, surface.Bounds.Width, surface.Bounds.Height);
+        foreach (var (line, _) in surface.EnumerateRealizedLines())
+        {
+            var local = new Point(line.Bounds.Width * 0.25, line.Bounds.Height * 0.5);
+            var point = InputTestSupport.SurfacePoint(surface, line, local);
+            if (bounds.Contains(point))
+            {
+                return point;
+            }
+        }
+
+        throw new InvalidOperationException("No visible text line found.");
+    }
+
     [AvaloniaFact]
     public void ClickMapsToCaretOffsetAndFocusesSurface()
     {
@@ -270,6 +305,133 @@ public sealed class EditorSurfacePointerTests
             Assert.Equal(
                 DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), expected)),
                 editor.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TouchVerticalDragScrollsWithoutChangingSelection()
+    {
+        var editor = LongEditor();
+        Assert.NotNull(editor.Selection);
+        var initialSelection = editor.Selection!;
+        var (window, surface) = InputTestSupport.ShowEditor(editor, width: 500, height: 220);
+        try
+        {
+            surface.UpdateLayout();
+            var scrollViewer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            Assert.True(scrollViewer.Extent.Height > scrollViewer.Viewport.Height);
+            var startSurface = VisibleTextPoint(surface);
+            var start = ToWindow(window, surface, startSurface);
+
+            using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            var jitterSurface = new Point(startSurface.X + 3, startSurface.Y + 2);
+            window.TouchMove(
+                touch,
+                ToWindow(window, surface, jitterSurface),
+                RawInputModifiers.None);
+            Assert.Equal(0, scrollViewer.Offset.Y);
+            Assert.Equal(initialSelection, editor.Selection);
+
+            var midSurface = new Point(startSurface.X + 5, startSurface.Y - 40);
+            window.TouchMove(
+                touch,
+                ToWindow(window, surface, midSurface),
+                RawInputModifiers.None);
+            Assert.InRange(scrollViewer.Offset.Y, 39d, 41d);
+            Assert.Equal(0, scrollViewer.Offset.X);
+            Assert.Equal(initialSelection, editor.Selection);
+
+            var endSurface = new Point(startSurface.X + 6, startSurface.Y - 120);
+            var end = ToWindow(window, surface, endSurface);
+            window.TouchMove(touch, end, RawInputModifiers.None);
+            window.TouchEnd(touch, end, RawInputModifiers.None);
+            surface.UpdateLayout();
+
+            Assert.InRange(scrollViewer.Offset.Y, 119d, 121d);
+            Assert.Equal(0, scrollViewer.Offset.X);
+            Assert.Equal(initialSelection, editor.Selection);
+            Assert.True(editor.Selection!.IsCollapsed);
+            Assert.False(editor.Toolbar.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TouchHorizontalDragIsIgnored()
+    {
+        var editor = LongEditor();
+        Assert.NotNull(editor.Selection);
+        var initialSelection = editor.Selection!;
+        var (window, surface) = InputTestSupport.ShowEditor(editor, width: 500, height: 220);
+        try
+        {
+            surface.UpdateLayout();
+            var scrollViewer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            var startSurface = VisibleTextPoint(surface);
+            var endSurface = new Point(startSurface.X + 120, startSurface.Y);
+
+            TouchDrag(
+                window,
+                ToWindow(window, surface, startSurface),
+                ToWindow(window, surface, endSurface));
+
+            Assert.Equal(0, scrollViewer.Offset.Y);
+            Assert.Equal(0, scrollViewer.Offset.X);
+            Assert.Equal(initialSelection, editor.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TouchDragClampsScrollOffsetAtBoundaries()
+    {
+        var editor = LongEditor();
+        Assert.NotNull(editor.Selection);
+        var initialSelection = editor.Selection!;
+        var (window, surface) = InputTestSupport.ShowEditor(editor, width: 500, height: 220);
+        try
+        {
+            surface.UpdateLayout();
+            var scrollViewer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            double maxOffset = scrollViewer.Extent.Height - scrollViewer.Viewport.Height;
+            Assert.True(maxOffset > 100d);
+
+            var startSurface = VisibleTextPoint(surface);
+            TouchDrag(
+                window,
+                ToWindow(window, surface, startSurface),
+                ToWindow(window, surface, new Point(startSurface.X, startSurface.Y + 80)));
+            Assert.Equal(0, scrollViewer.Offset.Y);
+
+            startSurface = VisibleTextPoint(surface);
+            TouchDrag(
+                window,
+                ToWindow(window, surface, startSurface),
+                ToWindow(window, surface, new Point(startSurface.X, startSurface.Y - 5000)));
+            surface.UpdateLayout();
+            Assert.InRange(scrollViewer.Offset.Y, maxOffset - 0.5d, maxOffset + 0.5d);
+
+            startSurface = VisibleTextPoint(surface);
+            TouchDrag(
+                window,
+                ToWindow(window, surface, startSurface),
+                ToWindow(window, surface, new Point(startSurface.X, startSurface.Y + 5000)));
+            surface.UpdateLayout();
+            Assert.Equal(0, scrollViewer.Offset.Y);
+            Assert.Equal(initialSelection, editor.Selection);
         }
         finally
         {
