@@ -164,4 +164,24 @@ public sealed class RichTextLineInlineMathTests
             }
         }
     }
+
+    [AvaloniaFact]
+    public void HitTestingInsideAtomPicksNearestLogicalBoundary()
+    {
+        var line = RichTextLineTestSupport.CreateMeasured(Content(Atom("x^2")), width: 400);
+        var bounds = line.GetRangeBounds(0, 1);
+        Assert.True(bounds.Width > 0);
+        Assert.True(bounds.Height > 0);
+        double y = bounds.Y + bounds.Height / 2d;
+
+        Assert.Equal(0, line.GetOffsetFromPoint(new Point(bounds.X + bounds.Width * 0.25, y)));
+        Assert.Equal(1, line.GetOffsetFromPoint(new Point(bounds.X + bounds.Width * 0.75, y)));
+
+        var before = line.GetCaretRect(0);
+        var after = line.GetCaretRect(1);
+        Assert.Equal(before.X, bounds.X, precision: 1);
+        Assert.Equal(after.X, bounds.Right, precision: 1);
+        Assert.Equal(before, line.GetCaretRect(-10));
+        Assert.Equal(after, line.GetCaretRect(10));
+    }
 }
