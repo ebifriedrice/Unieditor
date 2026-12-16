@@ -66,4 +66,25 @@ public sealed class SlashCommandTriggerTests
         Assert.Equal([BlockInsertKind.CodeBlock], middle.Slash.Menu.Items.Select(item => item.Kind));
         Assert.Equal(11, middle.State.Selection!.Start.Offset);
     }
+
+    [Fact]
+    public void TypingSlashInsideWordOrUrlDoesNotOpenSession()
+    {
+        var midWord = SlashTestHelpers.EditorAt("abc", 3);
+
+        midWord.InsertText("/");
+
+        Assert.Equal("abc/", SlashTestHelpers.BlockText(midWord.State.Document, new NodePath(0)));
+        Assert.False(midWord.Slash.IsOpen);
+        Assert.Equal(string.Empty, midWord.Slash.Query);
+        Assert.Equal(midWord.Slash.Menu.AllItems, midWord.Slash.Menu.Items);
+
+        var url = SlashTestHelpers.EditorAt("https:", 6);
+
+        url.InsertText("/");
+
+        Assert.Equal("https:/", SlashTestHelpers.BlockText(url.State.Document, new NodePath(0)));
+        Assert.False(url.Slash.IsOpen);
+        Assert.Equal(string.Empty, url.Slash.Query);
+    }
 }
