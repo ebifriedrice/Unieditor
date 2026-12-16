@@ -363,6 +363,71 @@ public static class BlockCommands
     }
 
     /// <summary>
+    /// Inserts a block of <paramref name="type"/> at an explicit document anchor. When
+    /// <paramref name="replaceEmptyParagraph"/> is true, <paramref name="before"/> is false and
+    /// the anchor addresses an empty plain paragraph, that paragraph is replaced in place so
+    /// dropping a file onto a blank line does not leave an extra blank behind; otherwise the
+    /// block is inserted immediately before or after the anchor. Text targets select the start
+    /// of the new block, while non-text targets ensure a following empty paragraph and place
+    /// the caret in it so typing continues outside the media block. Returns the inserted
+    /// block's path, or null when the anchor is the root or does not exist. Records one
+    /// structural undo step.
+    /// </summary>
+    public static NodePath? InsertBlockAtAnchor(
+        EditorState state,
+        NodePath anchorPath,
+        string type,
+        Attributes? attributes = null,
+        bool before = false,
+        bool replaceEmptyParagraph = true)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        if (anchorPath.IsRoot ||
+            !state.Document.TryGetNode(anchorPath, out var anchor) ||
+            anchor is null)
+        {
+            return null;
+        }
+
+        var definition = state.BlockRegistry.Get(type);
+        var transaction = state.CreateTransaction();
+        NodePath blockPath;
+        if (!before &&
+            replaceEmptyParagraph &&
+            IsEmptyPlainParagraph(anchor) &&
+            !string.Equals(type, BlockTypes.Paragraph, StringComparison.Ordinal))
+        {
+            transaction.SetNode(
+                anchorPath,
+                CreateBlock(definition, attributes, delta: null).WithId(anchor.Id));
+            blockPath = anchorPath;
+        }
+        else
+        {
+            var parentPath = anchorPath.Parent!.Value;
+            var index = anchorPath.Segments[^1];
+            var insertIndex = before ? index : index + 1;
+            transaction.InsertChildren(parentPath, insertIndex, CreateBlock(definition, attributes, delta: null));
+            blockPath = parentPath.Append(insertIndex);
+        }
+
+        DocumentPosition caret;
+        if (definition.IsTextBlock)
+        {
+            caret = new DocumentPosition(blockPath, 0);
+        }
+        else
+        {
+            caret = new DocumentPosition(EnsureFollowingParagraph(transaction, blockPath), 0);
+        }
+
+        transaction.SetSelection(DocumentSelection.Collapsed(caret));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction) ? blockPath : null;
+    }
+
+    /// <summary>
     /// Inserts a block at the current caret block, replacing an empty plain paragraph in place
     /// when the target is not itself a paragraph and inserting after the caret block otherwise.
     /// Text targets select the start of the new block; non-text targets ensure a following empty
