@@ -1,5 +1,7 @@
+using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
+using Unieditor.Core.Text;
 using Unieditor.ViewModels.Toolbar;
 using Xunit;
 
@@ -77,5 +79,52 @@ public sealed class SelectionToolbarTests
         Assert.Same(editor.ToggleStrikethroughCommand, toolbar.FormatItems[3].Command);
         Assert.Same(editor.ToggleInlineCodeCommand, toolbar.FormatItems[4].Command);
         Assert.Same(editor, toolbar.Editor);
+    }
+
+    [Fact]
+    public void FormatItemsTrackActiveMarksAcrossSelectionAndToggleCommands()
+    {
+        var document = TestHelpers.Page(
+            new Node(
+                BlockTypes.Paragraph,
+                delta: TextDelta.FromOperations(
+                [
+                    new TextInsert("ab", TestHelpers.Attrs((InlineKeys.Bold, true))),
+                    new TextInsert("cd"),
+                    new TextInsert("ef", TestHelpers.Attrs((InlineKeys.Bold, true))),
+                ])));
+        var state = TestHelpers.Ranged(document, new NodePath(0), 0, new NodePath(0), 2);
+        using var toolbar = CreateToolbar(state, out var editor);
+        var bold = toolbar.FormatItems.Single(item => item.Key == "bold");
+        var italic = toolbar.FormatItems.Single(item => item.Key == "italic");
+
+        Assert.True(bold.IsActive);
+        Assert.False(italic.IsActive);
+
+        state.SetSelection(DocumentSelection.Create(new NodePath(0), 1, 2));
+        Assert.True(bold.IsActive);
+
+        state.SetSelection(DocumentSelection.Create(new NodePath(0), 2, 4));
+        Assert.False(bold.IsActive);
+
+        state.SetSelection(DocumentSelection.Create(new NodePath(0), 1, 5));
+        Assert.False(bold.IsActive);
+
+        state.SetSelection(DocumentSelection.Create(new NodePath(0), 2, 4));
+        bold.Command.Execute(null);
+
+        Assert.True(bold.IsActive);
+        Assert.True(FormattingCommands.IsBoldActive(state));
+
+        bold.Command.Execute(null);
+
+        Assert.False(bold.IsActive);
+        Assert.False(FormattingCommands.IsBoldActive(state));
+
+        italic.Command.Execute(null);
+
+        Assert.True(italic.IsActive);
+        Assert.True(FormattingCommands.IsItalicActive(state));
+        Assert.False(bold.IsActive);
     }
 }
