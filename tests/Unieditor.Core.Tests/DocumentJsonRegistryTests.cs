@@ -165,6 +165,85 @@ public sealed class DocumentJsonRegistryTests
     }
 
     [Fact]
+    public void LinkCardBlocksAndMetadataRoundTripThroughRegistry()
+    {
+        var registry = BlockRegistry.CreateDefault();
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            children:
+            [
+                new Node(
+                    BlockTypes.Bookmark,
+                    Attributes.Empty
+                        .Set(AttributeKeys.Url, "https://avaloniaui.net")
+                        .Set(AttributeKeys.Title, "Avalonia UI")
+                        .Set(AttributeKeys.Description, "Cross-platform .NET UI framework")
+                        .Set(AttributeKeys.SiteName, "Avalonia")),
+                new Node(
+                    BlockTypes.Video,
+                    Attributes.Empty
+                        .Set(AttributeKeys.Url, "https://www.youtube.com/watch?v=example")
+                        .Set(AttributeKeys.Title, "Getting started")
+                        .Set(AttributeKeys.Provider, "YouTube")
+                        .Set(AttributeKeys.ThumbnailUrl, "https://i.ytimg.com/vi/example/hqdefault.jpg")),
+                new Node(
+                    BlockTypes.Pdf,
+                    Attributes.Empty
+                        .Set(AttributeKeys.Url, "https://example.com/files/guide.pdf")
+                        .Set(AttributeKeys.FileName, "guide.pdf")),
+            ]));
+
+        var json = DocumentJson.Serialize(document, registry);
+        var parsed = JsonNode.Parse(json)!["document"]!["children"]!.AsArray();
+        Assert.Equal(3, parsed.Count);
+        Assert.Equal(BlockTypes.Bookmark, parsed[0]!["type"]!.GetValue<string>());
+        Assert.Equal(
+            "https://avaloniaui.net",
+            parsed[0]!["data"]![AttributeKeys.Url]!.GetValue<string>());
+        Assert.Equal(
+            "Avalonia UI",
+            parsed[0]!["data"]![AttributeKeys.Title]!.GetValue<string>());
+        Assert.Equal(
+            "Cross-platform .NET UI framework",
+            parsed[0]!["data"]![AttributeKeys.Description]!.GetValue<string>());
+        Assert.Equal(
+            "Avalonia",
+            parsed[0]!["data"]![AttributeKeys.SiteName]!.GetValue<string>());
+        Assert.Equal(
+            "YouTube",
+            parsed[1]!["data"]![AttributeKeys.Provider]!.GetValue<string>());
+        Assert.Equal(
+            "https://i.ytimg.com/vi/example/hqdefault.jpg",
+            parsed[1]!["data"]![AttributeKeys.ThumbnailUrl]!.GetValue<string>());
+        Assert.Equal(
+            "guide.pdf",
+            parsed[2]!["data"]![AttributeKeys.FileName]!.GetValue<string>());
+
+        var reloaded = DocumentJson.Deserialize(json, registry);
+        Assert.Equal(3, reloaded.Root.Children.Count);
+        var bookmark = reloaded.Root.Children[0];
+        Assert.Equal(BlockTypes.Bookmark, bookmark.Type);
+        Assert.Null(bookmark.Delta);
+        Assert.Equal("https://avaloniaui.net", bookmark.Attributes.GetString(AttributeKeys.Url));
+        Assert.Equal("Avalonia UI", bookmark.Attributes.GetString(AttributeKeys.Title));
+        Assert.Equal("Cross-platform .NET UI framework", bookmark.Attributes.GetString(AttributeKeys.Description));
+        Assert.Equal("Avalonia", bookmark.Attributes.GetString(AttributeKeys.SiteName));
+        var video = reloaded.Root.Children[1];
+        Assert.Equal(BlockTypes.Video, video.Type);
+        Assert.Null(video.Delta);
+        Assert.Equal("YouTube", video.Attributes.GetString(AttributeKeys.Provider));
+        Assert.Equal(
+            "https://i.ytimg.com/vi/example/hqdefault.jpg",
+            video.Attributes.GetString(AttributeKeys.ThumbnailUrl));
+        var pdf = reloaded.Root.Children[2];
+        Assert.Equal(BlockTypes.Pdf, pdf.Type);
+        Assert.Null(pdf.Delta);
+        Assert.Equal("guide.pdf", pdf.Attributes.GetString(AttributeKeys.FileName));
+
+        Assert.Equal(json, DocumentJson.Serialize(reloaded, registry));
+    }
+
+    [Fact]
     public void NodeOverloadsUseRegistryAndRejectNullRegistry()
     {
         var registry = CreateCustomRegistry();
