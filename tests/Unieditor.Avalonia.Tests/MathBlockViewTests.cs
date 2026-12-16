@@ -183,6 +183,205 @@ public sealed class MathBlockViewTests
     }
 
     [AvaloniaFact]
+    public void BeginEditShowsTextBoxWithDraftAndUpdatesPreviewOnTextChange()
+    {
+        var (editor, block) = CreateMathEditor();
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            block.BeginEditCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.True(block.IsEditing);
+            var card = FindCard(view);
+            Assert.Contains("math-editing", card.Classes);
+            Assert.DoesNotContain("math-display", card.Classes);
+
+            var textBox = FindTextBox(view);
+            Assert.True(textBox.IsVisible);
+            Assert.Equal("x^2", textBox.Text);
+            Assert.True(textBox.AcceptsReturn);
+            Assert.Contains("JetBrains Mono", textBox.FontFamily.Name);
+            Assert.Equal(14d, textBox.FontSize);
+            Assert.Equal(new Thickness(8, 6), textBox.Padding);
+
+            var apply = FindButton(view, "math-apply");
+            var cancel = FindButton(view, "math-cancel");
+            Assert.True(apply.IsVisible);
+            Assert.True(cancel.IsVisible);
+            Assert.Equal("Apply", apply.Content);
+            Assert.Equal("Cancel", cancel.Content);
+            Assert.NotNull(apply.Command);
+            Assert.NotNull(cancel.Command);
+
+            var mathView = FindMathView(view);
+            Assert.Equal("x^2", mathView.LaTeX);
+
+            textBox.Text = "\\frac{1}{2}";
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.Equal("\\frac{1}{2}", block.DraftLatex);
+            Assert.Equal("\\frac{1}{2}", block.PreviewLatex);
+            Assert.Equal("\\frac{1}{2}", mathView.LaTeX);
+            Assert.True(string.IsNullOrEmpty(mathView.ErrorMessage));
+
+            block.DraftLatex = "y^2";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("y^2", textBox.Text);
+            Assert.Equal("y^2", mathView.LaTeX);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ApplyButtonCommitsLatexToDocumentAndUndoRestoresPrevious()
+    {
+        var (editor, block) = CreateMathEditor();
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            block.BeginEditCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var textBox = FindTextBox(view);
+            textBox.Text = "\\frac{1}{2}";
+            Dispatcher.UIThread.RunJobs();
+
+            var apply = FindButton(view, "math-apply");
+            Assert.True(apply.Command!.CanExecute(null));
+            apply.Command.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.False(block.IsEditing);
+            Assert.Equal("\\frac{1}{2}", block.Latex);
+            Assert.Equal("\\frac{1}{2}", block.DraftLatex);
+            Assert.Equal(
+                "\\frac{1}{2}",
+                editor.State.Document.Root.Children[0].Attributes.GetString(AttributeKeys.Latex));
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.Equal(HistoryKind.Structural, editor.State.History.UndoEntries[^1].Kind);
+            Assert.True(editor.CanUndo);
+            Assert.False(FindTextBox(view).IsVisible);
+            Assert.Contains("math-display", FindCard(view).Classes);
+            Assert.Equal("\\frac{1}{2}", FindMathView(view).LaTeX);
+
+            editor.UndoCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.Equal("x^2", editor.State.Document.Root.Children[0].Attributes.GetString(AttributeKeys.Latex));
+            Assert.Equal("x^2", block.Latex);
+            Assert.Equal("x^2", block.DraftLatex);
+            Assert.Equal("x^2", block.PreviewLatex);
+            Assert.Equal("x^2", FindMathView(view).LaTeX);
+            Assert.Equal("x^2", FindTextBox(view).Text);
+            Assert.False(block.IsEditing);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void CancelButtonRevertsDraftAndLeavesDocumentAndHistoryUntouched()
+    {
+        var (editor, block) = CreateMathEditor();
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            block.BeginEditCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var textBox = FindTextBox(view);
+            textBox.Text = "changed";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("changed", block.DraftLatex);
+
+            var cancel = FindButton(view, "math-cancel");
+            Assert.True(cancel.Command!.CanExecute(null));
+            cancel.Command.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.False(block.IsEditing);
+            Assert.Equal("x^2", block.Latex);
+            Assert.Equal("x^2", block.DraftLatex);
+            Assert.Equal("x^2", block.PreviewLatex);
+            Assert.Equal("x^2", FindMathView(view).LaTeX);
+            Assert.Equal("x^2", textBox.Text);
+            Assert.Equal(
+                "x^2",
+                editor.State.Document.Root.Children[0].Attributes.GetString(AttributeKeys.Latex));
+            Assert.Equal(0, editor.State.History.UndoCount);
+            Assert.False(editor.CanUndo);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ReadOnlyEditorDisablesApplyAndCannotCommitDraft()
+    {
+        var (editor, block) = CreateMathEditor();
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            block.BeginEditCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var textBox = FindTextBox(view);
+            textBox.Text = "changed";
+            Dispatcher.UIThread.RunJobs();
+
+            editor.IsEditable = false;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var apply = FindButton(view, "math-apply");
+            Assert.False(apply.IsEnabled);
+            apply.Command!.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(block.IsEditing);
+            Assert.Equal("changed", block.DraftLatex);
+            Assert.Equal("x^2", block.Latex);
+            Assert.Equal(
+                "x^2",
+                editor.State.Document.Root.Children[0].Attributes.GetString(AttributeKeys.Latex));
+            Assert.Equal(0, editor.State.History.UndoCount);
+            Assert.False(editor.CanUndo);
+
+            editor.IsEditable = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(apply.IsEnabled);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void MathBlockViewCapturesRenderedFrameWithDisplayFormula()
     {
         var (editor, block) = CreateMathEditor("x^2");
