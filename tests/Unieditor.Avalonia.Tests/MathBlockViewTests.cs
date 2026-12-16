@@ -158,6 +158,30 @@ public sealed class MathBlockViewTests
         }
     }
 
+    private static (EditorViewModel Editor, MathBlockViewModel Block) CreateScrollableMathEditor(
+        string latex = "x^2")
+    {
+        var nodes = new List<Node>();
+        for (int i = 0; i < 10; i++)
+        {
+            nodes.Add(BlockTestSupport.TextBlock(BlockTypes.Paragraph, $"before {i}"));
+        }
+
+        nodes.Add(BlockTestSupport.NonTextBlock(
+            BlockTypes.Math,
+            BlockTestSupport.Attrs((AttributeKeys.Latex, latex))));
+        for (int i = 0; i < 40; i++)
+        {
+            nodes.Add(BlockTestSupport.TextBlock(BlockTypes.Paragraph, $"after {i}"));
+        }
+
+        var editor = BlockTestSupport.EditorAt(
+            BlockTestSupport.Page(nodes.ToArray()),
+            new NodePath(0),
+            0);
+        return (editor, Assert.IsType<MathBlockViewModel>(editor.Blocks[10]));
+    }
+
     private static void CaptureFrame(Window window)
     {
         var frame = window.CaptureRenderedFrame();
