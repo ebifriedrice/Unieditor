@@ -17,6 +17,18 @@ namespace Unieditor.Core.Commands;
 /// </summary>
 public static class FormattingCommands
 {
+    private static readonly string[] ClearFormattingKeys =
+    [
+        InlineKeys.Bold,
+        InlineKeys.Italic,
+        InlineKeys.Underline,
+        InlineKeys.Strikethrough,
+        InlineKeys.Code,
+        InlineKeys.Href,
+        InlineKeys.FontColor,
+        InlineKeys.BgColor,
+    ];
+
     /// <summary>
     /// Toggles a boolean inline mark. A null <paramref name="value"/> toggles: a selection
     /// where every selected non-empty character already carries a truthy mark has the mark
@@ -76,6 +88,246 @@ public static class FormattingCommands
         return string.IsNullOrEmpty(trimmed)
             ? SetInlineAttribute(state, InlineKeys.Href, null)
             : SetInlineAttribute(state, InlineKeys.Href, JsonValue.Create(trimmed));
+    }
+
+    /// <summary>
+    /// Sets the inline font color on the selected range, or stores a pending caret override
+    /// when the selection is collapsed. The color is trimmed and may be any non-empty string
+    /// such as a CSS hex value or named color; null, empty or whitespace-only input removes
+    /// the color. Range formatting preserves unrelated attributes and records one structural
+    /// undo step, while collapsed formatting records no history and follows the pending-mark
+    /// conventions of <see cref="SetInlineAttribute"/>. Returns false when nothing changed.
+    /// </summary>
+    public static bool SetTextColor(EditorState state, string? color)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var normalized = NormalizeInlineValue(color);
+        return SetInlineAttribute(
+            state,
+            InlineKeys.FontColor,
+            normalized is null ? null : JsonValue.Create(normalized));
+    }
+
+    /// <summary>
+    /// Removes the inline font color from the selected range, or suppresses inherited color
+    /// with a pending mark at a collapsed caret. Returns false when there was nothing to
+    /// change.
+    /// </summary>
+    public static bool RemoveTextColor(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return SetTextColor(state, null);
+    }
+
+    /// <summary>
+    /// Sets the inline background color on the selected range, or stores a pending caret
+    /// override when the selection is collapsed. The color is trimmed and may be any
+    /// non-empty string such as a CSS hex value or named color; null, empty or
+    /// whitespace-only input removes the color. Range formatting preserves unrelated
+    /// attributes and records one structural undo step, while collapsed formatting records
+    /// no history. Returns false when nothing changed.
+    /// </summary>
+    public static bool SetBackgroundColor(EditorState state, string? color)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var normalized = NormalizeInlineValue(color);
+        return SetInlineAttribute(
+            state,
+            InlineKeys.BgColor,
+            normalized is null ? null : JsonValue.Create(normalized));
+    }
+
+    /// <summary>
+    /// Removes the inline background color from the selected range, or suppresses inherited
+    /// background color with a pending mark at a collapsed caret. Returns false when there
+    /// was nothing to change.
+    /// </summary>
+    public static bool RemoveBackgroundColor(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return SetBackgroundColor(state, null);
+    }
+
+    /// <summary>
+    /// Applies a block alignment to every text block intersected by the selection, or to the
+    /// caret block when the selection is collapsed. Values are trimmed and normalised to
+    /// lower case; "center" and "right" set the <c>align</c> attribute, while null, empty,
+    /// whitespace-only input and the default value "left" remove it. Any other value is
+    /// rejected with false and records no history. Unrelated block attributes are preserved,
+    /// selection is unchanged and all blocks update in one structural undo step.
+    /// </summary>
+    public static bool SetAlignment(EditorState state, string? alignment)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryNormalizeAlignment(alignment, out var normalized, out var remove))
+        {
+            return false;
+        }
+
+        return ApplyBlockAttribute(state, AttributeKeys.Align, remove ? null : normalized);
+    }
+
+    /// <summary>
+    /// Applies a block text direction to every text block intersected by the selection, or
+    /// to the caret block when the selection is collapsed. Values are trimmed and normalised
+    /// to lower case and must be "auto", "ltr" or "rtl"; null, empty or whitespace-only input
+    /// removes the <c>textDirection</c> attribute. Any other value is rejected with false and
+    /// records no history. Unrelated block attributes are preserved, selection is unchanged
+    /// and all blocks update in one structural undo step.
+    /// </summary>
+    public static bool SetTextDirection(EditorState state, string? direction)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryNormalizeTextDirection(direction, out var normalized))
+        {
+            return false;
+        }
+
+        return ApplyBlockAttribute(state, AttributeKeys.TextDirection, normalized);
+    }
+
+    /// <summary>
+    /// Removes bold, italic, underline, strikethrough, inline code, link, font color and
+    /// background color from every non-empty selected slice, preserving unrelated attributes
+    /// and recording one structural undo step. At a collapsed caret only pending overrides
+    /// are cleared, without editing the document or recording history. Returns false when
+    /// nothing changed.
+    /// </summary>
+    public static bool ClearFormatting(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        if (selection.IsCollapsed)
+        {
+            if (state.PendingMarks.IsEmpty)
+            {
+                return false;
+            }
+
+            var pendingTransaction = state.CreateTransaction();
+            pendingTransaction.HistoryKind = HistoryKind.None;
+            pendingTransaction.SetPendingMarks(Attributes.Empty);
+            return state.Apply(pendingTransaction);
+        }
+
+        var entries = new List<KeyValuePair<string, JsonNode?>>(ClearFormattingKeys.Length);
+        foreach (var key in ClearFormattingKeys)
+        {
+            entries.Add(new KeyValuePair<string, JsonNode?>(key, null));
+        }
+
+        var patch = Attributes.From(entries, includeNulls: true);
+        return ApplyRangePatch(state, DocumentText.GetSelectionSlices(state.Document, selection), patch);
+    }
+
+    /// <summary>
+    /// Returns the font color shared by every non-empty selected character, the effective
+    /// color at a collapsed caret with pending overrides applied, or null when the selection
+    /// is mixed, uncolored, empty or missing.
+    /// </summary>
+    public static string? GetTextColorAtSelection(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return GetCommonStringAttribute(state, InlineKeys.FontColor);
+    }
+
+    /// <summary>
+    /// Returns true when the effective font color across the selection matches
+    /// <paramref name="color"/> after trimming, comparing case-insensitively. Mixed,
+    /// uncolored and empty selections are inactive.
+    /// </summary>
+    public static bool IsTextColorActive(EditorState state, string color)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var normalized = NormalizeInlineValue(color);
+        return normalized is not null &&
+            string.Equals(GetTextColorAtSelection(state), normalized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Returns the background color shared by every non-empty selected character, the
+    /// effective color at a collapsed caret with pending overrides applied, or null when the
+    /// selection is mixed, uncolored, empty or missing.
+    /// </summary>
+    public static string? GetBackgroundColorAtSelection(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return GetCommonStringAttribute(state, InlineKeys.BgColor);
+    }
+
+    /// <summary>
+    /// Returns true when the effective background color across the selection matches
+    /// <paramref name="color"/> after trimming, comparing case-insensitively. Mixed,
+    /// uncolored and empty selections are inactive.
+    /// </summary>
+    public static bool IsBackgroundColorActive(EditorState state, string color)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var normalized = NormalizeInlineValue(color);
+        return normalized is not null &&
+            string.Equals(GetBackgroundColorAtSelection(state), normalized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Returns the alignment shared by every text block touched by the selection (or the
+    /// caret block). Missing, empty and explicit "left" attributes all mean the default and
+    /// are returned as null; "center" or "right" is returned only when every affected block
+    /// agrees. Mixed alignments, missing selections and empty block sets return null.
+    /// </summary>
+    public static string? GetAlignment(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return GetCommonBlockStringValue(state, AttributeKeys.Align, ResolveAlignmentValue);
+    }
+
+    /// <summary>
+    /// Returns true when every text block touched by the selection (or the caret block)
+    /// resolves to <paramref name="alignment"/>. Null, empty and "left" address the default
+    /// alignment; "center" and "right" match their explicit attribute case-insensitively.
+    /// Invalid arguments, mixed alignments and empty or missing selections return false.
+    /// </summary>
+    public static bool IsAlignmentActive(EditorState state, string alignment)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryNormalizeAlignment(alignment, out var normalized, out var remove))
+        {
+            return false;
+        }
+
+        var slices = GetSelectedSlices(state);
+        if (slices.Count == 0)
+        {
+            return false;
+        }
+
+        var expected = remove ? null : normalized;
+        foreach (var slice in slices)
+        {
+            var actual = ResolveAlignmentValue(slice.Node.Attributes.GetString(AttributeKeys.Align));
+            if (!string.Equals(actual, expected, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Returns the text direction shared by every text block touched by the selection (or
+    /// the caret block), normalised to lower case. Missing, empty and mixed values return
+    /// null, as do missing selections; an explicit "auto" shared by every block returns
+    /// "auto".
+    /// </summary>
+    public static string? GetTextDirection(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return GetCommonBlockStringValue(state, AttributeKeys.TextDirection, ResolveTextDirectionValue);
     }
 
     /// <summary>
@@ -406,6 +658,14 @@ public static class FormattingCommands
         var patch = Attributes.From(
             [new KeyValuePair<string, JsonNode?>(key, removal ? null : value)],
             includeNulls: true);
+        return ApplyRangePatch(state, slices, patch);
+    }
+
+    private static bool ApplyRangePatch(
+        EditorState state,
+        IReadOnlyList<TextBlockSlice> slices,
+        Attributes patch)
+    {
         var transaction = state.CreateTransaction();
         var changed = false;
         foreach (var slice in slices)
@@ -434,6 +694,154 @@ public static class FormattingCommands
 
         transaction.HistoryKind = HistoryKind.Structural;
         return state.Apply(transaction);
+    }
+
+    private static bool ApplyBlockAttribute(EditorState state, string key, string? value)
+    {
+        var slices = GetSelectedSlices(state);
+        if (slices.Count == 0)
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        var changed = false;
+        foreach (var slice in slices)
+        {
+            var node = transaction.Document.GetNode(slice.Path);
+            var updatedAttributes = value is null
+                ? node.Attributes.Remove(key)
+                : node.Attributes.Set(key, JsonValue.Create(value));
+            if (updatedAttributes.Equals(node.Attributes))
+            {
+                continue;
+            }
+
+            transaction.SetNode(slice.Path, node.WithAttributes(updatedAttributes));
+            changed = true;
+        }
+
+        if (!changed)
+        {
+            return false;
+        }
+
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    private static IReadOnlyList<TextBlockSlice> GetSelectedSlices(EditorState state)
+    {
+        var selection = state.Selection;
+        return selection is null
+            ? Array.Empty<TextBlockSlice>()
+            : DocumentText.GetSelectionSlices(state.Document, selection);
+    }
+
+    private static string? GetCommonStringAttribute(EditorState state, string key)
+    {
+        var value = GetCommonMarks(state).GetString(key);
+        return string.IsNullOrEmpty(value) ? null : value;
+    }
+
+    private static string? GetCommonBlockStringValue(
+        EditorState state,
+        string key,
+        Func<string?, string?> resolve)
+    {
+        var slices = GetSelectedSlices(state);
+        if (slices.Count == 0)
+        {
+            return null;
+        }
+
+        var first = true;
+        string? common = null;
+        foreach (var slice in slices)
+        {
+            var value = resolve(slice.Node.Attributes.GetString(key));
+            if (first)
+            {
+                first = false;
+                common = value;
+            }
+            else if (!string.Equals(common, value, StringComparison.Ordinal))
+            {
+                return null;
+            }
+        }
+
+        return common;
+    }
+
+    private static string? NormalizeInlineValue(string? value)
+    {
+        var trimmed = value?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
+
+    private static bool TryNormalizeAlignment(string? alignment, out string? normalized, out bool remove)
+    {
+        normalized = null;
+        remove = false;
+        var trimmed = alignment?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            remove = true;
+            return true;
+        }
+
+        var lower = trimmed.ToLowerInvariant();
+        if (string.Equals(lower, "left", StringComparison.Ordinal))
+        {
+            remove = true;
+            return true;
+        }
+
+        if (lower is "center" or "right")
+        {
+            normalized = lower;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static string? ResolveAlignmentValue(string? value)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
+        var lower = trimmed.ToLowerInvariant();
+        return string.Equals(lower, "left", StringComparison.Ordinal) ? null : lower;
+    }
+
+    private static bool TryNormalizeTextDirection(string? direction, out string? normalized)
+    {
+        normalized = null;
+        var trimmed = direction?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return true;
+        }
+
+        var lower = trimmed.ToLowerInvariant();
+        if (lower is "auto" or "ltr" or "rtl")
+        {
+            normalized = lower;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static string? ResolveTextDirectionValue(string? value)
+    {
+        var trimmed = value?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed.ToLowerInvariant();
     }
 
     private static bool AllCharactersHaveTruthyAttribute(TextBlockSlice slice, string key)
