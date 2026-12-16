@@ -1,0 +1,46 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="UserControl.main-view">
+    <Setter Property="Background" Value="{DynamicResource UnieditorBackgroundBrush}" />
+  </Style>
+
+  <Style Selector="Border.host-bar">
+    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+
+  <Style Selector="StackPanel.host-bar-layout">
+    <Setter Property="Spacing" Value="6" />
+  </Style>
+
+  <Style Selector="WrapPanel.host-bar-row">
+    <Setter Property="ItemSpacing" Value="8" />
+    <Setter Property="LineSpacing" Value="8" />
+  </Style>
+
+  <Style Selector="TextBlock.host-title">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,0,4,0" />
+  </Style>
+
+  <Style Selector="Button.host-action">
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+  </Style>
+
+  <Style Selector="TextBlock.host-status">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMutedTextBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+</Styles>
