@@ -106,6 +106,63 @@ public sealed class UnieditorThemeTests
         AssertThemeBrush(theme, "UnieditorMathBorderBrush");
         AssertThemeColor(theme, "UnieditorMathTextColor");
         AssertThemeColor(theme, "UnieditorMathErrorColor");
+
+        string[] linkCardBrushes =
+        [
+            "UnieditorLinkCardBackgroundBrush",
+            "UnieditorLinkCardBorderBrush",
+            "UnieditorLinkCardHoverBackgroundBrush",
+            "UnieditorLinkCardHoverBorderBrush",
+            "UnieditorLinkCardTitleBrush",
+            "UnieditorLinkCardDescriptionBrush",
+            "UnieditorLinkCardOverlineBrush",
+            "UnieditorLinkCardFooterBrush",
+            "UnieditorLinkCardThumbnailBackgroundBrush",
+            "UnieditorLinkCardThumbnailForegroundBrush",
+            "UnieditorLinkCardBadgeBackgroundBrush",
+            "UnieditorLinkCardBadgeForegroundBrush",
+        ];
+        foreach (var key in linkCardBrushes)
+        {
+            AssertThemeBrush(theme, key);
+        }
+
+        Assert.True(theme.TryGetResource("UnieditorLinkCardTitleFontSize", null, out var linkCardTitleFontSize));
+        Assert.Equal(16d, Assert.IsType<double>(linkCardTitleFontSize));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardDescriptionFontSize", null, out var linkCardDescriptionFontSize));
+        Assert.Equal(14d, Assert.IsType<double>(linkCardDescriptionFontSize));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardOverlineFontSize", null, out var linkCardOverlineFontSize));
+        Assert.Equal(12d, Assert.IsType<double>(linkCardOverlineFontSize));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardBadgeFontSize", null, out var linkCardBadgeFontSize));
+        Assert.Equal(11d, Assert.IsType<double>(linkCardBadgeFontSize));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardGlyphFontSize", null, out var linkCardGlyphFontSize));
+        Assert.Equal(22d, Assert.IsType<double>(linkCardGlyphFontSize));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardTitleFontWeight", null, out var linkCardTitleFontWeight));
+        Assert.Equal(FontWeight.SemiBold, Assert.IsType<FontWeight>(linkCardTitleFontWeight));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardBadgeFontWeight", null, out var linkCardBadgeFontWeight));
+        Assert.Equal(FontWeight.SemiBold, Assert.IsType<FontWeight>(linkCardBadgeFontWeight));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardPadding", null, out var linkCardPadding));
+        Assert.Equal(new Thickness(12), Assert.IsType<Thickness>(linkCardPadding));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardBorderThickness", null, out var linkCardBorderThickness));
+        Assert.Equal(new Thickness(1), Assert.IsType<Thickness>(linkCardBorderThickness));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardCornerRadius", null, out var linkCardCornerRadius));
+        Assert.Equal(new CornerRadius(8), Assert.IsType<CornerRadius>(linkCardCornerRadius));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardThumbnailCornerRadius", null, out var linkCardThumbnailCornerRadius));
+        Assert.Equal(new CornerRadius(6), Assert.IsType<CornerRadius>(linkCardThumbnailCornerRadius));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardBadgeCornerRadius", null, out var linkCardBadgeCornerRadius));
+        Assert.Equal(new CornerRadius(4), Assert.IsType<CornerRadius>(linkCardBadgeCornerRadius));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardBadgePadding", null, out var linkCardBadgePadding));
+        Assert.Equal(new Thickness(6, 2), Assert.IsType<Thickness>(linkCardBadgePadding));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardBadgeMargin", null, out var linkCardBadgeMargin));
+        Assert.Equal(new Thickness(0, 0, 8, 0), Assert.IsType<Thickness>(linkCardBadgeMargin));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardTextMargin", null, out var linkCardTextMargin));
+        Assert.Equal(new Thickness(12, 0, 0, 0), Assert.IsType<Thickness>(linkCardTextMargin));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardTextSpacing", null, out var linkCardTextSpacing));
+        Assert.Equal(4d, Assert.IsType<double>(linkCardTextSpacing));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardThumbnailWidth", null, out var linkCardThumbnailWidth));
+        Assert.Equal(120d, Assert.IsType<double>(linkCardThumbnailWidth));
+        Assert.True(theme.TryGetResource("UnieditorLinkCardThumbnailHeight", null, out var linkCardThumbnailHeight));
+        Assert.Equal(68d, Assert.IsType<double>(linkCardThumbnailHeight));
     }
 
     [AvaloniaFact]
