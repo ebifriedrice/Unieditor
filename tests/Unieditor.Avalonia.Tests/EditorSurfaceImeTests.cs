@@ -102,34 +102,44 @@ public sealed class EditorSurfaceImeTests
     }
 
     [AvaloniaFact]
-    public void SettingEditorWhileFocusedRequestsImeClient()
+    public void SettingEditorWhileFocusedRequerysImeClientAndSuppliesClient()
     {
         var surface = new EditorSurface();
         var window = TestThemeSupport.ShowSurface(surface);
         EditorViewModel? editor = null;
         try
         {
+            int requeryRequests = 0;
             var requested = new List<TextInputMethodClient>();
             surface.AddHandler(
-                InputElement.TextInputMethodClientRequestedEvent,
-                (_, e) =>
+                InputMethod.TextInputMethodClientRequeryRequestedEvent,
+                (_, _) =>
                 {
-                    if (e.Client is not null)
+                    requeryRequests++;
+                    var client = RaiseClientRequest(surface);
+                    if (client is not null)
                     {
-                        requested.Add(e.Client);
+                        requested.Add(client);
                     }
                 },
                 RoutingStrategies.Bubble);
 
             InputTestSupport.FocusSurface(surface);
+            Assert.Equal(0, requeryRequests);
             Assert.Empty(requested);
 
             editor = TextEditor("first");
             surface.Editor = editor;
 
+            Assert.Equal(1, requeryRequests);
             var client = Assert.Single(requested);
             Assert.Same(surface.ImeClient, client);
             Assert.Equal("first", client.SurroundingText);
+
+            surface.Editor = null;
+            Assert.Equal(2, requeryRequests);
+            Assert.Single(requested);
+            Assert.Null(RaiseClientRequest(surface));
         }
         finally
         {
