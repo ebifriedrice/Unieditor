@@ -114,6 +114,20 @@ public partial class EditorSurface
             return;
         }
 
+        if (editor.Slash.IsOpen)
+        {
+            // The slash session owns Up/Down, Enter and Escape while its menu is open, so
+            // give HandleKey the first look before vertical cursor navigation can move the
+            // caret out from under the session.
+            ResetVerticalGoalPartial();
+            if (editor.HandleKey(gesture))
+            {
+                e.Handled = true;
+                BringCaretIntoView();
+                return;
+            }
+        }
+
         bool verticalHandled = false;
         TryHandleVerticalCommandPartial(editor, commandId, ref verticalHandled);
         if (verticalHandled)
