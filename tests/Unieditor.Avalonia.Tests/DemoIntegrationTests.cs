@@ -8,6 +8,7 @@ using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using CSharpMath.Avalonia;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Themes;
 using Unieditor.Avalonia.Views;
@@ -189,7 +190,7 @@ public sealed class DemoIntegrationTests
             var flyout = Assert.IsType<MenuFlyout>(insertButton.Flyout);
             var items = flyout.Items.OfType<MenuItem>().ToList();
             Assert.Equal(
-                ["Code block", "Callout", "2 columns"],
+                ["Code block", "Callout", "Math block", "2 columns"],
                 items.Select(item => item.Header?.ToString()));
 
             var model = Assert.IsType<DemoViewModel>(view.DataContext);
@@ -197,12 +198,25 @@ public sealed class DemoIntegrationTests
             model.Editor.SetSelection(DocumentSelection.Collapsed(
                 new DocumentPosition(new NodePath(15), 0)));
 
+            items[2].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Equal(17, model.Editor.Blocks.Count);
+            var insertedMath = Assert.IsType<MathBlockViewModel>(model.Editor.Blocks[15]);
+            Assert.Equal(new NodePath(15), insertedMath.Path);
+            Assert.Equal(string.Empty, insertedMath.Latex);
+            var followingParagraph = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[16]);
+            Assert.Equal(new NodePath(16), followingParagraph.Path);
+            Assert.Equal(new NodePath(16), model.Editor.Selection!.Start.Path);
+            Assert.IsType<MathBlockView>(editorView.Surface.FindBlockView(insertedMath));
+            Assert.True(editorView.Surface.IsFocused);
+
             items[0].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            Assert.Equal(16, model.Editor.Blocks.Count);
-            var insertedCode = Assert.IsType<CodeBlockViewModel>(model.Editor.Blocks[15]);
-            Assert.Equal(new NodePath(15), insertedCode.Path);
+            Assert.Equal(17, model.Editor.Blocks.Count);
+            var insertedCode = Assert.IsType<CodeBlockViewModel>(model.Editor.Blocks[16]);
+            Assert.Equal(new NodePath(16), insertedCode.Path);
             Assert.True(editorView.Surface.IsFocused);
         }
         finally

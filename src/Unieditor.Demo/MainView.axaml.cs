@@ -202,6 +202,17 @@ public partial class MainView : UserControl, IDisposable
         FocusEditor();
     }
 
+    private void OnInsertMathClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _viewModel.Editor.InsertMathBlock();
+        FocusEditor();
+    }
+
     private void OnInsertColumnsClick(object? sender, RoutedEventArgs e)
     {
         if (_disposed)
