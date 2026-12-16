@@ -585,4 +585,45 @@ public sealed class EditorSurfaceImeTests
             readOnlyEditor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void SelectionWritesAreIgnoredDuringCompositionAndExternalSelectionRaisesEvents()
+    {
+        var editor = TextEditor("hello", 1);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            var client = FocusAndGetClient(surface);
+            int selectionEvents = 0;
+            int cursorEvents = 0;
+            client.SelectionChanged += (_, _) => selectionEvents++;
+            client.CursorRectangleChanged += (_, _) => cursorEvents++;
+
+            client.Selection = new TextSelection(1, 3);
+            Assert.Equal(new TextSelection(1, 3), client.Selection);
+            Assert.True(selectionEvents > 0);
+            Assert.True(cursorEvents > 0);
+
+            client.SetPreeditText("你");
+            Assert.Equal("h你lo", InputTestSupport.TextOf(editor, 0));
+            Assert.True(editor.Input.IsComposing);
+            var composingSelection = client.Selection;
+
+            client.Selection = new TextSelection(0, 1);
+
+            Assert.Equal(composingSelection, client.Selection);
+            Assert.Equal("h你lo", InputTestSupport.TextOf(editor, 0));
+            Assert.True(editor.Input.IsComposing);
+            Assert.Equal(new CompositionRange(new NodePath(0), 1, 1), editor.State.Composition);
+
+            client.SetPreeditText(null);
+            Assert.Equal("h你lo", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(new TextSelection(2, 2), client.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
