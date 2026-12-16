@@ -653,6 +653,43 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
+    public void MainViewAddLinkFlyoutEscapeAndCancelRestoreEditorFocus()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            PumpMain(window);
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            var surface = editorView.Surface;
+            var addLink = MainViewButton(view, "Add link");
+            var flyout = Assert.IsType<Flyout>(addLink.Flyout);
+
+            ClickMainButton(window, addLink);
+            Assert.True(flyout.IsOpen);
+            InputTestSupport.PressKey(window, Key.Escape);
+            PumpMain(window);
+            Assert.False(flyout.IsOpen);
+            Assert.True(surface.IsFocused);
+
+            ClickMainButton(window, addLink);
+            Assert.True(flyout.IsOpen);
+            var content = Assert.IsAssignableFrom<Control>(flyout.Content);
+            var cancel = content.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.Classes.Contains("link-form-button") &&
+                    Equals(button.Content, "Cancel"));
+            cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            PumpMain(window);
+            Assert.False(flyout.IsOpen);
+            Assert.True(surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void MainViewPhoneTouchDragOverCardsMathAndTodoScrollsAndTapToggles()
     {
         var view = new MainView();

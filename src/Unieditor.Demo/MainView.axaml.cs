@@ -294,6 +294,23 @@ public partial class MainView : UserControl, IDisposable
 
         _isSubmittingLink = false;
         LinkAddButton.IsEnabled = true;
+        Dispatcher.UIThread.Post(RestoreEditorFocusAfterLinkFlyout, DispatcherPriority.Input);
+    }
+
+    private void RestoreEditorFocusAfterLinkFlyout()
+    {
+        if (_disposed || !EditorView.IsAttachedToVisualTree())
+        {
+            return;
+        }
+
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        if (focused is null ||
+            ReferenceEquals(focused, AddLinkButton) ||
+            focused is Visual visual && (!visual.IsAttachedToVisualTree() || !visual.IsEffectivelyVisible))
+        {
+            FocusEditor();
+        }
     }
 
     private void OnLinkFormKeyDown(object? sender, KeyEventArgs e)
