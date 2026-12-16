@@ -129,6 +129,16 @@ public sealed class IconTests
                 Assert.True(
                     icon.ResolvedGeometry is not null,
                     $"Icon key '{key}' did not resolve geometry.");
+                var bounds = icon.ResolvedGeometry!.Bounds;
+                Assert.True(
+                    bounds.Width > 0d || bounds.Height > 0d,
+                    $"Icon key '{key}' resolved an empty geometry.");
+                Assert.True(
+                    bounds.X >= 0d &&
+                    bounds.Y >= 0d &&
+                    bounds.Right <= Icon.ViewBoxSize &&
+                    bounds.Bottom <= Icon.ViewBoxSize,
+                    $"Icon key '{key}' geometry {bounds} falls outside the {Icon.ViewBoxSize}-unit view box.");
                 Assert.True(
                     Icon.TryGetLucideIconName(key, out var expectedName),
                     $"Icon key '{key}' is missing from the central Lucide mapping.");
