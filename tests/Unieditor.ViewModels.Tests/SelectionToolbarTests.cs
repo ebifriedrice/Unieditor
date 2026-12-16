@@ -127,4 +127,50 @@ public sealed class SelectionToolbarTests
         Assert.True(FormattingCommands.IsItalicActive(state));
         Assert.False(bold.IsActive);
     }
+
+    [Fact]
+    public void BlockTypesExposeSemanticKeysLabelsTypesAndHeadingLevels()
+    {
+        var state = TestHelpers.Ranged(
+            TestHelpers.Page(TestHelpers.Paragraph("hello")),
+            new NodePath(0),
+            0,
+            new NodePath(0),
+            5);
+        using var toolbar = CreateToolbar(state, out _);
+
+        Assert.Equal(8, toolbar.BlockTypes.Count);
+        Assert.Equal(
+            ["paragraph", "heading1", "heading2", "heading3", "bulleted", "numbered", "todo", "quote"],
+            toolbar.BlockTypes.Select(item => item.Key));
+        Assert.Equal(
+            [
+                "Paragraph",
+                "Heading 1",
+                "Heading 2",
+                "Heading 3",
+                "Bulleted list",
+                "Numbered list",
+                "To-do list",
+                "Quote",
+            ],
+            toolbar.BlockTypes.Select(item => item.Label));
+        Assert.Equal(
+            [
+                BlockTypes.Paragraph,
+                BlockTypes.Heading,
+                BlockTypes.Heading,
+                BlockTypes.Heading,
+                BlockTypes.BulletedList,
+                BlockTypes.NumberedList,
+                BlockTypes.TodoList,
+                BlockTypes.Quote,
+            ],
+            toolbar.BlockTypes.Select(item => item.Type));
+        Assert.Equal(
+            [null, 1, 2, 3, null, null, null, null],
+            toolbar.BlockTypes.Select(item => item.HeadingLevel));
+        Assert.All(toolbar.BlockTypes, item => Assert.True(item.IsEnabled));
+        Assert.All(toolbar.BlockTypes, item => Assert.NotNull(item.Command));
+    }
 }
