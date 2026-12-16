@@ -433,6 +433,116 @@ public class RichTextLine : Control
     /// <summary>Whether a shaped text layout currently exists.</summary>
     public bool HasLayout => _layout is not null;
 
+    /// <summary>Number of lines in the current layout, building the layout lazily if needed.</summary>
+    public int LineCount
+    {
+        get
+        {
+            var layout = EnsureLayout();
+            return layout?.TextLines.Count ?? 0;
+        }
+    }
+
+    /// <summary>
+    /// Maps a point in control coordinates to the nearest logical text offset. Points outside
+    /// the text are clamped to the nearest line and to the valid offset range.
+    /// </summary>
+    public int GetOffsetFromPoint(Point point)
+    {
+        int length = LogicalLength;
+        if (length == 0)
+        {
+            return 0;
+        }
+
+        var layout = EnsureLayout();
+        if (layout is null)
+        {
+            return 0;
+        }
+
+        return Math.Clamp(layout.HitTestPoint(point).TextPosition, 0, length);
+    }
+
+    /// <summary>
+    /// Returns the caret rectangle for an offset in control coordinates. Out-of-range offsets
+    /// are clamped. The rectangle has <see cref="CaretWidth"/> width and the full line height;
+    /// empty content reports an origin-anchored rectangle with the first line's height.
+    /// </summary>
+    public Rect GetCaretRect(int offset)
+    {
+        var layout = EnsureLayout();
+        int clamped = ClampOffset(offset);
+        if (layout is null)
+        {
+            return default;
+        }
+
+        var hit = layout.HitTestTextPosition(clamped);
+        double height = hit.Height > 0 ? hit.Height : layout.Height;
+        double width = GetEffectiveCaretWidth();
+        if (LogicalLength == 0)
+        {
+            return new Rect(0, 0, width, height);
+        }
+
+        return new Rect(hit.X, hit.Y, width, height);
+    }
+
+    /// <summary>
+    /// Returns the background rectangles covering a logical range. Offsets and length are
+    /// clamped; collapsed or empty ranges return an empty list.
+    /// </summary>
+    public IReadOnlyList<Rect> GetSelectionRects(int start, int length)
+    {
+        var layout = EnsureLayout();
+        int logicalLength = LogicalLength;
+        if (layout is null || logicalLength == 0)
+        {
+            return Array.Empty<Rect>();
+        }
+
+        int clampedStart = Math.Clamp(start, 0, logicalLength);
+        int clampedEnd = (int)Math.Clamp((long)start + length, 0L, logicalLength);
+        if (clampedEnd <= clampedStart)
+        {
+            return Array.Empty<Rect>();
+        }
+
+        var rects = layout.HitTestTextRange(clampedStart, clampedEnd - clampedStart);
+        var result = new List<Rect>();
+        foreach (var rect in rects)
+        {
+            result.Add(rect);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Returns the union bounding rectangle for a logical range, or the caret rectangle at the
+    /// clamped start when the range is collapsed or empty.
+    /// </summary>
+    public Rect GetRangeBounds(int start, int length)
+    {
+        var rects = GetSelectionRects(start, length);
+        if (rects.Count == 0)
+        {
+            return GetCaretRect(start);
+        }
+
+        var bounds = rects[0];
+        for (int i = 1; i < rects.Count; i++)
+        {
+            bounds = bounds.Union(rects[i]);
+        }
+
+        return bounds;
+    }
+
+    /// <summary>Returns the horizontal caret position for an offset, clamped to the content.</summary>
+    public double GetCaretX(int offset) => GetCaretRect(offset).X;
+
     protected override Size MeasureOverride(Size availableSize)
     {
         double widthConstraint = NormalizeConstraint(availableSize.Width);
@@ -692,5 +802,21 @@ public class RichTextLine : Control
         }
 
         return Color.TryParse(value, out var color) ? new ImmutableSolidColorBrush(color) : null;
+    }
+
+    private int ClampOffset(int offset)
+    {
+        int length = LogicalLength;
+        if (offset <= 0)
+        {
+            return 0;
+        }
+
+        return offset >= length ? length : offset;
+    }
+
+    private double GetEffectiveCaretWidth()
+    {
+        return double.IsFinite(CaretWidth) && CaretWidth > 0 ? CaretWidth : 0d;
     }
 }
