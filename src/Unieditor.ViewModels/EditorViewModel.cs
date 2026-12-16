@@ -6,6 +6,7 @@ using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Input;
 using Unieditor.ViewModels.Blocks;
+using Unieditor.ViewModels.Toolbar;
 
 namespace Unieditor.ViewModels;
 
@@ -65,6 +66,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         State.Changed += OnStateChanged;
         ReconcileDocument();
         RefreshDerivedState();
+        Toolbar = new SelectionToolbarViewModel(this);
     }
 
     public EditorViewModel(
@@ -87,6 +89,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public InputSession Input { get; }
 
     public ObservableCollection<BlockViewModel> Blocks { get; }
+
+    public SelectionToolbarViewModel Toolbar { get; }
 
     public DocumentSelection? Selection => State.Selection;
 
@@ -139,6 +143,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         _disposed = true;
+        Toolbar.Dispose();
         State.Changed -= OnStateChanged;
         GC.SuppressFinalize(this);
     }
