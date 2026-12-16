@@ -607,6 +607,14 @@ public static class FormattingCommands
         var patch = Attributes.From(
             [new KeyValuePair<string, JsonNode?>(key, removal ? null : value)],
             includeNulls: true);
+        return ApplyRangePatch(state, slices, patch);
+    }
+
+    private static bool ApplyRangePatch(
+        EditorState state,
+        IReadOnlyList<TextBlockSlice> slices,
+        Attributes patch)
+    {
         var transaction = state.CreateTransaction();
         var changed = false;
         foreach (var slice in slices)
