@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -610,6 +611,76 @@ public sealed class MathBlockViewTests
             Assert.Equal("y^2", block.DraftLatex);
             Assert.Equal("y^2", editor.State.Document.Root.Children[1].Attributes.GetString(AttributeKeys.Latex));
             Assert.Equal(originalSelection, editor.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DragOverFormulaKeepsCardAndRenderedMathStaticWithoutEnteringEdit()
+    {
+        var (editor, block) = CreateMathEditor("a^2 + b^2 = c^2 + d^2 + e^2");
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            InputTestSupport.FocusSurface(surface);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            var card = FindCard(view);
+            var mathView = FindMathView(view);
+            window.UpdateLayout();
+            var start = CenterInWindow(mathView, window);
+            window.MouseMove(start, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var beforeCardOrigin = OriginInWindow(card, window);
+            var beforeMathOrigin = OriginInWindow(mathView, window);
+            var beforeCardBounds = card.Bounds;
+            var beforeMathBounds = mathView.Bounds;
+            var beforeRelative = OriginRelativeTo(mathView, card);
+            var beforePixels = CapturePixels(
+                window,
+                new Rect(beforeMathOrigin, beforeMathBounds.Size));
+            var beforeSelection = editor.Selection;
+            var scrollViewer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            var beforeOffset = scrollViewer.Offset;
+
+            double dragX = mathView.Bounds.Width * 0.25;
+            Assert.True(dragX > 4d, $"formula too narrow to exceed click threshold: {dragX}");
+            var end = new Point(start.X + dragX, start.Y);
+            window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var duringMathOrigin = OriginInWindow(mathView, window);
+            var duringPixels = CapturePixels(
+                window,
+                new Rect(duringMathOrigin, mathView.Bounds.Size));
+            Assert.Equal(beforePixels, duringPixels);
+
+            window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.False(block.IsEditing);
+            Assert.Equal(beforeSelection, editor.Selection);
+            Assert.Equal(beforeOffset, scrollViewer.Offset);
+            Assert.Equal(beforeCardBounds, card.Bounds);
+            Assert.Equal(beforeMathBounds, mathView.Bounds);
+            Assert.Equal(beforeCardOrigin, OriginInWindow(card, window));
+            Assert.Equal(beforeMathOrigin, OriginInWindow(mathView, window));
+            Assert.Equal(beforeRelative, OriginRelativeTo(mathView, card));
+            Assert.Equal(0f, mathView.DisplacementX);
+            Assert.Equal(0f, mathView.DisplacementY);
+            var afterPixels = CapturePixels(
+                window,
+                new Rect(OriginInWindow(mathView, window), mathView.Bounds.Size));
+            Assert.Equal(beforePixels, afterPixels);
         }
         finally
         {
