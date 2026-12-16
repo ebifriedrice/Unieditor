@@ -1151,6 +1151,84 @@ public sealed class PageHeaderViewTests
     }
 
     [AvaloniaFact]
+    public void TouchTapOnCoverOpensPickerChoosesPresetUndoablyAndKeepsSelection()
+    {
+        var document = HeaderDocument(
+            "Cover touch",
+            "📝",
+            "violet",
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "alpha"),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "beta"));
+        var editor = new EditorViewModel(new EditorState(
+            document,
+            DocumentSelection.Create(new NodePath(0), 1, 4)));
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 700);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+            Pump(window);
+            InputTestSupport.FocusSurface(surface);
+            Pump(window);
+            var expectedSelection = editor.Selection;
+            Assert.NotNull(expectedSelection);
+            var cover = FindClass<Border>(header, "page-cover");
+            var coverPoint = cover.TranslatePoint(new Point(140, 60), window);
+            Assert.NotNull(coverPoint);
+
+            using (var touch = window.TouchBegin(coverPoint.Value, RawInputModifiers.None))
+            {
+                window.TouchEnd(touch, coverPoint.Value, RawInputModifiers.None);
+            }
+            Pump(window);
+
+            var changeCover = FindButton(header, "change-cover-button");
+            var changeFlyout = Assert.IsType<Flyout>(changeCover.Flyout);
+            var picker = Assert.IsType<CoverPickerView>(changeFlyout.Content);
+            Assert.True(changeFlyout.IsOpen);
+            Assert.Equal("violet", picker.SelectedPreset);
+            Assert.Equal(expectedSelection, editor.Selection);
+            Assert.False(surface.IsTouchSelectionActive);
+            Assert.False(surface.IsFocused);
+            Assert.Equal("alpha", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal("beta", InputTestSupport.TextOf(editor, 1));
+
+            ClickButtonEvent(window, CoverOption(picker, "sunset"));
+
+            Assert.False(changeFlyout.IsOpen);
+            Assert.Equal("sunset", editor.PageCover);
+            Assert.Equal("sunset", editor.State.Document.Root.Attributes.GetString(AttributeKeys.PageCover));
+            Assert.Equal(CoverPresetColors("sunset", ThemeVariant.Light), CoverGradientColors(cover));
+            Assert.Contains("cover-sunset", cover.Classes);
+            Assert.Equal(expectedSelection, editor.Selection);
+            Assert.False(surface.IsTouchSelectionActive);
+            Assert.True(surface.IsFocused);
+            Assert.True(editor.CanUndo);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+
+            Assert.Equal("violet", editor.PageCover);
+            Assert.Equal(CoverPresetColors("violet", ThemeVariant.Light), CoverGradientColors(cover));
+            Assert.Contains("cover-violet", cover.Classes);
+            Assert.Equal(expectedSelection, editor.Selection);
+            Assert.True(surface.IsFocused);
+
+            editor.RedoCommand.Execute(null);
+            Pump(window);
+
+            Assert.Equal("sunset", editor.PageCover);
+            Assert.Contains("cover-sunset", cover.Classes);
+            Assert.Equal(expectedSelection, editor.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void ThemeVariantSwitchUpdatesSelectedCoverPresetBrush()
     {
         var editor = new EditorViewModel(HeaderDocument(
