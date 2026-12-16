@@ -152,6 +152,16 @@ public partial class EditorViewModel
         return InsertExtensionBlock(BlockTypes.Callout);
     }
 
+    public bool InsertColumns(int count = 2)
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        return BlockCommands.InsertColumns(State, count).HasValue;
+    }
+
     private bool InsertExtensionBlock(string type)
     {
         if (!IsEditable)
