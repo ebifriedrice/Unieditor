@@ -31,6 +31,7 @@ public partial class EditorSurface : TemplatedControl
     static EditorSurface()
     {
         FocusableProperty.OverrideDefaultValue<EditorSurface>(true);
+        InitializeIme();
     }
 
     public EditorViewModel? Editor

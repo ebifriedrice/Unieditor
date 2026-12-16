@@ -17,6 +17,12 @@ public partial class EditorSurface
 
     internal EditorImeClient? ImeClient => _imeClient;
 
+    private static void InitializeIme()
+    {
+        TextInputMethodClientRequestedEvent.AddClassHandler<EditorSurface>(
+            static (surface, e) => surface.OnImeClientRequested(e));
+    }
+
     partial void OnApplyTemplateImePartial()
     {
         HookImeScrollViewer(ScrollViewer);
@@ -31,9 +37,9 @@ public partial class EditorSurface
 
         var client = EnsureImeClient();
         client.AttachEditor(newEditor);
-        if (IsFocused && newEditor is not null)
+        if (IsFocused)
         {
-            RequestImeClient();
+            RequestImeRequery();
         }
     }
 
@@ -43,9 +49,9 @@ public partial class EditorSurface
         var client = EnsureImeClient();
         client.AttachEditor(Editor);
         HookImeViewport();
-        if (IsFocused && Editor is not null)
+        if (IsFocused)
         {
-            RequestImeClient();
+            RequestImeRequery();
         }
     }
 
@@ -56,15 +62,6 @@ public partial class EditorSurface
         var client = _imeClient;
         _imeClient = null;
         client?.Release();
-    }
-
-    protected override void OnGotFocus(FocusChangedEventArgs e)
-    {
-        base.OnGotFocus(e);
-        // Raising the routed request after focus is established, and again when an Editor is
-        // bound to an already focused surface, lets platform input methods such as the
-        // Android soft keyboard discover this client.
-        RequestImeClient();
     }
 
     protected override void OnLostFocus(FocusChangedEventArgs e)
@@ -78,24 +75,33 @@ public partial class EditorSurface
         return _imeClient ??= new EditorImeClient(this);
     }
 
-    private void RequestImeClient()
+    private void OnImeClientRequested(TextInputMethodClientRequestedEventArgs e)
     {
-        if (!_imeAttached || !IsFocused || Editor is null)
+        if (e.Client is not null || !_imeAttached || !IsFocused)
         {
             return;
         }
 
-        var client = EnsureImeClient();
-        var args = new TextInputMethodClientRequestedEventArgs
+        var editor = Editor;
+        if (editor is null || !editor.IsEditable)
         {
-            RoutedEvent = InputElement.TextInputMethodClientRequestedEvent,
-            Client = client,
-        };
-        RaiseEvent(args);
-        if (Editor.IsEditable)
-        {
-            client.NotifyInputPaneActivationRequested();
+            return;
         }
+
+        e.Client = EnsureImeClient();
+    }
+
+    private void RequestImeRequery()
+    {
+        if (!_imeAttached)
+        {
+            return;
+        }
+
+        RaiseEvent(new TextInputMethodClientRequeryRequestedEventArgs
+        {
+            RoutedEvent = InputMethod.TextInputMethodClientRequeryRequestedEvent,
+        });
     }
 
     private bool TryConsumeDuplicateImeText(string text)
