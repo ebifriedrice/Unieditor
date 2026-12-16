@@ -147,6 +147,59 @@ public sealed class DocumentPersistenceTests
     }
 
     [Fact]
+    public void LinkCardBlocksLoadSaveAndReconcileThroughEditorViewModel()
+    {
+        const string json = """
+            {"document":{"type":"page","children":[{"type":"bookmark","data":{"url":"https://avaloniaui.net","title":"Avalonia UI","description":"UI framework","site_name":"Avalonia"}},{"type":"video","data":{"url":"https://www.youtube.com/watch?v=example","title":"Talk","provider":"YouTube","thumbnail_url":"https://i.ytimg.com/vi/example/hq.jpg"}},{"type":"pdf","data":{"url":"https://example.com/files/guide.pdf","file_name":"guide.pdf"}},{"type":"paragraph","data":{"delta":[{"insert":"after"}]}}]}}
+            """;
+        var editor = new EditorViewModel(Document.Blank());
+        editor.LoadDocumentJson(json);
+
+        Assert.Equal(4, editor.Blocks.Count);
+        var bookmark = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[0]);
+        Assert.Equal("https://avaloniaui.net", bookmark.Url);
+        Assert.Equal("Avalonia UI", bookmark.DisplayTitle);
+        Assert.Equal("Avalonia", bookmark.DisplaySiteName);
+        Assert.Equal("avaloniaui.net", bookmark.DisplayDomain);
+        var video = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[1]);
+        Assert.True(video.IsVideo);
+        Assert.Equal("YouTube", video.Provider);
+        Assert.Equal("youtube.com", video.DisplaySiteName);
+        var pdf = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[2]);
+        Assert.True(pdf.IsPdf);
+        Assert.Equal("guide.pdf", pdf.DisplayTitle);
+        Assert.Equal(editor.State.Document.Root.Children[0].Id, bookmark.Id);
+
+        Assert.True(editor.UpdateLinkCard(
+            new NodePath(0),
+            new LinkCardData(
+                "https://avaloniaui.net/docs",
+                Title: "Docs",
+                SiteName: "Avalonia UI",
+                ThumbnailUrl: "https://avaloniaui.net/thumb.png")));
+        Assert.Same(bookmark, editor.Blocks[0]);
+        Assert.Equal("Docs", bookmark.Title);
+        Assert.Equal("https://avaloniaui.net/docs", bookmark.Url);
+        Assert.Equal("https://avaloniaui.net/thumb.png", bookmark.ThumbnailUrl);
+        Assert.Equal(string.Empty, bookmark.Description);
+
+        var saved = editor.SaveDocumentJson();
+        var savedChildren = System.Text.Json.Nodes.JsonNode.Parse(saved)!["document"]!["children"]!;
+        Assert.Equal(BlockTypes.Bookmark, savedChildren[0]!["type"]!.GetValue<string>());
+        Assert.Equal("https://avaloniaui.net/docs", savedChildren[0]!["data"]![AttributeKeys.Url]!.GetValue<string>());
+        Assert.Equal("https://avaloniaui.net/thumb.png", savedChildren[0]!["data"]![AttributeKeys.ThumbnailUrl]!.GetValue<string>());
+        Assert.Equal(BlockTypes.Video, savedChildren[1]!["type"]!.GetValue<string>());
+        Assert.Equal(BlockTypes.Pdf, savedChildren[2]!["type"]!.GetValue<string>());
+        Assert.Equal("guide.pdf", savedChildren[2]!["data"]![AttributeKeys.FileName]!.GetValue<string>());
+
+        var reloaded = new EditorViewModel(Document.Blank());
+        reloaded.LoadDocumentJson(saved);
+        Assert.IsType<LinkCardBlockViewModel>(reloaded.Blocks[0]);
+        Assert.Equal("Docs", Assert.IsType<LinkCardBlockViewModel>(reloaded.Blocks[0]).Title);
+        Assert.Equal("guide.pdf", Assert.IsType<LinkCardBlockViewModel>(reloaded.Blocks[2]).DisplayTitle);
+    }
+
+    [Fact]
     public void ReplaceDocumentWithoutTextBlocksClearsSelectionAndBuildsNonTextTree()
     {
         var editor = new EditorViewModel(TestHelpers.Page(TestHelpers.Paragraph("old")));
