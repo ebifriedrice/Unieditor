@@ -161,6 +161,30 @@ public static class FormattingCommands
     }
 
     /// <summary>
+    /// Returns the background color shared by every non-empty selected character, the
+    /// effective color at a collapsed caret with pending overrides applied, or null when the
+    /// selection is mixed, uncolored, empty or missing.
+    /// </summary>
+    public static string? GetBackgroundColorAtSelection(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return GetCommonStringAttribute(state, InlineKeys.BgColor);
+    }
+
+    /// <summary>
+    /// Returns true when the effective background color across the selection matches
+    /// <paramref name="color"/> after trimming, comparing case-insensitively. Mixed,
+    /// uncolored and empty selections are inactive.
+    /// </summary>
+    public static bool IsBackgroundColorActive(EditorState state, string color)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var normalized = NormalizeInlineValue(color);
+        return normalized is not null &&
+            string.Equals(GetBackgroundColorAtSelection(state), normalized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Returns true when the mark is active across the selection. A collapsed caret checks the
     /// pending override first and then the inherited character formatting. A range is active
     /// only when every non-empty selected character has a truthy value for the mark; mixed,
