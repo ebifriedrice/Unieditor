@@ -637,4 +637,110 @@ public sealed class UnieditorViewSlashTests
         }
     }
 
+    [AvaloniaFact]
+    public void DocumentReplaceAndReadOnlyDismissOverlay()
+    {
+        var (window, view, editor) = ShowSlashEditor();
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            InputTestSupport.TypeText(window, "head");
+            window.UpdateLayout();
+            Assert.True(view.BlockInsertMenuOverlay.IsVisible);
+
+            editor.ReplaceDocument(BlockTestSupport.Page(
+                BlockTestSupport.TextBlock(BlockTypes.Paragraph, "replaced")));
+            window.UpdateLayout();
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Equal("replaced", editor.Blocks.Count == 1 ? InputTestSupport.TextOf(editor, 0) : string.Empty);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+
+        var (readOnlyWindow, readOnlyView, readOnlyEditor) = ShowSlashEditor();
+        try
+        {
+            InputTestSupport.TypeText(readOnlyWindow, "/");
+            InputTestSupport.TypeText(readOnlyWindow, "head");
+            readOnlyWindow.UpdateLayout();
+            Assert.True(readOnlyView.BlockInsertMenuOverlay.IsVisible);
+
+            readOnlyEditor.IsEditable = false;
+            readOnlyWindow.UpdateLayout();
+
+            Assert.False(readOnlyEditor.Slash.IsOpen);
+            Assert.False(readOnlyView.IsBlockInsertMenuOpen);
+            Assert.False(readOnlyView.BlockInsertMenuOverlay.IsVisible);
+            Assert.Equal("/head", InputTestSupport.TextOf(readOnlyEditor, 0));
+        }
+        finally
+        {
+            readOnlyWindow.Close();
+            readOnlyEditor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ThemeOverridesRestyleSlashMenuPanelRowsAndSelection()
+    {
+        var surfaceColor = Color.Parse("#FF102030");
+        var selectedColor = Color.Parse("#FFEEAA00");
+        var overrides = new ResourceDictionary
+        {
+            ["UnieditorOverlaySurfaceBrush"] = new SolidColorBrush(surfaceColor),
+            ["UnieditorOverlaySelectedBrush"] = new SolidColorBrush(selectedColor),
+            ["UnieditorOverlayRowHeight"] = 38d,
+        };
+        var (window, view, editor) = ShowSlashEditor(overrides: overrides);
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            window.UpdateLayout();
+
+            var surface = MenuSurface(view);
+            var surfaceBrush = Assert.IsAssignableFrom<ISolidColorBrush>(surface.Background);
+            Assert.Equal(surfaceColor, surfaceBrush.Color);
+            var rows = MenuItemRows(view);
+            Assert.Equal(38d, rows[0].Bounds.Height, precision: 1);
+            var selectedBrush = Assert.IsAssignableFrom<ISolidColorBrush>(rows[0].Background);
+            Assert.Equal(selectedColor, selectedBrush.Color);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SlashMenuOverlayDoesNotBlockEditorPointersWhenClosed()
+    {
+        var (window, view, editor) = ShowSlashEditor();
+        try
+        {
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var line = Assert.IsType<RichTextLine>(view.Surface.FindLine(block));
+            var point = InputTestSupport.CharCenterSurfacePoint(view.Surface, line, 0);
+            var windowPoint = view.Surface.TranslatePoint(point, window);
+            Assert.NotNull(windowPoint);
+            InputTestSupport.Click(window, windowPoint.Value);
+            window.UpdateLayout();
+            Assert.True(view.Surface.IsFocused);
+            Assert.NotNull(editor.Selection);
+            Assert.True(editor.Selection.IsCollapsed);
+            Assert.False(view.ToolbarOverlay.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
