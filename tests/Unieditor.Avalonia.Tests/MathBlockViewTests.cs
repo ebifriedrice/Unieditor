@@ -690,6 +690,55 @@ public sealed class MathBlockViewTests
     }
 
     [AvaloniaFact]
+    public void SmallPointerMoveWithinClickThresholdStillEntersEditingWithoutMovingFormula()
+    {
+        var (editor, block) = CreateMathEditor();
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            InputTestSupport.FocusSurface(surface);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            var card = FindCard(view);
+            var mathView = FindMathView(view);
+            window.UpdateLayout();
+            var start = CenterInWindow(card, window);
+            var beforeMathOrigin = OriginInWindow(mathView, window);
+            var beforeMathBounds = mathView.Bounds;
+            var beforePixels = CapturePixels(
+                window,
+                new Rect(beforeMathOrigin, beforeMathBounds.Size));
+            var beforeSelection = editor.Selection;
+            var end = new Point(start.X + 2d, start.Y + 1d);
+
+            window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.Equal(beforeMathBounds, mathView.Bounds);
+            Assert.Equal(beforeMathOrigin, OriginInWindow(mathView, window));
+            Assert.Equal(
+                beforePixels,
+                CapturePixels(window, new Rect(beforeMathOrigin, beforeMathBounds.Size)));
+
+            window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.True(block.IsEditing);
+            Assert.Equal(beforeSelection, editor.Selection);
+            Assert.True(FindTextBox(view).IsVisible);
+            Assert.True(FindTextBox(view).IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void MathBlockViewCapturesRenderedFrameWithDisplayFormula()
     {
         var (editor, block) = CreateMathEditor("x^2");
