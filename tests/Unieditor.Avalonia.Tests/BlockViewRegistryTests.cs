@@ -112,6 +112,30 @@ public sealed class BlockViewRegistryTests
     }
 
     [AvaloniaFact]
+    public void CreateDefaultMapsAllLinkCardTypesToLinkCardView()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.NonTextBlock(BlockTypes.Bookmark, BlockTestSupport.Attrs((AttributeKeys.Url, "https://example.com"))),
+            BlockTestSupport.NonTextBlock(BlockTypes.Video, BlockTestSupport.Attrs((AttributeKeys.Url, "https://example.com/video"))),
+            BlockTestSupport.NonTextBlock(BlockTypes.Pdf, BlockTestSupport.Attrs((AttributeKeys.Url, "https://example.com/file.pdf"))));
+        var editor = new EditorViewModel(document);
+        var registry = BlockViewRegistry.CreateDefault();
+        try
+        {
+            Assert.Equal(3, editor.Blocks.Count);
+            foreach (var block in editor.Blocks)
+            {
+                Assert.IsType<LinkCardBlockViewModel>(block);
+                Assert.IsType<LinkCardBlockView>(registry.CreateView(block));
+            }
+        }
+        finally
+        {
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void CreateViewFallsBackToUnsupportedForUnknownBlockViewModelTypes()
     {
         var editor = new EditorViewModel(BlockTestSupport.Page(BlockTestSupport.TextBlock(BlockTypes.Paragraph, "seed")));
