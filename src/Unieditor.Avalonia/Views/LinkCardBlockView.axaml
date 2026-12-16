@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             x:Class="Unieditor.Avalonia.Views.LinkCardBlockView"
+             x:DataType="blocks:LinkCardBlockViewModel"
+             Classes="block-view link-card-block-view">
+  <Button x:Name="CardButton"
+          Classes="link-card"
+          Click="OnCardClick"
+          AutomationProperties.Name="{Binding DisplayTitle}"
+          ToolTip.Tip="{Binding Url}">
+    <Grid Classes="link-card-layout">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Classes="link-card-thumbnail">
+        <Grid>
+          <Image x:Name="ThumbnailImage" Classes="link-card-thumbnail-image" />
+          <Border x:Name="ThumbnailFallback" Classes="link-card-thumbnail-fallback">
+            <TextBlock Classes="link-card-kind-glyph"
+                       Text="{Binding Kind, Converter={x:Static views:LinkCardKindConverter.Instance}}" />
+          </Border>
+        </Grid>
+      </Border>
+      <StackPanel Grid.Column="1" Classes="link-card-text">
+        <Grid Classes="link-card-overline">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Classes="link-card-badge">
+            <TextBlock Classes="link-card-badge-text"
+                       Text="{Binding Kind, Converter={x:Static views:LinkCardKindConverter.Instance}, ConverterParameter=label}" />
+          </Border>
+          <TextBlock Grid.Column="1"
+                     x:Name="SiteNameText"
+                     Classes="link-card-site"
+                     Text="{Binding DisplaySiteName}" />
+        </Grid>
+        <TextBlock x:Name="TitleText"
+                   Classes="link-card-title"
+                   Text="{Binding DisplayTitle}" />
+        <TextBlock x:Name="DescriptionText"
+                   Classes="link-card-description"
+                   Text="{Binding Description}"
+                   IsVisible="{Binding HasDescription}" />
+        <TextBlock x:Name="DomainText"
+                   Classes="link-card-domain"
+                   Text="{Binding DisplayDomain}" />
+      </StackPanel>
+    </Grid>
+  </Button>
+</UserControl>
