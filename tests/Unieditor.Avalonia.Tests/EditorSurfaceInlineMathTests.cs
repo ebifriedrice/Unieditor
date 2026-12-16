@@ -95,4 +95,55 @@ public sealed class EditorSurfaceInlineMathTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void TypingAdjacentTextKeepsAtomAndBackspaceDeletesItAsOneUnit()
+    {
+        var editor = MathEditor(4);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            surface.UpdateLayout();
+
+            InputTestSupport.TypeText(window, "X");
+            surface.UpdateLayout();
+
+            var block = InputTestSupport.BlockAt(editor, 0);
+            Assert.Equal("E = X\uFFFC is famous", block.Content.Text);
+            var atomRun = Assert.Single(block.Content.Runs, run => run.InlineMath is not null);
+            Assert.Equal("\uFFFC", atomRun.Text);
+            Assert.Equal("mc^2", atomRun.InlineMath);
+            Assert.Equal(5, editor.Selection!.Start.Offset);
+            Assert.True(FindFirstLine(surface).HasLayout);
+
+            editor.SetCaret(new DocumentPosition(new NodePath(0), 6));
+            surface.UpdateLayout();
+            InputTestSupport.TypeText(window, "Y");
+            surface.UpdateLayout();
+
+            block = InputTestSupport.BlockAt(editor, 0);
+            Assert.Equal("E = X\uFFFCY is famous", block.Content.Text);
+            Assert.Single(block.Content.Runs, run => run.InlineMath is not null);
+            Assert.Equal(7, editor.Selection!.Start.Offset);
+
+            editor.SetCaret(new DocumentPosition(new NodePath(0), 6));
+            surface.UpdateLayout();
+            InputTestSupport.PressKey(window, Key.Back);
+            surface.UpdateLayout();
+
+            block = InputTestSupport.BlockAt(editor, 0);
+            Assert.Equal("E = XY is famous", block.Content.Text);
+            Assert.DoesNotContain(block.Content.Runs, run => run.InlineMath is not null);
+            Assert.Equal(5, editor.Selection!.Start.Offset);
+            var line = FindFirstLine(surface);
+            Assert.True(line.HasLayout);
+            Assert.Equal("E = XY is famous", line.Content!.Text);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
