@@ -305,4 +305,31 @@ public sealed class BlockInsertMenuViewModelTests
         Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedItem), changed);
         Assert.Same(menu.AllItems[0], menu.SelectedItem);
     }
+
+    [Fact]
+    public void EmptyCatalogKeepsSelectionEmptyAcrossOpenCloseAndMovement()
+    {
+        var menu = new BlockInsertMenuViewModel([]);
+
+        Assert.Empty(menu.AllItems);
+        Assert.Empty(menu.Items);
+        Assert.False(menu.HasItems);
+        Assert.Equal(-1, menu.SelectedIndex);
+        Assert.Null(menu.SelectedItem);
+        Assert.Null(menu.SelectCurrent());
+
+        menu.MoveSelection(1);
+        Assert.Equal(-1, menu.SelectedIndex);
+        menu.Open();
+        Assert.Equal(-1, menu.SelectedIndex);
+        Assert.False(menu.HasItems);
+        menu.SetQuery("head");
+        Assert.Equal(-1, menu.SelectedIndex);
+        Assert.Empty(menu.Items);
+        menu.Close();
+        Assert.Equal(string.Empty, menu.Query);
+        Assert.Equal(-1, menu.SelectedIndex);
+        Assert.Empty(menu.Items);
+        Assert.False(menu.HasItems);
+    }
 }
