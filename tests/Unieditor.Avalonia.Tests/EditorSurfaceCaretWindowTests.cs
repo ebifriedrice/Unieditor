@@ -286,4 +286,45 @@ public sealed class EditorSurfaceCaretWindowTests
         }
     }
 
+    [AvaloniaFact]
+    public void SwappingEditorWhileWindowInactiveKeepsCaretHiddenUntilReactivation()
+    {
+        var first = TextEditor("first", 0);
+        var second = TextEditor("second", 0);
+        var (window, surface, scheduler, _) = ShowCaretEditor(first);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            Assert.True(surface.IsCaretVisible);
+            DeactivateWindow(window);
+
+            surface.Editor = second;
+            window.UpdateLayout();
+
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(LineFor(surface, second).IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+            Assert.False(scheduler.FireTick());
+            var schedules = scheduler.ScheduleCount;
+
+            ActivateWindow(window);
+
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(surface.IsCaretBlinkVisible);
+            Assert.True(LineFor(surface, second).IsCaretVisible);
+            Assert.True(scheduler.IsRunning);
+            Assert.Equal(schedules + 1, scheduler.ScheduleCount);
+            Assert.Equal(EditorSurface.CaretBlinkInterval, scheduler.LastInterval);
+
+            Assert.True(scheduler.FireTick());
+            Assert.False(surface.IsCaretVisible);
+        }
+        finally
+        {
+            window.Close();
+            first.Dispose();
+            second.Dispose();
+        }
+    }
+
 }
