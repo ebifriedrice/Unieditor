@@ -33,6 +33,7 @@ public sealed class BlockViewRegistry
         registry.Register<CalloutBlockViewModel, CalloutBlockView>();
         registry.Register<ColumnListBlockViewModel, ColumnListBlockView>();
         registry.Register<ColumnBlockViewModel, ColumnBlockView>();
+        registry.Register<LinkCardBlockViewModel, LinkCardBlockView>();
         registry.Register<UnsupportedBlockViewModel, UnsupportedBlockView>();
         return registry;
     }
