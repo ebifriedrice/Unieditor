@@ -19,8 +19,12 @@
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml" />
       </Application.Styles>
 
-  Every selector targets a semantic class or control type and pulls brushes, radii, spacing
-  and font metrics from dynamic theme tokens, so consumer overrides propagate at runtime.
+  The toolbar itself is a compact dark pill of 30x30 icon buttons separated into semantic
+  groups by 1px dividers. Popover surfaces reuse the overlay menu classes from the overlay
+  stylesheet; this sheet adds only the toolbar-specific button templates, color tab and
+  swatch chrome, and link action buttons. Every selector targets a semantic class or control
+  type and pulls brushes, radii, spacing and font metrics from dynamic theme tokens, so
+  consumer overrides propagate at runtime.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -80,68 +84,80 @@
     <Setter Property="MinHeight" Value="{DynamicResource UnieditorToolbarHeight}" />
   </Style>
 
-  <Style Selector="StackPanel.toolbar-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarLayoutSpacing}" />
+  <Style Selector="StackPanel.toolbar-groups">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarItemSpacing}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="WrapPanel.toolbar-rows">
-    <Setter Property="ItemSpacing" Value="{DynamicResource UnieditorToolbarItemSpacing}" />
-    <Setter Property="LineSpacing" Value="{DynamicResource UnieditorToolbarLineSpacing}" />
+  <Style Selector="Border.toolbar-divider">
+    <Setter Property="Width" Value="{DynamicResource UnieditorToolbarDividerWidth}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorToolbarDividerHeight}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorToolbarDividerMargin}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarSeparatorBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="WrapPanel.toolbar-format-panel">
-    <Setter Property="ItemSpacing" Value="{DynamicResource UnieditorToolbarItemSpacing}" />
-    <Setter Property="LineSpacing" Value="{DynamicResource UnieditorToolbarLineSpacing}" />
+  <Style Selector="ItemsControl.toolbar-format-items">
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="controls|ToolbarButton.toolbar-button">
+  <Style Selector="StackPanel.toolbar-format-panel">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarItemSpacing}" />
+  </Style>
+
+  <Style Selector="controls|ToolbarButton.toolbar-icon-button">
+    <Setter Property="Width" Value="{DynamicResource UnieditorToolbarButtonSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorToolbarButtonSize}" />
+    <Setter Property="MinWidth" Value="{DynamicResource UnieditorToolbarButtonSize}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorToolbarButtonSize}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarIconButtonPadding}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarButtonBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarForegroundBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Focusable" Value="False" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
-  <Style Selector="controls|ToolbarButton.toolbar-button:pointerover">
+  <Style Selector="controls|ToolbarButton.toolbar-icon-button:pointerover">
     <Setter Property="Background" Value="{DynamicResource UnieditorToolbarHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarForegroundBrush}" />
   </Style>
-  <Style Selector="controls|ToolbarButton.toolbar-button:pressed">
-    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarActiveBackgroundBrush}" />
+  <Style Selector="controls|ToolbarButton.toolbar-icon-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarActiveForegroundBrush}" />
   </Style>
-  <Style Selector="controls|ToolbarButton.toolbar-button.active">
-    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarActiveBackgroundBrush}" />
+  <Style Selector="controls|ToolbarButton.toolbar-icon-button.active">
     <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarActiveForegroundBrush}" />
   </Style>
-  <Style Selector="controls|ToolbarButton.toolbar-button:disabled">
+  <Style Selector="controls|ToolbarButton.toolbar-icon-button:disabled">
     <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarDisabledForegroundBrush}" />
-    <Setter Property="Opacity" Value="0.6" />
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorToolbarDisabledOpacity}" />
   </Style>
 
-  <Style Selector="Border.toolbar-block-picker">
-    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorToolbarBorderBrush}" />
-    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorToolbarBorderThickness}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
-    <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarPickerPadding}" />
-    <Setter Property="MinWidth" Value="{DynamicResource UnieditorToolbarBlockPickerMinWidth}" />
+  <Style Selector="controls|Icon.toolbar-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorToolbarIconSize}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="controls|ToolbarButton.block-type-item">
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Left" />
+  <Style Selector="Border.block-type-popover">
+    <Setter Property="Width" Value="{DynamicResource UnieditorToolbarBlockPopoverWidth}" />
+  </Style>  <Style Selector="ScrollViewer.block-type-scroll">
+    <Setter Property="MaxHeight" Value="{DynamicResource UnieditorToolbarBlockPopoverMaxHeight}" />
+    <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
   </Style>
 
-  <Style Selector="Border.toolbar-link-editor">
-    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarLinkEditorBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorToolbarBorderBrush}" />
-    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorToolbarBorderThickness}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
-    <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarLinkEditorPadding}" />
+  <Style Selector="StackPanel.toolbar-popover-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarPopoverSpacing}" />
   </Style>
 
-  <Style Selector="StackPanel.toolbar-link-editor-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarLayoutSpacing}" />
-  </Style>
-
-  <Style Selector="WrapPanel.toolbar-link-editor-fields">
-    <Setter Property="ItemSpacing" Value="{DynamicResource UnieditorToolbarItemSpacing}" />
-    <Setter Property="LineSpacing" Value="{DynamicResource UnieditorToolbarLineSpacing}" />
+  <Style Selector="StackPanel.link-popover-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarPopoverSpacing}" />
   </Style>
 
   <Style Selector="TextBox.toolbar-link-input">
@@ -152,6 +168,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarInputPadding}" />
     <Setter Property="MinWidth" Value="{DynamicResource UnieditorToolbarLinkInputMinWidth}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorToolbarLinkInputMinHeight}" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorToolbarFontSize}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -161,5 +178,191 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarErrorBrush}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
     <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="StackPanel.link-action-row">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarLinkActionSpacing}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+
+  <Style Selector="Button.link-action-button">
+    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarButtonBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarLinkActionPadding}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorToolbarLinkActionMinHeight}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorToolbarFontSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.link-action-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayHoverBrush}" />
+  </Style>
+  <Style Selector="Button.link-action-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySelectedBrush}" />
+  </Style>
+  <Style Selector="Button.link-action-button.apply-link-button">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+  <Style Selector="Button.link-action-button:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorToolbarDisabledOpacity}" />
+  </Style>
+
+  <Style Selector="Border.color-popover">
+    <Setter Property="Width" Value="{DynamicResource UnieditorColorPopoverWidth}" />
+  </Style>
+
+  <Style Selector="StackPanel.color-popover-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorColorPopoverSpacing}" />
+  </Style>
+
+  <Style Selector="Grid.color-tabs">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorColorTabSpacing}" />
+  </Style>
+
+  <Style Selector="Button.color-tab">
+    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarButtonBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorColorTabCornerRadius}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorColorTabHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorColorTabHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorColorTabPadding}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorColorTabFontSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.color-tab:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+  </Style>
+  <Style Selector="Button.color-tab:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySelectedBrush}" />
+  </Style>
+  <Style Selector="Button.color-tab.active">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySelectedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+  </Style>
+  <Style Selector="Button.color-tab:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorToolbarDisabledOpacity}" />
+  </Style>
+
+  <Style Selector="WrapPanel.color-swatch-panel">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="ItemWidth" Value="{DynamicResource UnieditorColorSwatchCellWidth}" />
+    <Setter Property="ItemHeight" Value="{DynamicResource UnieditorColorSwatchCellHeight}" />
+  </Style>
+
+  <Style Selector="Button.color-swatch">
+    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarButtonBackgroundBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Width" Value="{DynamicResource UnieditorColorSwatchCellWidth}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorColorSwatchCellHeight}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.color-swatch:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayHoverBrush}" />
+  </Style>
+  <Style Selector="Button.color-swatch:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySelectedBrush}" />
+  </Style>
+  <Style Selector="Button.color-swatch.active">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySelectedBrush}" />
+  </Style>
+  <Style Selector="Button.color-swatch:disabled">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorToolbarDisabledOpacity}" />
+  </Style>
+
+  <Style Selector="Border.color-swatch-chip">
+    <Setter Property="Width" Value="{DynamicResource UnieditorColorSwatchSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorColorSwatchSize}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorColorSwatchCornerRadius}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.color-swatch-check">
+    <Setter Property="Width" Value="{DynamicResource UnieditorColorSwatchCheckSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorColorSwatchCheckSize}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorColorSwatchCheckCornerRadius}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySurfaceBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="controls|Icon.color-swatch-check-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorColorSwatchCheckIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.color-swatch-check controls|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
   </Style>
 </Styles>

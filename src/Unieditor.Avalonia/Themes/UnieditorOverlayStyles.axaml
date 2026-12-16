@@ -29,8 +29,9 @@
   spacing and font metrics from dynamic tokens: Border.overlay-surface / Border.menu-surface,
   Border.insert-menu, Button.menu-row, Border.menu-icon-tile, Icon.menu-icon,
   TextBlock.menu-label / menu-description / menu-section-header / menu-shortcut,
-  TextBlock.menu-no-results-label, Button.icon-button, Button.menu-footer-button,
-  Border.overlay-footer, Border.menu-dismiss-surface and Border.gutter-button.
+  TextBlock.menu-no-results-label, Button.menu-footer-button, Border.overlay-footer,
+  Border.menu-dismiss-surface, Border.gutter-button, toolbar popover surfaces, and
+  Grid.menu-row-content with its icon tile, label, shortcut and check icon.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -158,6 +159,19 @@
 
   <Style Selector="Border.insert-menu TextBlock.menu-section-header">
     <Setter Property="Margin" Value="{DynamicResource UnieditorOverlaySectionHeaderMargin}" />
+  </Style>
+
+  <Style Selector="Grid.menu-row-content">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorOverlayRowGap}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="controls|Icon.menu-check">
+    <Setter Property="Size" Value="{DynamicResource UnieditorOverlayCheckIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorAccentBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
   </Style>
 
   <Style Selector="Button.menu-row">
@@ -418,5 +432,17 @@
 
   <Style Selector="Border.gutter-button controls|Icon">
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+  </Style>
+
+  <Style Selector="Border.menu-surface.toolbar-popover">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarPopoverPadding}" />
+  </Style>
+
+  <Style Selector="Border.menu-surface.link-popover">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarLinkPopoverPadding}" />
+  </Style>
+
+  <Style Selector="Border.menu-surface.color-popover">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorColorPopoverPadding}" />
   </Style>
 </Styles>

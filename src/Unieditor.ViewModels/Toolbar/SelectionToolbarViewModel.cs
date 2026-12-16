@@ -11,15 +11,28 @@ namespace Unieditor.ViewModels.Toolbar;
 
 /// <summary>
 /// View model for the floating toolbar shown over a non-empty text selection. It owns stable
-/// collections of inline format items and block type choices, tracks the editor state so
-/// active and enabled flags stay current, and exposes the link editing popover state. The
-/// view model never mutates the document directly; every command forwards through
-/// <see cref="EditorViewModel"/> and lets the resulting state change drive the next refresh.
+/// collections of inline format items, block type choices and palette swatches, tracks the
+/// editor state so active, enabled and popover flags stay current, and exposes the anchored
+/// block, link and color popover state. The view model never mutates the document directly;
+/// every command forwards through <see cref="EditorViewModel"/> and lets the resulting state
+/// change drive the next refresh.
 /// </summary>
 public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 {
     private const string InvalidLinkMessage = "Enter a valid http, https, or mailto link.";
     private const string ApplyLinkFailedMessage = "The link could not be applied to the current selection.";
+
+    private static readonly (string Key, string Label, string TextColor, string BackgroundColor)[] ColorPalette =
+    [
+        ("gray", "Gray", "#787774", "#4D787774"),
+        ("brown", "Brown", "#9F6B53", "#4D9F6B53"),
+        ("yellow", "Yellow", "#CB912F", "#4DCB912F"),
+        ("green", "Green", "#448361", "#4D448361"),
+        ("blue", "Blue", "#337EA9", "#4D337EA9"),
+        ("purple", "Purple", "#9065B0", "#4D9065B0"),
+        ("pink", "Pink", "#C14C8A", "#4DC14C8A"),
+        ("red", "Red", "#D44C47", "#4DD44C47"),
+    ];
 
     private readonly List<IRelayCommand> _commandStates = new();
     private DocumentSelection? _lastSelection;
@@ -29,7 +42,28 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
     private bool _isVisible;
 
     [ObservableProperty]
+    private bool _isBlockTypePickerOpen;
+
+    [ObservableProperty]
     private bool _isLinkEditorOpen;
+
+    [ObservableProperty]
+    private bool _isColorMenuOpen;
+
+    [ObservableProperty]
+    private ColorMenuTarget _colorTarget;
+
+    [ObservableProperty]
+    private ColorSelectionState _textColorState;
+
+    [ObservableProperty]
+    private ColorSelectionState _backgroundColorState;
+
+    [ObservableProperty]
+    private string? _textColor;
+
+    [ObservableProperty]
+    private string? _backgroundColor;
 
     [ObservableProperty]
     private string _linkUrl = string.Empty;
@@ -46,34 +80,69 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         Editor = editor;
         FormatItems =
         [
-            new ToolbarItemViewModel("bold", "Bold", "Bold", editor.ToggleBoldCommand),
-            new ToolbarItemViewModel("italic", "Italic", "Italic", editor.ToggleItalicCommand),
-            new ToolbarItemViewModel("underline", "Underline", "Underline", editor.ToggleUnderlineCommand),
+            new ToolbarItemViewModel("bold", "Bold", "Bold (Ctrl+B)", editor.ToggleBoldCommand, iconKey: "bold"),
+            new ToolbarItemViewModel("italic", "Italic", "Italic (Ctrl+I)", editor.ToggleItalicCommand, iconKey: "italic"),
+            new ToolbarItemViewModel(
+                "underline",
+                "Underline",
+                "Underline (Ctrl+U)",
+                editor.ToggleUnderlineCommand,
+                iconKey: "underline"),
             new ToolbarItemViewModel(
                 "strikethrough",
                 "Strikethrough",
-                "Strikethrough",
-                editor.ToggleStrikethroughCommand),
-            new ToolbarItemViewModel("code", "Inline code", "Inline code", editor.ToggleInlineCodeCommand),
+                "Strikethrough (Ctrl+Shift+X)",
+                editor.ToggleStrikethroughCommand,
+                iconKey: "strikethrough"),
+            new ToolbarItemViewModel(
+                "code",
+                "Inline code",
+                "Inline code (Ctrl+E)",
+                editor.ToggleInlineCodeCommand,
+                iconKey: "code-inline"),
         ];
         BlockTypes =
         [
-            CreateBlockType("paragraph", "Paragraph", CoreBlockTypes.Paragraph, null),
-            CreateBlockType("heading1", "Heading 1", CoreBlockTypes.Heading, 1),
-            CreateBlockType("heading2", "Heading 2", CoreBlockTypes.Heading, 2),
-            CreateBlockType("heading3", "Heading 3", CoreBlockTypes.Heading, 3),
-            CreateBlockType("bulleted", "Bulleted list", CoreBlockTypes.BulletedList, null),
-            CreateBlockType("numbered", "Numbered list", CoreBlockTypes.NumberedList, null),
-            CreateBlockType("todo", "To-do list", CoreBlockTypes.TodoList, null),
-            CreateBlockType("quote", "Quote", CoreBlockTypes.Quote, null),
+            CreateBlockType("paragraph", "Paragraph", CoreBlockTypes.Paragraph, null, "text"),
+            CreateBlockType("heading1", "Heading 1", CoreBlockTypes.Heading, 1, "heading1"),
+            CreateBlockType("heading2", "Heading 2", CoreBlockTypes.Heading, 2, "heading2"),
+            CreateBlockType("heading3", "Heading 3", CoreBlockTypes.Heading, 3, "heading3"),
+            CreateBlockType("bulleted", "Bulleted list", CoreBlockTypes.BulletedList, null, "bulleted"),
+            CreateBlockType("numbered", "Numbered list", CoreBlockTypes.NumberedList, null, "numbered"),
+            CreateBlockType("todo", "To-do list", CoreBlockTypes.TodoList, null, "todo"),
+            CreateBlockType("quote", "Quote", CoreBlockTypes.Quote, null, "quote"),
+            CreateBlockType("callout", "Callout", CoreBlockTypes.Callout, null, "callout"),
+            CreateBlockType("code", "Code block", CoreBlockTypes.Code, null, "code"),
         ];
+        ColorSwatches = [];
+        foreach (var entry in ColorPalette)
+        {
+            ColorSwatches.Add(CreateSwatch(entry));
+        }
+
+        OpenBlockTypePickerCommand = new RelayCommand(OpenBlockTypePicker, () => Editor.IsEditable);
+        CloseBlockTypePickerCommand = new RelayCommand(CloseBlockTypePicker);
+        ToggleBlockTypePickerCommand = new RelayCommand(ToggleBlockTypePicker, () => Editor.IsEditable);
         OpenLinkEditorCommand = new RelayCommand(OpenLinkEditor, () => Editor.IsEditable);
         ApplyLinkCommand = new RelayCommand(ApplyLink, () => Editor.IsEditable);
         RemoveLinkCommand = new RelayCommand(RemoveLink, () => Editor.IsEditable);
         CancelLinkEditorCommand = new RelayCommand(CancelLinkEditor);
+        ToggleColorMenuCommand = new RelayCommand(ToggleColorMenu, () => Editor.IsEditable);
+        OpenColorMenuCommand = new RelayCommand(OpenColorMenu, () => Editor.IsEditable);
+        CloseColorMenuCommand = new RelayCommand(CloseColorMenu);
+        SelectTextColorCommand = new RelayCommand(SelectTextColorTarget);
+        SelectBackgroundColorCommand = new RelayCommand(SelectBackgroundColorTarget);
+        ResetColorCommand = new RelayCommand(ResetColor, () => Editor.IsEditable);
+        _commandStates.Add(OpenBlockTypePickerCommand);
+        _commandStates.Add(CloseBlockTypePickerCommand);
+        _commandStates.Add(ToggleBlockTypePickerCommand);
         _commandStates.Add(OpenLinkEditorCommand);
         _commandStates.Add(ApplyLinkCommand);
         _commandStates.Add(RemoveLinkCommand);
+        _commandStates.Add(ToggleColorMenuCommand);
+        _commandStates.Add(OpenColorMenuCommand);
+        _commandStates.Add(CloseColorMenuCommand);
+        _commandStates.Add(ResetColorCommand);
 
         _lastSelection = editor.State.Selection;
         editor.State.Changed += OnStateChanged;
@@ -87,6 +156,14 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<BlockTypeItemViewModel> BlockTypes { get; }
 
+    public ObservableCollection<ColorSwatchViewModel> ColorSwatches { get; }
+
+    public IRelayCommand OpenBlockTypePickerCommand { get; }
+
+    public IRelayCommand CloseBlockTypePickerCommand { get; }
+
+    public IRelayCommand ToggleBlockTypePickerCommand { get; }
+
     public IRelayCommand OpenLinkEditorCommand { get; }
 
     public IRelayCommand ApplyLinkCommand { get; }
@@ -95,9 +172,41 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 
     public IRelayCommand CancelLinkEditorCommand { get; }
 
+    public IRelayCommand ToggleColorMenuCommand { get; }
+
+    public IRelayCommand OpenColorMenuCommand { get; }
+
+    public IRelayCommand CloseColorMenuCommand { get; }
+
+    public IRelayCommand SelectTextColorCommand { get; }
+
+    public IRelayCommand SelectBackgroundColorCommand { get; }
+
+    public IRelayCommand ResetColorCommand { get; }
+
+    /// <summary>The color attribute edited by the active tab of the color menu.</summary>
+    public ColorSelectionState ActiveColorState =>
+        ColorTarget == ColorMenuTarget.Text ? TextColorState : BackgroundColorState;
+
+    /// <summary>The common color for the active tab, or null when none or mixed.</summary>
+    public string? CurrentColor =>
+        ColorTarget == ColorMenuTarget.Text ? TextColor : BackgroundColor;
+
+    /// <summary>True when the selection carries a text or background color.</summary>
+    public bool IsColorActive =>
+        TextColorState != ColorSelectionState.None || BackgroundColorState != ColorSelectionState.None;
+
+    public bool IsTextColorTarget => ColorTarget == ColorMenuTarget.Text;
+
+    public bool IsBackgroundColorTarget => ColorTarget == ColorMenuTarget.Background;
+
+    /// <summary>True when the active tab has no color, making the Default row current.</summary>
+    public bool IsDefaultColorActive => ActiveColorState == ColorSelectionState.None;
+
     /// <summary>
-    /// Recomputes visibility and item state from the current editor state. Collections and
-    /// item instances are never replaced; only observable properties are updated.
+    /// Recomputes visibility, popover lifetimes and item state from the current editor
+    /// state. Collections and item instances are never replaced; only observable properties
+    /// are updated.
     /// </summary>
     public void Refresh()
     {
@@ -113,9 +222,12 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
                 : Array.Empty<TextBlockSlice>();
         IsVisible = isEditable && slices.Any(slice => slice.Length > 0);
 
-        if (IsLinkEditorOpen && (selectionChanged || !IsVisible))
+        if ((IsLinkEditorOpen || IsBlockTypePickerOpen || IsColorMenuOpen) &&
+            (selectionChanged || !IsVisible || !isEditable))
         {
             IsLinkEditorOpen = false;
+            IsBlockTypePickerOpen = false;
+            IsColorMenuOpen = false;
             LinkError = null;
         }
 
@@ -134,6 +246,8 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
             item.IsEnabled = isEditable;
         }
 
+        UpdateColorState(state);
+
         foreach (var command in _commandStates)
         {
             command.NotifyCanExecuteChanged();
@@ -151,6 +265,223 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         Editor.State.Changed -= OnStateChanged;
         Editor.PropertyChanged -= OnEditorPropertyChanged;
         GC.SuppressFinalize(this);
+    }
+
+    public void OpenBlockTypePicker()
+    {
+        if (!Editor.IsEditable)
+        {
+            return;
+        }
+
+        IsLinkEditorOpen = false;
+        IsColorMenuOpen = false;
+        IsBlockTypePickerOpen = true;
+    }
+
+    public void CloseBlockTypePicker()
+    {
+        IsBlockTypePickerOpen = false;
+    }
+
+    public void ToggleBlockTypePicker()
+    {
+        if (IsBlockTypePickerOpen)
+        {
+            CloseBlockTypePicker();
+        }
+        else
+        {
+            OpenBlockTypePicker();
+        }
+    }
+
+    public void OpenColorMenu()
+    {
+        if (!Editor.IsEditable)
+        {
+            return;
+        }
+
+        IsBlockTypePickerOpen = false;
+        IsLinkEditorOpen = false;
+        LinkError = null;
+        IsColorMenuOpen = true;
+        UpdateColorSwatches();
+    }
+
+    public void CloseColorMenu()
+    {
+        IsColorMenuOpen = false;
+    }
+
+    public void ToggleColorMenu()
+    {
+        if (IsColorMenuOpen)
+        {
+            CloseColorMenu();
+        }
+        else
+        {
+            OpenColorMenu();
+        }
+    }
+
+    public void SelectTextColorTarget()
+    {
+        ColorTarget = ColorMenuTarget.Text;
+    }
+
+    public void SelectBackgroundColorTarget()
+    {
+        ColorTarget = ColorMenuTarget.Background;
+    }
+
+    public void ApplyColor(ColorSwatchViewModel swatch)
+    {
+        ArgumentNullException.ThrowIfNull(swatch);
+        if (!Editor.IsEditable)
+        {
+            return;
+        }
+
+        if (ColorTarget == ColorMenuTarget.Text)
+        {
+            Editor.SetTextColor(swatch.TextColor);
+        }
+        else
+        {
+            Editor.SetBackgroundColor(swatch.BackgroundColor);
+        }
+
+        CloseColorMenu();
+    }
+
+    public void ResetColor()
+    {
+        if (!Editor.IsEditable)
+        {
+            return;
+        }
+
+        if (ColorTarget == ColorMenuTarget.Text)
+        {
+            Editor.RemoveTextColor();
+        }
+        else
+        {
+            Editor.RemoveBackgroundColor();
+        }
+
+        CloseColorMenu();
+    }
+
+    public void OpenLinkEditor()
+    {
+        if (!Editor.IsEditable)
+        {
+            return;
+        }
+
+        IsBlockTypePickerOpen = false;
+        IsColorMenuOpen = false;
+        var existing = FormattingCommands.GetLinkAtSelection(Editor.State);
+        LinkUrl = existing ?? string.Empty;
+        CanRemoveLink = existing is not null;
+        LinkError = null;
+        IsLinkEditorOpen = true;
+    }
+
+    public void ApplyLink()
+    {
+        if (!Editor.IsEditable)
+        {
+            return;
+        }
+
+        var trimmed = LinkUrl.Trim();
+        if (trimmed.Length == 0)
+        {
+            RemoveLink();
+            return;
+        }
+
+        if (!TryNormalizeLink(trimmed, out var normalized))
+        {
+            LinkError = InvalidLinkMessage;
+            return;
+        }
+
+        if (!Editor.SetLink(normalized))
+        {
+            LinkError = ApplyLinkFailedMessage;
+            return;
+        }
+
+        LinkUrl = normalized;
+        LinkError = null;
+        IsLinkEditorOpen = false;
+    }
+
+    public void RemoveLink()
+    {
+        if (!Editor.IsEditable)
+        {
+            return;
+        }
+
+        Editor.RemoveLink();
+        CanRemoveLink = false;
+        LinkError = null;
+        IsLinkEditorOpen = false;
+    }
+
+    public void CancelLinkEditor()
+    {
+        IsLinkEditorOpen = false;
+        LinkError = null;
+    }
+
+    partial void OnColorTargetChanged(ColorMenuTarget value)
+    {
+        OnPropertyChanged(nameof(IsTextColorTarget));
+        OnPropertyChanged(nameof(IsBackgroundColorTarget));
+        OnPropertyChanged(nameof(ActiveColorState));
+        OnPropertyChanged(nameof(CurrentColor));
+        OnPropertyChanged(nameof(IsDefaultColorActive));
+        UpdateColorSwatches();
+    }
+
+    partial void OnTextColorStateChanged(ColorSelectionState value)
+    {
+        OnPropertyChanged(nameof(ActiveColorState));
+        OnPropertyChanged(nameof(IsColorActive));
+        OnPropertyChanged(nameof(IsDefaultColorActive));
+    }
+
+    partial void OnBackgroundColorStateChanged(ColorSelectionState value)
+    {
+        OnPropertyChanged(nameof(ActiveColorState));
+        OnPropertyChanged(nameof(IsColorActive));
+        OnPropertyChanged(nameof(IsDefaultColorActive));
+    }
+
+    partial void OnTextColorChanged(string? value)
+    {
+        OnPropertyChanged(nameof(CurrentColor));
+    }
+
+    partial void OnBackgroundColorChanged(string? value)
+    {
+        OnPropertyChanged(nameof(CurrentColor));
+    }
+
+    partial void OnIsLinkEditorOpenChanged(bool value)
+    {
+        if (!value)
+        {
+            LinkError = null;
+        }
     }
 
     private static bool IsFormatActive(EditorState state, string key)
@@ -216,77 +547,104 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         return true;
     }
 
-    private BlockTypeItemViewModel CreateBlockType(string key, string label, string type, int? headingLevel)
+    private BlockTypeItemViewModel CreateBlockType(
+        string key,
+        string label,
+        string type,
+        int? headingLevel,
+        string iconKey)
     {
         var command = new RelayCommand(
-            () => Editor.SetBlockType(type, headingLevel),
+            () =>
+            {
+                Editor.SetBlockType(type, headingLevel);
+                CloseBlockTypePicker();
+            },
             () => Editor.IsEditable);
         _commandStates.Add(command);
-        return new BlockTypeItemViewModel(key, label, type, headingLevel, command);
+        return new BlockTypeItemViewModel(key, label, type, headingLevel, command, iconKey);
     }
 
-    public void OpenLinkEditor()
+    private ColorSwatchViewModel CreateSwatch(
+        (string Key, string Label, string TextColor, string BackgroundColor) entry)
     {
-        if (!Editor.IsEditable)
-        {
-            return;
-        }
-
-        var existing = FormattingCommands.GetLinkAtSelection(Editor.State);
-        LinkUrl = existing ?? string.Empty;
-        CanRemoveLink = existing is not null;
-        LinkError = null;
-        IsLinkEditorOpen = true;
+        ColorSwatchViewModel? swatch = null;
+        var command = new RelayCommand(() => ApplyColor(swatch!), () => Editor.IsEditable);
+        _commandStates.Add(command);
+        swatch = new ColorSwatchViewModel(
+            entry.Key,
+            entry.Label,
+            entry.TextColor,
+            entry.BackgroundColor,
+            command);
+        return swatch;
     }
 
-    public void ApplyLink()
+    private void UpdateColorState(EditorState state)
     {
-        if (!Editor.IsEditable)
-        {
-            return;
-        }
-
-        var trimmed = LinkUrl.Trim();
-        if (trimmed.Length == 0)
-        {
-            RemoveLink();
-            return;
-        }
-
-        if (!TryNormalizeLink(trimmed, out var normalized))
-        {
-            LinkError = InvalidLinkMessage;
-            return;
-        }
-
-        if (!Editor.SetLink(normalized))
-        {
-            LinkError = ApplyLinkFailedMessage;
-            return;
-        }
-
-        LinkUrl = normalized;
-        LinkError = null;
-        IsLinkEditorOpen = false;
+        var textColor = Editor.GetTextColorAtSelection();
+        var backgroundColor = Editor.GetBackgroundColorAtSelection();
+        TextColor = textColor;
+        BackgroundColor = backgroundColor;
+        TextColorState = GetColorSelectionState(state, InlineKeys.FontColor, textColor);
+        BackgroundColorState = GetColorSelectionState(state, InlineKeys.BgColor, backgroundColor);
+        UpdateColorSwatches();
     }
 
-    public void RemoveLink()
+    private static ColorSelectionState GetColorSelectionState(
+        EditorState state,
+        string attributeKey,
+        string? commonColor)
     {
-        if (!Editor.IsEditable)
+        if (commonColor is not null)
         {
-            return;
+            return ColorSelectionState.Current;
         }
 
-        Editor.RemoveLink();
-        CanRemoveLink = false;
-        LinkError = null;
-        IsLinkEditorOpen = false;
+        if (state.Selection is null)
+        {
+            return ColorSelectionState.None;
+        }
+
+        foreach (var slice in DocumentText.GetSelectionSlices(state))
+        {
+            if (slice.Length == 0 || slice.Node.Delta is null)
+            {
+                continue;
+            }
+
+            var position = 0;
+            foreach (var run in slice.Node.Delta.Runs)
+            {
+                var end = position + run.Text.Length;
+                if (end > slice.Start && position < slice.End &&
+                    !string.IsNullOrEmpty(run.Attributes.GetString(attributeKey)))
+                {
+                    return ColorSelectionState.Mixed;
+                }
+
+                position = end;
+            }
+        }
+
+        return ColorSelectionState.None;
     }
 
-    public void CancelLinkEditor()
+    private void UpdateColorSwatches()
     {
-        IsLinkEditorOpen = false;
-        LinkError = null;
+        var target = ColorTarget;
+        var state = target == ColorMenuTarget.Text ? TextColorState : BackgroundColorState;
+        var current = target == ColorMenuTarget.Text ? TextColor : BackgroundColor;
+        var targetLabel = target == ColorMenuTarget.Text ? "text color" : "background color";
+        foreach (var swatch in ColorSwatches)
+        {
+            var value = target == ColorMenuTarget.Text ? swatch.TextColor : swatch.BackgroundColor;
+            swatch.SwatchColor = value;
+            swatch.AccessibleName = $"{swatch.Label} {targetLabel}";
+            swatch.IsActive = state == ColorSelectionState.Current &&
+                current is not null &&
+                string.Equals(value, current.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private static bool TryNormalizeLink(string trimmed, out string normalized)

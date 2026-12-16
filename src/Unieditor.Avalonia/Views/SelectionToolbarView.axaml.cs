@@ -1,23 +1,23 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Unieditor.Avalonia.Controls;
 using Unieditor.ViewModels.Toolbar;
 
 namespace Unieditor.Avalonia.Views;
 
 /// <summary>
 /// Reusable floating toolbar surface for <see cref="SelectionToolbarViewModel"/>. The view
-/// renders compact format actions, a block type picker and an inline link editor entirely
-/// through theme tokens and semantic classes, and works whether the view model arrives through
-/// the <see cref="Toolbar"/> styled property or a plain DataContext.
+/// renders a compact dark icon pill whose block type, link and color actions open anchored
+/// popovers through theme tokens and semantic classes, and works whether the view model
+/// arrives through the <see cref="Toolbar"/> styled property or a plain DataContext.
 /// </summary>
 public partial class SelectionToolbarView : UserControl
 {
     public static readonly StyledProperty<SelectionToolbarViewModel?> ToolbarProperty =
         AvaloniaProperty.Register<SelectionToolbarView, SelectionToolbarViewModel?>(nameof(Toolbar));
-
-    private bool _isBlockTypePickerOpen;
 
     public SelectionToolbarView()
     {
@@ -30,34 +30,24 @@ public partial class SelectionToolbarView : UserControl
         set => SetValue(ToolbarProperty, value);
     }
 
-    public bool IsBlockTypePickerOpen
-    {
-        get => _isBlockTypePickerOpen;
-        private set
-        {
-            if (_isBlockTypePickerOpen == value)
-            {
-                return;
-            }
+    public SelectionToolbarViewModel? ActiveToolbar =>
+        Toolbar ?? DataContext as SelectionToolbarViewModel;
 
-            _isBlockTypePickerOpen = value;
-            UpdateBlockTypePickerVisibility();
-        }
-    }
+    public bool IsBlockTypePickerOpen => ActiveToolbar?.IsBlockTypePickerOpen ?? false;
 
     public void OpenBlockTypePicker()
     {
-        IsBlockTypePickerOpen = true;
+        ActiveToolbar?.OpenBlockTypePicker();
     }
 
     public void CloseBlockTypePicker()
     {
-        IsBlockTypePickerOpen = false;
+        ActiveToolbar?.CloseBlockTypePicker();
     }
 
     public void ToggleBlockTypePicker()
     {
-        IsBlockTypePickerOpen = !IsBlockTypePickerOpen;
+        ActiveToolbar?.ToggleBlockTypePicker();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -74,36 +64,53 @@ public partial class SelectionToolbarView : UserControl
             {
                 DataContext = null;
             }
-
-            CloseBlockTypePicker();
         }
-        else if (change.Property == DataContextProperty)
+    }
+
+    private void OnPopoverOpened(object? sender, EventArgs e)
+    {
+        RestoreEditorFocus();
+    }
+
+    private void OnLinkPopoverOpened(object? sender, EventArgs e)
+    {
+        if (LinkUrlTextBox is null)
         {
-            CloseBlockTypePicker();
+            return;
         }
-    }
 
-    private void UpdateBlockTypePickerVisibility()
-    {
-        if (BlockTypePicker is not null)
+        if (!LinkUrlTextBox.Focus())
         {
-            BlockTypePicker.IsVisible = _isBlockTypePickerOpen;
+            Dispatcher.UIThread.Post(
+                () =>
+                {
+                    if (LinkPopover.IsOpen && LinkUrlTextBox is not null && !LinkUrlTextBox.IsFocused)
+                    {
+                        LinkUrlTextBox.Focus();
+                    }
+                },
+                DispatcherPriority.Input);
         }
     }
 
-    private void OnBlockTypeButtonClick(object? sender, RoutedEventArgs e)
+    private void OnPopoverClosed(object? sender, EventArgs e)
     {
-        ToggleBlockTypePicker();
+        RestoreEditorFocus();
     }
 
-    private void OnBlockTypeItemClick(object? sender, RoutedEventArgs e)
+    private void RestoreEditorFocus()
     {
-        CloseBlockTypePicker();
+        var topLevel = TopLevel.GetTopLevel(this);
+        var surface = topLevel?.GetVisualDescendants().OfType<EditorSurface>().FirstOrDefault();
+        if (surface is not null && surface.IsAttachedToVisualTree() && !surface.IsFocused)
+        {
+            surface.Focus();
+        }
     }
 
     private void OnLinkInputKeyDown(object? sender, KeyEventArgs e)
     {
-        var toolbar = Toolbar ?? DataContext as SelectionToolbarViewModel;
+        var toolbar = ActiveToolbar;
         if (toolbar is null)
         {
             return;

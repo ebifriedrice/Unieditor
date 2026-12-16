@@ -9,93 +9,248 @@
              x:Name="Root"
              Classes="selection-toolbar"
              IsVisible="{Binding IsVisible}">
-  <Border Classes="toolbar-surface">
-    <StackPanel Classes="toolbar-layout">
-      <WrapPanel Classes="toolbar-rows" Orientation="Horizontal">
+  <Panel Classes="toolbar-root">
+    <Border Classes="toolbar-surface">
+      <StackPanel Classes="toolbar-groups">
         <controls:ToolbarButton x:Name="BlockTypeButton"
-                                Classes="toolbar-button block-type-button"
-                                Content="Block type"
-                                ToolTip.Tip="Block type"
-                                AutomationProperties.Name="Block type"
-                                Click="OnBlockTypeButtonClick" />
+                                Classes="toolbar-icon-button block-type-button"
+                                IsActive="{Binding IsBlockTypePickerOpen}"
+                                Command="{Binding ToggleBlockTypePickerCommand}"
+                                ToolTip.Tip="Turn into"
+                                AutomationProperties.Name="Turn into">
+          <controls:Icon Classes="toolbar-icon" IconKey="turn-into" />
+        </controls:ToolbarButton>
+        <Border Classes="toolbar-divider" />
         <ItemsControl Classes="toolbar-format-items"
                       ItemsSource="{Binding FormatItems}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <WrapPanel Classes="toolbar-format-panel" Orientation="Horizontal" />
+              <StackPanel Classes="toolbar-format-panel" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="toolbar:ToolbarItemViewModel">
-              <controls:ToolbarButton Classes="toolbar-button format-button"
+              <controls:ToolbarButton Classes="toolbar-icon-button format-button"
                                       IsActive="{Binding IsActive}"
+                                      IsEnabled="{Binding IsEnabled}"
                                       Command="{Binding Command}"
                                       CommandParameter="{Binding CommandParameter}"
-                                      IsEnabled="{Binding IsEnabled}"
-                                      Content="{Binding Key, Converter={x:Static views:ToolbarGlyphConverter.Instance}}"
                                       ToolTip.Tip="{Binding ToolTip}"
-                                      AutomationProperties.Name="{Binding Label}" />
+                                      AutomationProperties.Name="{Binding Label}">
+                <controls:Icon Classes="toolbar-icon" IconKey="{Binding IconKey}" />
+              </controls:ToolbarButton>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <Border Classes="toolbar-divider" />
         <controls:ToolbarButton x:Name="LinkButton"
-                                Classes="toolbar-button link-button"
-                                Content="Link"
-                                ToolTip.Tip="Link"
-                                AutomationProperties.Name="Link"
-                                Command="{Binding OpenLinkEditorCommand}" />
-      </WrapPanel>
-      <Border x:Name="BlockTypePicker"
-              Classes="toolbar-block-picker"
-              IsVisible="False">
-        <ItemsControl Classes="toolbar-block-type-items"
-                      ItemsSource="{Binding BlockTypes}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="toolbar:BlockTypeItemViewModel">
-              <controls:ToolbarButton Classes="toolbar-button block-type-item"
-                                      IsActive="{Binding IsActive}"
-                                      Content="{Binding Label}"
-                                      Command="{Binding Command}"
-                                      IsEnabled="{Binding IsEnabled}"
-                                      ToolTip.Tip="{Binding Label}"
-                                      AutomationProperties.Name="{Binding Label}"
-                                      Click="OnBlockTypeItemClick" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                                Classes="toolbar-icon-button link-button"
+                                IsActive="{Binding IsLinkEditorOpen}"
+                                Command="{Binding OpenLinkEditorCommand}"
+                                ToolTip.Tip="Link (Ctrl+K)"
+                                AutomationProperties.Name="Link">
+          <controls:Icon Classes="toolbar-icon" IconKey="link" />
+        </controls:ToolbarButton>
+        <Border Classes="toolbar-divider" />
+        <controls:ToolbarButton x:Name="ColorButton"
+                                Classes="toolbar-icon-button color-button"
+                                IsActive="{Binding IsColorActive}"
+                                Command="{Binding ToggleColorMenuCommand}"
+                                ToolTip.Tip="Text color"
+                                AutomationProperties.Name="Text color">
+          <controls:Icon Classes="toolbar-icon" IconKey="color" />
+        </controls:ToolbarButton>
+      </StackPanel>
+    </Border>
+
+    <Popup x:Name="BlockTypePopover"
+           Classes="toolbar-popover"
+           IsOpen="{Binding IsBlockTypePickerOpen, Mode=TwoWay}"
+           PlacementTarget="{Binding #BlockTypeButton}"
+           Placement="BottomEdgeAlignedLeft"
+           VerticalOffset="{DynamicResource UnieditorToolbarPopoverGap}"
+           ShouldUseOverlayLayer="True"
+           IsLightDismissEnabled="True"
+           Focusable="False"
+           Opened="OnPopoverOpened"
+           Closed="OnPopoverClosed">
+      <Border Classes="menu-surface toolbar-popover block-type-popover">
+        <ScrollViewer Classes="block-type-scroll">
+          <ItemsControl Classes="block-type-items"
+                        ItemsSource="{Binding BlockTypes}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="toolbar:BlockTypeItemViewModel">
+                <Button Classes="menu-row block-type-item"
+                        Classes.active="{Binding IsActive}"
+                        Command="{Binding Command}"
+                        IsEnabled="{Binding IsEnabled}"
+                        Focusable="False"
+                        ToolTip.Tip="{Binding Label}"
+                        AutomationProperties.Name="{Binding Label}">
+                  <Grid Classes="menu-row-content">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Classes="menu-icon-tile">
+                      <controls:Icon Classes="menu-icon" IconKey="{Binding IconKey}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Classes="menu-label" Text="{Binding Label}" />
+                    <controls:Icon Grid.Column="2"
+                                   Classes="menu-check"
+                                   IconKey="check"
+                                   IsVisible="{Binding IsActive}" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
       </Border>
-      <Border x:Name="LinkEditor"
-              Classes="toolbar-link-editor"
-              IsVisible="{Binding IsLinkEditorOpen}">
-        <StackPanel Classes="toolbar-link-editor-layout">
-          <WrapPanel Classes="toolbar-link-editor-fields" Orientation="Horizontal">
-            <TextBox x:Name="LinkUrlTextBox"
-                     Classes="toolbar-link-input"
-                     Text="{Binding LinkUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     PlaceholderText="https://example.com"
-                     AutomationProperties.Name="Link URL"
-                     KeyDown="OnLinkInputKeyDown" />
-            <controls:ToolbarButton x:Name="ApplyLinkButton"
-                                    Classes="toolbar-button link-action-button apply-link-button"
-                                    Content="Apply"
-                                    Command="{Binding ApplyLinkCommand}" />
-            <controls:ToolbarButton x:Name="RemoveLinkButton"
-                                    Classes="toolbar-button link-action-button remove-link-button"
-                                    Content="Remove"
-                                    Command="{Binding RemoveLinkCommand}"
-                                    IsVisible="{Binding CanRemoveLink}"
-                                    IsEnabled="{Binding CanRemoveLink}" />
-            <controls:ToolbarButton x:Name="CancelLinkButton"
-                                    Classes="toolbar-button link-action-button cancel-link-button"
-                                    Content="Cancel"
-                                    Command="{Binding CancelLinkEditorCommand}" />
-          </WrapPanel>
+    </Popup>
+
+    <Popup x:Name="LinkPopover"
+           Classes="toolbar-popover"
+           IsOpen="{Binding IsLinkEditorOpen, Mode=TwoWay}"
+           PlacementTarget="{Binding #LinkButton}"
+           Placement="BottomEdgeAlignedLeft"
+           VerticalOffset="{DynamicResource UnieditorToolbarPopoverGap}"
+           ShouldUseOverlayLayer="True"
+           IsLightDismissEnabled="True"
+           Focusable="False"
+           Opened="OnLinkPopoverOpened"
+           Closed="OnPopoverClosed">
+      <Border Classes="menu-surface link-popover">
+        <StackPanel Classes="link-popover-layout">
+          <TextBox x:Name="LinkUrlTextBox"
+                   Classes="toolbar-link-input"
+                   Text="{Binding LinkUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                   PlaceholderText="https://example.com"
+                   AutomationProperties.Name="Link URL"
+                   KeyDown="OnLinkInputKeyDown" />
           <TextBlock x:Name="LinkErrorText"
                      Classes="toolbar-link-error"
                      Text="{Binding LinkError}"
                      IsVisible="{Binding LinkError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
+          <StackPanel Classes="link-action-row">
+            <Button x:Name="ApplyLinkButton"
+                    Classes="link-action-button apply-link-button"
+                    Content="Apply"
+                    Command="{Binding ApplyLinkCommand}"
+                    ToolTip.Tip="Apply link"
+                    AutomationProperties.Name="Apply link"
+                    Focusable="False" />
+            <Button x:Name="RemoveLinkButton"
+                    Classes="link-action-button remove-link-button"
+                    Content="Remove"
+                    Command="{Binding RemoveLinkCommand}"
+                    IsVisible="{Binding CanRemoveLink}"
+                    IsEnabled="{Binding CanRemoveLink}"
+                    ToolTip.Tip="Remove link"
+                    AutomationProperties.Name="Remove link"
+                    Focusable="False" />
+            <Button x:Name="CancelLinkButton"
+                    Classes="link-action-button cancel-link-button"
+                    Content="Cancel"
+                    Command="{Binding CancelLinkEditorCommand}"
+                    ToolTip.Tip="Cancel"
+                    AutomationProperties.Name="Cancel link editing"
+                    Focusable="False" />
+          </StackPanel>
         </StackPanel>
       </Border>
-    </StackPanel>
-  </Border>
+    </Popup>
+
+    <Popup x:Name="ColorPopover"
+           Classes="toolbar-popover"
+           IsOpen="{Binding IsColorMenuOpen, Mode=TwoWay}"
+           PlacementTarget="{Binding #ColorButton}"
+           Placement="BottomEdgeAlignedLeft"
+           VerticalOffset="{DynamicResource UnieditorToolbarPopoverGap}"
+           ShouldUseOverlayLayer="True"
+           IsLightDismissEnabled="True"
+           Focusable="False"
+           Opened="OnPopoverOpened"
+           Closed="OnPopoverClosed">
+      <Border Classes="menu-surface color-popover">
+        <StackPanel Classes="color-popover-layout">
+          <Grid Classes="color-tabs">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0"
+                    x:Name="TextColorTab"
+                    Classes="color-tab"
+                    Classes.active="{Binding IsTextColorTarget}"
+                    Content="Text color"
+                    Command="{Binding SelectTextColorCommand}"
+                    ToolTip.Tip="Text color"
+                    AutomationProperties.Name="Text color"
+                    Focusable="False" />
+            <Button Grid.Column="1"
+                    x:Name="BackgroundColorTab"
+                    Classes="color-tab"
+                    Classes.active="{Binding IsBackgroundColorTarget}"
+                    Content="Background"
+                    Command="{Binding SelectBackgroundColorCommand}"
+                    ToolTip.Tip="Background color"
+                    AutomationProperties.Name="Background color"
+                    Focusable="False" />
+          </Grid>
+          <ItemsControl Classes="color-swatches"
+                        ItemsSource="{Binding ColorSwatches}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Classes="color-swatch-panel" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="toolbar:ColorSwatchViewModel">
+                <Button Classes="color-swatch"
+                        Classes.active="{Binding IsActive}"
+                        Command="{Binding Command}"
+                        ToolTip.Tip="{Binding Label}"
+                        AutomationProperties.Name="{Binding AccessibleName}"
+                        Focusable="False">
+                  <Grid>
+                    <Border Classes="color-swatch-chip"
+                            Background="{Binding SwatchColor, Converter={x:Static views:ColorStringToBrushConverter.Instance}}" />
+                    <Border Classes="color-swatch-check"
+                            IsVisible="{Binding IsActive}">
+                      <controls:Icon Classes="color-swatch-check-icon" IconKey="check" />
+                    </Border>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button x:Name="ResetColorButton"
+                  Classes="menu-row color-reset-button"
+                  Classes.active="{Binding IsDefaultColorActive}"
+                  Command="{Binding ResetColorCommand}"
+                  ToolTip.Tip="Default"
+                  AutomationProperties.Name="Default color"
+                  Focusable="False">
+            <Grid Classes="menu-row-content">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="0" Classes="menu-icon-tile">
+                <controls:Icon Classes="menu-icon" IconKey="reset" />
+              </Border>
+              <TextBlock Grid.Column="1" Classes="menu-label" Text="Default" />
+              <controls:Icon Grid.Column="2"
+                             Classes="menu-check"
+                             IconKey="check"
+                             IsVisible="{Binding IsDefaultColorActive}" />
+            </Grid>
+          </Button>
+        </StackPanel>
+      </Border>
+    </Popup>
+  </Panel>
 </UserControl>
