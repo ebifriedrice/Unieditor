@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Unieditor.ViewModels"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             x:Class="Unieditor.Avalonia.Views.PageHeaderView"
+             x:DataType="vm:EditorViewModel"
+             x:Name="Root"
+             Classes="page-header-view">
+  <Grid x:Name="HeaderRoot" Classes="page-header">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <Border Grid.Row="0"
+            x:Name="Cover"
+            Classes="page-cover"
+            IsVisible="{Binding HasPageCover}" />
+    <Border Grid.Row="1" Classes="page-header-body">
+      <StackPanel Classes="page-header-content">
+        <Button x:Name="IconButton"
+                Classes="page-icon-button"
+                IsVisible="{Binding HasPageIcon}"
+                AutomationProperties.Name="Change page icon"
+                ToolTip.Tip="Change page icon"
+                Click="OnIconButtonClick">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft"
+                    FlyoutPresenterClasses="emoji-picker-flyout"
+                    Opened="OnEmojiFlyoutOpened">
+              <views:EmojiPickerView EmojiSelected="OnEmojiSelected" />
+            </Flyout>
+          </Button.Flyout>
+          <TextBlock Classes="page-icon" Text="{Binding PageIcon}" />
+        </Button>
+        <TextBox x:Name="TitleBox"
+                 Classes="page-title"
+                 PlaceholderText="Untitled"
+                 AcceptsReturn="False"
+                 AutomationProperties.Name="Page title"
+                 TextChanged="OnTitleTextChanged"
+                 KeyDown="OnTitleKeyDown" />
+      </StackPanel>
+    </Border>
+    <StackPanel Grid.RowSpan="2" x:Name="Controls" Classes="page-controls">
+      <Button x:Name="AddCoverButton"
+              Classes="page-control add-cover-button"
+              IsVisible="{Binding !HasPageCover}"
+              AutomationProperties.Name="Add cover"
+              ToolTip.Tip="Add cover"
+              Click="OnAddCoverClick">
+        <views:PageControlContent Classes="page-control-content" Label="Add cover">
+          <controls:Icon Classes="page-control-icon" IconKey="image" />
+          <TextBlock Classes="page-control-label" Text="Add cover" />
+        </views:PageControlContent>
+      </Button>
+      <Button x:Name="RemoveCoverButton"
+              Classes="page-control remove-cover-button"
+              IsVisible="{Binding HasPageCover}"
+              AutomationProperties.Name="Remove cover"
+              ToolTip.Tip="Remove cover"
+              Click="OnRemoveCoverClick">
+        <views:PageControlContent Classes="page-control-content" Label="Remove cover">
+          <controls:Icon Classes="page-control-icon" IconKey="close" />
+          <TextBlock Classes="page-control-label" Text="Remove cover" />
+        </views:PageControlContent>
+      </Button>
+      <Button x:Name="AddIconButton"
+              Classes="page-control add-icon-button"
+              IsVisible="{Binding !HasPageIcon}"
+              AutomationProperties.Name="Add icon"
+              ToolTip.Tip="Add icon"
+              Click="OnAddIconClick">
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedLeft"
+                  FlyoutPresenterClasses="emoji-picker-flyout"
+                  Opened="OnEmojiFlyoutOpened">
+            <views:EmojiPickerView EmojiSelected="OnEmojiSelected" />
+          </Flyout>
+        </Button.Flyout>
+        <views:PageControlContent Classes="page-control-content" Label="Add icon">
+          <controls:Icon Classes="page-control-icon" IconKey="emoji" />
+          <TextBlock Classes="page-control-label" Text="Add icon" />
+        </views:PageControlContent>
+      </Button>
+    </StackPanel>
+  </Grid>
+</UserControl>

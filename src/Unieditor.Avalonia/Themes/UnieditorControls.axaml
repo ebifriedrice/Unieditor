@@ -25,7 +25,8 @@
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="using:Unieditor.Avalonia.Controls">
+        xmlns:controls="using:Unieditor.Avalonia.Controls"
+        xmlns:views="using:Unieditor.Avalonia.Views">
   <Styles.Resources>
     <ResourceDictionary>
       <ControlTheme x:Key="{x:Type controls:BlockListView}" TargetType="controls:BlockListView">
@@ -51,9 +52,16 @@
                             VerticalContentAlignment="Top">
                 <Border x:Name="PART_Page"
                         MaxWidth="{DynamicResource UnieditorPageMaxWidth}"
-                        Padding="{DynamicResource UnieditorEditorPadding}"
+                        Padding="0"
                         HorizontalAlignment="Stretch">
-                  <controls:BlockListView x:Name="PART_BlockList" />
+                  <StackPanel Classes="page-layout">
+                    <views:PageHeaderView x:Name="PART_PageHeader" />
+                    <Border x:Name="PART_PageBlocks"
+                            Classes="page-blocks"
+                            Padding="{DynamicResource UnieditorEditorPadding}">
+                      <controls:BlockListView x:Name="PART_BlockList" />
+                    </Border>
+                  </StackPanel>
                 </Border>
               </ScrollViewer>
             </Border>
@@ -68,6 +76,7 @@
         <Setter Property="BoldFontWeight" Value="{DynamicResource UnieditorBoldFontWeight}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource UnieditorSelectionBrush}" />
         <Setter Property="CaretBrush" Value="{DynamicResource UnieditorCaretBrush}" />
+        <Setter Property="PlaceholderBrush" Value="{DynamicResource UnieditorPlaceholderBrush}" />
         <Setter Property="CompositionBrush" Value="{DynamicResource UnieditorCompositionBrush}" />
         <Setter Property="CaretWidth" Value="{DynamicResource UnieditorCaretWidth}" />
         <Setter Property="LinkBrush" Value="{DynamicResource UnieditorLinkBrush}" />

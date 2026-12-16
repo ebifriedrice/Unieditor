@@ -82,7 +82,10 @@ public class RichTextLine : Control
             CaretBrushProperty,
             CompositionBrushProperty,
             CaretWidthProperty,
-            SelectionCornerRadiusProperty);
+            SelectionCornerRadiusProperty,
+            PlaceholderTextProperty,
+            PlaceholderBrushProperty,
+            ShowPlaceholderProperty);
 
         ContentProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
         FontFamilyProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
@@ -185,6 +188,18 @@ public class RichTextLine : Control
     /// <summary>Foreground brush for inline code runs. Null inherits the resolved run foreground.</summary>
     public static readonly StyledProperty<IBrush?> CodeForegroundBrushProperty =
         AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(CodeForegroundBrush), defaultValue: null);
+
+    /// <summary>Text drawn behind empty content when <see cref="ShowPlaceholder"/> is true.</summary>
+    public static readonly StyledProperty<string?> PlaceholderTextProperty =
+        AvaloniaProperty.Register<RichTextLine, string?>(nameof(PlaceholderText), defaultValue: null);
+
+    /// <summary>Brush for the placeholder text. Null falls back to <see cref="Foreground"/>.</summary>
+    public static readonly StyledProperty<IBrush?> PlaceholderBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(PlaceholderBrush), defaultValue: null);
+
+    /// <summary>Whether the placeholder may render while the content is empty.</summary>
+    public static readonly StyledProperty<bool> ShowPlaceholderProperty =
+        AvaloniaProperty.Register<RichTextLine, bool>(nameof(ShowPlaceholder), defaultValue: false);
 
     /// <summary>Start offset of the active selection, or -1 when the block has no selection.</summary>
     public static readonly StyledProperty<int> SelectionStartProperty =
@@ -368,6 +383,27 @@ public class RichTextLine : Control
     {
         get => GetValue(CodeForegroundBrushProperty);
         set => SetValue(CodeForegroundBrushProperty, value);
+    }
+
+    /// <summary>Gets or sets the placeholder text rendered for empty content.</summary>
+    public string? PlaceholderText
+    {
+        get => GetValue(PlaceholderTextProperty);
+        set => SetValue(PlaceholderTextProperty, value);
+    }
+
+    /// <summary>Gets or sets the placeholder brush, falling back to the foreground when null.</summary>
+    public IBrush? PlaceholderBrush
+    {
+        get => GetValue(PlaceholderBrushProperty);
+        set => SetValue(PlaceholderBrushProperty, value);
+    }
+
+    /// <summary>Gets or sets whether empty content renders its placeholder.</summary>
+    public bool ShowPlaceholder
+    {
+        get => GetValue(ShowPlaceholderProperty);
+        set => SetValue(ShowPlaceholderProperty, value);
     }
 
     /// <summary>Gets or sets the selection start offset.</summary>
@@ -688,6 +724,7 @@ public class RichTextLine : Control
         var clip = new Rect(0, 0, Math.Max(0d, Bounds.Width), Math.Max(0d, Bounds.Height));
         using (context.PushClip(clip))
         {
+            DrawPlaceholder(context);
             DrawSelection(context, layout);
             DrawComposition(context, layout);
             layout.Draw(context, default);
@@ -1276,6 +1313,53 @@ public class RichTextLine : Control
     private double GetEffectiveCaretWidth()
     {
         return double.IsFinite(CaretWidth) && CaretWidth > 0 ? CaretWidth : 0d;
+    }
+
+    private void DrawPlaceholder(DrawingContext context)
+    {
+        if (!ShowPlaceholder || LogicalLength != 0)
+        {
+            return;
+        }
+
+        var text = PlaceholderText;
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        var brush = PlaceholderBrush ?? Foreground ?? DefaultForeground;
+        if (brush is null)
+        {
+            return;
+        }
+
+        var typeface = new Typeface(FontFamily ?? DefaultFontFamily, FontStyle, FontWeight, FontStretch.Normal);
+        double maxWidth = double.IsFinite(Bounds.Width) && Bounds.Width > 0d
+            ? Bounds.Width
+            : double.PositiveInfinity;
+        using var placeholder = new TextLayout(
+            text,
+            typeface,
+            FontSize,
+            brush,
+            TextAlignment,
+            TextWrapping,
+            TextTrimming.None,
+            textDecorations: null,
+            FlowDirection.LeftToRight,
+            maxWidth,
+            double.PositiveInfinity,
+            LineHeight,
+            LetterSpacing,
+            int.MaxValue,
+            fontFeatures: null,
+            textStyleOverrides: null,
+            textRunCache: null);
+        using (context.PushClip(new Rect(0, 0, Math.Max(0d, Bounds.Width), Math.Max(0d, Bounds.Height))))
+        {
+            placeholder.Draw(context, default);
+        }
     }
 
     private void DrawSelection(DrawingContext context, TextLayout layout)

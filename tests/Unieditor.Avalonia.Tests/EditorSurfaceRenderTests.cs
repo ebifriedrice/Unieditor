@@ -66,8 +66,13 @@ public sealed class EditorSurfaceRenderTests
                 surface.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_Page");
             Assert.Equal(720d, page.MaxWidth);
-            Assert.Equal(new Thickness(24, 32, 24, 80), page.Padding);
+            Assert.Equal(new Thickness(0), page.Padding);
             Assert.Equal(720d, page.Bounds.Width, precision: 1);
+            var pageBlocks = Assert.Single(
+                surface.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_PageBlocks");
+            Assert.Equal(new Thickness(24, 32, 24, 80), pageBlocks.Padding);
+            Assert.Equal(720d, pageBlocks.Bounds.Width, precision: 1);
 
             var paragraph = Assert.IsType<ParagraphBlockViewModel>(
                 BlockTestSupport.FindBlock(editor, "plain bolditaliccodelinkdecorated\uFFFC"));

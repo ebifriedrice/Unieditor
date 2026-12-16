@@ -424,7 +424,8 @@ public partial class EditorSurface
             if (current is Button
                 || current is TextBox
                 || current is SelectingItemsControl
-                || current is RangeBase)
+                || current is RangeBase
+                || current is Views.PageHeaderView)
             {
                 return true;
             }
