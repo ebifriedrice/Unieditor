@@ -524,6 +524,37 @@ public sealed class SelectionToolbarViewTests
     }
 
     [AvaloniaFact]
+    public void LinkPopoverInputUsesOverlaySurfaceTokens()
+    {
+        var editor = CreateSelectedEditor();
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            Pump(window);
+            editor.Toolbar.OpenLinkEditorCommand.Execute(null);
+            Pump(window);
+            var linkPopup = PopupNamed(window, "LinkPopover");
+            Assert.True(linkPopup.IsOpen);
+            Assert.NotNull(linkPopup.Child);
+            var linkInput = Assert.Single(Descendants<TextBox>(linkPopup.Child));
+            Assert.True(linkInput.Focus());
+            Pump(window);
+            var inputBorder = Assert.Single(
+                linkInput.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_BorderElement");
+            Assert.Equal(Color.Parse("#FFF9F8F7"), BrushColor(inputBorder.Background));
+            Assert.Equal(Color.Parse("#FFE6E5E3"), BrushColor(inputBorder.BorderBrush));
+            Assert.Equal(1d, inputBorder.BorderThickness.Top, precision: 1);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void ColorPopoverSwitchesTargetsAppliesResetsAndCloses()
     {
         var editor = CreateSelectedEditor();

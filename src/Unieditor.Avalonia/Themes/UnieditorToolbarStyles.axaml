@@ -160,10 +160,18 @@
     <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarPopoverSpacing}" />
   </Style>
 
+  <Style Selector="TextBox.toolbar-link-input /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorToolbarBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
+  </Style>
   <Style Selector="TextBox.toolbar-link-input">
-    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarInputBackgroundBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarForegroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorToolbarSeparatorBrush}" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorToolbarBorderThickness}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarInputPadding}" />

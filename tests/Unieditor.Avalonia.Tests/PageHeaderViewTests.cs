@@ -138,6 +138,11 @@ public sealed class PageHeaderViewTests
             Assert.Equal(FontWeight.Bold, titleBox.FontWeight);
             Assert.Equal(new Thickness(0), titleBox.BorderThickness);
             Assert.Equal(new Thickness(0), titleBox.Padding);
+            var titleBorder = Assert.Single(
+                titleBox.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_BorderElement");
+            Assert.Equal(new Thickness(0), titleBorder.BorderThickness);
+            Assert.Equal(0, ColorOf(titleBorder.Background).A);
             Assert.Equal(0, ColorOf(titleBox.Background).A);
             Assert.Equal("Inter", titleBox.FontFamily.Name.Split(',')[0].Trim());
 
