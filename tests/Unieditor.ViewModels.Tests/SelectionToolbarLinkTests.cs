@@ -144,4 +144,33 @@ public sealed class SelectionToolbarLinkTests
         Assert.False(toolbar.IsLinkEditorOpen);
         Assert.Null(toolbar.LinkError);
     }
+
+    [Fact]
+    public void LinkEditorClosesOnSelectionChangeButSurvivesFormattingEdit()
+    {
+        using var toolbar = CreateToolbar(0, 5, out var editor, out var state);
+        toolbar.OpenLinkEditorCommand.Execute(null);
+        toolbar.LinkUrl = "not a url";
+        toolbar.ApplyLinkCommand.Execute(null);
+        Assert.True(toolbar.IsLinkEditorOpen);
+        Assert.NotNull(toolbar.LinkError);
+
+        state.SetSelection(DocumentSelection.Create(new NodePath(0), 1, 4));
+
+        Assert.False(toolbar.IsLinkEditorOpen);
+        Assert.Null(toolbar.LinkError);
+
+        toolbar.OpenLinkEditorCommand.Execute(null);
+        state.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 2)));
+        Assert.False(toolbar.IsLinkEditorOpen);
+
+        state.SetSelection(DocumentSelection.Create(new NodePath(0), 0, 5));
+        toolbar.OpenLinkEditorCommand.Execute(null);
+        Assert.True(toolbar.IsLinkEditorOpen);
+
+        editor.ToggleBoldCommand.Execute(null);
+
+        Assert.True(toolbar.IsLinkEditorOpen);
+        Assert.True(toolbar.IsVisible);
+    }
 }
