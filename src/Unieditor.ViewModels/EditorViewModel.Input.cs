@@ -95,6 +95,27 @@ public partial class EditorViewModel
             }
         }
 
+        if (gesture.Modifiers == KeyModifiers.None && gesture.Key == EditorKey.Escape)
+        {
+            if (Toolbar.IsLinkEditorOpen)
+            {
+                Toolbar.CancelLinkEditor();
+                return true;
+            }
+
+            if (Toolbar.IsBlockTypePickerOpen)
+            {
+                Toolbar.CloseBlockTypePicker();
+                return true;
+            }
+
+            if (Toolbar.IsColorMenuOpen)
+            {
+                Toolbar.CloseColorMenu();
+                return true;
+            }
+        }
+
         if (!Keymap.TryResolve(gesture, out var commandId))
         {
             return false;

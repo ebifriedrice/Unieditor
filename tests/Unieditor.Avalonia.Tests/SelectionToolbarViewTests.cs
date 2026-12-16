@@ -594,6 +594,50 @@ public sealed class SelectionToolbarViewTests
     }
 
     [AvaloniaFact]
+    public void EscapeClosesToolbarPopoversWithoutClearingSelection()
+    {
+        var editor = CreateSelectedEditor();
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            Pump(window);
+            InputTestSupport.FocusSurface(view.Surface);
+            var selection = editor.Selection;
+            Assert.NotNull(selection);
+
+            editor.Toolbar.OpenColorMenuCommand.Execute(null);
+            Pump(window);
+            var colorPopup = PopupNamed(window, "ColorPopover");
+            Assert.True(colorPopup.IsOpen);
+            Assert.True(view.Surface.IsFocused);
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.False(colorPopup.IsOpen);
+            Assert.False(editor.Toolbar.IsColorMenuOpen);
+            Assert.Equal(selection, editor.Selection);
+            Assert.True(view.Surface.IsFocused);
+
+            editor.Toolbar.OpenBlockTypePickerCommand.Execute(null);
+            Pump(window);
+            var blockPopup = PopupNamed(window, "BlockTypePopover");
+            Assert.True(blockPopup.IsOpen);
+            Assert.True(view.Surface.IsFocused);
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.False(blockPopup.IsOpen);
+            Assert.False(editor.Toolbar.IsBlockTypePickerOpen);
+            Assert.Equal(selection, editor.Selection);
+            Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void ColorPopoverSwitchesTargetsAppliesResetsAndCloses()
     {
         var editor = CreateSelectedEditor();
