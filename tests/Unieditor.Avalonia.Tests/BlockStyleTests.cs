@@ -88,11 +88,38 @@ public sealed class BlockStyleTests
             var checkBox = Assert.Single(checkedTodoView.GetVisualDescendants().OfType<CheckBox>());
             Assert.Equal(16d, checkBox.Width);
             Assert.Equal(16d, checkBox.Height);
-            Assert.Equal(new Thickness(2, 4, 8, 0), checkBox.Margin);
+            Assert.Equal(new Thickness(6, 4, 4, 0), checkBox.Margin);
             Assert.Equal(16d, checkBox.Bounds.Width, precision: 1);
             Assert.Equal(16d, checkBox.Bounds.Height, precision: 1);
             Assert.Equal(Color.Parse("#FF2383E2"), Assert.IsAssignableFrom<ISolidColorBrush>(checkBox.Background).Color);
             Assert.Equal(Color.Parse("#FF2383E2"), Assert.IsAssignableFrom<ISolidColorBrush>(checkBox.BorderBrush).Color);
+            var checkedBorder = Assert.Single(
+                checkedTodoView.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_CheckBoxBorder");
+            Assert.Equal(16d, checkedBorder.Bounds.Width, precision: 1);
+            Assert.Equal(16d, checkedBorder.Bounds.Height, precision: 1);
+            var checkedGlyph = Assert.IsType<Icon>(Assert.Single(
+                checkedTodoView.GetVisualDescendants().OfType<Icon>(),
+                icon => icon.Classes.Contains("todo-check-glyph")));
+            Assert.True(checkedGlyph.IsVisible);
+            Assert.NotNull(checkedGlyph.ResolvedGeometry);
+            Assert.Equal(14d, checkedGlyph.Size);
+            Assert.Equal(Color.Parse("#FFFFFFFF"), Assert.IsAssignableFrom<ISolidColorBrush>(checkedGlyph.Foreground).Color);
+            var glyphCenter = checkedGlyph.TranslatePoint(
+                new Point(checkedGlyph.Bounds.Width / 2d, checkedGlyph.Bounds.Height / 2d),
+                checkedBorder);
+            Assert.NotNull(glyphCenter);
+            Assert.Equal(8d, glyphCenter.Value.X, precision: 1);
+            Assert.Equal(8d, glyphCenter.Value.Y, precision: 1);
+
+            var openTodo = editor.EnumerateBlocks()
+                .OfType<TodoBlockViewModel>()
+                .Single(block => block.Content.Text == "open task");
+            var openTodoView = Assert.IsType<TodoBlockView>(surface.FindBlockView(openTodo));
+            var openGlyph = Assert.IsType<Icon>(Assert.Single(
+                openTodoView.GetVisualDescendants().OfType<Icon>(),
+                icon => icon.Classes.Contains("todo-check-glyph")));
+            Assert.False(openGlyph.IsVisible);
 
             var quote = editor.EnumerateBlocks().OfType<QuoteBlockViewModel>().Single();
             var quoteView = Assert.IsType<QuoteBlockView>(surface.FindBlockView(quote));

@@ -70,6 +70,9 @@
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FFEDECE9" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorLinkCardBackgroundBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorLinkCardBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorLinkCardHoverBackgroundBrush" Color="#FFF9F8F7" />
