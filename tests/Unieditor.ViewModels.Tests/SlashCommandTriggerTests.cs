@@ -32,4 +32,38 @@ public sealed class SlashCommandTriggerTests
         Assert.NotNull(slash.Menu.SelectedItem);
         Assert.True(slash.Menu.HasItems);
     }
+
+    [Fact]
+    public void TypingSlashAfterWhitespaceOpensSessionWhileKeepingSurroundingText()
+    {
+        var atEnd = SlashTestHelpers.EditorAt("hello ", 6);
+
+        atEnd.InsertText("/");
+
+        Assert.Equal("hello /", SlashTestHelpers.BlockText(atEnd.State.Document, new NodePath(0)));
+        Assert.True(atEnd.Slash.IsOpen);
+        Assert.Equal(6, atEnd.Slash.StartOffset);
+        Assert.Equal(new DocumentPosition(new NodePath(0), 6), atEnd.Slash.StartPosition);
+        Assert.Equal(string.Empty, atEnd.Slash.Query);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 7)),
+            atEnd.State.Selection);
+
+        var middle = SlashTestHelpers.EditorAt("hello world", 6);
+
+        middle.InsertText("/");
+
+        Assert.Equal("hello /world", SlashTestHelpers.BlockText(middle.State.Document, new NodePath(0)));
+        Assert.True(middle.Slash.IsOpen);
+        Assert.Equal(6, middle.Slash.StartOffset);
+        Assert.Equal(string.Empty, middle.Slash.Query);
+        Assert.Equal(7, middle.State.Selection!.Start.Offset);
+
+        middle.InsertText("code");
+
+        Assert.Equal("hello /codeworld", SlashTestHelpers.BlockText(middle.State.Document, new NodePath(0)));
+        Assert.Equal("code", middle.Slash.Query);
+        Assert.Equal([BlockInsertKind.CodeBlock], middle.Slash.Menu.Items.Select(item => item.Kind));
+        Assert.Equal(11, middle.State.Selection!.Start.Offset);
+    }
 }
