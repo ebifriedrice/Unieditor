@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Unieditor.Avalonia.Controls;
 using Xunit;
 
@@ -144,6 +146,111 @@ public sealed class ColumnListPanelTests
         panel.Arrange(new Rect(0d, 0d, 200d, 40d));
         AssertRectClose(new Rect(0d, 0d, 47.5d, 40d), first.Bounds);
         AssertRectClose(new Rect(57.5d, 0d, 142.5d, 40d), second.Bounds);
+    }
+
+    [AvaloniaFact]
+    public void PanelHitTestsSplitterZonesOnlyInRowLayout()
+    {
+        var panel = new ColumnListPanel
+        {
+            Gap = 16d,
+            Breakpoint = 100d,
+            ColumnWidths = new[] { 0.25d, 0.75d },
+        };
+        var first = new Border { Child = new Canvas { Width = 30d, Height = 20d } };
+        var second = new Border { Child = new Canvas { Width = 30d, Height = 20d } };
+        panel.Children.Add(first);
+        panel.Children.Add(second);
+
+        panel.Measure(new Size(200d, 100d));
+        panel.Arrange(new Rect(0d, 0d, 200d, 40d));
+
+        var gapCenterX = (first.Bounds.Right + second.Bounds.Left) / 2d;
+        Assert.True(panel.TryHitSplitter(new Point(gapCenterX, 20d), out var splitterIndex));
+        Assert.Equal(0, splitterIndex);
+        Assert.True(panel.TryHitSplitter(new Point(gapCenterX + 4.9d, 20d), out _));
+        Assert.False(panel.TryHitSplitter(new Point(gapCenterX + 5.1d, 20d), out _));
+        Assert.False(panel.TryHitSplitter(new Point(first.Bounds.Left + 10d, 20d), out _));
+        Assert.False(panel.TryHitSplitter(new Point(gapCenterX, -1d), out _));
+        Assert.False(panel.TryHitSplitter(new Point(gapCenterX, 50d), out _));
+
+        panel.Measure(new Size(80d, 100d));
+        panel.Arrange(new Rect(0d, 0d, 80d, 100d));
+        Assert.False(panel.TryHitSplitter(new Point(40d, 20d), out _));
+
+        var noGapPanel = new ColumnListPanel
+        {
+            Gap = 0d,
+            Breakpoint = 100d,
+            ColumnWidths = new[] { 0.5d, 0.5d },
+        };
+        noGapPanel.Children.Add(new Border { Child = new Canvas { Width = 30d, Height = 20d } });
+        noGapPanel.Children.Add(new Border { Child = new Canvas { Width = 30d, Height = 20d } });
+        noGapPanel.Measure(new Size(200d, 100d));
+        noGapPanel.Arrange(new Rect(0d, 0d, 200d, 40d));
+        Assert.False(noGapPanel.TryHitSplitter(new Point(100d, 20d), out _));
+    }
+
+    [AvaloniaFact]
+    public void PanelClampsSplitterDragSensiblyWhenTwoMinimumsDoNotFit()
+    {
+        var panel = new ColumnListPanel
+        {
+            Gap = 10d,
+            Breakpoint = 100d,
+            MinColumnWidth = 96d,
+            ColumnWidths = new[] { 0.25d, 0.75d },
+        };
+        var first = new Border { Child = new Canvas { Width = 30d, Height = 20d } };
+        var second = new Border { Child = new Canvas { Width = 30d, Height = 20d } };
+        panel.Children.Add(first);
+        panel.Children.Add(second);
+        var window = new Window
+        {
+            Width = 160d,
+            Height = 80d,
+            Content = panel,
+        };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var local = new Point(
+                (first.Bounds.Right + second.Bounds.Left) / 2d,
+                first.Bounds.Height / 2d);
+            Assert.True(panel.TryHitSplitter(local, out _));
+            var point = panel.TranslatePoint(local, window);
+            Assert.NotNull(point);
+
+            double[]? committed = null;
+            panel.ResizeCommitted += (_, e) =>
+            {
+                committed = e.Widths.ToArray();
+                panel.ColumnWidths = e.Widths;
+            };
+            var end = new Point(point.Value.X + 1000d, point.Value.Y);
+            window.MouseDown(point.Value, MouseButton.Left, RawInputModifiers.None);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            window.UpdateLayout();
+
+            Assert.True(double.IsFinite(first.Bounds.Width));
+            Assert.True(double.IsFinite(second.Bounds.Width));
+            Assert.True(first.Bounds.Width >= 0d);
+            Assert.True(second.Bounds.Width >= 0d);
+            Assert.InRange(Math.Abs(first.Bounds.Width - second.Bounds.Width), 0d, 1d);
+
+            window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+            window.UpdateLayout();
+
+            Assert.NotNull(committed);
+            Assert.Equal(0.5d, committed![0], 6);
+            Assert.Equal(0.5d, committed[1], 6);
+            Assert.InRange(Math.Abs(first.Bounds.Width - second.Bounds.Width), 0d, 1d);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static void AssertRectClose(Rect expected, Rect actual)
