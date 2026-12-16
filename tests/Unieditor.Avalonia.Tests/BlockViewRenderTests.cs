@@ -139,7 +139,7 @@ public sealed class BlockViewRenderTests
             var unsupported = editor.EnumerateBlocks().OfType<UnsupportedBlockViewModel>().Single();
             var unsupportedView = Assert.IsType<UnsupportedBlockView>(surface.FindBlockView(unsupported));
             var unsupportedLabel = Assert.Single(unsupportedView.GetVisualDescendants().OfType<TextBlock>(), text => text.Classes.Contains("unsupported-label"));
-            Assert.Equal("callout", unsupportedLabel.Text);
+            Assert.Equal("card", unsupportedLabel.Text);
             var calloutChild = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(unsupported.Children));
             Assert.NotNull(surface.FindLine(calloutChild));
             Assert.IsType<ParagraphBlockView>(surface.FindBlockView(calloutChild));

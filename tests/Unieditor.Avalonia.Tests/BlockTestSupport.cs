@@ -120,7 +120,7 @@ internal static class BlockTestSupport
             children: [TextBlock(BlockTypes.Paragraph, "quote child")]);
         var divider = NonTextBlock(BlockTypes.Divider);
         var unsupported = NonTextBlock(
-            "callout",
+            "card",
             children: [TextBlock(BlockTypes.Paragraph, "callout child")]);
 
         var blocks = new List<Node> { paragraph };
