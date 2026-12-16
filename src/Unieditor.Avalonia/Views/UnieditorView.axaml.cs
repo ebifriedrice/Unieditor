@@ -109,10 +109,12 @@ public partial class UnieditorView : UserControl
     private bool _mobileColorOpen;
     private DocumentSelection? _mobileColorSelection;
     private MobileToolbarViewModel? _subscribedMobileToolbar;
+    private readonly Func<bool> _backHandler;
 
     public UnieditorView()
     {
         InitializeComponent();
+        _backHandler = HandleBackRequest;
         ConfigureGutterHints();
         ApplyDragCursorState();
         PART_InsertMenu.ItemChosen += OnInsertMenuItemChosen;
@@ -327,6 +329,86 @@ public partial class UnieditorView : UserControl
     }
 
     /// <summary>
+    /// Handles a platform Back request (Android's system back button or gesture) by
+    /// dismissing the topmost editor overlay or ending the touch editing session before the
+    /// host is allowed to exit. Mirrors <see cref="OnRootKeyDown"/> Escape handling as closely
+    /// as possible: drags cancel, mobile sheets and popovers close, the insert/slash menu
+    /// dismisses without touching the slash query text, and finally the mobile toolbar and
+    /// keyboard are hidden. Returns true when the request was consumed; false lets the host
+    /// perform its default back navigation. Never mutates the document or selection.
+    /// </summary>
+    public bool HandleBackRequest()
+    {
+        if (_dragPointer is not null)
+        {
+            CancelDrag(releaseCapture: true, hideGutter: true);
+            if (Editor is not null)
+            {
+                FocusEditor();
+            }
+
+            return true;
+        }
+
+        bool hasOverlayOrMobileSession =
+            _mobileSheetOpen ||
+            _mobileColorOpen ||
+            Editor?.MobileToolbar.IsLinkEditorOpen == true ||
+            _actionsMenuOpen ||
+            _menuOpen ||
+            IsMobileToolbarVisible ||
+            _mobileToolbarVisible ||
+            _touchEditing;
+        if (!hasOverlayOrMobileSession)
+        {
+            return false;
+        }
+
+        _touchInputActive = false;
+        HideTouchDragHandleCore();
+
+        if (_mobileSheetOpen)
+        {
+            HideMobileSheetCore(focusEditor: true);
+            PART_Surface.BringCaretIntoView();
+            return true;
+        }
+
+        if (_mobileColorOpen)
+        {
+            HideMobileColorPickerCore(focusEditor: true);
+            return true;
+        }
+
+        if (Editor?.MobileToolbar.IsLinkEditorOpen == true)
+        {
+            Editor.MobileToolbar.CancelLinkEditorCommand.Execute(null);
+            return true;
+        }
+
+        if (_actionsMenuOpen)
+        {
+            HideActionsMenuCore();
+            if (Editor is not null)
+            {
+                FocusEditor();
+            }
+
+            RefreshGutterFromLastPointer();
+            return true;
+        }
+
+        if (_menuOpen)
+        {
+            DismissActiveBlockInsertMenu();
+            return true;
+        }
+
+        HideKeyboardCore();
+        return true;
+    }
+
+    /// <summary>
     /// Shows a block insert menu anchored at <paramref name="anchorRectInView"/> in view
     /// coordinates using the shared overlay placement rules (below with a small gap, flipping
     /// above near the bottom edge and clamping inside the viewport). Choosing a row hides the
@@ -431,6 +513,7 @@ public partial class UnieditorView : UserControl
     {
         base.OnAttachedToVisualTree(e);
         _isAttached = true;
+        PlatformBackDispatcher.Register(_backHandler);
         PART_Surface.LayoutUpdated += OnSurfaceLayoutUpdated;
         PART_Surface.SizeChanged += OnSurfaceSizeChanged;
         PART_Toolbar.SizeChanged += OnToolbarSizeChanged;
@@ -451,6 +534,7 @@ public partial class UnieditorView : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _isAttached = false;
+        PlatformBackDispatcher.Unregister(_backHandler);
         PART_Surface.LayoutUpdated -= OnSurfaceLayoutUpdated;
         PART_Surface.SizeChanged -= OnSurfaceSizeChanged;
         PART_Toolbar.SizeChanged -= OnToolbarSizeChanged;
