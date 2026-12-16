@@ -69,6 +69,8 @@
       <SolidColorBrush x:Key="UnieditorCalloutBackgroundBrush" Color="#FFF7F6F3" />
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FFEDECE9" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorColumnSplitterBrush" Color="#FFD4D3CF" />
+      <SolidColorBrush x:Key="UnieditorColumnSplitterActiveBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
@@ -156,6 +158,8 @@
       <SolidColorBrush x:Key="UnieditorCalloutBackgroundBrush" Color="#FFF7F6F3" />
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FFEDECE9" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorColumnSplitterBrush" Color="#FFD4D3CF" />
+      <SolidColorBrush x:Key="UnieditorColumnSplitterActiveBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
@@ -243,6 +247,8 @@
       <SolidColorBrush x:Key="UnieditorCalloutBackgroundBrush" Color="#FF202020" />
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FF2E2E2D" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FF383836" />
+      <SolidColorBrush x:Key="UnieditorColumnSplitterBrush" Color="#FF4A4947" />
+      <SolidColorBrush x:Key="UnieditorColumnSplitterActiveBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
@@ -363,6 +369,8 @@
   <Thickness x:Key="UnieditorCalloutBorderThickness">1</Thickness>
   <x:Double x:Key="UnieditorColumnGap">16</x:Double>
   <x:Double x:Key="UnieditorColumnBreakpoint">520</x:Double>
+  <x:Double x:Key="UnieditorColumnMinWidth">96</x:Double>
+  <x:Double x:Key="UnieditorColumnSplitterThickness">2</x:Double>
   <Thickness x:Key="UnieditorDividerMargin">0,4</Thickness>
   <Thickness x:Key="UnieditorEditorPadding">24,16,24,80</Thickness>
   <Thickness x:Key="UnieditorLinkCardPadding">12</Thickness>
