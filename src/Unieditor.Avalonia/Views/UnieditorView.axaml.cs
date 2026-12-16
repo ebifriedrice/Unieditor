@@ -1216,13 +1216,36 @@ public partial class UnieditorView : UserControl
         if (_hoveredBlock is not null &&
             IsBlockStillPresent(_hoveredBlock, editor) &&
             TryGetGutterGeometry(_hoveredBlock, out var blockRect, out var panelRect, out _, out _) &&
-            (blockRect.Contains(pointInView) || panelRect.Contains(pointInView)))
+            IsPointInGutterHoverZone(pointInView, blockRect, panelRect))
         {
             ShowGutterFor(_hoveredBlock);
             return;
         }
 
         HideGutterCore();
+    }
+
+    private static bool IsPointInGutterHoverZone(Point pointInView, Rect blockRect, Rect panelRect)
+    {
+        if (blockRect.Contains(pointInView) || panelRect.Contains(pointInView))
+        {
+            return true;
+        }
+
+        double corridorLeft = Math.Min(panelRect.Left, blockRect.Left);
+        double corridorRight = Math.Max(panelRect.Left, blockRect.Left);
+        double corridorTop = Math.Min(blockRect.Top, panelRect.Top);
+        double corridorBottom = Math.Max(blockRect.Bottom, panelRect.Bottom);
+        if (corridorRight <= corridorLeft || corridorBottom <= corridorTop)
+        {
+            return false;
+        }
+
+        return new Rect(
+            corridorLeft,
+            corridorTop,
+            corridorRight - corridorLeft,
+            corridorBottom - corridorTop).Contains(pointInView);
     }
 
     private BlockViewModel? GetPinnedGutterBlock()
