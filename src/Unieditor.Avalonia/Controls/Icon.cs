@@ -248,6 +248,14 @@ public class Icon : Control
             ["AlignCenter"] = "text-align-center",
             ["AlignRight"] = "text-align-end",
             ["Palette"] = "palette",
+            ["Palette"] = "palette",
+
+            // Mobile editing toolbar.
+            ["IndentIncrease"] = "list-indent-increase",
+            ["IndentDecrease"] = "list-indent-decrease",
+            ["Undo"] = "undo-2",
+            ["Redo"] = "redo-2",
+            ["Keyboard"] = "keyboard",
         };
 
         return map.ToFrozenDictionary(StringComparer.Ordinal);

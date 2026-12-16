@@ -17,6 +17,7 @@
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml" />
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml" />
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml" />
+    <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorMobileStyles.axaml" />
     <StyleInclude Source="avares://Unieditor.Demo/Themes/DemoStyles.axaml" />
   </Application.Styles>
 </Application>

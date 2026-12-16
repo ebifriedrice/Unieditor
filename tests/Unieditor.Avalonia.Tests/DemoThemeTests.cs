@@ -73,6 +73,6 @@ public sealed class DemoThemeTests
         Assert.Equal(Color.Parse("#FFE6E8FF"), coverGradient.GradientStops[0].Color);
 
         Assert.IsType<FluentTheme>(app.Styles[0]);
-        Assert.Equal(6, app.Styles.Count);
+        Assert.Equal(7, app.Styles.Count);
     }
 }

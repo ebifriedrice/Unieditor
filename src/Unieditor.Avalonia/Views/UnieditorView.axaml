@@ -5,10 +5,12 @@
              x:Class="Unieditor.Avalonia.Views.UnieditorView"
              x:Name="Root"
              Classes="unieditor-view">
-  <Grid Classes="unieditor-root">
-    <controls:EditorSurface x:Name="PART_Surface"
+  <Grid Classes="unieditor-root" RowDefinitions="*,Auto">
+    <controls:EditorSurface Grid.Row="0"
+                            x:Name="PART_Surface"
                             Classes="unieditor-surface" />
-    <Canvas x:Name="PART_GutterOverlay"
+    <Canvas Grid.Row="0"
+            x:Name="PART_GutterOverlay"
             Classes="gutter-overlay"
             IsVisible="False">
       <Border x:Name="PART_GutterPanel"
@@ -32,14 +34,16 @@
         </StackPanel>
       </Border>
     </Canvas>
-    <Canvas x:Name="PART_DropOverlay"
+    <Canvas Grid.Row="0"
+            x:Name="PART_DropOverlay"
             Classes="drop-overlay"
             IsVisible="False">
       <Border x:Name="PART_DropIndicator"
               Classes="drop-indicator"
               IsVisible="False" />
     </Canvas>
-    <Canvas x:Name="PART_ToolbarOverlay"
+    <Canvas Grid.Row="0"
+            x:Name="PART_ToolbarOverlay"
             Classes="toolbar-overlay">
       <views:SelectionToolbarView x:Name="PART_Toolbar"
                                   Classes="unieditor-toolbar" />
@@ -76,7 +80,31 @@
         </StackPanel>
       </Border>
     </Canvas>
-    <Canvas x:Name="PART_MenuOverlay"
+    <views:MobileToolbarView Grid.Row="1"
+                             x:Name="PART_MobileToolbar"
+                             Classes="unieditor-mobile-toolbar"
+                             IsVisible="False" />
+    <Panel Grid.Row="0"
+           x:Name="PART_MobilePopoverOverlay"
+           Classes="mobile-popover-overlay"
+           IsVisible="False">
+      <Border x:Name="PART_MobilePopoverDismiss"
+              Classes="mobile-popover-dismiss"
+              PointerPressed="OnMobilePopoverDismissPointerPressed" />
+      <views:MobileColorSheetView x:Name="PART_MobileColorSheet"
+                                  Classes="unieditor-mobile-color-sheet"
+                                  HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Bottom"
+                                  IsVisible="False" />
+      <views:MobileLinkSheetView x:Name="PART_MobileLinkSheet"
+                                 Classes="unieditor-mobile-link-sheet"
+                                 HorizontalAlignment="Stretch"
+                                 VerticalAlignment="Bottom"
+                                 IsVisible="False" />
+    </Panel>
+    <Canvas Grid.Row="0"
+            Grid.RowSpan="2"
+            x:Name="PART_MenuOverlay"
             Classes="block-insert-overlay"
             IsVisible="False"
             ClipToBounds="True">
@@ -86,7 +114,9 @@
       <views:BlockInsertMenuView x:Name="PART_InsertMenu"
                                  Classes="unieditor-insert-menu" />
     </Canvas>
-    <Canvas x:Name="PART_ActionsMenuOverlay"
+    <Canvas Grid.Row="0"
+            Grid.RowSpan="2"
+            x:Name="PART_ActionsMenuOverlay"
             Classes="block-actions-menu-overlay"
             IsVisible="False"
             ClipToBounds="True">
@@ -96,5 +126,14 @@
       <views:BlockActionsMenuView x:Name="PART_ActionsMenu"
                                   Classes="unieditor-actions-menu" />
     </Canvas>
+    <Panel Grid.Row="0"
+           Grid.RowSpan="2"
+           x:Name="PART_MobileSheetOverlay"
+           Classes="mobile-sheet-overlay"
+           IsVisible="False">
+      <views:MobileSheetView x:Name="PART_MobileSheet"
+                             Classes="unieditor-mobile-sheet"
+                             IsVisible="False" />
+    </Panel>
   </Grid>
 </UserControl>

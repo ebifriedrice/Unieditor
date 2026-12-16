@@ -64,6 +64,10 @@ public sealed class DemoIntegrationTests
         {
             Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml"),
         });
+        window.Styles.Add(new StyleInclude(LibraryBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorMobileStyles.axaml"),
+        });
         window.Styles.Add(new StyleInclude(DemoBaseUri)
         {
             Source = new Uri("avares://Unieditor.Demo/Themes/DemoStyles.axaml"),

@@ -163,6 +163,36 @@
       <SolidColorBrush x:Key="UnieditorOverlayIconBackgroundBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorOverlayFooterTextBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorOverlaySectionHeaderBrush" Color="#FFA19E99" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarForegroundBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarMutedForegroundBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarHoverBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarPressedBrush" Color="#2937352F" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarActiveBackgroundBrush" Color="#1A2383E2" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarActiveForegroundBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarDividerBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarDisabledForegroundBrush" Color="#FFBCBAB6" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetDividerBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetTextBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetMutedTextBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetSectionHeaderBrush" Color="#FFA19E99" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetHoverBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetPressedBrush" Color="#2937352F" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetSelectedBrush" Color="#1A37352F" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetAccentBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetDestructiveBrush" Color="#FFD44C47" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverSurfaceBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverTextBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverMutedTextBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverHoverBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverPressedBrush" Color="#2937352F" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverSelectedBrush" Color="#1A37352F" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverInputBackgroundBrush" Color="#FFF9F8F7" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverErrorBrush" Color="#FFEB5757" />
+      <BoxShadows x:Key="UnieditorMobilePopoverShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
     </ResourceDictionary>
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="UnieditorBackgroundBrush" Color="#FFFFFFFF" />
@@ -292,6 +322,36 @@
       <SolidColorBrush x:Key="UnieditorOverlayIconBackgroundBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorOverlayFooterTextBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorOverlaySectionHeaderBrush" Color="#FFA19E99" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarForegroundBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarMutedForegroundBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarHoverBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarPressedBrush" Color="#2937352F" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarActiveBackgroundBrush" Color="#1A2383E2" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarActiveForegroundBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarDividerBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarDisabledForegroundBrush" Color="#FFBCBAB6" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetDividerBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetTextBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetMutedTextBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetSectionHeaderBrush" Color="#FFA19E99" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetHoverBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetPressedBrush" Color="#2937352F" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetSelectedBrush" Color="#1A37352F" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetAccentBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetDestructiveBrush" Color="#FFD44C47" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverSurfaceBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverTextBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverMutedTextBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverHoverBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverPressedBrush" Color="#2937352F" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverSelectedBrush" Color="#1A37352F" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverInputBackgroundBrush" Color="#FFF9F8F7" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverErrorBrush" Color="#FFEB5757" />
+      <BoxShadows x:Key="UnieditorMobilePopoverShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="UnieditorBackgroundBrush" Color="#FF191919" />
@@ -419,6 +479,36 @@
       <SolidColorBrush x:Key="UnieditorOverlayIconBackgroundBrush" Color="#FF2E2E2D" />
       <SolidColorBrush x:Key="UnieditorOverlayFooterTextBrush" Color="#FFADA9A3" />
       <SolidColorBrush x:Key="UnieditorOverlaySectionHeaderBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarBackgroundBrush" Color="#FF202020" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarBorderBrush" Color="#FF383836" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarForegroundBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarMutedForegroundBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarHoverBrush" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarPressedBrush" Color="#26FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarActiveBackgroundBrush" Color="#332383E2" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarActiveForegroundBrush" Color="#FF8AB4F8" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarDividerBrush" Color="#FF383836" />
+      <SolidColorBrush x:Key="UnieditorMobileToolbarDisabledForegroundBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetBackgroundBrush" Color="#FF1F1F1E" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetDividerBrush" Color="#FF2E2E2D" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetTextBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetMutedTextBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetSectionHeaderBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetHoverBrush" Color="#0EFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetPressedBrush" Color="#1AFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetSelectedBrush" Color="#1AFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetAccentBrush" Color="#FF5C9EE6" />
+      <SolidColorBrush x:Key="UnieditorMobileSheetDestructiveBrush" Color="#FFFF7369" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverSurfaceBrush" Color="#FF252525" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverBorderBrush" Color="#FF383836" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverTextBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverMutedTextBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverHoverBrush" Color="#0EFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverPressedBrush" Color="#1AFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverSelectedBrush" Color="#1AFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverInputBackgroundBrush" Color="#FF1E1E1D" />
+      <SolidColorBrush x:Key="UnieditorMobilePopoverErrorBrush" Color="#FFFF8A80" />
+      <BoxShadows x:Key="UnieditorMobilePopoverShadow">0 0 0 1 #FF383836, 0 14 28 -6 #33191919, 0 2 4 -1 #1E191919</BoxShadows>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
@@ -621,4 +711,80 @@
   <x:Double x:Key="UnieditorColorSwatchCheckSize">12</x:Double>
   <CornerRadius x:Key="UnieditorColorSwatchCheckCornerRadius">6</CornerRadius>
   <x:Double x:Key="UnieditorColorSwatchCheckIconSize">10</x:Double>
+
+  <x:Double x:Key="UnieditorMobileToolbarHeight">52</x:Double>
+  <x:Double x:Key="UnieditorMobileToolbarButtonSize">40</x:Double>
+  <x:Double x:Key="UnieditorMobileToolbarIconSize">20</x:Double>
+  <x:Double x:Key="UnieditorMobileToolbarChevronSize">14</x:Double>
+  <x:Double x:Key="UnieditorMobileToolbarFontSize">14</x:Double>
+  <Thickness x:Key="UnieditorMobileToolbarPadding">4,0</Thickness>
+  <Thickness x:Key="UnieditorMobileToolbarActionPadding">12,0</Thickness>
+  <Thickness x:Key="UnieditorMobileToolbarTextButtonPadding">10,0</Thickness>
+  <x:Double x:Key="UnieditorMobileToolbarItemSpacing">2</x:Double>
+  <x:Double x:Key="UnieditorMobileToolbarDividerWidth">1</x:Double>
+  <x:Double x:Key="UnieditorMobileToolbarDividerHeight">22</x:Double>
+  <Thickness x:Key="UnieditorMobileToolbarDividerMargin">4,0</Thickness>
+  <Thickness x:Key="UnieditorMobileToolbarPinnedPadding">4</Thickness>
+  <x:Double x:Key="UnieditorMobileToolbarDisabledOpacity">0.45</x:Double>
+  <CornerRadius x:Key="UnieditorMobileToolbarButtonRadius">8</CornerRadius>
+
+  <x:Double x:Key="UnieditorMobileSheetHeaderHeight">56</x:Double>
+  <x:Double x:Key="UnieditorMobileSheetTouchTarget">44</x:Double>
+  <x:Double x:Key="UnieditorMobileSheetTitleFontSize">16</x:Double>
+  <x:Double x:Key="UnieditorMobileSheetActionFontSize">16</x:Double>
+  <x:Double x:Key="UnieditorMobileSheetRowHeight">54</x:Double>
+  <x:Double x:Key="UnieditorMobileSheetRowFontSize">16</x:Double>
+  <x:Double x:Key="UnieditorMobileSheetRowIconSize">20</x:Double>
+  <x:Double x:Key="UnieditorMobileSheetRowGap">16</x:Double>
+  <Thickness x:Key="UnieditorMobileSheetRowPadding">16,0</Thickness>
+  <x:Double x:Key="UnieditorMobileSheetShortcutFontSize">14</x:Double>
+  <x:Double x:Key="UnieditorMobileSheetSectionHeaderFontSize">13</x:Double>
+  <Thickness x:Key="UnieditorMobileSheetSectionHeaderMargin">16,14,16,6</Thickness>
+  <x:Double x:Key="UnieditorMobileSheetGroupGapHeight">8</x:Double>
+  <x:Double x:Key="UnieditorMobileSheetFooterMinHeight">44</x:Double>
+  <Thickness x:Key="UnieditorMobileSheetFooterPadding">16,10</Thickness>
+  <x:Double x:Key="UnieditorMobileSheetFooterFontSize">13</x:Double>
+  <Thickness x:Key="UnieditorMobileSheetHeaderPadding">4</Thickness>
+  <CornerRadius x:Key="UnieditorMobileSheetHeaderButtonRadius">8</CornerRadius>
+  <Thickness x:Key="UnieditorMobileSheetHeaderButtonPadding">12,0</Thickness>
+  <x:Double x:Key="UnieditorMobileSheetHeaderButtonMinWidth">64</x:Double>
+  <x:Double x:Key="UnieditorMobileSheetDisabledOpacity">0.45</x:Double>
+
+  <x:Double x:Key="UnieditorMobilePopoverMaxWidth">420</x:Double>
+  <Thickness x:Key="UnieditorMobilePopoverMargin">12</Thickness>
+  <Thickness x:Key="UnieditorMobilePopoverPadding">12</Thickness>
+  <x:Double x:Key="UnieditorMobilePopoverSpacing">12</x:Double>
+  <CornerRadius x:Key="UnieditorMobilePopoverCornerRadius">14</CornerRadius>
+  <Thickness x:Key="UnieditorMobilePopoverBorderThickness">1</Thickness>
+  <x:Double x:Key="UnieditorMobilePopoverTitleFontSize">16</x:Double>
+  <x:Double x:Key="UnieditorMobilePopoverLabelFontSize">14</x:Double>
+  <Thickness x:Key="UnieditorMobilePopoverCloseButtonPadding">0</Thickness>
+  <x:Double x:Key="UnieditorMobilePopoverCloseIconSize">18</x:Double>
+
+  <x:Double x:Key="UnieditorMobileColorTabHeight">44</x:Double>
+  <Thickness x:Key="UnieditorMobileColorTabPadding">8,0</Thickness>
+  <CornerRadius x:Key="UnieditorMobileColorTabRadius">8</CornerRadius>
+  <x:Double x:Key="UnieditorMobileColorTabFontSize">14</x:Double>
+  <x:Double x:Key="UnieditorMobileColorSwatchCellWidth">42</x:Double>
+  <x:Double x:Key="UnieditorMobileColorSwatchCellHeight">44</x:Double>
+  <x:Double x:Key="UnieditorMobileColorSwatchSize">24</x:Double>
+  <CornerRadius x:Key="UnieditorMobileColorSwatchRadius">12</CornerRadius>
+  <x:Double x:Key="UnieditorMobileColorSwatchCheckSize">14</x:Double>
+  <CornerRadius x:Key="UnieditorMobileColorSwatchCheckRadius">7</CornerRadius>
+  <x:Double x:Key="UnieditorMobileColorSwatchCheckIconSize">10</x:Double>
+  <x:Double x:Key="UnieditorMobileColorDefaultHeight">48</x:Double>
+  <x:Double x:Key="UnieditorMobileColorDefaultFontSize">15</x:Double>
+  <CornerRadius x:Key="UnieditorMobileColorDefaultRadius">8</CornerRadius>
+
+  <x:Double x:Key="UnieditorMobileLinkInputHeight">44</x:Double>
+  <Thickness x:Key="UnieditorMobileLinkInputPadding">12,0</Thickness>
+  <x:Double x:Key="UnieditorMobileLinkInputFontSize">15</x:Double>
+  <x:Double x:Key="UnieditorMobileLinkActionHeight">44</x:Double>
+  <Thickness x:Key="UnieditorMobileLinkActionPadding">14,0</Thickness>
+  <x:Double x:Key="UnieditorMobileLinkActionSpacing">8</x:Double>
+  <x:Double x:Key="UnieditorMobileLinkActionFontSize">15</x:Double>
+  <CornerRadius x:Key="UnieditorMobileLinkActionRadius">8</CornerRadius>
+  <x:Double x:Key="UnieditorMobileLinkErrorFontSize">12</x:Double>
+  <CornerRadius x:Key="UnieditorMobileLinkInputRadius">8</CornerRadius>
+  <Thickness x:Key="UnieditorMobileLinkInputBorderThickness">1</Thickness>
 </ResourceDictionary>

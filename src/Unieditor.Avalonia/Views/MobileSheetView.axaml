@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             x:Class="Unieditor.Avalonia.Views.MobileSheetView"
+             x:Name="Root"
+             Classes="mobile-sheet-view"
+             Focusable="False">
+  <Border x:Name="PART_Surface"
+          Classes="mobile-sheet"
+          Focusable="False">
+    <Grid Classes="mobile-sheet-layout"
+          RowDefinitions="Auto,*,Auto">
+      <Border Grid.Row="0"
+              Classes="mobile-sheet-header">
+        <Grid Classes="mobile-sheet-header-layout"
+              ColumnDefinitions="*,Auto,*">
+          <TextBlock x:Name="PART_Title"
+                     Grid.Column="1"
+                     Classes="mobile-sheet-title"
+                     Text=""
+                     AutomationProperties.Name="Sheet title" />
+          <Button x:Name="PART_CancelButton"
+                  Grid.Column="2"
+                  Classes="mobile-sheet-header-button mobile-sheet-cancel-button"
+                  Content="Cancel"
+                  HorizontalAlignment="Right"
+                  Focusable="False"
+                  AutomationProperties.Name="Cancel"
+                  Click="OnDismissClick" />
+          <Button x:Name="PART_CloseButton"
+                  Grid.Column="2"
+                  Classes="mobile-sheet-header-button mobile-sheet-close-button"
+                  IsVisible="False"
+                  HorizontalAlignment="Right"
+                  Focusable="False"
+                  AutomationProperties.Name="Close"
+                  Click="OnDismissClick">
+            <controls:Icon Classes="mobile-sheet-close-icon" IconKey="close" />
+          </Button>
+        </Grid>
+      </Border>
+      <ScrollViewer x:Name="PART_ScrollViewer"
+                    Grid.Row="1"
+                    Classes="mobile-sheet-scroll"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto"
+                    Focusable="False">
+        <StackPanel x:Name="PART_Rows"
+                    Classes="mobile-sheet-rows" />
+      </ScrollViewer>
+      <Border x:Name="PART_Footer"
+              Grid.Row="2"
+              Classes="mobile-sheet-footer"
+              IsVisible="False">
+        <TextBlock x:Name="PART_FooterText"
+                   Classes="mobile-sheet-footer-text" />
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

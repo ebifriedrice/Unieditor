@@ -292,6 +292,78 @@ public sealed class UnieditorThemeTests
     }
 
     [AvaloniaFact]
+    public void ThemeProvidesCoherentLightAndDarkMobileInteractionTokens()
+    {
+        var theme = new UnieditorTheme();
+
+        AssertBrush(theme, "UnieditorMobileToolbarBackgroundBrush", "#FFFFFFFF", "#FF202020");
+        AssertBrush(theme, "UnieditorMobileToolbarBorderBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorMobileToolbarForegroundBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorMobileToolbarMutedForegroundBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorMobileToolbarHoverBrush", "#0F37352F", "#14FFFFFF");
+        AssertBrush(theme, "UnieditorMobileToolbarPressedBrush", "#2937352F", "#26FFFFFF");
+        AssertBrush(theme, "UnieditorMobileToolbarActiveBackgroundBrush", "#1A2383E2", "#332383E2");
+        AssertBrush(theme, "UnieditorMobileToolbarActiveForegroundBrush", "#FF2383E2", "#FF8AB4F8");
+        AssertBrush(theme, "UnieditorMobileToolbarDividerBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorMobileToolbarDisabledForegroundBrush", "#FFBCBAB6", "#FF7D7A75");
+
+        AssertBrush(theme, "UnieditorMobileSheetBackgroundBrush", "#FFFFFFFF", "#FF1F1F1E");
+        AssertBrush(theme, "UnieditorMobileSheetDividerBrush", "#FFF0EFED", "#FF2E2E2D");
+        AssertBrush(theme, "UnieditorMobileSheetTextBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorMobileSheetMutedTextBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorMobileSheetSectionHeaderBrush", "#FFA19E99", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorMobileSheetHoverBrush", "#0F37352F", "#0EFFFFFF");
+        AssertBrush(theme, "UnieditorMobileSheetPressedBrush", "#2937352F", "#1AFFFFFF");
+        AssertBrush(theme, "UnieditorMobileSheetSelectedBrush", "#1A37352F", "#1AFFFFFF");
+        AssertBrush(theme, "UnieditorMobileSheetAccentBrush", "#FF2383E2", "#FF5C9EE6");
+        AssertBrush(theme, "UnieditorMobileSheetDestructiveBrush", "#FFD44C47", "#FFFF7369");
+
+        AssertBrush(theme, "UnieditorMobilePopoverSurfaceBrush", "#FFFFFFFF", "#FF252525");
+        AssertBrush(theme, "UnieditorMobilePopoverBorderBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorMobilePopoverTextBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorMobilePopoverMutedTextBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorMobilePopoverHoverBrush", "#0F37352F", "#0EFFFFFF");
+        AssertBrush(theme, "UnieditorMobilePopoverPressedBrush", "#2937352F", "#1AFFFFFF");
+        AssertBrush(theme, "UnieditorMobilePopoverSelectedBrush", "#1A37352F", "#1AFFFFFF");
+        AssertBrush(theme, "UnieditorMobilePopoverInputBackgroundBrush", "#FFF9F8F7", "#FF1E1E1D");
+        AssertBrush(theme, "UnieditorMobilePopoverErrorBrush", "#FFEB5757", "#FFFF8A80");
+
+        Assert.True(theme.TryGetResource("UnieditorMobilePopoverShadow", ThemeVariant.Light, out var lightShadow));
+        Assert.True(theme.TryGetResource("UnieditorMobilePopoverShadow", ThemeVariant.Dark, out var darkShadow));
+        Assert.IsType<BoxShadows>(lightShadow);
+        Assert.IsType<BoxShadows>(darkShadow);
+        Assert.NotEqual(lightShadow, darkShadow);
+
+        AssertDouble(theme, "UnieditorMobileToolbarHeight", 52d);
+        AssertDouble(theme, "UnieditorMobileToolbarButtonSize", 40d);
+        AssertDouble(theme, "UnieditorMobileToolbarIconSize", 20d);
+        AssertDouble(theme, "UnieditorMobileToolbarChevronSize", 14d);
+        AssertDouble(theme, "UnieditorMobileToolbarFontSize", 14d);
+        AssertDouble(theme, "UnieditorMobileSheetHeaderHeight", 56d);
+        AssertDouble(theme, "UnieditorMobileSheetTouchTarget", 44d);
+        AssertDouble(theme, "UnieditorMobileSheetTitleFontSize", 16d);
+        AssertDouble(theme, "UnieditorMobileSheetActionFontSize", 16d);
+        AssertDouble(theme, "UnieditorMobileSheetRowHeight", 54d);
+        AssertDouble(theme, "UnieditorMobileSheetRowFontSize", 16d);
+        AssertDouble(theme, "UnieditorMobileSheetRowIconSize", 20d);
+        AssertDouble(theme, "UnieditorMobileSheetShortcutFontSize", 14d);
+        AssertDouble(theme, "UnieditorMobileSheetSectionHeaderFontSize", 13d);
+        AssertDouble(theme, "UnieditorMobileSheetFooterMinHeight", 44d);
+        AssertDouble(theme, "UnieditorMobileColorTabHeight", 44d);
+        AssertDouble(theme, "UnieditorMobileColorSwatchCellHeight", 44d);
+        AssertDouble(theme, "UnieditorMobileColorSwatchSize", 24d);
+        AssertDouble(theme, "UnieditorMobileColorDefaultHeight", 48d);
+        AssertDouble(theme, "UnieditorMobileLinkInputHeight", 44d);
+        AssertDouble(theme, "UnieditorMobileLinkActionHeight", 44d);
+        AssertThickness(theme, "UnieditorMobileToolbarPinnedPadding", new Thickness(4));
+        AssertThickness(theme, "UnieditorMobileSheetHeaderPadding", new Thickness(4));
+        AssertThickness(theme, "UnieditorMobileSheetRowPadding", new Thickness(16, 0, 16, 0));
+        AssertCornerRadius(theme, "UnieditorMobileToolbarButtonRadius", new CornerRadius(8));
+        AssertCornerRadius(theme, "UnieditorMobilePopoverCornerRadius", new CornerRadius(14));
+        AssertCornerRadius(theme, "UnieditorMobileColorSwatchRadius", new CornerRadius(12));
+    }
+
+    [AvaloniaFact]
     public void ThemeProvidesColumnResizeTokens()
     {
         var theme = new UnieditorTheme();

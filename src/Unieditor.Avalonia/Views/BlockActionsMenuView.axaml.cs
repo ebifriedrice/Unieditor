@@ -10,6 +10,7 @@ using Unieditor.Core.Documents;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Blocks;
 using Unieditor.ViewModels.Menus;
+using Unieditor.ViewModels.Toolbar;
 
 namespace Unieditor.Avalonia.Views;
 
@@ -522,7 +523,7 @@ public partial class BlockActionsMenuView : UserControl
         {
             case ActionKind.Conversion:
                 if (entry.Conversion is not null &&
-                    TryMapConversion(entry.Conversion.Kind, out var type, out var headingLevel))
+                    BlockMenuRules.TryMapConversion(entry.Conversion.Kind, out var type, out var headingLevel))
                 {
                     editor.ConvertBlock(block.Path, type, headingLevel);
                 }
@@ -547,48 +548,7 @@ public partial class BlockActionsMenuView : UserControl
 
     private void UpdateFooter(BlockViewModel? block)
     {
-        if (block is null)
-        {
-            PART_CountText.Text = string.Empty;
-            return;
-        }
-
-        var text = GetBlockText(block);
-        var words = CountWords(text);
-        var characters = text.Length;
-        PART_CountText.Text =
-            $"{words} {(words == 1 ? "word" : "words")}, " +
-            $"{characters} {(characters == 1 ? "character" : "characters")}";
-    }
-
-    private static string GetBlockText(BlockViewModel block)
-    {
-        if (block is TextBlockViewModel textBlock)
-        {
-            return textBlock.Content.PlainText;
-        }
-
-        return block.Node.Delta?.PlainText ?? string.Empty;
-    }
-
-    private static int CountWords(string text)
-    {
-        var words = 0;
-        var inWord = false;
-        foreach (var character in text)
-        {
-            if (char.IsWhiteSpace(character))
-            {
-                inWord = false;
-            }
-            else if (!inWord)
-            {
-                words++;
-                inWord = true;
-            }
-        }
-
-        return words;
+        PART_CountText.Text = BlockTextStatistics.Format(block);
     }
 
     private static bool IsEntryAvailable(
@@ -609,113 +569,15 @@ public partial class BlockActionsMenuView : UserControl
         return entry.Kind switch
         {
             ActionKind.TurnInto => BlockMenuCatalog.CreateTurnInto()
-                .Any(item => IsConversionAvailable(editor, block, node, item)),
+                .Any(item => BlockMenuRules.IsConversionAvailable(editor, block, item)),
             ActionKind.Conversion => entry.Conversion is not null &&
-                IsConversionAvailable(editor, block, node, entry.Conversion),
+                BlockMenuRules.IsConversionAvailable(editor, block, entry.Conversion),
             ActionKind.Duplicate => true,
-            ActionKind.MoveUp => CanMove(editor, block.Path, -1),
-            ActionKind.MoveDown => CanMove(editor, block.Path, 1),
+            ActionKind.MoveUp => BlockMenuRules.CanMove(editor, block.Path, -1),
+            ActionKind.MoveDown => BlockMenuRules.CanMove(editor, block.Path, 1),
             ActionKind.Delete => true,
             _ => false,
         };
-    }
-
-    private static bool IsConversionAvailable(
-        EditorViewModel editor,
-        BlockViewModel block,
-        Node node,
-        BlockMenuItem item)
-    {
-        if (block is not TextBlockViewModel ||
-            node.Delta is null ||
-            !TryMapConversion(item.Kind, out var type, out var headingLevel) ||
-            !editor.State.BlockRegistry.TryGet(type, out var definition) ||
-            !definition.IsTextBlock)
-        {
-            return false;
-        }
-
-        if (!definition.AllowsChildren && node.Children.Count > 0)
-        {
-            return false;
-        }
-
-        if (string.Equals(node.Type, type, StringComparison.Ordinal))
-        {
-            if (!string.Equals(type, BlockTypes.Heading, StringComparison.Ordinal) ||
-                !headingLevel.HasValue)
-            {
-                return false;
-            }
-
-            return node.Attributes.GetInt(AttributeKeys.Level, 1) != headingLevel.Value;
-        }
-
-        return true;
-    }
-
-    private static bool CanMove(EditorViewModel editor, NodePath path, int delta)
-    {
-        if (!editor.IsEditable || path.IsRoot)
-        {
-            return false;
-        }
-
-        var parentPath = path.Parent!.Value;
-        if (!editor.State.Document.TryGetNode(parentPath, out var parent) || parent is null)
-        {
-            return false;
-        }
-
-        var index = path.Segments[^1] + delta;
-        return index >= 0 && index < parent.Children.Count;
-    }
-
-    private static bool TryMapConversion(
-        BlockInsertKind kind,
-        out string type,
-        out int? headingLevel)
-    {
-        type = BlockTypes.Paragraph;
-        headingLevel = null;
-        switch (kind)
-        {
-            case BlockInsertKind.Paragraph:
-                type = BlockTypes.Paragraph;
-                return true;
-            case BlockInsertKind.Heading1:
-                type = BlockTypes.Heading;
-                headingLevel = 1;
-                return true;
-            case BlockInsertKind.Heading2:
-                type = BlockTypes.Heading;
-                headingLevel = 2;
-                return true;
-            case BlockInsertKind.Heading3:
-                type = BlockTypes.Heading;
-                headingLevel = 3;
-                return true;
-            case BlockInsertKind.BulletedList:
-                type = BlockTypes.BulletedList;
-                return true;
-            case BlockInsertKind.NumberedList:
-                type = BlockTypes.NumberedList;
-                return true;
-            case BlockInsertKind.TodoList:
-                type = BlockTypes.TodoList;
-                return true;
-            case BlockInsertKind.Quote:
-                type = BlockTypes.Quote;
-                return true;
-            case BlockInsertKind.Callout:
-                type = BlockTypes.Callout;
-                return true;
-            case BlockInsertKind.CodeBlock:
-                type = BlockTypes.Code;
-                return true;
-            default:
-                return false;
-        }
     }
 
     private static IReadOnlyList<ActionEntry> CreateActionEntries()

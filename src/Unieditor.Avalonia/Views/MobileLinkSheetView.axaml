@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:toolbar="using:Unieditor.ViewModels.Toolbar"
+             x:Class="Unieditor.Avalonia.Views.MobileLinkSheetView"
+             x:DataType="toolbar:MobileToolbarViewModel"
+             x:Name="Root"
+             Classes="mobile-link-sheet-view"
+             Focusable="False">
+  <Border Classes="mobile-popover-card mobile-link-sheet"
+          Focusable="False">
+    <StackPanel Classes="mobile-popover-layout">
+      <TextBlock Classes="mobile-popover-title"
+                 Text="Link" />
+      <TextBox x:Name="PART_UrlBox"
+               Classes="mobile-link-input"
+               Text="{Binding LinkUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+               PlaceholderText="https://example.com"
+               AutomationProperties.Name="Link URL"
+               KeyDown="OnInputKeyDown" />
+      <TextBlock x:Name="PART_ErrorText"
+                 Classes="mobile-link-error"
+                 Text="{Binding LinkError}"
+                 IsVisible="{Binding LinkError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
+      <StackPanel Classes="mobile-link-actions">
+        <Button x:Name="PART_ApplyButton"
+                Classes="mobile-link-action-button apply-link-button"
+                Content="Apply"
+                Command="{Binding ApplyLinkCommand}"
+                Focusable="False"
+                ToolTip.Tip="Apply link"
+                AutomationProperties.Name="Apply link" />
+        <Button x:Name="PART_RemoveButton"
+                Classes="mobile-link-action-button remove-link-button"
+                Content="Remove"
+                Command="{Binding RemoveLinkCommand}"
+                IsVisible="{Binding CanRemoveLink}"
+                IsEnabled="{Binding CanRemoveLink}"
+                Focusable="False"
+                ToolTip.Tip="Remove link"
+                AutomationProperties.Name="Remove link" />
+        <Button x:Name="PART_CancelButton"
+                Classes="mobile-link-action-button cancel-link-button"
+                Content="Cancel"
+                Command="{Binding CancelLinkEditorCommand}"
+                Focusable="False"
+                ToolTip.Tip="Cancel"
+                AutomationProperties.Name="Cancel link editing" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>
