@@ -100,6 +100,70 @@ public sealed class RichTextLineInlineMathTests
             : new Rect(minX, minY, maxX - minX + 1, maxY - minY + 1);
     }
 
+    private static int CountNonWhitePixelsInRegion(
+        byte[] pixels,
+        int width,
+        int height,
+        int x,
+        int y,
+        int regionWidth,
+        int regionHeight)
+    {
+        int right = Math.Min(width, x + regionWidth);
+        int bottom = Math.Min(height, y + regionHeight);
+        int count = 0;
+        for (int py = Math.Max(0, y); py < bottom; py++)
+        {
+            for (int px = Math.Max(0, x); px < right; px++)
+            {
+                int i = (py * width + px) * 4;
+                if (pixels[i + 3] > 0 &&
+                    (pixels[i] < 250 || pixels[i + 1] < 250 || pixels[i + 2] < 250))
+                {
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private static Rect? FindInkBoundsInRegion(
+        byte[] pixels,
+        int width,
+        int height,
+        int x,
+        int y,
+        int regionWidth,
+        int regionHeight)
+    {
+        int right = Math.Min(width, x + regionWidth);
+        int bottom = Math.Min(height, y + regionHeight);
+        int minX = int.MaxValue;
+        int minY = int.MaxValue;
+        int maxX = -1;
+        int maxY = -1;
+        for (int py = Math.Max(0, y); py < bottom; py++)
+        {
+            for (int px = Math.Max(0, x); px < right; px++)
+            {
+                int i = (py * width + px) * 4;
+                if (pixels[i + 3] > 0 &&
+                    (pixels[i] < 250 || pixels[i + 1] < 250 || pixels[i + 2] < 250))
+                {
+                    if (px < minX) minX = px;
+                    if (px > maxX) maxX = px;
+                    if (py < minY) minY = py;
+                    if (py > maxY) maxY = py;
+                }
+            }
+        }
+
+        return maxX < 0
+            ? null
+            : new Rect(minX, minY, maxX - minX + 1, maxY - minY + 1);
+    }
+
     [AvaloniaFact]
     public void InlineMathReservesMoreWidthThanPlainText()
     {
@@ -418,6 +482,116 @@ public sealed class RichTextLineInlineMathTests
             int scaledCount = CountNonWhitePixels(scaled.Pixels);
             double normalizedCount = scaledCount / (scale * scale);
             Assert.InRange(normalizedCount, baselineCount * 0.5, baselineCount * 1.5);
+        }
+    }
+
+    [AvaloniaFact]
+    public void RenderingInlineMathAtFractionalRenderScalingFillsAtomRegionUnlikePlainSpace()
+    {
+        using var cache = new InlineMathCache();
+        var typeface = new Typeface(
+            FontFamily.Default,
+            FontStyle.Normal,
+            FontWeight.Normal,
+            FontStretch.Normal);
+        var metrics = cache.GetMetrics(
+            "E = mc^2",
+            20d,
+            InlineMathCache.PackColor(Colors.Black),
+            typeface);
+        Assert.False(metrics.IsFallback);
+        Assert.True(metrics.Width > 0d);
+        Assert.True(metrics.Height > 0d);
+
+        const double scale = 2.625;
+        var window = new Window
+        {
+            Width = 320,
+            Height = 120,
+            Background = Brushes.White,
+        };
+        var line = new RichTextLine
+        {
+            Content = Content(Atom("E = mc^2")),
+            FontSize = 20,
+            Foreground = Brushes.Black,
+            TextWrapping = TextWrapping.NoWrap,
+        };
+        window.Content = line;
+        window.Show();
+        try
+        {
+            window.SetRenderScaling(scale);
+            window.UpdateLayout();
+            var mathPixels = CapturePixels(window, out int mathWidth, out int mathHeight);
+            var atomBounds = line.GetRangeBounds(0, 1);
+            Assert.True(atomBounds.Width > 0d);
+            Assert.True(atomBounds.Height > 0d);
+            var origin = line.TranslatePoint(atomBounds.TopLeft, window);
+            Assert.True(origin.HasValue);
+
+            int regionLeft = (int)Math.Floor(origin.Value.X * scale);
+            int regionTop = (int)Math.Floor(origin.Value.Y * scale);
+            int regionRight = (int)Math.Ceiling((origin.Value.X + atomBounds.Width) * scale);
+            int regionBottom = (int)Math.Ceiling((origin.Value.Y + atomBounds.Height) * scale);
+            regionLeft = Math.Clamp(regionLeft, 0, mathWidth - 1);
+            regionTop = Math.Clamp(regionTop, 0, mathHeight - 1);
+            regionRight = Math.Clamp(regionRight, regionLeft + 1, mathWidth);
+            regionBottom = Math.Clamp(regionBottom, regionTop + 1, mathHeight);
+            int regionWidth = regionRight - regionLeft;
+            int regionHeight = regionBottom - regionTop;
+
+            int mathInkCount = CountNonWhitePixelsInRegion(
+                mathPixels,
+                mathWidth,
+                mathHeight,
+                regionLeft,
+                regionTop,
+                regionWidth,
+                regionHeight);
+            Assert.True(mathInkCount > 150, $"math ink pixels in atom region: {mathInkCount}");
+
+            var ink = FindInkBoundsInRegion(
+                mathPixels,
+                mathWidth,
+                mathHeight,
+                regionLeft,
+                regionTop,
+                regionWidth,
+                regionHeight);
+            Assert.NotNull(ink);
+            Assert.True(
+                ink!.Value.Width > regionWidth * 0.7,
+                $"ink width {ink.Value.Width} of atom region width {regionWidth}");
+            Assert.True(
+                ink.Value.Height > regionHeight * 0.5,
+                $"ink height {ink.Value.Height} of atom region height {regionHeight}");
+            Assert.True(
+                ink.Value.X < regionLeft + regionWidth * 0.15,
+                $"ink left {ink.Value.X} in atom region starting at {regionLeft}");
+            Assert.True(
+                ink.Value.Right > regionLeft + regionWidth * 0.85,
+                $"ink right {ink.Value.Right} in atom region ending at {regionRight}");
+
+            line.Content = Content(new InlineRun(" "));
+            var plainPixels = CapturePixels(window, out int plainWidth, out int plainHeight);
+            Assert.Equal(mathWidth, plainWidth);
+            Assert.Equal(mathHeight, plainHeight);
+            Assert.False(mathPixels.AsSpan().SequenceEqual(plainPixels));
+            Assert.Equal(
+                0,
+                CountNonWhitePixelsInRegion(
+                    plainPixels,
+                    plainWidth,
+                    plainHeight,
+                    regionLeft,
+                    regionTop,
+                    regionWidth,
+                    regionHeight));
+        }
+        finally
+        {
+            window.Close();
         }
     }
 }
