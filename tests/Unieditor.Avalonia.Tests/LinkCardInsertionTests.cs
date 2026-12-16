@@ -139,4 +139,31 @@ public sealed class LinkCardInsertionTests
         var request = Assert.Single(handler.Requests);
         Assert.Equal(new Uri("https://example.com/article"), request.Uri);
     }
+
+    [Fact]
+    public async Task CreateAsyncFallsBackToUrlBookmarkWhenFetchFails()
+    {
+        var handler = new FakeHttpMessageHandler(_ => TestHttpResponses.Status(HttpStatusCode.NotFound));
+        using var service = new LinkMetadataService(handler, PublicDns());
+
+        var result = await LinkCardInsertion.CreateAsync(
+            service,
+            LinkCardKind.Bookmark,
+            "  https://www.example.com/missing  ",
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Success);
+        Assert.True(result.IsFallback);
+        var data = Assert.IsType<LinkCardData>(result.Data);
+        Assert.Equal("https://www.example.com/missing", data.Url);
+        Assert.Null(data.Title);
+        Assert.Null(data.Description);
+        Assert.Equal("example.com", data.SiteName);
+        Assert.Null(data.ThumbnailUrl);
+        Assert.Null(data.Provider);
+        Assert.Null(data.FileName);
+        Assert.Contains("Could not fetch", result.StatusMessage);
+        Assert.Contains("preview", result.StatusMessage);
+        Assert.Single(handler.Requests);
+    }
 }
