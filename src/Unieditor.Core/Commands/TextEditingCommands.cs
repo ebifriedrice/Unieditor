@@ -267,17 +267,27 @@ public static class TextEditingCommands
 
     /// <summary>
     /// Handles Enter according to the current block's registered <see cref="EnterMode"/>.
-    /// Selected content is deleted first. Soft-line-break blocks embed a newline in the same
-    /// block with typing history. Split blocks split at the caret into the left block and a
-    /// fresh continuation block, except that an empty list-like item outdents when nested or
+    /// Selected content is deleted first. For a collapsed selection the character shortcut
+    /// pipeline is offered the newline first, allowing rules such as horizontal rule
+    /// conversion to consume it. Soft-line-break blocks embed a newline in the same block
+    /// with typing history. Split blocks split at the caret into the left block and a fresh
+    /// continuation block, except that an empty list-like item outdents when nested or
     /// converts to its fallback type at the page root. Blocks with InsertParagraphAfter mode
     /// insert an empty paragraph as their next sibling and select its start. All structural
     /// paths record structural history.
     /// </summary>
-    public static bool InsertNewline(EditorState state)
+    public static bool InsertNewline(EditorState state, CharacterShortcutPipeline? shortcuts = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         var selection = state.Selection;
+        if (selection is null || selection.IsCollapsed)
+        {
+            if ((shortcuts ?? CharacterShortcutPipeline.Default).TryHandle(state, "\n"))
+            {
+                return true;
+            }
+        }
+
         if (selection is null)
         {
             return false;
