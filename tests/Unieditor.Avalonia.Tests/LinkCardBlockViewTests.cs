@@ -303,4 +303,78 @@ public sealed class LinkCardBlockViewTests
             editor.Dispose();
         }
     }
+
+
+    [AvaloniaFact]
+    public void InvalidLaunchSchemesAreIgnoredAndValidationHelperRejectsThem()
+    {
+        string[] validUrls =
+        [
+            "https://avaloniaui.net",
+            "http://example.com/path?x=1",
+            "  https://example.com/trimmed  ",
+        ];
+        foreach (var url in validUrls)
+        {
+            Assert.True(LinkCardBlockView.TryCreateLaunchUri(url, out var uri));
+            Assert.NotNull(uri);
+            Assert.True(uri!.Scheme is "http" or "https");
+        }
+
+        string?[] invalidUrls =
+        [
+            null,
+            "",
+            "   ",
+            "not a url",
+            "ftp://example.com/file",
+            "javascript:alert(1)",
+            "file:///tmp/card",
+            "mailto:someone@example.com",
+            "data:text/plain,hi",
+            "http://[",
+        ];
+        foreach (var url in invalidUrls)
+        {
+            Assert.False(LinkCardBlockView.TryCreateLaunchUri(url, out var uri));
+            Assert.Null(uri);
+        }
+
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "before"),
+            BlockTestSupport.NonTextBlock(
+                BlockTypes.Bookmark,
+                BlockTestSupport.Attrs((AttributeKeys.Url, "javascript:alert(1)"))));
+        var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 2);
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var card = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[1]);
+            var view = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(card));
+            var launchCount = 0;
+            view.LaunchUriAsyncOverride = _ =>
+            {
+                launchCount++;
+                return Task.FromResult(true);
+            };
+            var selectionBefore = editor.Selection;
+
+            Assert.False(view.OpenUrlAsync().GetAwaiter().GetResult());
+            InputTestSupport.Click(window, CenterInWindow(FindCardButton(view), window));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.Equal(0, launchCount);
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.Equal(0, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
