@@ -8,6 +8,7 @@ using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using Avalonia.Utilities;
+using Unieditor.Core.Code;
 using Unieditor.ViewModels.Presentation;
 
 namespace Unieditor.Avalonia.Controls;
@@ -39,6 +40,11 @@ public class RichTextLine : Control
     private int[]? _logicalToDisplay;
     private int[]? _displayToLogical;
     private int _displayLength;
+    private string? _syntaxText;
+    private string? _syntaxLanguage;
+    private IReadOnlyList<SyntaxToken>? _syntaxTokens;
+    private SyntaxTokenKind[]? _syntaxKinds;
+    private IReadOnlyList<SyntaxToken>? _syntaxKindsSource;
 
     private sealed record InlineMathAtom(
         int LogicalIndex,
@@ -77,7 +83,20 @@ public class RichTextLine : Control
             CodeFontSizeProperty,
             CodeBackgroundBrushProperty,
             CodeForegroundBrushProperty,
-            LightBackgroundForegroundBrushProperty);
+            LightBackgroundForegroundBrushProperty,
+            SyntaxLanguageProperty,
+            SyntaxKeywordBrushProperty,
+            SyntaxTypeBrushProperty,
+            SyntaxStringBrushProperty,
+            SyntaxNumberBrushProperty,
+            SyntaxCommentBrushProperty,
+            SyntaxFunctionBrushProperty,
+            SyntaxPropertyBrushProperty,
+            SyntaxOperatorBrushProperty,
+            SyntaxPunctuationBrushProperty,
+            SyntaxTagBrushProperty,
+            SyntaxAttributeBrushProperty,
+            SyntaxConstantBrushProperty);
 
         AffectsRender<RichTextLine>(
             SelectionStartProperty,
@@ -115,6 +134,19 @@ public class RichTextLine : Control
         CodeFontSizeProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
         CodeBackgroundBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
         CodeForegroundBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxLanguageProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxKeywordBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxTypeBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxStringBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxNumberBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxCommentBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxFunctionBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxPropertyBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxOperatorBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxPunctuationBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxTagBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxAttributeBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
+        SyntaxConstantBrushProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnLayoutPropertyChanged());
         IsCaretVisibleProperty.Changed.AddClassHandler<RichTextLine>((line, _) => line.OnCaretVisibilityChanged());
     }
 
@@ -197,6 +229,49 @@ public class RichTextLine : Control
     /// <summary>Foreground brush for inline code runs. Null inherits the resolved run foreground.</summary>
     public static readonly StyledProperty<IBrush?> CodeForegroundBrushProperty =
         AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(CodeForegroundBrush), defaultValue: null);
+
+    /// <summary>
+    /// Optional code language key or alias used to syntax-highlight the line. Null, Plain text
+    /// and unknown values leave every run with its normal foreground.
+    /// </summary>
+    public static readonly StyledProperty<string?> SyntaxLanguageProperty =
+        AvaloniaProperty.Register<RichTextLine, string?>(nameof(SyntaxLanguage), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxKeywordBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxKeywordBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxTypeBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxTypeBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxStringBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxStringBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxNumberBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxNumberBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxCommentBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxCommentBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxFunctionBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxFunctionBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxPropertyBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxPropertyBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxOperatorBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxOperatorBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxPunctuationBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxPunctuationBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxTagBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxTagBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxAttributeBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxAttributeBrush), defaultValue: null);
+
+    public static readonly StyledProperty<IBrush?> SyntaxConstantBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(SyntaxConstantBrush), defaultValue: null);
 
     /// <summary>Foreground used for inline runs with a light highlight in dark themes.</summary>
     public static readonly StyledProperty<IBrush?> LightBackgroundForegroundBrushProperty =
@@ -409,6 +484,85 @@ public class RichTextLine : Control
         set => SetValue(CodeForegroundBrushProperty, value);
     }
 
+
+    /// <summary>Gets or sets the code language used for syntax highlighting.</summary>
+    public string? SyntaxLanguage
+    {
+        get => GetValue(SyntaxLanguageProperty);
+        set => SetValue(SyntaxLanguageProperty, value);
+    }
+
+    public IBrush? SyntaxKeywordBrush
+    {
+        get => GetValue(SyntaxKeywordBrushProperty);
+        set => SetValue(SyntaxKeywordBrushProperty, value);
+    }
+
+    public IBrush? SyntaxTypeBrush
+    {
+        get => GetValue(SyntaxTypeBrushProperty);
+        set => SetValue(SyntaxTypeBrushProperty, value);
+    }
+
+    public IBrush? SyntaxStringBrush
+    {
+        get => GetValue(SyntaxStringBrushProperty);
+        set => SetValue(SyntaxStringBrushProperty, value);
+    }
+
+    public IBrush? SyntaxNumberBrush
+    {
+        get => GetValue(SyntaxNumberBrushProperty);
+        set => SetValue(SyntaxNumberBrushProperty, value);
+    }
+
+    public IBrush? SyntaxCommentBrush
+    {
+        get => GetValue(SyntaxCommentBrushProperty);
+        set => SetValue(SyntaxCommentBrushProperty, value);
+    }
+
+    public IBrush? SyntaxFunctionBrush
+    {
+        get => GetValue(SyntaxFunctionBrushProperty);
+        set => SetValue(SyntaxFunctionBrushProperty, value);
+    }
+
+    public IBrush? SyntaxPropertyBrush
+    {
+        get => GetValue(SyntaxPropertyBrushProperty);
+        set => SetValue(SyntaxPropertyBrushProperty, value);
+    }
+
+    public IBrush? SyntaxOperatorBrush
+    {
+        get => GetValue(SyntaxOperatorBrushProperty);
+        set => SetValue(SyntaxOperatorBrushProperty, value);
+    }
+
+    public IBrush? SyntaxPunctuationBrush
+    {
+        get => GetValue(SyntaxPunctuationBrushProperty);
+        set => SetValue(SyntaxPunctuationBrushProperty, value);
+    }
+
+    public IBrush? SyntaxTagBrush
+    {
+        get => GetValue(SyntaxTagBrushProperty);
+        set => SetValue(SyntaxTagBrushProperty, value);
+    }
+
+    public IBrush? SyntaxAttributeBrush
+    {
+        get => GetValue(SyntaxAttributeBrushProperty);
+        set => SetValue(SyntaxAttributeBrushProperty, value);
+    }
+
+    public IBrush? SyntaxConstantBrush
+    {
+        get => GetValue(SyntaxConstantBrushProperty);
+        set => SetValue(SyntaxConstantBrushProperty, value);
+    }
     public IBrush? LightBackgroundForegroundBrush
     {
         get => GetValue(LightBackgroundForegroundBrushProperty);
@@ -540,6 +694,25 @@ public class RichTextLine : Control
 
     /// <summary>Logical UTF-16 length of the content, excluding the invisible empty-content placeholder.</summary>
     public int LogicalLength => Content?.Length ?? 0;
+
+    /// <summary>
+    /// Highlighted syntax tokens for the current content and <see cref="SyntaxLanguage"/>.
+    /// Returns an empty list for empty content, Plain text and unknown languages. Tokens are
+    /// cached and only recomputed when the content text or language changes.
+    /// </summary>
+    public IReadOnlyList<SyntaxToken> SyntaxTokens
+    {
+        get
+        {
+            var text = Content?.Text;
+            if (string.IsNullOrEmpty(text) || SyntaxLanguages.GetCanonicalKey(SyntaxLanguage) is null)
+            {
+                return Array.Empty<SyntaxToken>();
+            }
+
+            return GetSyntaxTokens(text, SyntaxLanguage);
+        }
+    }
 
     /// <summary>Whether a shaped text layout currently exists.</summary>
     public bool HasLayout => _layout is not null;
@@ -886,6 +1059,11 @@ public class RichTextLine : Control
     {
         DisposeLayout();
         _mathCache.Clear();
+        _syntaxText = null;
+        _syntaxLanguage = null;
+        _syntaxTokens = null;
+        _syntaxKinds = null;
+        _syntaxKindsSource = null;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -980,6 +1158,7 @@ public class RichTextLine : Control
         var baseFontFamily = FontFamily ?? DefaultFontFamily;
         var baseForeground = Foreground ?? DefaultForeground;
         var baseTypeface = new Typeface(baseFontFamily, FontStyle, FontWeight, FontStretch.Normal);
+        var syntaxKinds = BuildSyntaxKinds(logicalText);
 
         var displayToLogicalBuilder = new List<int>(Math.Max(1, logicalText.Length + 1));
 
@@ -1048,6 +1227,40 @@ public class RichTextLine : Control
             overrides.Add(new ValueSpan<TextRunProperties>(startDisplay, segment.Length, properties));
         }
 
+        void AppendRunSegment(string segment, InlineRun run)
+        {
+            if (segment.Length == 0)
+            {
+                return;
+            }
+
+            if (syntaxKinds is null)
+            {
+                AppendNormalSegment(segment, BuildRunProperties(run, baseFontFamily, baseForeground));
+                return;
+            }
+
+            var baseLogical = logicalOffset;
+            var position = 0;
+            while (position < segment.Length)
+            {
+                var kind = syntaxKinds[baseLogical + position];
+                var next = position + 1;
+                while (next < segment.Length && syntaxKinds[baseLogical + next] == kind)
+                {
+                    next++;
+                }
+
+                var properties = BuildRunProperties(
+                    run,
+                    baseFontFamily,
+                    baseForeground,
+                    ResolveSyntaxBrush(kind));
+                AppendNormalSegment(segment[position..next], properties);
+                position = next;
+            }
+        }
+
         foreach (var run in content.Runs)
         {
             if (run.Text.Length == 0)
@@ -1057,8 +1270,7 @@ public class RichTextLine : Control
 
             if (run.InlineMath is null || !run.Text.Contains(InlineMathPlaceholder))
             {
-                var runProperties = BuildRunProperties(run, baseFontFamily, baseForeground);
-                AppendNormalSegment(run.Text, runProperties);
+                AppendRunSegment(run.Text, run);
                 continue;
             }
 
@@ -1078,7 +1290,7 @@ public class RichTextLine : Control
 
                 if (i > segmentStart)
                 {
-                    AppendNormalSegment(run.Text[segmentStart..i], placeholderRunProperties);
+                    AppendRunSegment(run.Text[segmentStart..i], run);
                 }
 
                 var metrics = _mathCache.GetMetrics(
@@ -1117,7 +1329,7 @@ public class RichTextLine : Control
 
             if (segmentStart < run.Text.Length)
             {
-                AppendNormalSegment(run.Text[segmentStart..], placeholderRunProperties);
+                AppendRunSegment(run.Text[segmentStart..], run);
             }
         }
 
@@ -1210,7 +1422,84 @@ public class RichTextLine : Control
         return count >= int.MaxValue ? int.MaxValue : (int)count;
     }
 
-    private IBrush ResolveRunForeground(InlineRun run, IBrush baseForeground)
+    private IReadOnlyList<SyntaxToken> GetSyntaxTokens(string text, string? language)
+    {
+        if (_syntaxTokens is not null &&
+            string.Equals(text, _syntaxText, StringComparison.Ordinal) &&
+            string.Equals(language, _syntaxLanguage, StringComparison.Ordinal))
+        {
+            return _syntaxTokens;
+        }
+
+        var tokens = SyntaxHighlighter.Tokenize(text, language);
+        _syntaxText = text;
+        _syntaxLanguage = language;
+        _syntaxTokens = tokens;
+        _syntaxKinds = null;
+        _syntaxKindsSource = null;
+        return tokens;
+    }
+
+    private SyntaxTokenKind[]? BuildSyntaxKinds(string text)
+    {
+        if (text.Length == 0 || SyntaxLanguages.GetCanonicalKey(SyntaxLanguage) is null)
+        {
+            return null;
+        }
+
+        var tokens = GetSyntaxTokens(text, SyntaxLanguage);
+        if (tokens.Count == 0 || (tokens.Count == 1 && tokens[0].Kind == SyntaxTokenKind.Plain))
+        {
+            return null;
+        }
+
+        if (_syntaxKinds is not null && ReferenceEquals(_syntaxKindsSource, tokens))
+        {
+            return _syntaxKinds;
+        }
+
+        var kinds = new SyntaxTokenKind[text.Length];
+        foreach (var token in tokens)
+        {
+            if (token.Kind == SyntaxTokenKind.Plain)
+            {
+                continue;
+            }
+
+            var start = Math.Clamp(token.Start, 0, text.Length);
+            var end = Math.Clamp(token.End, start, text.Length);
+            if (end > start)
+            {
+                Array.Fill(kinds, token.Kind, start, end - start);
+            }
+        }
+
+        _syntaxKinds = kinds;
+        _syntaxKindsSource = tokens;
+        return kinds;
+    }
+
+    private IBrush? ResolveSyntaxBrush(SyntaxTokenKind kind)
+    {
+        return kind switch
+        {
+            SyntaxTokenKind.Keyword => SyntaxKeywordBrush,
+            SyntaxTokenKind.Type => SyntaxTypeBrush,
+            SyntaxTokenKind.String => SyntaxStringBrush,
+            SyntaxTokenKind.Number => SyntaxNumberBrush,
+            SyntaxTokenKind.Comment => SyntaxCommentBrush,
+            SyntaxTokenKind.Function => SyntaxFunctionBrush,
+            SyntaxTokenKind.Property => SyntaxPropertyBrush,
+            SyntaxTokenKind.Operator => SyntaxOperatorBrush,
+            SyntaxTokenKind.Punctuation => SyntaxPunctuationBrush,
+            SyntaxTokenKind.Tag => SyntaxTagBrush,
+            SyntaxTokenKind.Attribute => SyntaxAttributeBrush,
+            SyntaxTokenKind.Constant => SyntaxConstantBrush,
+            _ => null,
+        };
+    }
+
+    private IBrush ResolveRunForeground(InlineRun run, IBrush baseForeground, IBrush? syntaxForeground = null)
     {
         IBrush? foreground = null;
         if (run.FontColor is not null)
@@ -1218,7 +1507,17 @@ public class RichTextLine : Control
             foreground = TryParseBrush(run.FontColor);
         }
 
-        if (foreground is null && run.Code && CodeForegroundBrush is not null)
+        if (foreground is not null)
+        {
+            return foreground;
+        }
+
+        if (syntaxForeground is not null)
+        {
+            return syntaxForeground;
+        }
+
+        if (run.Code && CodeForegroundBrush is not null)
         {
             foreground = CodeForegroundBrush;
         }
@@ -1246,7 +1545,11 @@ public class RichTextLine : Control
         return Colors.Black;
     }
 
-    private TextRunProperties BuildRunProperties(InlineRun run, FontFamily baseFontFamily, IBrush baseForeground)
+    private TextRunProperties BuildRunProperties(
+        InlineRun run,
+        FontFamily baseFontFamily,
+        IBrush baseForeground,
+        IBrush? syntaxForeground = null)
     {
         var fontFamily = run.Code && CodeFontFamily is not null ? CodeFontFamily : baseFontFamily;
         double fontSize = run.Code && !double.IsNaN(CodeFontSize) && CodeFontSize > 0 ? CodeFontSize : FontSize;
@@ -1254,7 +1557,7 @@ public class RichTextLine : Control
         var fontStyle = run.Italic ? ItalicFontStyle : FontStyle;
         var typeface = new Typeface(fontFamily, fontStyle, fontWeight, FontStretch.Normal);
 
-        var foreground = ResolveRunForeground(run, baseForeground);
+        var foreground = ResolveRunForeground(run, baseForeground, syntaxForeground);
 
         IBrush? background = null;
         if (run.BackgroundColor is not null)

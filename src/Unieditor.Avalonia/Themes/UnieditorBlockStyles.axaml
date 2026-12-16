@@ -199,6 +199,8 @@
 
   <Style Selector="Border.code-block">
     <Setter Property="Background" Value="{DynamicResource UnieditorCodeBlockBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorCodeBlockBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorCodeBlockBorderThickness}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCodeBlockCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorCodeBlockPadding}" />
   </Style>
@@ -207,17 +209,170 @@
     <Setter Property="Spacing" Value="{DynamicResource UnieditorBlockSpacing}" />
   </Style>
 
+  <Style Selector="Button.code-language-button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCodeLanguageCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorCodeLanguagePadding}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorCodeLanguageMargin}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="HorizontalContentAlignment" Value="Right" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorCodeLanguageForegroundBrush}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.code-language-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorCodeLanguageHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.code-language-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorCodeLanguagePressedBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.code-language-button:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+  <Style Selector="Button.code-language-button:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorDisabledTextBrush}" />
+  </Style>
+  <Style Selector="Button.code-language-button:disabled TextBlock.code-language">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorDisabledTextBrush}" />
+  </Style>
+  <Style Selector="Button.code-language-button:disabled controls|Icon.code-language-chevron">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorDisabledTextBrush}" />
+  </Style>
+
+  <Style Selector="StackPanel.code-language-button-content">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="4" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
   <Style Selector="TextBlock.code-language">
-    <Setter Property="FontFamily" Value="{DynamicResource UnieditorCodeFontFamily}" />
-    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
-    <Setter Property="LineHeight" Value="{DynamicResource UnieditorSmallLineHeight}" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorMutedTextBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorCodeLanguageFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorCodeLanguageLineHeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorCodeLanguageForegroundBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="controls|Icon.code-language-chevron">
+    <Setter Property="Size" Value="{DynamicResource UnieditorCodeLanguageChevronSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorCodeLanguageForegroundBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
   <Style Selector="controls|RichTextLine.code-line">
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorCodeFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorCodeFontSize}" />
     <Setter Property="LineHeight" Value="{DynamicResource UnieditorCodeLineHeight}" />
+    <Setter Property="SyntaxKeywordBrush" Value="{DynamicResource UnieditorSyntaxKeywordBrush}" />
+    <Setter Property="SyntaxTypeBrush" Value="{DynamicResource UnieditorSyntaxTypeBrush}" />
+    <Setter Property="SyntaxStringBrush" Value="{DynamicResource UnieditorSyntaxStringBrush}" />
+    <Setter Property="SyntaxNumberBrush" Value="{DynamicResource UnieditorSyntaxNumberBrush}" />
+    <Setter Property="SyntaxCommentBrush" Value="{DynamicResource UnieditorSyntaxCommentBrush}" />
+    <Setter Property="SyntaxFunctionBrush" Value="{DynamicResource UnieditorSyntaxFunctionBrush}" />
+    <Setter Property="SyntaxPropertyBrush" Value="{DynamicResource UnieditorSyntaxPropertyBrush}" />
+    <Setter Property="SyntaxOperatorBrush" Value="{DynamicResource UnieditorSyntaxOperatorBrush}" />
+    <Setter Property="SyntaxPunctuationBrush" Value="{DynamicResource UnieditorSyntaxPunctuationBrush}" />
+    <Setter Property="SyntaxTagBrush" Value="{DynamicResource UnieditorSyntaxTagBrush}" />
+    <Setter Property="SyntaxAttributeBrush" Value="{DynamicResource UnieditorSyntaxAttributeBrush}" />
+    <Setter Property="SyntaxConstantBrush" Value="{DynamicResource UnieditorSyntaxConstantBrush}" />
+  </Style>
+
+  <Style Selector="FlyoutPresenter.code-language-flyout">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorCodeLanguagePickerPadding}" />
+  </Style>
+
+  <Style Selector="ScrollViewer.code-language-scroll">
+    <Setter Property="MaxHeight" Value="{DynamicResource UnieditorCodeLanguagePickerMaxHeight}" />
+    <Setter Property="Focusable" Value="False" />
+  </Style>
+
+  <Style Selector="StackPanel.code-language-options">
+    <Setter Property="Width" Value="{DynamicResource UnieditorCodeLanguagePickerWidth}" />
+    <Setter Property="Spacing" Value="2" />
+  </Style>
+
+  <Style Selector="Button.code-language-option">
+    <Setter Property="Height" Value="{DynamicResource UnieditorCodeLanguageOptionHeight}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorCodeLanguageOptionPadding}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCodeLanguageOptionCornerRadius}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.code-language-option:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayHoverBrush}" />
+  </Style>
+  <Style Selector="Button.code-language-option:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySelectedBrush}" />
+  </Style>
+  <Style Selector="Button.code-language-option.selected">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySelectedBrush}" />
+  </Style>
+  <Style Selector="Button.code-language-option:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+
+  <Style Selector="Grid.code-language-option-content">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorCodeLanguageOptionSpacing}" />
+  </Style>
+
+  <Style Selector="TextBlock.code-language-option-label">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorCodeLanguageOptionFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorCodeLanguageLineHeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="controls|Icon.code-language-option-check">
+    <Setter Property="Size" Value="{DynamicResource UnieditorCodeLanguageCheckSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorAccentBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
   </Style>
 
   <Style Selector="Border.callout">

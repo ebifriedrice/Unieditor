@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -71,11 +72,25 @@ public sealed class ExtensionBlockViewTests
             Assert.Equal(new Thickness(22, 24), container.Padding);
             Assert.Equal(new CornerRadius(10), container.CornerRadius);
 
+            Assert.Equal("csharp", line.SyntaxLanguage);
+            Assert.NotEmpty(line.SyntaxTokens);
+            Assert.Contains(line.SyntaxTokens, token => token.Kind == Unieditor.Core.Code.SyntaxTokenKind.Keyword);
+            Assert.Contains(line.SyntaxTokens, token => token.Kind == Unieditor.Core.Code.SyntaxTokenKind.Number);
+
             var label = Assert.Single(
                 view.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.Classes.Contains("code-language"));
             Assert.True(label.IsVisible);
-            Assert.Equal("csharp", label.Text);
+            Assert.Equal("C#", label.Text);
+            var languageButton = Assert.Single(
+                view.GetVisualDescendants().OfType<Button>(),
+                button => button.Classes.Contains("code-language-button"));
+            Assert.True(languageButton.IsEnabled);
+            Assert.Equal("Code language: C#", AutomationProperties.GetName(languageButton));
+            Assert.Equal("Code language: C#", ToolTip.GetTip(languageButton));
+            Assert.Single(
+                view.GetVisualDescendants().OfType<Unieditor.Avalonia.Controls.Icon>(),
+                icon => icon.Classes.Contains("code-language-chevron"));
 
             var plain = Assert.IsType<CodeBlockViewModel>(editor.Blocks[1]);
             Assert.False(plain.HasLanguage);
@@ -83,7 +98,15 @@ public sealed class ExtensionBlockViewTests
             var plainLabel = Assert.Single(
                 plainView.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.Classes.Contains("code-language"));
-            Assert.False(plainLabel.IsVisible);
+            Assert.True(plainLabel.IsVisible);
+            Assert.Equal("Plain text", plainLabel.Text);
+            var plainButton = Assert.Single(
+                plainView.GetVisualDescendants().OfType<Button>(),
+                button => button.Classes.Contains("code-language-button"));
+            Assert.Equal("Code language: Plain text", AutomationProperties.GetName(plainButton));
+            var plainLine = Assert.IsType<RichTextLine>(surface.FindLine(plain));
+            Assert.Equal(string.Empty, plainLine.SyntaxLanguage);
+            Assert.Empty(plainLine.SyntaxTokens);
         }
         finally
         {
