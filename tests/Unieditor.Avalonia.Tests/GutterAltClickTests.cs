@@ -19,7 +19,7 @@ public sealed class GutterAltClickTests
         var rect = BlockOverlayTestSupport.ControlRectInView(view, control);
         var point = BlockOverlayTestSupport.WindowPoint(view, window, rect.Center);
         window.MouseDown(point, MouseButton.Left, RawInputModifiers.Alt);
-        window.MouseUp(point, MouseButton.Left, RawInputModifiers.Alt);
+        window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
         window.UpdateLayout();
     }
 
