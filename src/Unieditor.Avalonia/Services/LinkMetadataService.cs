@@ -366,6 +366,60 @@ public sealed class LinkMetadataService : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Builds PDF link metadata without network access or downloading the file. The file
+    /// name comes from the decoded last path segment with a "document.pdf" fallback when
+    /// the path has no segment, and the site name is the host without a leading www.
+    /// Invalid, non-http and unsafe targets return null.
+    /// </summary>
+    public static LinkMetadata? BuildPdfMetadata(string? url)
+    {
+        if (!TryGetSafePublicUri(url, out var uri))
+        {
+            return null;
+        }
+
+        var siteName = GetNormalizedHost(uri);
+        if (siteName.StartsWith("www.", StringComparison.Ordinal))
+        {
+            siteName = siteName[4..];
+        }
+
+        return new LinkMetadata(
+            uri.AbsoluteUri,
+            SiteName: siteName,
+            FileName: ExtractPdfFileName(uri));
+    }
+
+    private static string ExtractPdfFileName(Uri uri)
+    {
+        var path = uri.AbsolutePath;
+        if (string.IsNullOrEmpty(path) || path.EndsWith('/'))
+        {
+            return "document.pdf";
+        }
+
+        var lastSlash = path.LastIndexOf('/');
+        var raw = lastSlash >= 0 ? path[(lastSlash + 1)..] : path;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return "document.pdf";
+        }
+
+        string decoded;
+        try
+        {
+            decoded = Uri.UnescapeDataString(raw);
+        }
+        catch (UriFormatException)
+        {
+            decoded = raw;
+        }
+
+        decoded = decoded.Trim();
+        return string.IsNullOrEmpty(decoded) ? "document.pdf" : decoded;
+    }
+
     private static Dictionary<string, List<string>> CollectMetaValues(IDocument document)
     {
         var values = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
