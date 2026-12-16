@@ -41,11 +41,10 @@ internal static class TestThemeSupport
             Width = width,
             Height = height,
             RequestedThemeVariant = ThemeVariant.Light,
-            Content = surface,
         };
         ApplyTheme(window, overrides);
+        window.Content = surface;
         window.Show();
-        surface.UpdateLayout();
         return window;
     }
 
