@@ -21,4 +21,7 @@ public static class BlockTypes
     public const string Callout = "callout";
     public const string ColumnList = "column_list";
     public const string Column = "column";
+    public const string Bookmark = "bookmark";
+    public const string Video = "video";
+    public const string Pdf = "pdf";
 }

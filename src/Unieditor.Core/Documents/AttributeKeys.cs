@@ -15,4 +15,11 @@ public static class AttributeKeys
     public const string Latex = "latex";
     public const string Icon = "icon";
     public const string BackgroundColor = "bg_color";
+    public const string Url = "url";
+    public const string Title = "title";
+    public const string Description = "description";
+    public const string SiteName = "site_name";
+    public const string ThumbnailUrl = "thumbnail_url";
+    public const string Provider = "provider";
+    public const string FileName = "file_name";
 }
