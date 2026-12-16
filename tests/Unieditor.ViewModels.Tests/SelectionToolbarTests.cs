@@ -50,4 +50,32 @@ public sealed class SelectionToolbarTests
         using var emptyToolbar = CreateToolbar(emptyState, out _);
         Assert.False(emptyToolbar.IsVisible);
     }
+
+    [Fact]
+    public void FormatItemsExposeSemanticKeysLabelsTooltipsAndEditorCommands()
+    {
+        var state = TestHelpers.Ranged(
+            TestHelpers.Page(TestHelpers.Paragraph("hello")),
+            new NodePath(0),
+            0,
+            new NodePath(0),
+            3);
+        using var toolbar = CreateToolbar(state, out var editor);
+
+        Assert.Equal(5, toolbar.FormatItems.Count);
+        Assert.Equal(
+            ["bold", "italic", "underline", "strikethrough", "code"],
+            toolbar.FormatItems.Select(item => item.Key));
+        Assert.Equal(
+            ["Bold", "Italic", "Underline", "Strikethrough", "Inline code"],
+            toolbar.FormatItems.Select(item => item.Label));
+        Assert.All(toolbar.FormatItems, item => Assert.False(string.IsNullOrWhiteSpace(item.ToolTip)));
+        Assert.All(toolbar.FormatItems, item => Assert.True(item.IsEnabled));
+        Assert.Same(editor.ToggleBoldCommand, toolbar.FormatItems[0].Command);
+        Assert.Same(editor.ToggleItalicCommand, toolbar.FormatItems[1].Command);
+        Assert.Same(editor.ToggleUnderlineCommand, toolbar.FormatItems[2].Command);
+        Assert.Same(editor.ToggleStrikethroughCommand, toolbar.FormatItems[3].Command);
+        Assert.Same(editor.ToggleInlineCodeCommand, toolbar.FormatItems[4].Command);
+        Assert.Same(editor, toolbar.Editor);
+    }
 }
