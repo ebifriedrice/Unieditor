@@ -153,4 +153,50 @@ public sealed class DemoLinkCardInsertionTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void AddLinkFlyoutInsertsVideoCardAtSelectionAndRefocusesEditor()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Pump(window);
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(21), 0)));
+            Pump(window);
+
+            var (button, flyout) = FindAddLinkButton(view);
+            var form = FindForm(flyout);
+            OpenFlyout(button, flyout, window);
+            form.KindBox.SelectedIndex = 1;
+            form.UrlBox.Text = "https://www.youtube.com/watch?v=6Z9pQ4y1k2M";
+            form.AddButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
+
+            Assert.False(flyout.IsOpen);
+            Assert.Equal(23, model.Editor.Blocks.Count);
+            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[21]);
+            Assert.True(inserted.IsVideo);
+            Assert.Equal(new NodePath(21), inserted.Path);
+            Assert.Equal("https://www.youtube.com/watch?v=6Z9pQ4y1k2M", inserted.Url);
+            Assert.Equal("YouTube", inserted.SiteName);
+            Assert.Equal("youtube", inserted.Provider);
+            Assert.Equal("https://i.ytimg.com/vi/6Z9pQ4y1k2M/hqdefault.jpg", inserted.ThumbnailUrl);
+            Assert.Equal(string.Empty, inserted.Title);
+            Assert.Equal(string.Empty, inserted.Description);
+            Assert.Equal(string.Empty, inserted.FileName);
+            var following = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[22]);
+            Assert.Equal(new NodePath(22), following.Path);
+            Assert.Equal(new NodePath(22), model.Editor.Selection!.Start.Path);
+            Assert.IsType<LinkCardBlockView>(editorView.Surface.FindBlockView(inserted));
+            Assert.Contains("video", model.Status);
+            Assert.True(editorView.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
