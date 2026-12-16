@@ -2,11 +2,31 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Unieditor.Demo.MainView">
-  <TextBlock Text="Unieditor"
-             FontSize="32"
-             FontWeight="SemiBold"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+             xmlns:local="using:Unieditor.Demo"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="720"
+             x:Class="Unieditor.Demo.MainView"
+             x:DataType="local:DemoViewModel"
+             Classes="main-view">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Border Grid.Row="0" Classes="host-bar">
+      <StackPanel Classes="host-bar-layout">
+        <WrapPanel Classes="host-bar-row">
+          <TextBlock Classes="host-title" Text="Unieditor" />
+          <Button Classes="host-action" Content="New" Click="OnNewClick" />
+          <Button Classes="host-action" Content="Open JSON" Click="OnOpenClick" />
+          <Button Classes="host-action" Content="Save JSON" Click="OnSaveClick" />
+          <Button Classes="host-action" Content="Reset sample" Click="OnResetClick" />
+        </WrapPanel>
+        <TextBlock Classes="host-status" Text="{Binding Status}" />
+      </StackPanel>
+    </Border>
+    <views:UnieditorView Grid.Row="1"
+                         x:Name="EditorView"
+                         Editor="{Binding Editor}" />
+  </Grid>
 </UserControl>
