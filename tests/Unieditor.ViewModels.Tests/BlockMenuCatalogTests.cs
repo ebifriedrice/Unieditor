@@ -125,4 +125,46 @@ public sealed class BlockMenuCatalogTests
         Assert.Equal("columns3", byKind[BlockInsertKind.Columns3].IconKey);
         Assert.Equal(["columns", "column", "layout", "3 columns"], byKind[BlockInsertKind.Columns3].Keywords);
     }
+
+    [Fact]
+    public void CreateTurnIntoReusesSharedCatalogItemInstances()
+    {
+        var defaultItems = BlockMenuCatalog.CreateDefault();
+        var secondDefault = BlockMenuCatalog.CreateDefault();
+
+        Assert.Same(defaultItems, secondDefault);
+        for (var i = 0; i < defaultItems.Count; i++)
+        {
+            Assert.Same(defaultItems[i], secondDefault[i]);
+            Assert.Equal(defaultItems[i].Keywords, secondDefault[i].Keywords);
+        }
+
+        var turnInto = BlockMenuCatalog.CreateTurnInto();
+        Assert.Equal(
+            [
+                BlockInsertKind.Paragraph,
+                BlockInsertKind.Heading1,
+                BlockInsertKind.Heading2,
+                BlockInsertKind.Heading3,
+                BlockInsertKind.BulletedList,
+                BlockInsertKind.NumberedList,
+                BlockInsertKind.TodoList,
+                BlockInsertKind.Quote,
+                BlockInsertKind.Callout,
+                BlockInsertKind.CodeBlock,
+            ],
+            turnInto.Select(item => item.Kind));
+        Assert.Equal(turnInto.Count, turnInto.Select(item => item.Key).Distinct(StringComparer.Ordinal).Count());
+        foreach (var item in turnInto)
+        {
+            var shared = Assert.Single(defaultItems, candidate => candidate.Kind == item.Kind);
+            Assert.Same(shared, item);
+            Assert.Equal(shared.Title, item.Title);
+            Assert.Equal(shared.Description, item.Description);
+            Assert.Equal(shared.IconKey, item.IconKey);
+            Assert.Equal(shared.Group, item.Group);
+            Assert.Equal(shared.Keywords, item.Keywords);
+            Assert.Equal(shared.ShortcutHint, item.ShortcutHint);
+        }
+    }
 }
