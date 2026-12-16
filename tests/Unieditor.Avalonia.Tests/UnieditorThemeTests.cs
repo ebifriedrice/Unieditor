@@ -7,6 +7,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Themes;
+using Unieditor.Avalonia.Views;
 using Unieditor.ViewModels.Presentation;
 using Xunit;
 
@@ -190,6 +191,14 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorPageControlIconSize", 16d);
         AssertCornerRadius(theme, "UnieditorPageControlRadius", new CornerRadius(6));
         AssertDouble(theme, "UnieditorGutterButtonSize", 24d);
+        AssertDouble(theme, "UnieditorCoverPickerWidth", 272d);
+        AssertThickness(theme, "UnieditorCoverOptionPadding", new Thickness(2));
+        AssertDouble(theme, "UnieditorCoverSwatchWidth", 58d);
+        AssertDouble(theme, "UnieditorCoverSwatchHeight", 38d);
+        AssertCornerRadius(theme, "UnieditorCoverSwatchCornerRadius", new CornerRadius(6));
+        AssertDouble(theme, "UnieditorCoverPresetSpacing", 6d);
+        AssertDouble(theme, "UnieditorCoverCheckSize", 18d);
+        AssertCornerRadius(theme, "UnieditorCoverCheckCornerRadius", new CornerRadius(9));
         AssertDouble(theme, "UnieditorGutterIconSize", 16d);
         AssertDouble(theme, "UnieditorDropIndicatorThickness", 2d);
         AssertDouble(theme, "UnieditorOverlayIconSize", 20d);
@@ -224,6 +233,34 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorColorSwatchCheckSize", 12d);
         AssertCornerRadius(theme, "UnieditorColorSwatchCheckCornerRadius", new CornerRadius(6));
         AssertDouble(theme, "UnieditorColorSwatchCheckIconSize", 10d);
+    }
+
+    [AvaloniaFact]
+    public void CoverPresetsProvideDistinctLightAndDarkGradientBrushes()
+    {
+        var theme = new UnieditorTheme();
+        var resourceKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var preset in PageHeaderView.CoverPresets)
+        {
+            var key = PageHeaderView.CoverBrushResourceKeyForPreset(preset);
+            Assert.True(resourceKeys.Add(key), $"Duplicate cover brush resource key '{key}'.");
+            var light = Assert.IsType<LinearGradientBrush>(Require(theme, key, ThemeVariant.Light));
+            var dark = Assert.IsType<LinearGradientBrush>(Require(theme, key, ThemeVariant.Dark));
+            var fallback = Assert.IsType<LinearGradientBrush>(Require(theme, key, ThemeVariant.Default));
+            Assert.True(light.GradientStops.Count >= 2, $"{key} light stops");
+            Assert.True(dark.GradientStops.Count >= 2, $"{key} dark stops");
+            Assert.Equal(
+                light.GradientStops.Select(stop => stop.Color),
+                fallback.GradientStops.Select(stop => stop.Color));
+            Assert.NotEqual(
+                light.GradientStops.Select(stop => stop.Color),
+                dark.GradientStops.Select(stop => stop.Color));
+        }
+
+        Assert.Equal(7, resourceKeys.Count);
+        Assert.Equal("UnieditorPageCoverOceanBrush", PageHeaderView.CoverBrushResourceKeyForPreset("ocean"));
+        Assert.Equal("UnieditorPageCoverSlateBrush", PageHeaderView.CoverBrushResourceKeyForPreset("slate"));
+        Assert.Equal("UnieditorPageCoverBrush", PageHeaderView.CoverBrushResourceKeyForPreset("unknown"));
     }
 
     [AvaloniaFact]
