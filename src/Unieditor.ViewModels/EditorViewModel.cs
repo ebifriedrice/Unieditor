@@ -187,6 +187,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         IsUnderlineActive = FormattingCommands.IsUnderlineActive(State);
         IsStrikethroughActive = FormattingCommands.IsStrikethroughActive(State);
         IsInlineCodeActive = FormattingCommands.IsCodeActive(State);
+        RefreshPageHeader();
         OnPropertyChanged(nameof(Selection));
         UpdateOverlays();
         NotifyClipboardCommands();
