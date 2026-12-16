@@ -58,6 +58,12 @@ public sealed class IconTests
         "color",
         "check",
         "reset",
+        "highlight",
+        "text-color",
+        "align-left",
+        "align-center",
+        "align-right",
+        "palette",
     ];
 
     public static TheoryData<string> RequiredKeysData
@@ -73,6 +79,19 @@ public sealed class IconTests
             return data;
         }
     }
+
+    public static TheoryData<string> LetterformKeysData => new()
+    {
+        "heading1",
+        "heading2",
+        "heading3",
+        "numbered",
+        "bold",
+        "italic",
+        "underline",
+        "strikethrough",
+        "code-inline",
+    };
 
     [AvaloniaFact]
     public void EveryRequiredAndCatalogKeyResolves()
@@ -96,7 +115,7 @@ public sealed class IconTests
         var window = new Window
         {
             Width = 300,
-            Height = 900,
+            Height = 1200,
             RequestedThemeVariant = ThemeVariant.Light,
             Content = panel,
         };
@@ -108,18 +127,37 @@ public sealed class IconTests
             foreach (var (key, icon) in icons)
             {
                 Assert.True(
-                    icon.ResolvedGeometry is not null || icon.ResolvedGlyph is not null,
-                    $"Icon key '{key}' did not resolve.");
-                Assert.NotEqual(
                     icon.ResolvedGeometry is not null,
-                    icon.ResolvedGlyph is not null);
+                    $"Icon key '{key}' did not resolve geometry.");
+                Assert.True(
+                    Icon.TryGetHeroIconName(key, out var expectedName),
+                    $"Icon key '{key}' is missing from the central Heroicons mapping.");
+                Assert.Equal(expectedName, icon.ResolvedHeroIconName);
+                Assert.True(
+                    window.TryFindResource(Icon.GeometryResourceKey(key), out var resource) &&
+                    resource is Geometry,
+                    $"Icon key '{key}' is missing its geometry resource.");
+            }
+
+            var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            try
+            {
+                Assert.True(frame.PixelSize.Width > 0);
+                Assert.True(frame.PixelSize.Height > 0);
+            }
+            finally
+            {
+                frame.Dispose();
             }
 
             var byKey = icons.ToDictionary(pair => pair.Key, pair => pair.Icon);
-            Assert.NotNull(byKey["plus"].ResolvedGeometry);
-            Assert.Equal("H1", byKey["heading1"].ResolvedGlyph);
-            Assert.Equal("B", byKey["bold"].ResolvedGlyph);
-            Assert.Equal("</>", byKey["code-inline"].ResolvedGlyph);
+            Assert.Equal("Plus", byKey["plus"].ResolvedHeroIconName);
+            Assert.Equal("H1", byKey["heading1"].ResolvedHeroIconName);
+            Assert.Equal("Bold", byKey["bold"].ResolvedHeroIconName);
+            Assert.Equal("Strikethrough", byKey["strikethrough"].ResolvedHeroIconName);
+            Assert.Equal("NumberedList", byKey["numbered"].ResolvedHeroIconName);
+            Assert.Equal("CodeBracket", byKey["code-inline"].ResolvedHeroIconName);
             Assert.Equal("DragHandle", byKey["drag-handle"].NormalizedIconKey);
         }
         finally
@@ -136,9 +174,13 @@ public sealed class IconTests
         var window = ShowIcon(icon);
         try
         {
-            Assert.True(icon.ResolvedGeometry is not null || icon.ResolvedGlyph is not null);
+            Assert.NotNull(icon.ResolvedGeometry);
+            Assert.True(Icon.TryGetHeroIconName(key, out var expectedName));
+            Assert.Equal(expectedName, icon.ResolvedHeroIconName);
             Assert.True(icon.Bounds.Width > 0);
             Assert.True(icon.Bounds.Height > 0);
+            var pixels = CapturePixels(window);
+            Assert.True(CountInkPixels(pixels) > 0, $"Icon key '{key}' rendered no ink.");
         }
         finally
         {
@@ -157,8 +199,15 @@ public sealed class IconTests
         Assert.Null(Icon.NormalizeKey("---"));
         Assert.Equal("UnieditorIconPlus", Icon.GeometryResourceKey("plus"));
         Assert.Equal("UnieditorIconDragHandle", Icon.GeometryResourceKey("drag-handle"));
-        Assert.Equal("UnieditorIconGlyphBold", Icon.GlyphResourceKey("bold"));
+        Assert.Equal("UnieditorIconHeading1", Icon.GeometryResourceKey("heading1"));
         Assert.Throws<ArgumentException>(() => Icon.GeometryResourceKey("---"));
+        Assert.True(Icon.TryGetHeroIconName("plus", out var plusName));
+        Assert.Equal("Plus", plusName);
+        Assert.True(Icon.TryGetHeroIconName("drag-handle", out var dragHandleName));
+        Assert.Equal("EllipsisVertical", dragHandleName);
+        Assert.False(Icon.TryGetHeroIconName("not-a-real-icon", out _));
+        Assert.Equal(24d, Icon.ViewBoxSize);
+        Assert.Equal(1.5d, Icon.StrokeThickness);
     }
 
     [AvaloniaFact]
@@ -228,23 +277,25 @@ public sealed class IconTests
         Assert.True(CountInkPixels(bluePixels) > 0);
     }
 
-    [AvaloniaFact]
-    public void GlyphFallbackRendersVisibleInkAtRequestedSize()
+    [AvaloniaTheory]
+    [MemberData(nameof(LetterformKeysData))]
+    public void LetterformHeroiconsRenderVisibleInkAtRequestedSize(string key)
     {
-        var glyph = new Icon
+        var icon = new Icon
         {
-            IconKey = "bold",
+            IconKey = key,
             Size = 24,
             Foreground = Brushes.Black,
         };
-        var window = ShowIcon(glyph, size: 100);
+        var window = ShowIcon(icon, size: 100);
         try
         {
-            Assert.Equal("B", glyph.ResolvedGlyph);
-            Assert.Null(glyph.ResolvedGeometry);
+            Assert.NotNull(icon.ResolvedGeometry);
+            Assert.True(Icon.TryGetHeroIconName(key, out var expectedName));
+            Assert.Equal(expectedName, icon.ResolvedHeroIconName);
             window.UpdateLayout();
-            Assert.Equal(24d, glyph.Bounds.Width);
-            Assert.Equal(24d, glyph.Bounds.Height);
+            Assert.Equal(24d, icon.Bounds.Width);
+            Assert.Equal(24d, icon.Bounds.Height);
             var pixels = CapturePixels(window);
             Assert.True(CountInkPixels(pixels) > 0);
         }
@@ -266,18 +317,19 @@ public sealed class IconTests
         try
         {
             Assert.Null(icon.ResolvedGeometry);
-            Assert.Null(icon.ResolvedGlyph);
+            Assert.Null(icon.ResolvedHeroIconName);
             var pixels = CapturePixels(window);
             Assert.Equal(0, CountInkPixels(pixels));
 
             icon.IconKey = null;
             window.UpdateLayout();
             Assert.Null(icon.ResolvedGeometry);
-            Assert.Null(icon.ResolvedGlyph);
+            Assert.Null(icon.ResolvedHeroIconName);
 
             icon.IconKey = "check";
             window.UpdateLayout();
             Assert.NotNull(icon.ResolvedGeometry);
+            Assert.Equal("Check", icon.ResolvedHeroIconName);
         }
         finally
         {
@@ -296,18 +348,21 @@ public sealed class IconTests
         try
         {
             Assert.NotNull(icon.ResolvedGeometry);
+            Assert.Equal("Plus", icon.ResolvedHeroIconName);
             Assert.Equal("Plus", icon.NormalizedIconKey);
 
             model.IconKey = "heading2";
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            Assert.Equal("H2", icon.ResolvedGlyph);
+            Assert.NotNull(icon.ResolvedGeometry);
+            Assert.Equal("H2", icon.ResolvedHeroIconName);
             Assert.Equal("Heading2", icon.NormalizedIconKey);
 
             icon.DataContext = new IconBindingModel { IconKey = "close" };
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             Assert.Equal("Close", icon.NormalizedIconKey);
+            Assert.Equal("XMark", icon.ResolvedHeroIconName);
             Assert.NotNull(icon.ResolvedGeometry);
         }
         finally
@@ -317,7 +372,7 @@ public sealed class IconTests
     }
 
     [AvaloniaFact]
-    public void ResourceOverridesReplaceGeometryAndGlyphAtRuntime()
+    public void ResourceOverridesReplaceGeometryAtRuntime()
     {
         var icon = new Icon
         {
@@ -343,21 +398,15 @@ public sealed class IconTests
             var after = CapturePixels(window);
             Assert.False(before.SequenceEqual(after));
 
+            var replacement = StreamGeometry.Parse("M5 5h14v14H5z");
+            overrides["UnieditorIconPlus"] = replacement;
+            window.UpdateLayout();
+            Assert.Same(replacement, icon.ResolvedGeometry);
+
             icon.IconKey = "bold";
             window.UpdateLayout();
-            Assert.Equal("B", icon.ResolvedGlyph);
-
-            var glyphOverrides = new ResourceDictionary
-            {
-                ["UnieditorIconGlyphBold"] = "X",
-            };
-            window.Resources.MergedDictionaries.Add(glyphOverrides);
-            window.UpdateLayout();
-            Assert.Equal("X", icon.ResolvedGlyph);
-
-            glyphOverrides["UnieditorIconGlyphBold"] = "Y";
-            window.UpdateLayout();
-            Assert.Equal("Y", icon.ResolvedGlyph);
+            Assert.NotNull(icon.ResolvedGeometry);
+            Assert.Equal("Bold", icon.ResolvedHeroIconName);
         }
         finally
         {
@@ -378,6 +427,7 @@ public sealed class IconTests
         try
         {
             Assert.Same(custom, icon.ResolvedGeometry);
+            Assert.Equal("Plus", icon.ResolvedHeroIconName);
         }
         finally
         {
@@ -411,6 +461,7 @@ public sealed class IconTests
             var brush = Assert.IsAssignableFrom<ISolidColorBrush>(icon.Foreground);
             Assert.Equal(Colors.Red, brush.Color);
             Assert.NotNull(icon.ResolvedGeometry);
+            Assert.Equal("Plus", icon.ResolvedHeroIconName);
         }
         finally
         {
