@@ -446,4 +446,84 @@ public sealed class LinkCardBlockViewTests
             editor.Dispose();
         }
     }
+
+
+    [AvaloniaFact]
+    public void ThemeOverridesChangeCardColorsAndTypography()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "intro"),
+            BookmarkNode());
+        var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 0);
+        var overrides = new ResourceDictionary
+        {
+            ["UnieditorLinkCardBackgroundBrush"] = new SolidColorBrush(Color.Parse("#FF112233")),
+            ["UnieditorLinkCardBorderBrush"] = new SolidColorBrush(Color.Parse("#FF445566")),
+            ["UnieditorLinkCardTitleBrush"] = new SolidColorBrush(Color.Parse("#FF00AA00")),
+            ["UnieditorLinkCardDescriptionBrush"] = new SolidColorBrush(Color.Parse("#FF0000FF")),
+            ["UnieditorLinkCardThumbnailBackgroundBrush"] = new SolidColorBrush(Color.Parse("#FF778899")),
+            ["UnieditorLinkCardThumbnailForegroundBrush"] = new SolidColorBrush(Color.Parse("#FFAABBCC")),
+            ["UnieditorLinkCardBadgeBackgroundBrush"] = new SolidColorBrush(Color.Parse("#FF223344")),
+            ["UnieditorLinkCardBadgeForegroundBrush"] = new SolidColorBrush(Color.Parse("#FFDDEEFF")),
+            ["UnieditorLinkCardTitleFontSize"] = 22d,
+            ["UnieditorLinkCardTitleFontWeight"] = FontWeight.Bold,
+            ["UnieditorLinkCardPadding"] = new Thickness(10, 9),
+            ["UnieditorLinkCardThumbnailWidth"] = 96d,
+        };
+        var window = TestThemeSupport.ShowEditor(editor, overrides: overrides);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var card = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[1]);
+            var view = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(card));
+            var button = FindCardButton(view);
+            Assert.Equal(
+                Color.Parse("#FF112233"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(button.Background).Color);
+            Assert.Equal(
+                Color.Parse("#FF445566"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(button.BorderBrush).Color);
+            Assert.Equal(new Thickness(10, 9), button.Padding);
+            Assert.Equal(96d, FindThumbnail(view).Bounds.Width);
+
+            var title = FindText(view, "link-card-title");
+            Assert.Equal(22d, title.FontSize);
+            Assert.Equal(FontWeight.Bold, title.FontWeight);
+            Assert.Equal(
+                Color.Parse("#FF00AA00"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(title.Foreground).Color);
+            var description = FindText(view, "link-card-description");
+            Assert.Equal(
+                Color.Parse("#FF0000FF"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(description.Foreground).Color);
+            Assert.Equal(
+                Color.Parse("#FF778899"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(FindThumbnailFallback(view).Background).Color);
+            Assert.Equal(
+                Color.Parse("#FFAABBCC"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(FindText(view, "link-card-kind-glyph").Foreground).Color);
+            var badge = Assert.Single(
+                view.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("link-card-badge"));
+            Assert.Equal(
+                Color.Parse("#FF223344"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(badge.Background).Color);
+            Assert.Equal(
+                Color.Parse("#FFDDEEFF"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(FindText(view, "link-card-badge-text").Foreground).Color);
+
+            window.Resources["UnieditorLinkCardTitleFontSize"] = 26d;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Equal(26d, title.FontSize);
+            CaptureFrame(window);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
