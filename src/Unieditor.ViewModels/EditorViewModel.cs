@@ -69,6 +69,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         ReconcileDocument();
         RefreshDerivedState();
         Toolbar = new SelectionToolbarViewModel(this);
+        MobileToolbar = new MobileToolbarViewModel(this);
     }
 
     public EditorViewModel(
@@ -93,6 +94,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public ObservableCollection<BlockViewModel> Blocks { get; }
 
     public SelectionToolbarViewModel Toolbar { get; }
+
+    public MobileToolbarViewModel MobileToolbar { get; }
 
     public SlashCommandSession Slash { get; }
 
@@ -149,6 +152,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         _disposed = true;
+        MobileToolbar.Dispose();
         Toolbar.Dispose();
         State.Changed -= OnStateChanged;
         GC.SuppressFinalize(this);
