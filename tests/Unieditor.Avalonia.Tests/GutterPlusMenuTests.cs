@@ -162,4 +162,32 @@ public sealed class GutterPlusMenuTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void PlusButtonAfterTravelThroughGutterGapOpensInsertMenuForSameBlock()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            ["alpha", "bravo", "charlie"],
+            height: 800);
+        try
+        {
+            var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            BlockOverlayTestSupport.HoverBlock(window, view, block);
+
+            BlockOverlayTestSupport.MoveThroughGutterGap(window, view, block, view.GutterPlusButton);
+            BlockOverlayTestSupport.ClickControlInView(window, view, view.GutterPlusButton);
+
+            Assert.True(view.IsBlockInsertMenuOpen);
+            Assert.True(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.NotNull(view.BlockInsertMenuView.Menu);
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(block, view.GutterBlock);
+            Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
