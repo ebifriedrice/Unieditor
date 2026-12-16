@@ -461,6 +461,69 @@ public sealed class MathBlockViewTests
     }
 
     [AvaloniaFact]
+    public void ClickCardEntersEditingWithoutMovingCaretAndButtonsCommitAndCancel()
+    {
+        var (editor, block) = CreateClickEditor();
+        var originalSelection = editor.Selection;
+        Assert.NotNull(originalSelection);
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            InputTestSupport.FocusSurface(surface);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            var card = FindCard(view);
+
+            InputTestSupport.Click(window, CenterInWindow(card, window));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.True(block.IsEditing);
+            Assert.Equal(originalSelection, editor.Selection);
+            var textBox = FindTextBox(view);
+            Assert.True(textBox.IsVisible);
+            Assert.True(textBox.IsFocused);
+            Assert.Equal("x^2", textBox.Text);
+
+            textBox.Text = "y^2";
+            Dispatcher.UIThread.RunJobs();
+            var apply = FindButton(view, "math-apply");
+            InputTestSupport.Click(window, CenterInWindow(apply, window));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.False(block.IsEditing);
+            Assert.Equal("y^2", block.Latex);
+            Assert.Equal("y^2", editor.State.Document.Root.Children[1].Attributes.GetString(AttributeKeys.Latex));
+            Assert.Equal(originalSelection, editor.Selection);
+            Assert.True(surface.IsFocused);
+
+            InputTestSupport.Click(window, CenterInWindow(card, window));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.True(block.IsEditing);
+            textBox = FindTextBox(view);
+            textBox.Text = "z^2";
+            Dispatcher.UIThread.RunJobs();
+            var cancel = FindButton(view, "math-cancel");
+            InputTestSupport.Click(window, CenterInWindow(cancel, window));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.False(block.IsEditing);
+            Assert.Equal("y^2", block.Latex);
+            Assert.Equal("y^2", block.DraftLatex);
+            Assert.Equal("y^2", editor.State.Document.Root.Children[1].Attributes.GetString(AttributeKeys.Latex));
+            Assert.Equal(originalSelection, editor.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void MathBlockViewCapturesRenderedFrameWithDisplayFormula()
     {
         var (editor, block) = CreateMathEditor("x^2");
