@@ -122,6 +122,34 @@ public sealed class DemoIntegrationTests
                 text => text.Classes.Contains("callout-icon"));
             Assert.Equal("💡", calloutIcon.Text);
 
+            var inlineMathParagraph = Assert.IsType<ParagraphBlockViewModel>(blocks[16]);
+            Assert.Contains(
+                inlineMathParagraph.Content.Runs,
+                run => run.InlineMath == "E = mc^2");
+            int atomIndex = 0;
+            foreach (var run in inlineMathParagraph.Content.Runs)
+            {
+                if (run.InlineMath is not null)
+                {
+                    break;
+                }
+
+                atomIndex += run.Text.Length;
+            }
+
+            Assert.Equal('\uFFFC', inlineMathParagraph.Content.Text[atomIndex]);
+            var inlineMathLine = Assert.IsType<RichTextLine>(surface.FindLine(inlineMathParagraph));
+            Assert.True(inlineMathLine.HasLayout);
+            Assert.True(inlineMathLine.DesiredSize.Width > 0);
+            Assert.True(inlineMathLine.Bounds.Width > 0);
+            Assert.True(inlineMathLine.Bounds.Height > 0);
+            Assert.True(inlineMathLine.GetRangeBounds(atomIndex, 1).Width > 0);
+            Assert.True(inlineMathLine.GetCaretRect(atomIndex + 1).X > inlineMathLine.GetCaretRect(atomIndex).X);
+
+            var initialFrame = window.CaptureRenderedFrame();
+            Assert.NotNull(initialFrame);
+            initialFrame.Dispose();
+
             var mathBlock = Assert.IsType<MathBlockViewModel>(blocks[15]);
             Assert.Equal("\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}", mathBlock.Latex);
             Assert.Equal(mathBlock.Latex, mathBlock.DraftLatex);
