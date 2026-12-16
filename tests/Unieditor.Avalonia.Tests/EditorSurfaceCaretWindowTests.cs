@@ -364,4 +364,50 @@ public sealed class EditorSurfaceCaretWindowTests
         }
     }
 
+    [AvaloniaFact]
+    public void ReparentingSurfaceTracksOnlyTheNewWindowActivation()
+    {
+        var (firstWindow, surface, scheduler, editor) = ShowCaretEditor();
+        Window? secondWindow = null;
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(scheduler.IsRunning);
+
+            firstWindow.Content = null;
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+
+            secondWindow = TestThemeSupport.ShowSurface(surface);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(secondWindow.IsActive);
+
+            InputTestSupport.FocusSurface(surface);
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(scheduler.IsRunning);
+            var schedules = scheduler.ScheduleCount;
+
+            DeactivateWindow(firstWindow);
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(scheduler.IsRunning);
+            Assert.Equal(schedules, scheduler.ScheduleCount);
+
+            DeactivateWindow(secondWindow);
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+
+            ActivateWindow(secondWindow);
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(surface.IsCaretBlinkVisible);
+            Assert.True(scheduler.IsRunning);
+            Assert.Equal(schedules + 1, scheduler.ScheduleCount);
+        }
+        finally
+        {
+            secondWindow?.Close();
+            firstWindow.Close();
+            editor.Dispose();
+        }
+    }
 }
