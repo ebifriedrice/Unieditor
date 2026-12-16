@@ -288,6 +288,44 @@ public static class BlockCommands
     }
 
     /// <summary>
+    /// Inserts a new block of <paramref name="type"/> immediately before the block at
+    /// <paramref name="anchorPath"/> in the same parent and returns the new block's path, or
+    /// null when the anchor is the root or does not exist. Text blocks receive
+    /// <paramref name="delta"/> (or an empty delta when omitted) and non-text blocks ignore
+    /// it. Selection moves to the start of the first text block at or after the new block;
+    /// when no text block follows, an empty paragraph is appended after the new block and
+    /// selected so the caret always has a home. Records one structural undo step.
+    /// </summary>
+    public static NodePath? InsertBlockBefore(
+        EditorState state,
+        NodePath anchorPath,
+        string type,
+        Attributes? attributes = null,
+        TextDelta? delta = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        if (anchorPath.IsRoot ||
+            !state.Document.TryGetNode(anchorPath, out var anchor) ||
+            anchor is null)
+        {
+            return null;
+        }
+
+        var definition = state.BlockRegistry.Get(type);
+        var transaction = state.CreateTransaction();
+        var parentPath = anchorPath.Parent!.Value;
+        var index = anchorPath.Segments[^1];
+        var node = CreateBlock(definition, attributes, delta);
+        transaction.InsertChildren(parentPath, index, node);
+        var newPath = parentPath.Append(index);
+        var caret = EnsureSelectionPosition(transaction, newPath);
+        transaction.SetSelection(DocumentSelection.Collapsed(caret));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction) ? newPath : null;
+    }
+
+    /// <summary>
     /// Inserts a new block of <paramref name="type"/> immediately after the block at
     /// <paramref name="anchorPath"/> and returns the new block's path, or null when the anchor
     /// is the root or does not exist. Text blocks receive <paramref name="delta"/> (or an empty
