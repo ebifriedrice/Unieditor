@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             x:Class="Unieditor.Avalonia.Views.BlockInsertMenuView"
+             x:Name="Root"
+             Classes="block-insert-menu"
+             Focusable="False">
+  <Border x:Name="PART_MenuSurface"
+          Classes="menu-surface insert-menu">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <ScrollViewer x:Name="PART_ScrollViewer"
+                    Grid.Row="0"
+                    Classes="insert-menu-scroll"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto"
+                    Focusable="False">
+        <StackPanel x:Name="PART_Rows"
+                    Classes="insert-menu-rows" />
+      </ScrollViewer>
+      <Border x:Name="PART_Footer"
+              Grid.Row="1"
+              Classes="overlay-footer insert-menu-footer">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Button x:Name="PART_CloseButton"
+                  Grid.Column="0"
+                  Classes="menu-footer-button insert-menu-close"
+                  Content="Close menu"
+                  Focusable="False"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.Name="Close menu"
+                  Click="OnCloseButtonClick" />
+          <TextBlock x:Name="PART_EscHint"
+                     Grid.Column="1"
+                     Classes="menu-foot-hint"
+                     Text="esc" />
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

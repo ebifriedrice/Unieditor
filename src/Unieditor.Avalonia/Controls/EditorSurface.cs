@@ -133,8 +133,27 @@ public partial class EditorSurface : TemplatedControl
 
     public bool TryGetCaretRect(TextBlockViewModel block, int offset, out Rect rectInSurface)
     {
+        return TryGetCaretRect(block, offset, out rectInSurface, ensureLayout: true);
+    }
+
+    /// <summary>
+    /// Returns the caret rectangle for <paramref name="offset"/> in surface coordinates. Pass
+    /// <paramref name="ensureLayout"/> as false when called from a layout or overlay update
+    /// pass that must not trigger a nested layout pass; the caller is expected to reposition
+    /// again once layout settles.
+    /// </summary>
+    public bool TryGetCaretRect(
+        TextBlockViewModel block,
+        int offset,
+        out Rect rectInSurface,
+        bool ensureLayout)
+    {
         ArgumentNullException.ThrowIfNull(block);
-        EnsureLayoutPass();
+        if (ensureLayout)
+        {
+            EnsureLayoutPass();
+        }
+
         var line = FindLine(block);
         if (line is null)
         {
