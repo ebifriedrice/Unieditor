@@ -211,6 +211,9 @@ public class Icon : Control
             ["Math"] = "sigma",
             ["Columns2"] = "columns-2",
             ["Columns3"] = "columns-3",
+            ["Table"] = "table",
+            ["TableHeaderRow"] = "panel-top",
+            ["TableHeaderColumn"] = "panel-left",
 
             // Actions and chrome.
             ["Plus"] = "plus",
