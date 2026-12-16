@@ -93,4 +93,21 @@ public sealed class RichTextLineGeometryTests
         Assert.True(line.GetRangeBounds(-5, 10).Width > 0);
         Assert.Equal(2, line.GetOffsetFromPoint(new Point(10000, 10000)));
     }
+
+    [AvaloniaFact]
+    public void InvalidColorsAndUnknownMarksBuildSafely()
+    {
+        var content = new RichTextContent(new[]
+        {
+            new InlineRun("bad colors", FontColor: "not-a-color", BackgroundColor: "#GGGGGG"),
+            new InlineRun("bold", Bold: true),
+            new InlineRun("italic", Italic: true),
+        });
+        var line = RichTextLineTestSupport.CreateMeasured(content);
+
+        Assert.True(line.DesiredSize.Width > 0);
+        Assert.True(line.DesiredSize.Height > 0);
+        var bounds = line.GetRangeBounds(0, content.Length);
+        Assert.True(bounds.Width > 0);
+    }
 }
