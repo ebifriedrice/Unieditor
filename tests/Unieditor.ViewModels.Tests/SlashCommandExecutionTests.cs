@@ -200,4 +200,40 @@ public sealed class SlashCommandExecutionTests
         Assert.Equal("Prefix  rest", redone.Delta!.PlainText);
         Assert.Same(child, Assert.Single(redone.Children));
     }
+
+    [Fact]
+    public void ExecuteCodeAndCalloutAllowBlocksWithChildren()
+    {
+        (BlockInsertKind Kind, string Type)[] cases =
+        [
+            (BlockInsertKind.CodeBlock, BlockTypes.Code),
+            (BlockInsertKind.Callout, BlockTypes.Callout),
+        ];
+
+        foreach (var (kind, expectedType) in cases)
+        {
+            var path = new NodePath(0);
+            var child = TestHelpers.TextBlock(BlockTypes.Paragraph, "child", id: "child-id");
+            var block = TestHelpers.TextBlock(
+                BlockTypes.Paragraph,
+                "/query",
+                children: [child],
+                id: "block-id");
+            var editor = SlashTestHelpers.EditorAt(path, 6, block);
+            Assert.True(editor.TryOpenAt(path, 0));
+            Assert.Equal("query", editor.Slash.Query);
+
+            Assert.True(editor.Slash.Execute(SlashTestHelpers.CatalogItem(kind)));
+
+            Assert.False(editor.Slash.IsOpen);
+            var converted = Assert.Single(editor.State.Document.Root.Children);
+            Assert.Equal(expectedType, converted.Type);
+            Assert.Equal("block-id", converted.Id);
+            Assert.Equal(string.Empty, converted.Delta!.PlainText);
+            Assert.Same(child, Assert.Single(converted.Children));
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(path, 0)),
+                editor.State.Selection);
+        }
+    }
 }
