@@ -106,4 +106,42 @@ public sealed class EditorSurfaceCaretWindowTests
         }
     }
 
+    [AvaloniaFact]
+    public void FocusingSurfaceInInactiveWindowWaitsForWindowActivation()
+    {
+        var (window, surface, scheduler, editor) = ShowCaretEditor();
+        try
+        {
+            var line = LineFor(surface, editor);
+            DeactivateWindow(window);
+
+            InputTestSupport.FocusSurface(surface);
+
+            Assert.True(surface.IsFocused);
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(line.IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+            Assert.False(scheduler.FireTick());
+            Assert.False(surface.IsCaretVisible);
+            var schedules = scheduler.ScheduleCount;
+
+            ActivateWindow(window);
+
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(surface.IsCaretBlinkVisible);
+            Assert.True(line.IsCaretVisible);
+            Assert.True(scheduler.IsRunning);
+            Assert.Equal(schedules + 1, scheduler.ScheduleCount);
+            Assert.Equal(EditorSurface.CaretBlinkInterval, scheduler.LastInterval);
+
+            Assert.True(scheduler.FireTick());
+            Assert.False(surface.IsCaretVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
 }
