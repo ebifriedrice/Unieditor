@@ -162,7 +162,7 @@ public sealed class DemoIntegrationTests
             var mathSurface = Assert.Single(mathView.GetVisualDescendants().OfType<MathView>());
             Assert.False(string.IsNullOrEmpty(mathSurface.LaTeX));
             Assert.True(string.IsNullOrEmpty(mathSurface.ErrorMessage));
-            Assert.True(mathSurface.EnablePanning);
+            Assert.False(mathSurface.EnablePanning);
             Assert.NotNull(mathSurface.Content);
 
             var columnList = Assert.IsType<ColumnListBlockViewModel>(blocks[11]);
