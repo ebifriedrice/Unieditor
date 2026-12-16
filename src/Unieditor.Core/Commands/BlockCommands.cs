@@ -463,6 +463,78 @@ public static class BlockCommands
     }
 
     /// <summary>
+    /// Moves the subtree rooted at <paramref name="sourcePath"/> immediately before or after
+    /// the block at <paramref name="targetPath"/>; the parents may differ. The moved subtree is
+    /// inserted with its existing node identities and children, preserving sibling order.
+    /// Root, missing and identical paths, targets inside the source subtree and moves that
+    /// leave the block in its current position are rejected without recording history. When
+    /// the old parent is a <c>column</c> or the page root and becomes empty, an empty paragraph
+    /// is inserted there. Selection collapses at the start of the first text block inside the
+    /// moved subtree, otherwise the first text block at or after the new position, otherwise
+    /// any text block, and is cleared when the document has no text. Records one structural
+    /// undo step with the resulting selection.
+    /// </summary>
+    public static bool MoveBlock(EditorState state, NodePath sourcePath, NodePath targetPath, bool before)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (sourcePath.IsRoot ||
+            targetPath.IsRoot ||
+            sourcePath == targetPath ||
+            sourcePath.IsAncestorOf(targetPath))
+        {
+            return false;
+        }
+
+        if (!state.Document.TryGetNode(sourcePath, out var source) ||
+            source is null ||
+            !state.Document.TryGetNode(targetPath, out var target) ||
+            target is null)
+        {
+            return false;
+        }
+
+        var sourceParentPath = sourcePath.Parent!.Value;
+        var targetParentPath = targetPath.Parent!.Value;
+        var sourceIndex = sourcePath.Segments[^1];
+        var targetIndex = targetPath.Segments[^1];
+
+        if (sourceParentPath == targetParentPath)
+        {
+            if ((before && sourceIndex + 1 == targetIndex) ||
+                (!before && sourceIndex == targetIndex + 1))
+            {
+                return false;
+            }
+
+            var destinationIndex = before
+                ? (targetIndex > sourceIndex ? targetIndex - 1 : targetIndex)
+                : (targetIndex > sourceIndex ? targetIndex : targetIndex + 1);
+
+            var transaction = state.CreateTransaction();
+            var removed = transaction.RemoveChildren(sourceParentPath, sourceIndex, 1);
+            transaction.InsertChildren(sourceParentPath, destinationIndex, removed);
+            var movedPath = sourceParentPath.Append(destinationIndex);
+            SetSelectionToTextHome(transaction, movedPath);
+            transaction.HistoryKind = HistoryKind.Structural;
+            return state.Apply(transaction);
+        }
+
+        var mappedTargetPath = MapPathAfterRemoval(targetPath, sourceParentPath, sourceIndex);
+        var mappedTargetParentPath = mappedTargetPath.Parent!.Value;
+        var mappedTargetIndex = mappedTargetPath.Segments[^1];
+        var insertIndex = before ? mappedTargetIndex : mappedTargetIndex + 1;
+
+        var moveTransaction = state.CreateTransaction();
+        var movedNodes = moveTransaction.RemoveChildren(sourceParentPath, sourceIndex, 1);
+        RepairAfterMove(moveTransaction, sourceParentPath);
+        moveTransaction.InsertChildren(mappedTargetParentPath, insertIndex, movedNodes);
+        var newPath = mappedTargetParentPath.Append(insertIndex);
+        SetSelectionToTextHome(moveTransaction, newPath);
+        moveTransaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(moveTransaction);
+    }
+
+    /// <summary>
     /// Updates block-level attributes at <paramref name="path"/> while preserving the node's
     /// id, delta and children. By default <paramref name="attributes"/> is merged as a patch:
     /// existing keys survive, patch keys override, and null patch values remove keys. With
@@ -542,6 +614,95 @@ public static class BlockCommands
         }
 
         return true;
+    }
+
+    private static void RepairAfterMove(Transaction transaction, NodePath oldParentPath)
+    {
+        if (!transaction.Document.TryGetNode(oldParentPath, out var parent) || parent is null)
+        {
+            return;
+        }
+
+        if (parent.Children.Count > 0)
+        {
+            return;
+        }
+
+        if (oldParentPath.IsRoot ||
+            string.Equals(parent.Type, BlockTypes.Column, StringComparison.Ordinal))
+        {
+            transaction.InsertChildren(
+                oldParentPath,
+                0,
+                new Node(BlockTypes.Paragraph, delta: TextDelta.Empty));
+        }
+    }
+
+    private static NodePath MapPathAfterRemoval(NodePath path, NodePath removedParentPath, int removedIndex)
+    {
+        if (!removedParentPath.IsAncestorOf(path))
+        {
+            return path;
+        }
+
+        var segments = path.Segments;
+        var childIndex = segments[removedParentPath.Count];
+        return childIndex > removedIndex
+            ? ReplaceSegment(path, removedParentPath.Count, childIndex - 1)
+            : path;
+    }
+
+    private static bool IsInSubtree(NodePath candidate, NodePath root)
+    {
+        return candidate == root || root.IsAncestorOf(candidate);
+    }
+
+    private static void SetSelectionToTextHome(Transaction transaction, NodePath blockPath)
+    {
+        var position = FindTextHome(transaction.Document, blockPath);
+        transaction.SetSelection(position.HasValue ? DocumentSelection.Collapsed(position.Value) : null);
+    }
+
+    private static DocumentPosition? FindTextHome(Document document, NodePath blockPath)
+    {
+        if (document.TryGetNode(blockPath, out var node) && node is not null)
+        {
+            var inside = FindFirstTextPositionInSubtree(node, blockPath);
+            if (inside.HasValue)
+            {
+                return inside;
+            }
+        }
+
+        foreach (var entry in DocumentText.EnumerateTextBlocks(document))
+        {
+            if (entry.Path >= blockPath)
+            {
+                return new DocumentPosition(entry.Path, 0);
+            }
+        }
+
+        return DocumentText.GetDocumentStartPosition(document);
+    }
+
+    private static DocumentPosition? FindFirstTextPositionInSubtree(Node node, NodePath path)
+    {
+        if (!path.IsRoot && node.Delta is not null)
+        {
+            return new DocumentPosition(path, 0);
+        }
+
+        for (var i = 0; i < node.Children.Count; i++)
+        {
+            var childPath = path.Append(i);
+            var found = FindFirstTextPositionInSubtree(node.Children[i], childPath);
+            if (found.HasValue)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private static NodePath EnsureFollowingParagraph(Transaction transaction, NodePath blockPath)
