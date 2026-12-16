@@ -299,7 +299,7 @@
   </ResourceDictionary.ThemeDictionaries>
 
   <FontFamily x:Key="UnieditorFontFamily">Inter, $Default</FontFamily>
-  <FontFamily x:Key="UnieditorEmojiFontFamily">Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, $Default</FontFamily>
+  <FontFamily x:Key="UnieditorEmojiFontFamily">avares://Unieditor.Avalonia/Assets/Fonts/NotoColorEmoji.ttf#Noto Color Emoji, $Default</FontFamily>
   <FontFamily x:Key="UnieditorCodeFontFamily">JetBrains Mono, Cascadia Mono, Consolas, $Default</FontFamily>
 
   <x:Double x:Key="UnieditorBodyFontSize">16</x:Double>
