@@ -108,6 +108,30 @@ public static class FormattingCommands
     }
 
     /// <summary>
+    /// Returns the font color shared by every non-empty selected character, the effective
+    /// color at a collapsed caret with pending overrides applied, or null when the selection
+    /// is mixed, uncolored, empty or missing.
+    /// </summary>
+    public static string? GetTextColorAtSelection(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return GetCommonStringAttribute(state, InlineKeys.FontColor);
+    }
+
+    /// <summary>
+    /// Returns true when the effective font color across the selection matches
+    /// <paramref name="color"/> after trimming, comparing case-insensitively. Mixed,
+    /// uncolored and empty selections are inactive.
+    /// </summary>
+    public static bool IsTextColorActive(EditorState state, string color)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var normalized = NormalizeInlineValue(color);
+        return normalized is not null &&
+            string.Equals(GetTextColorAtSelection(state), normalized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Returns true when the mark is active across the selection. A collapsed caret checks the
     /// pending override first and then the inherited character formatting. A range is active
     /// only when every non-empty selected character has a truthy value for the mark; mixed,
@@ -463,6 +487,12 @@ public static class FormattingCommands
 
         transaction.HistoryKind = HistoryKind.Structural;
         return state.Apply(transaction);
+    }
+
+    private static string? GetCommonStringAttribute(EditorState state, string key)
+    {
+        var value = GetCommonMarks(state).GetString(key);
+        return string.IsNullOrEmpty(value) ? null : value;
     }
 
     private static string? NormalizeInlineValue(string? value)
