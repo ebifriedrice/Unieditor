@@ -564,5 +564,32 @@ public sealed class BlockActionsMenuTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void DragHandleAfterTravelThroughGutterGapOpensActionsMenuForSameBlock()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines, height: 800);
+        try
+        {
+            var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            BlockOverlayTestSupport.HoverBlock(window, view, block);
+
+            BlockOverlayTestSupport.MoveThroughGutterGap(window, view, block, view.GutterDragHandle);
+            BlockOverlayTestSupport.ClickControlInView(window, view, view.GutterDragHandle);
+
+            Assert.True(view.IsBlockActionsMenuOpen);
+            Assert.True(view.ActionsMenuOverlay.IsVisible);
+            Assert.True(view.ActionsMenuView.IsVisible);
+            Assert.Same(block, view.ActionsMenuView.TargetBlock);
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(block, view.GutterBlock);
+            Assert.False(view.IsBlockInsertMenuOpen);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
 
