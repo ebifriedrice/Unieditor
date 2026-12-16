@@ -244,11 +244,13 @@ public partial class PageHeaderView : UserControl
     private void OnAddCoverClick(object? sender, RoutedEventArgs e)
     {
         ActiveEditor?.SetPageCover(DefaultCoverKey);
+        FocusEditorSurface();
     }
 
     private void OnRemoveCoverClick(object? sender, RoutedEventArgs e)
     {
         ActiveEditor?.SetPageCover(null);
+        FocusEditorSurface();
     }
 
     private void OnIconButtonClick(object? sender, RoutedEventArgs e)
@@ -279,5 +281,15 @@ public partial class PageHeaderView : UserControl
         ActiveEditor?.SetPageIcon(e.Emoji);
         _openedFlyout?.Hide();
         _openedFlyout = null;
+        FocusEditorSurface();
+    }
+
+    private void FocusEditorSurface()
+    {
+        var surface = this.FindAncestorOfType<EditorSurface>();
+        if (surface is not null && surface.IsAttachedToVisualTree())
+        {
+            surface.Focus();
+        }
     }
 }
