@@ -309,6 +309,50 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
+    public void MainViewRevealsMutedStatusOnlyWhenStatusIsPresent()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var hostBar = view.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Classes.Contains("host-bar"));
+            var status = view.GetVisualDescendants().OfType<TextBlock>()
+                .Single(text => text.Classes.Contains("host-status"));
+            Assert.False(status.IsVisible);
+            var restingHeight = hostBar.Bounds.Height;
+            Assert.InRange(restingHeight, 44d, 48d);
+
+            var newButton = view.GetVisualDescendants().OfType<Button>()
+                .Single(button => string.Equals(button.Content?.ToString(), "New", StringComparison.Ordinal));
+            newButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            Assert.Contains("New", model.Status);
+            Assert.True(status.IsVisible);
+            Assert.Equal(model.Status, status.Text);
+            Assert.Equal(12d, status.FontSize);
+            Assert.Equal(Color.Parse("#FF7D7A75"), ColorOf(status.Foreground));
+            Assert.True(status.Bounds.Height > 0d);
+            Assert.True(hostBar.Bounds.Height > restingHeight);
+
+            model.Status = string.Empty;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.False(status.IsVisible);
+            Assert.Equal(restingHeight, hostBar.Bounds.Height, precision: 1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void MainViewHostBarWrapsInsideNarrowPhoneWidth()
     {
         var view = new MainView();
