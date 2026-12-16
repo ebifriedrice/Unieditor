@@ -830,4 +830,58 @@ public sealed class DemoIntegrationTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void MainViewPhoneSlashQueryShowsColumnsAndConverts()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view, width: 411, height: 900);
+        try
+        {
+            PumpMain(window);
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            model.NewDocument();
+            model.Status = string.Empty;
+            PumpMain(window);
+            InputTestSupport.FocusSurface(editorView.Surface);
+            InputTestSupport.TypeText(window, "/");
+            PumpMain(window);
+            InputTestSupport.TypeText(window, "col");
+            PumpMain(window);
+            Assert.True(editorView.IsBlockInsertMenuOpen);
+            var rows = editorView.BlockInsertMenuView.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Classes.Contains("menu-row"))
+                .ToList();
+            Assert.Equal(
+                ["2 columns", "3 columns"],
+                rows.Select(row => AutomationProperties.GetName(row)));
+            Assert.All(rows, row =>
+            {
+                var icon = Assert.Single(
+                    row.GetVisualDescendants().OfType<Border>()
+                        .Single(tile => tile.Classes.Contains("menu-icon-tile"))
+                        .GetVisualChildren().OfType<Unieditor.Avalonia.Controls.Icon>());
+                Assert.True(icon.ResolvedGeometry is not null);
+            });
+            var menu = editorView.BlockInsertMenuView.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Classes.Contains("insert-menu"));
+            var menuOrigin = menu.TranslatePoint(default, window);
+            Assert.NotNull(menuOrigin);
+            Assert.True(menuOrigin.Value.X >= 0d);
+            Assert.True(menuOrigin.Value.X + menu.Bounds.Width <= window.Bounds.Width + 0.5d);
+            Assert.True(menuOrigin.Value.Y + menu.Bounds.Height <= window.Bounds.Height + 0.5d);
+
+            InputTestSupport.PressKey(window, Key.Enter);
+            PumpMain(window);
+            Assert.False(editorView.IsBlockInsertMenuOpen);
+            Assert.Equal(BlockTypes.ColumnList, model.Editor.Blocks[0].Type);
+            Assert.True(editorView.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
 }
