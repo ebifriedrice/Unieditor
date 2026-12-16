@@ -329,4 +329,118 @@ public sealed class MobileBackTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void BackCancelsMouseDragWithoutMutation()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            ["alpha", "bravo", "charlie"],
+            height: 800);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, view.GutterDragHandle).Center;
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+            var selection = editor.Selection;
+            var textsBefore = BlockTexts(editor);
+            var undoBefore = editor.State.History.UndoCount;
+
+            window.MouseDown(
+                BlockOverlayTestSupport.WindowPoint(view, window, handleCenter),
+                MouseButton.Left,
+                RawInputModifiers.None);
+            window.MouseMove(
+                BlockOverlayTestSupport.WindowPoint(view, window, dropPoint),
+                RawInputModifiers.LeftMouseButton);
+            window.UpdateLayout();
+            Assert.True(view.IsBlockDragActive);
+            Assert.True(view.DropIndicator.IsVisible);
+
+            Assert.True(PlatformBackDispatcher.HandleBack());
+            window.UpdateLayout();
+
+            Assert.False(view.IsBlockDragActive);
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Equal(selection, editor.Selection);
+            Assert.Equal(textsBefore, BlockTexts(editor));
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+            Assert.True(view.Surface.IsFocused);
+
+            window.MouseUp(
+                BlockOverlayTestSupport.WindowPoint(view, window, dropPoint),
+                MouseButton.Left,
+                RawInputModifiers.None);
+            window.UpdateLayout();
+
+            Assert.False(view.IsBlockDragActive);
+            Assert.Equal(textsBefore, BlockTexts(editor));
+            Assert.False(PlatformBackDispatcher.HandleBack());
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void BackCancelsTouchDragWithoutMutationAndThenHidesToolbar()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            ["alpha", "bravo", "charlie"],
+            width: 411,
+            height: 740);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            MobileTestSupport.TouchTapPoint(
+                window,
+                view,
+                BlockOverlayTestSupport.BlockCenterInView(view, source));
+            Assert.True(view.IsTouchDragHandleVisible);
+            Assert.True(view.IsMobileToolbarVisible);
+
+            var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, view.TouchDragHandle).Center;
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+            var textsBefore = BlockTexts(editor);
+            var undoBefore = editor.State.History.UndoCount;
+            var start = BlockOverlayTestSupport.WindowPoint(view, window, handleCenter);
+            var drop = BlockOverlayTestSupport.WindowPoint(view, window, dropPoint);
+            using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            window.TouchMove(touch, drop, RawInputModifiers.None);
+            window.UpdateLayout();
+            Assert.True(view.IsBlockDragActive);
+            Assert.True(view.IsDragGhostVisible);
+
+            Assert.True(view.HandleBackRequest());
+            window.UpdateLayout();
+
+            Assert.False(view.IsBlockDragActive);
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Equal(textsBefore, BlockTexts(editor));
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+
+            window.TouchEnd(touch, drop, RawInputModifiers.None);
+            window.UpdateLayout();
+            Assert.False(view.IsBlockDragActive);
+            Assert.Equal(textsBefore, BlockTexts(editor));
+            Assert.True(view.IsMobileToolbarVisible);
+
+            Assert.True(view.HandleBackRequest());
+            Assert.False(view.IsTouchDragHandleVisible);
+            Assert.False(view.IsMobileToolbarVisible);
+            Assert.False(view.HandleBackRequest());
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
