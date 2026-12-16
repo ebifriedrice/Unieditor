@@ -230,4 +230,103 @@ public sealed class MobileBackTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void BackDismissesActionsMenuAndGutterInsertMenuWithoutMutation()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            ["alpha", "bravo", "charlie"],
+            height: 800);
+        try
+        {
+            var hovered = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            BlockOverlayTestSupport.HoverBlock(window, view, hovered);
+            var selection = editor.Selection;
+            var textsBefore = BlockTexts(editor);
+            var undoBefore = editor.State.History.UndoCount;
+
+            InputTestSupport.PressKey(window, Key.Oem2, RawInputModifiers.Control);
+            window.UpdateLayout();
+            Assert.True(view.IsBlockActionsMenuOpen);
+            Assert.True(view.ActionsMenuView.SearchBox.IsFocused);
+
+            Assert.True(PlatformBackDispatcher.HandleBack());
+            window.UpdateLayout();
+
+            Assert.False(view.IsBlockActionsMenuOpen);
+            Assert.False(view.ActionsMenuOverlay.IsVisible);
+            Assert.True(view.Surface.IsFocused);
+            Assert.Equal(selection, editor.Selection);
+            Assert.Equal(textsBefore, BlockTexts(editor));
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+            Assert.False(PlatformBackDispatcher.HandleBack());
+
+            BlockOverlayTestSupport.HoverBlock(window, view, hovered);
+            Assert.True(view.GutterPlusButton.IsVisible);
+            BlockOverlayTestSupport.ClickControlInView(window, view, view.GutterPlusButton);
+            window.UpdateLayout();
+            Assert.True(view.IsBlockInsertMenuOpen);
+            Assert.NotNull(view.BlockInsertMenuView.Menu);
+            Assert.True(view.Surface.IsFocused);
+            var menuSelection = editor.Selection;
+
+            Assert.True(view.HandleBackRequest());
+            window.UpdateLayout();
+
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Null(view.BlockInsertMenuView.Menu);
+            Assert.True(view.Surface.IsFocused);
+            Assert.Equal(menuSelection, editor.Selection);
+            Assert.Equal(textsBefore, BlockTexts(editor));
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+            Assert.False(view.HandleBackRequest());
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void BackDismissesSlashMenuLeavingQueryTextLikeEscape()
+    {
+        var (window, view, editor) = MobileTestSupport.ShowPhone([string.Empty]);
+        try
+        {
+            InputTestSupport.TypeText(window, "/");
+            InputTestSupport.TypeText(window, "head");
+            MobileTestSupport.Pump(window);
+            Assert.True(editor.Slash.IsOpen);
+            Assert.True(view.IsBlockInsertMenuOpen);
+            var undoBefore = editor.State.History.UndoCount;
+
+            Assert.True(PlatformBackDispatcher.HandleBack());
+            MobileTestSupport.Pump(window);
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Null(view.BlockInsertMenuView.Menu);
+            Assert.Equal("/head", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 5)),
+                editor.State.Selection);
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+            Assert.True(view.Surface.IsFocused);
+            Assert.False(view.IsMobileToolbarVisible);
+
+            InputTestSupport.TypeText(window, "x");
+            MobileTestSupport.Pump(window);
+            Assert.Equal("/headx", InputTestSupport.TextOf(editor, 0));
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(PlatformBackDispatcher.HandleBack());
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
