@@ -538,6 +538,111 @@ public sealed class EditorSurfacePointerTests
     }
 
     [AvaloniaFact]
+    public void TouchCancelResetsPointerStateForNextInput()
+    {
+        var editor = TextEditor("hello world", 0);
+        Assert.NotNull(editor.Selection);
+        var initialSelection = editor.Selection!;
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            surface.UpdateLayout();
+            var line = Assert.IsType<RichTextLine>(
+                surface.FindLine(InputTestSupport.BlockAt(editor, 0)));
+            var startLocal = CharLocalPoint(line, 7);
+            var startSurface = InputTestSupport.SurfacePoint(surface, line, startLocal);
+            var movedSurface = new Point(startSurface.X, startSurface.Y - 40);
+            bool captureLost = false;
+            surface.PointerCaptureLost += (_, _) => captureLost = true;
+
+            var touch = window.TouchBegin(
+                ToWindow(window, surface, startSurface),
+                RawInputModifiers.None);
+            try
+            {
+                window.TouchMove(
+                    touch,
+                    ToWindow(window, surface, movedSurface),
+                    RawInputModifiers.None);
+                Assert.Equal(initialSelection, editor.Selection);
+            }
+            finally
+            {
+                touch.Dispose();
+            }
+
+            Assert.True(captureLost);
+            Assert.Equal(initialSelection, editor.Selection);
+
+            var mouseLocal = CharLocalPoint(line, 3);
+            int mouseExpected = line.GetOffsetFromPoint(mouseLocal);
+            InputTestSupport.Click(
+                window,
+                ToWindow(window, surface, InputTestSupport.SurfacePoint(surface, line, mouseLocal)));
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), mouseExpected)),
+                editor.Selection);
+
+            var touchLocal = CharLocalPoint(line, 9);
+            int touchExpected = line.GetOffsetFromPoint(touchLocal);
+            TouchTap(
+                window,
+                ToWindow(window, surface, InputTestSupport.SurfacePoint(surface, line, touchLocal)));
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), touchExpected)),
+                editor.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void MouseVerticalDragSelectsWithoutScrolling()
+    {
+        var editor = LongEditor();
+        var (window, surface) = InputTestSupport.ShowEditor(editor, width: 500, height: 220);
+        try
+        {
+            surface.UpdateLayout();
+            var scrollViewer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            var firstLine = Assert.IsType<RichTextLine>(
+                surface.FindLine(InputTestSupport.BlockAt(editor, 0)));
+            var secondLine = Assert.IsType<RichTextLine>(
+                surface.FindLine(InputTestSupport.BlockAt(editor, 1)));
+            var firstLocal = CharLocalPoint(firstLine, 0);
+            var secondLocal = CharLocalPoint(secondLine, 3);
+            int startOffset = firstLine.GetOffsetFromPoint(firstLocal);
+            int endOffset = secondLine.GetOffsetFromPoint(secondLocal);
+            var start = ToWindow(
+                window,
+                surface,
+                InputTestSupport.SurfacePoint(surface, firstLine, firstLocal));
+            var end = ToWindow(
+                window,
+                surface,
+                InputTestSupport.SurfacePoint(surface, secondLine, secondLocal));
+
+            window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+            surface.UpdateLayout();
+
+            Assert.NotNull(editor.Selection);
+            Assert.Equal(new DocumentPosition(new NodePath(0), startOffset), editor.Selection!.Start);
+            Assert.Equal(new DocumentPosition(new NodePath(1), endOffset), editor.Selection.End);
+            Assert.Equal(0, scrollViewer.Offset.Y);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void ClickingTodoCheckboxTogglesWithoutChangingTextSelection()
     {
         var document = BlockTestSupport.Page(
