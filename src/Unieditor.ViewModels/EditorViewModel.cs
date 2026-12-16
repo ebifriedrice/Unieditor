@@ -6,6 +6,7 @@ using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Input;
 using Unieditor.ViewModels.Blocks;
+using Unieditor.ViewModels.Menus;
 using Unieditor.ViewModels.Toolbar;
 
 namespace Unieditor.ViewModels;
@@ -62,6 +63,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         Shortcuts = shortcuts ?? CharacterShortcutPipeline.CreateDefault();
         Blocks = new ObservableCollection<BlockViewModel>();
         Input = new InputSession(state);
+        Slash = new SlashCommandSession(this);
 
         State.Changed += OnStateChanged;
         ReconcileDocument();
@@ -91,6 +93,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     public ObservableCollection<BlockViewModel> Blocks { get; }
 
     public SelectionToolbarViewModel Toolbar { get; }
+
+    public SlashCommandSession Slash { get; }
 
     public DocumentSelection? Selection => State.Selection;
 
