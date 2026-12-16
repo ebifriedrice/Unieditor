@@ -74,4 +74,25 @@ public sealed class SelectionToolbarLinkTests
         Assert.True(toolbar.CanRemoveLink);
         Assert.Equal(expected, FormattingCommands.GetLinkAtSelection(state));
     }
+
+    [Theory]
+    [InlineData("ftp://example.com")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("not a url")]
+    [InlineData("mailto:")]
+    [InlineData("http://")]
+    public void ApplyLinkRejectsInvalidUrlsAndKeepsEditorOpen(string input)
+    {
+        using var toolbar = CreateToolbar(0, 5, out _, out var state);
+        toolbar.OpenLinkEditorCommand.Execute(null);
+        toolbar.LinkUrl = input;
+
+        toolbar.ApplyLinkCommand.Execute(null);
+
+        Assert.NotNull(toolbar.LinkError);
+        Assert.True(toolbar.IsLinkEditorOpen);
+        Assert.Equal(input, toolbar.LinkUrl);
+        Assert.False(toolbar.CanRemoveLink);
+        Assert.Null(FormattingCommands.GetLinkAtSelection(state));
+    }
 }
