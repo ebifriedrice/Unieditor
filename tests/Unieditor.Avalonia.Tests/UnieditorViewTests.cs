@@ -309,6 +309,55 @@ public sealed class UnieditorViewTests
     }
 
     [AvaloniaFact]
+    public void TouchDragWithCollapsedSelectionDoesNotShowToolbar()
+    {
+        var lines = new string[80];
+        for (var i = 0; i < lines.Length; i++)
+        {
+            lines[i] = $"row {i} with some text";
+        }
+
+        var editor = CreateEditor(lines, selectionBlock: 0, start: 0, end: 0);
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view, width: 800, height: 320);
+        try
+        {
+            window.UpdateLayout();
+            var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
+            Assert.True(scrollViewer.Extent.Height > scrollViewer.Viewport.Height);
+            Assert.NotNull(editor.Selection);
+            var selectionBefore = editor.Selection!;
+            Assert.True(selectionBefore.IsCollapsed);
+            Assert.False(editor.Toolbar.IsVisible);
+            Assert.False(view.ToolbarOverlay.IsVisible);
+
+            var firstBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var firstLine = Assert.IsType<RichTextLine>(view.Surface.FindLine(firstBlock));
+            var startSurface = InputTestSupport.CharCenterSurfacePoint(view.Surface, firstLine, 2);
+            var endSurface = new Point(startSurface.X, startSurface.Y - 80);
+            var startWindow = view.Surface.TranslatePoint(startSurface, window);
+            var endWindow = view.Surface.TranslatePoint(endSurface, window);
+            Assert.NotNull(startWindow);
+            Assert.NotNull(endWindow);
+
+            using var touch = window.TouchBegin(startWindow.Value, RawInputModifiers.None);
+            window.TouchMove(touch, endWindow.Value, RawInputModifiers.None);
+            window.TouchEnd(touch, endWindow.Value, RawInputModifiers.None);
+            window.UpdateLayout();
+
+            Assert.InRange(scrollViewer.Offset.Y, 79d, 81d);
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.False(editor.Toolbar.IsVisible);
+            Assert.False(view.ToolbarOverlay.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void PointerClickOutsideToolbarReachesEditorSurface()
     {
         var editor = CreateEditor(
