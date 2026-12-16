@@ -3,8 +3,10 @@
 
       <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
 
-  Consumers may override any key after the include. The control themes that map these tokens
-  to RichTextLine properties live in Themes/UnieditorControls.axaml.
+  Consumers may override any key after the include. Control themes that map these tokens to
+  RichTextLine and EditorSurface properties live in Themes/UnieditorControls.axaml, and the
+  block view typography and chrome styles live in Themes/UnieditorBlockStyles.axaml; include
+  both style sheets after merging this dictionary.
 -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
