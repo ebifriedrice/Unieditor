@@ -474,4 +474,33 @@ public sealed class DemoLinkCardInsertionTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void AddLinkFlyoutReportsReadOnlyFailureAndStaysOpen()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Pump(window);
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            model.Editor.IsEditable = false;
+            var (button, flyout) = FindAddLinkButton(view);
+            var form = FindForm(flyout);
+            OpenFlyout(button, flyout, window);
+            form.KindBox.SelectedIndex = 2;
+            form.UrlBox.Text = "https://example.com/files/readonly.pdf";
+            form.AddButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
+
+            Assert.True(flyout.IsOpen);
+            Assert.True(form.AddButton.IsEnabled);
+            Assert.Contains("read-only", model.Status);
+            Assert.Equal(22, model.Editor.Blocks.Count);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
