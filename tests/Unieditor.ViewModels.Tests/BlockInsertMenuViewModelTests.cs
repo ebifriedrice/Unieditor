@@ -139,4 +139,45 @@ public sealed class BlockInsertMenuViewModelTests
         Assert.Equal(-1, menu.SelectedIndex);
         Assert.Null(menu.SelectedItem);
     }
+
+    [Fact]
+    public void MoveSelectionWrapsAcrossFullAndFilteredCatalogsWithoutChangingQuery()
+    {
+        var menu = new BlockInsertMenuViewModel();
+        var count = menu.AllItems.Count;
+
+        menu.MoveSelection(1);
+        Assert.Equal(1, menu.SelectedIndex);
+        menu.MoveSelection(-1);
+        Assert.Equal(0, menu.SelectedIndex);
+        menu.MoveSelection(-1);
+        Assert.Equal(count - 1, menu.SelectedIndex);
+        menu.MoveSelection(1);
+        Assert.Equal(0, menu.SelectedIndex);
+        menu.MoveSelection(count * 2 + 1);
+        Assert.Equal(1, menu.SelectedIndex);
+        menu.MoveSelection(-(count * 2 + 1));
+        Assert.Equal(0, menu.SelectedIndex);
+        menu.MoveSelection(0);
+        Assert.Equal(0, menu.SelectedIndex);
+
+        menu.SetQuery("head");
+        Assert.Equal(0, menu.SelectedIndex);
+        menu.MoveSelection(-1);
+        Assert.Equal(2, menu.SelectedIndex);
+        Assert.Equal(BlockInsertKind.Heading3, menu.SelectedItem?.Kind);
+        menu.MoveSelection(1);
+        Assert.Equal(0, menu.SelectedIndex);
+        Assert.Equal(BlockInsertKind.Heading1, menu.SelectedItem?.Kind);
+        menu.MoveSelection(5);
+        Assert.Equal(2, menu.SelectedIndex);
+        Assert.Equal(BlockInsertKind.Heading3, menu.SelectedItem?.Kind);
+        Assert.Equal("head", menu.Query);
+
+        var current = menu.SelectCurrent();
+        Assert.Equal(BlockInsertKind.Heading3, current?.Kind);
+        Assert.Equal(2, menu.SelectedIndex);
+        Assert.Equal("head", menu.Query);
+        Assert.Equal(3, menu.Items.Count);
+    }
 }
