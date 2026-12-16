@@ -43,6 +43,8 @@ public sealed class UnieditorThemeTests
         Assert.True(theme.TryGetResource("UnieditorBodyFontSize", null, out var bodySize));
         Assert.Equal(16d, Assert.IsType<double>(bodySize));
         Assert.True(theme.TryGetResource("UnieditorCodeFontSize", null, out _));
+        Assert.True(theme.TryGetResource("UnieditorMathFontSize", null, out var mathFontSize));
+        Assert.Equal(24d, Assert.IsType<double>(mathFontSize));
 
         for (int level = 1; level <= 6; level++)
         {
@@ -82,6 +84,12 @@ public sealed class UnieditorThemeTests
         Assert.Equal(new Thickness(3, 0, 0, 0), Assert.IsType<Thickness>(quoteBorderThickness));
         Assert.True(theme.TryGetResource("UnieditorQuotePadding", null, out var quotePadding));
         Assert.Equal(new Thickness(12, 6, 12, 6), Assert.IsType<Thickness>(quotePadding));
+        Assert.True(theme.TryGetResource("UnieditorMathBlockPadding", null, out var mathBlockPadding));
+        Assert.Equal(new Thickness(16, 12), Assert.IsType<Thickness>(mathBlockPadding));
+        Assert.True(theme.TryGetResource("UnieditorMathBorderThickness", null, out var mathBorderThickness));
+        Assert.Equal(new Thickness(1), Assert.IsType<Thickness>(mathBorderThickness));
+        Assert.True(theme.TryGetResource("UnieditorMathInputPadding", null, out var mathInputPadding));
+        Assert.Equal(new Thickness(8, 6), Assert.IsType<Thickness>(mathInputPadding));
         Assert.True(theme.TryGetResource("UnieditorDividerMargin", null, out var dividerMargin));
         Assert.Equal(new Thickness(0, 8), Assert.IsType<Thickness>(dividerMargin));
         Assert.True(theme.TryGetResource("UnieditorEditorPadding", null, out var editorPadding));
@@ -94,6 +102,10 @@ public sealed class UnieditorThemeTests
         AssertThemeBrush(theme, "UnieditorCheckBoxAccentBrush");
         AssertThemeBrush(theme, "UnieditorCalloutBackgroundBrush");
         AssertThemeBrush(theme, "UnieditorCalloutBorderBrush");
+        AssertThemeBrush(theme, "UnieditorMathBackgroundBrush");
+        AssertThemeBrush(theme, "UnieditorMathBorderBrush");
+        AssertThemeColor(theme, "UnieditorMathTextColor");
+        AssertThemeColor(theme, "UnieditorMathErrorColor");
     }
 
     [AvaloniaFact]
@@ -137,6 +149,18 @@ public sealed class UnieditorThemeTests
         Assert.IsType<BoxShadows>(lightShadow);
         Assert.IsType<BoxShadows>(darkShadow);
         Assert.NotEqual(lightShadow, darkShadow);
+    }
+
+    private static void AssertThemeColor(UnieditorTheme theme, string key)
+    {
+        Assert.True(theme.TryGetResource(key, ThemeVariant.Light, out var light));
+        Assert.True(theme.TryGetResource(key, ThemeVariant.Dark, out var dark));
+        Assert.True(theme.TryGetResource(key, ThemeVariant.Default, out var fallback));
+        var lightColor = Assert.IsType<Color>(light);
+        var darkColor = Assert.IsType<Color>(dark);
+        var fallbackColor = Assert.IsType<Color>(fallback);
+        Assert.NotEqual(lightColor, darkColor);
+        Assert.Equal(lightColor, fallbackColor);
     }
 
     private static void AssertThemeBrush(UnieditorTheme theme, string key)
