@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 
@@ -26,6 +27,39 @@ public partial class EditorViewModel
 
         var attributes = BuildLinkCardAttributes(data, url);
         return BlockCommands.InsertBlockAtSelection(State, blockType, attributes).HasValue;
+    }
+
+    /// <summary>
+    /// Updates the metadata of the link card at <paramref name="path"/>. The node must be a
+    /// bookmark, video or pdf block and the supplied URL must be a valid absolute http or
+    /// https URI. Non-empty metadata fields replace the matching attributes while blank or
+    /// null optional fields remove them, so callers can clear values such as the thumbnail.
+    /// The node id, delta and children are preserved and the update is recorded as a single
+    /// structural history step; returns false when the editor is read-only, the path is not
+    /// a link card, the URL is invalid or the attributes are unchanged.
+    /// </summary>
+    public bool UpdateLinkCard(NodePath path, LinkCardData data)
+    {
+        if (!IsEditable || data is null)
+        {
+            return false;
+        }
+
+        if (path.IsRoot ||
+            !State.Document.TryGetNode(path, out var node) ||
+            node is null ||
+            !IsLinkCardType(node.Type))
+        {
+            return false;
+        }
+
+        if (!TryNormalizeHttpUrl(data.Url, out var url))
+        {
+            return false;
+        }
+
+        var patch = BuildLinkCardPatch(data, url);
+        return BlockCommands.SetBlockAttributes(State, path, patch);
     }
 
     internal static bool IsLinkCardType(string? blockType)
@@ -83,5 +117,26 @@ public partial class EditorViewModel
         return string.IsNullOrWhiteSpace(value)
             ? attributes
             : attributes.Set(key, value.Trim());
+    }
+
+    private static Attributes BuildLinkCardPatch(LinkCardData data, string normalizedUrl)
+    {
+        var entries = new KeyValuePair<string, JsonNode?>[]
+        {
+            new(AttributeKeys.Url, JsonValue.Create(normalizedUrl)),
+            PatchEntry(AttributeKeys.Title, data.Title),
+            PatchEntry(AttributeKeys.Description, data.Description),
+            PatchEntry(AttributeKeys.SiteName, data.SiteName),
+            PatchEntry(AttributeKeys.ThumbnailUrl, data.ThumbnailUrl),
+            PatchEntry(AttributeKeys.Provider, data.Provider),
+            PatchEntry(AttributeKeys.FileName, data.FileName),
+        };
+        return Attributes.From(entries, includeNulls: true);
+    }
+
+    private static KeyValuePair<string, JsonNode?> PatchEntry(string key, string? value)
+    {
+        JsonNode? node = string.IsNullOrWhiteSpace(value) ? null : JsonValue.Create(value.Trim());
+        return new KeyValuePair<string, JsonNode?>(key, node);
     }
 }
