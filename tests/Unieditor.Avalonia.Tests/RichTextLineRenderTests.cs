@@ -55,4 +55,35 @@ public sealed class RichTextLineRenderTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void RenderEmptyContentAndOutOfRangeOffsetsDoesNotThrow()
+    {
+        var window = new Window { Width = 200, Height = 100 };
+        var line = new RichTextLine
+        {
+            Content = RichTextContent.Empty,
+            SelectionBrush = Brushes.LightBlue,
+            SelectionStart = -100,
+            SelectionEnd = 999,
+            CompositionBrush = Brushes.LightGreen,
+            CompositionStart = -5,
+            CompositionLength = 999,
+            CaretBrush = Brushes.Black,
+            HasCaret = true,
+            CaretOffset = 999,
+        };
+        window.Content = line;
+        window.Show();
+        try
+        {
+            var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            frame.Dispose();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
