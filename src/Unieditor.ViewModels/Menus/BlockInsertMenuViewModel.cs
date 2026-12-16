@@ -57,9 +57,12 @@ public sealed class BlockInsertMenuViewModel : ObservableObject
     public int SelectedIndex
     {
         get => _selectedIndex;
-        private set
+        set
         {
-            if (SetProperty(ref _selectedIndex, value))
+            var normalized = _items.Count == 0
+                ? -1
+                : Math.Clamp(value, -1, _items.Count - 1);
+            if (SetProperty(ref _selectedIndex, normalized))
             {
                 OnPropertyChanged(nameof(SelectedItem));
             }
