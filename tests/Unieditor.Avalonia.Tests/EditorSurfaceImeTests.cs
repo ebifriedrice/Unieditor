@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.TextInput;
@@ -178,6 +179,43 @@ public sealed class EditorSurfaceImeTests
             int afterFirstPress = activationRequests;
             InputTestSupport.Click(window, windowPoint.Value);
             Assert.True(activationRequests > afterFirstPress);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TouchTapOnEditableEditorRequestsInputPaneActivation()
+    {
+        var editor = TextEditor("abc", 0);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            var client = Assert.IsType<EditorImeClient>(surface.ImeClient);
+            int activationRequests = 0;
+            client.InputPaneActivationRequested += (_, _) => activationRequests++;
+
+            surface.UpdateLayout();
+            var line = Assert.IsType<RichTextLine>(
+                surface.FindLine(InputTestSupport.BlockAt(editor, 0)));
+            var point = InputTestSupport.SurfacePoint(
+                surface,
+                line,
+                new Point(line.Bounds.Width * 0.5, line.Bounds.Height * 0.5));
+            var windowPoint = surface.TranslatePoint(point, window);
+            Assert.True(windowPoint.HasValue);
+
+            using var touch = window.TouchBegin(windowPoint!.Value, RawInputModifiers.None);
+            Assert.True(surface.IsFocused);
+            Assert.True(activationRequests > 0);
+            window.TouchEnd(touch, windowPoint.Value, RawInputModifiers.None);
+
+            Assert.NotNull(editor.Selection);
+            Assert.True(editor.Selection!.IsCollapsed);
+            Assert.True(activationRequests > 0);
         }
         finally
         {
