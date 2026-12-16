@@ -172,6 +172,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         RefreshDerivedState();
+        Slash.SyncFromDocument();
     }
 
     private void ResetBlockTransientState()
