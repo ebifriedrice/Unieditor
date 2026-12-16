@@ -689,7 +689,7 @@ public static class ClipboardCommands
         }
 
         trimmedDelta = length == 0 ? TextDelta.Empty : delta.Slice(startOffset, length);
-        plainText = trimmedDelta.PlainText;
+        plainText = InlineMathFormat.ToPlainText(trimmedDelta);
         return true;
     }
 
@@ -707,7 +707,7 @@ public static class ClipboardCommands
     {
         if (node.Delta is not null)
         {
-            texts.Add(node.Delta.PlainText);
+            texts.Add(InlineMathFormat.ToPlainText(node.Delta));
         }
 
         foreach (var child in node.Children)
