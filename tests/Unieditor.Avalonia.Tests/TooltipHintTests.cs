@@ -66,6 +66,8 @@ public sealed class TooltipHintTests
             Assert.Equal(new Thickness(10, 8), tooltip.Padding);
             Assert.Equal(12d, tooltip.FontSize);
             Assert.False(tooltip.Focusable);
+            Assert.Null(tooltip.Transitions);
+            Assert.Equal(1d, tooltip.Opacity);
 
             var surface = Assert.Single(
                 tooltip.GetVisualDescendants().OfType<Border>(),
@@ -144,6 +146,9 @@ public sealed class TooltipHintTests
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
             BlockOverlayTestSupport.HoverBlock(window, view, block);
             Assert.True(view.Surface.IsFocused);
+            Assert.Equal(PlacementMode.Bottom, ToolTip.GetPlacement(view.GutterPlusButton));
+            Assert.Equal(6d, ToolTip.GetVerticalOffset(view.GutterPlusButton));
+            Assert.Equal(0d, ToolTip.GetHorizontalOffset(view.GutterPlusButton));
 
             ToolTip.SetIsOpen(view.GutterPlusButton, true);
             window.UpdateLayout();
