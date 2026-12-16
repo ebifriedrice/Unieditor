@@ -100,4 +100,19 @@ public sealed class RichTextLineLayoutTests
         Assert.Empty(line.GetSelectionRects(0, 1));
         Assert.Equal(caret, line.GetRangeBounds(0, 0));
     }
+
+    [AvaloniaFact]
+    public void WrappingUsesFiniteConstraintWhileInfiniteWidthUsesNaturalWidth()
+    {
+        var content = new RichTextContent(new[] { new InlineRun("alpha beta gamma delta") });
+        var natural = new RichTextLine { Content = content, FontSize = 16 };
+        natural.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var constrained = new RichTextLine { Content = content, FontSize = 16 };
+        constrained.Measure(new Size(70, double.PositiveInfinity));
+
+        Assert.Equal(1, natural.LineCount);
+        Assert.True(constrained.LineCount > 1);
+        Assert.True(constrained.DesiredSize.Width <= 70);
+        Assert.True(constrained.DesiredSize.Height > natural.DesiredSize.Height);
+    }
 }
