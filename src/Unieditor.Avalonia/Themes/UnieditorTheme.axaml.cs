@@ -14,5 +14,12 @@ public partial class UnieditorTheme : ResourceDictionary
     public UnieditorTheme()
     {
         AvaloniaXamlLoader.Load(this);
+        if (TryGetResource("UnieditorEmojiFontFamily", null, out var emojiFont) &&
+            emojiFont is FontFamily configuredEmojiFont)
+        {
+            this["UnieditorEmojiFontFamily"] = ResolveEmojiFontFamily(
+                OperatingSystem.IsAndroid(),
+                configuredEmojiFont);
+        }
     }
 }
