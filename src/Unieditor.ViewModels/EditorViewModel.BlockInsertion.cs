@@ -215,6 +215,12 @@ public partial class EditorViewModel
             case BlockInsertKind.Table:
                 type = BlockTypes.Table;
                 return true;
+            case BlockInsertKind.Image:
+                type = BlockTypes.Image;
+                return true;
+            case BlockInsertKind.File:
+                type = BlockTypes.File;
+                return true;
             default:
                 return false;
         }

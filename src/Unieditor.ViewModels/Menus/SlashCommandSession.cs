@@ -365,6 +365,12 @@ public sealed class SlashCommandSession : ObservableObject
             case BlockInsertKind.MathBlock:
                 replacement = new Node(BlockTypes.Math);
                 break;
+            case BlockInsertKind.Image:
+                replacement = new Node(BlockTypes.Image);
+                break;
+            case BlockInsertKind.File:
+                replacement = new Node(BlockTypes.File);
+                break;
             case BlockInsertKind.Columns2:
                 columnCount = 2;
                 replacement = CreateColumnList(2);

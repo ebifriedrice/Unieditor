@@ -1,0 +1,364 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             x:Class="Unieditor.Avalonia.Views.FileBlockView"
+             x:Name="Root"
+             x:DataType="blocks:FileBlockViewModel"
+             Classes="block-view file-block-view">
+  <StackPanel Classes="file-block-layout">
+    <views:FileUploadCard x:Name="PART_UploadCard"
+                          Title="Upload a file"
+                          Subtitle="Click to browse or drag and drop"
+                          BrowseLabel="Browse"
+                          IconKey="file"
+                          IsVisible="{Binding ShowUploadCard}"
+                          BrowseRequested="OnBrowseRequested"
+                          RetryRequested="OnRetryRequested"
+                          CancelRequested="OnCancelRequested" />
+    <StackPanel Classes="file-loaded-layout"
+                IsVisible="{Binding ShowLoadedContent}">
+      <!-- Video player -->
+      <StackPanel Classes="video-attachment"
+                  IsVisible="{Binding IsVideo}">
+        <Border Classes="video-card">
+          <controls:AspectRatioDecorator Ratio="1.7777778">
+            <Panel Classes="video-viewport">
+              <Border Classes="video-surface" />
+              <Image x:Name="VideoFrameImage"
+                     Classes="video-frame-image"
+                     IsVisible="False" />
+              <StackPanel x:Name="VideoPlaceholder"
+                          Classes="video-placeholder">
+                <controls:Icon Classes="video-placeholder-icon" IconKey="file" />
+              </StackPanel>
+              <StackPanel x:Name="VideoUnavailable"
+                          Classes="video-unavailable"
+                          IsVisible="False">
+                <controls:Icon Classes="video-unavailable-icon" IconKey="file" />
+                <TextBlock x:Name="VideoUnavailableText"
+                           Classes="video-unavailable-text"
+                           Text="Inline player unavailable" />
+                <Button Classes="video-open-external"
+                        Content="Open externally"
+                        Click="OnOpenClick"
+                        AutomationProperties.Name="Open video externally" />
+              </StackPanel>
+              <Border x:Name="VideoLoading"
+                      Classes="video-loading"
+                      IsVisible="False">
+                <StackPanel Classes="video-message-layout">
+                  <ProgressBar Classes="video-loading-progress" IsIndeterminate="True" />
+                  <TextBlock Classes="video-message-text" Text="Loading video…" />
+                </StackPanel>
+              </Border>
+              <Button x:Name="VideoBigPlayButton"
+                      Classes="video-big-play"
+                      Click="OnBigPlayClick"
+                      IsVisible="False"
+                      AutomationProperties.Name="Play video">
+                <controls:Icon Classes="video-big-play-icon" IconKey="play" />
+              </Button>
+              <Border x:Name="VideoControls"
+                      Classes="video-controls"
+                      IsVisible="False">
+                <Grid Classes="video-controls-layout">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Button x:Name="VideoPlayPauseButton"
+                          Grid.Column="0"
+                          Classes="video-control-button"
+                          Click="OnPlayPauseClick"
+                          AutomationProperties.Name="Play video">
+                    <controls:Icon x:Name="VideoPlayPauseIcon"
+                                   Classes="video-control-icon"
+                                   IconKey="play" />
+                  </Button>
+                  <TextBlock x:Name="VideoTimeText"
+                             Grid.Column="1"
+                             Classes="video-time"
+                             Text="0:00 / 0:00" />
+                  <Slider x:Name="VideoSeekSlider"
+                          Grid.Column="2"
+                          Classes="video-seek-slider"
+                          Minimum="0"
+                          Maximum="1"
+                          Value="0"
+                          IsEnabled="False"
+                          ValueChanged="OnSeekValueChanged"
+                          AutomationProperties.Name="Seek video" />
+                  <Button x:Name="VideoMuteButton"
+                          Grid.Column="3"
+                          Classes="video-control-button"
+                          Click="OnMuteClick"
+                          AutomationProperties.Name="Mute">
+                    <controls:Icon x:Name="VideoMuteIcon"
+                                   Classes="video-control-icon"
+                                   IconKey="volume" />
+                  </Button>
+                  <Button Grid.Column="4"
+                          Classes="video-control-button"
+                          Click="OnOpenClick"
+                          AutomationProperties.Name="Open video externally">
+                    <controls:Icon Classes="video-control-icon" IconKey="external-link" />
+                  </Button>
+                </Grid>
+              </Border>
+            </Panel>
+          </controls:AspectRatioDecorator>
+        </Border>
+        <Grid Classes="file-meta-row">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Classes="file-icon-tile">
+            <controls:Icon Classes="file-icon" IconKey="file" />
+          </Border>
+          <StackPanel Grid.Column="1" Classes="file-meta-text">
+            <TextBlock Classes="file-title" Text="{Binding DisplayFileName}" />
+            <TextBlock x:Name="VideoMetaText"
+                       Classes="file-meta-detail" />
+          </StackPanel>
+          <StackPanel Grid.Column="2"
+                      Classes="file-action-buttons"
+                      Orientation="Horizontal">
+            <Button Classes="file-action-button"
+                    Click="OnReplaceClick"
+                    IsEnabled="{Binding Editor.IsEditable}"
+                    AutomationProperties.Name="Replace video"
+                    ToolTip.Tip="Replace">
+              <controls:Icon Classes="file-action-icon" IconKey="upload" />
+            </Button>
+            <Button Classes="file-action-button"
+                    Click="OnRemoveClick"
+                    IsEnabled="{Binding Editor.IsEditable}"
+                    AutomationProperties.Name="Remove video"
+                    ToolTip.Tip="Remove">
+              <controls:Icon Classes="file-action-icon" IconKey="trash" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+
+      <!-- PDF preview -->
+      <StackPanel Classes="pdf-attachment"
+                  IsVisible="{Binding IsPdf}">
+        <Border Classes="pdf-card">
+          <Grid>
+            <Button x:Name="PdfOpenAreaButton"
+                    Classes="pdf-open-area"
+                    Click="OnOpenClick"
+                    AutomationProperties.Name="Open PDF externally">
+              <Border Classes="pdf-preview-area">
+                <Grid>
+                  <Border Classes="pdf-page">
+                    <controls:AnimatedImageControl x:Name="PdfImage"
+                                                   Classes="pdf-image"
+                                                   FitWidth="True"
+                                                   IsVisible="False" />
+                  </Border>
+                  <Border x:Name="PdfLoading"
+                          Classes="file-preview-loading"
+                          IsVisible="False">
+                    <StackPanel Classes="file-loading-layout">
+                      <ProgressBar Classes="file-loading-progress" IsIndeterminate="True" />
+                      <TextBlock Classes="file-loading-text" Text="Rendering preview…" />
+                    </StackPanel>
+                  </Border>
+                  <StackPanel x:Name="PdfErrorState"
+                              Classes="file-error-layout"
+                              IsVisible="False">
+                    <controls:Icon Classes="file-error-icon" IconKey="file-text" />
+                    <TextBlock x:Name="PdfErrorText"
+                               Classes="file-error-text"
+                               Text="Couldn't render PDF preview." />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </Button>
+            <Border Classes="media-toolbar"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top">
+              <StackPanel Classes="media-toolbar-actions"
+                          Orientation="Horizontal">
+                <Button Classes="media-toolbar-button"
+                        Click="OnOpenClick"
+                        AutomationProperties.Name="Open PDF externally"
+                        ToolTip.Tip="Open externally">
+                  <controls:Icon Classes="media-toolbar-icon" IconKey="external-link" />
+                </Button>
+                <Button Classes="media-toolbar-button"
+                        Click="OnReplaceClick"
+                        IsEnabled="{Binding Editor.IsEditable}"
+                        AutomationProperties.Name="Replace PDF"
+                        ToolTip.Tip="Replace">
+                  <controls:Icon Classes="media-toolbar-icon" IconKey="upload" />
+                </Button>
+                <Button Classes="media-toolbar-button"
+                        Click="OnRemoveClick"
+                        IsEnabled="{Binding Editor.IsEditable}"
+                        AutomationProperties.Name="Remove PDF"
+                        ToolTip.Tip="Remove">
+                  <controls:Icon Classes="media-toolbar-icon" IconKey="trash" />
+                </Button>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+        <Grid Classes="pdf-meta-row">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Classes="file-icon-tile">
+            <controls:Icon Classes="file-icon" IconKey="file-text" />
+          </Border>
+          <StackPanel Grid.Column="1" Classes="file-meta-text">
+            <TextBlock Classes="file-title" Text="{Binding DisplayFileName}" />
+            <TextBlock x:Name="PdfMetaText"
+                       Classes="file-meta-detail" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+
+      <!-- Image uploaded into a file block reuses the image preview -->
+      <StackPanel Classes="image-attachment"
+                  IsVisible="{Binding IsImage}">
+        <Border Classes="media-card image-media-card">
+          <Grid>
+            <views:ImagePreviewView x:Name="PART_FileImagePreview" />
+            <Border Classes="media-toolbar"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top">
+              <StackPanel Classes="media-toolbar-actions"
+                          Orientation="Horizontal">
+                <Button Classes="media-toolbar-button"
+                        Click="OnOpenClick"
+                        AutomationProperties.Name="Open image externally"
+                        ToolTip.Tip="Open externally">
+                  <controls:Icon Classes="media-toolbar-icon" IconKey="external-link" />
+                </Button>
+                <Button Classes="media-toolbar-button"
+                        Click="OnReplaceClick"
+                        IsEnabled="{Binding Editor.IsEditable}"
+                        AutomationProperties.Name="Replace image"
+                        ToolTip.Tip="Replace">
+                  <controls:Icon Classes="media-toolbar-icon" IconKey="upload" />
+                </Button>
+                <Button Classes="media-toolbar-button"
+                        Click="OnRemoveClick"
+                        IsEnabled="{Binding Editor.IsEditable}"
+                        AutomationProperties.Name="Remove image"
+                        ToolTip.Tip="Remove">
+                  <controls:Icon Classes="media-toolbar-icon" IconKey="trash" />
+                </Button>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+        <Grid Classes="file-meta-row">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Classes="file-icon-tile">
+            <controls:Icon Classes="file-icon" IconKey="image" />
+          </Border>
+          <StackPanel Grid.Column="1" Classes="file-meta-text">
+            <TextBlock Classes="file-title" Text="{Binding DisplayFileName}" />
+            <TextBlock x:Name="FileImageMetaText"
+                       Classes="file-meta-detail" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+
+      <!-- Generic attachment row -->
+      <Border Classes="file-attachment-card"
+              IsVisible="{Binding IsGenericFile}">
+        <Grid Classes="file-attachment-layout">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Button Grid.Column="0"
+                  Classes="file-attachment-open"
+                  Click="OnOpenClick"
+                  AutomationProperties.Name="{Binding DisplayFileName}"
+                  ToolTip.Tip="Open">
+            <Grid Classes="file-attachment-open-layout">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="0" Classes="file-icon-tile with-ext">
+                <Panel>
+                  <controls:Icon Classes="file-icon" IconKey="file" />
+                  <TextBlock x:Name="FileExtText"
+                             Classes="file-icon-ext"
+                             Text="TXT" />
+                </Panel>
+              </Border>
+              <StackPanel Grid.Column="1" Classes="file-meta-text">
+                <TextBlock Classes="file-title" Text="{Binding DisplayFileName}" />
+                <TextBlock x:Name="GenericMetaText"
+                           Classes="file-meta-detail" />
+              </StackPanel>
+            </Grid>
+          </Button>
+          <StackPanel Grid.Column="1"
+                      Classes="file-action-buttons"
+                      Orientation="Horizontal">
+            <Button Classes="file-action-button"
+                    Click="OnOpenClick"
+                    AutomationProperties.Name="Open file"
+                    ToolTip.Tip="Open externally">
+              <controls:Icon Classes="file-action-icon" IconKey="external-link" />
+            </Button>
+            <Button Classes="file-action-button"
+                    Click="OnReplaceClick"
+                    IsEnabled="{Binding Editor.IsEditable}"
+                    AutomationProperties.Name="Replace file"
+                    ToolTip.Tip="Replace">
+              <controls:Icon Classes="file-action-icon" IconKey="upload" />
+            </Button>
+            <Button Classes="file-action-button"
+                    Click="OnRemoveClick"
+                    IsEnabled="{Binding Editor.IsEditable}"
+                    AutomationProperties.Name="Remove file"
+                    ToolTip.Tip="Remove">
+              <controls:Icon Classes="file-action-icon" IconKey="trash" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Classes="file-error-banner"
+              IsVisible="{Binding HasUploadError}">
+        <Grid Classes="file-error-banner-layout">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0"
+                     Classes="file-error-banner-text"
+                     Text="{Binding UploadError}" />
+          <Button Grid.Column="1"
+                  x:Name="PART_RetryButton"
+                  Classes="file-inline-retry"
+                  Content="Retry"
+                  Click="OnRetryClick"
+                  IsVisible="False"
+                  AutomationProperties.Name="Retry upload" />
+        </Grid>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

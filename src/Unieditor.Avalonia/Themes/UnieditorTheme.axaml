@@ -23,6 +23,7 @@
         <FluentTheme />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml" />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml" />
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorFileStyles.axaml" />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml" />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml" />
       </Application.Styles>
@@ -224,6 +225,54 @@
       <SolidColorBrush x:Key="UnieditorMobilePopoverInputBackgroundBrush" Color="#FFF9F8F7" />
       <SolidColorBrush x:Key="UnieditorMobilePopoverErrorBrush" Color="#FFEB5757" />
       <BoxShadows x:Key="UnieditorMobilePopoverShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
+      <!-- File upload, media card, PDF and video chrome. -->
+      <SolidColorBrush x:Key="UnieditorFileUploadBackgroundBrush" Color="#FFF7F7F5" />
+      <SolidColorBrush x:Key="UnieditorFileUploadHoverBackgroundBrush" Color="#FFF1F1EF" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBorderBrush" Color="#FFE3E2DF" />
+      <SolidColorBrush x:Key="UnieditorFileUploadDragOverBackgroundBrush" Color="#142383E2" />
+      <SolidColorBrush x:Key="UnieditorFileUploadDragOverBorderBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorFileUploadIconBackgroundBrush" Color="#FFEDECE9" />
+      <SolidColorBrush x:Key="UnieditorFileUploadIconForegroundBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorFileUploadTitleBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorFileUploadSubtitleBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBrowseBackgroundBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBrowseHoverBackgroundBrush" Color="#FF1F74C9" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBrowseForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorFileErrorBackgroundBrush" Color="#FFFDECEC" />
+      <SolidColorBrush x:Key="UnieditorFileErrorBorderBrush" Color="#FFF5C2C2" />
+      <SolidColorBrush x:Key="UnieditorFileErrorForegroundBrush" Color="#FFB42318" />
+      <SolidColorBrush x:Key="UnieditorFileProgressTrackBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorFileProgressFillBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorMediaCardBackgroundBrush" Color="#FFF7F7F5" />
+      <SolidColorBrush x:Key="UnieditorMediaCardBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorMediaCardHoverBorderBrush" Color="#FFD4D3CF" />
+      <SolidColorBrush x:Key="UnieditorMediaCardDragOverBorderBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarForegroundBrush" Color="#FF5F5D58" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarHoverBackgroundBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorMediaIconTileBackgroundBrush" Color="#FFEDECE9" />
+      <SolidColorBrush x:Key="UnieditorMediaIconTileForegroundBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMediaMetaTextBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMediaTitleBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorPdfPreviewSurroundBrush" Color="#FFF1F1EF" />
+      <SolidColorBrush x:Key="UnieditorPdfPageBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorPdfPageBorderBrush" Color="#FFE3E2DF" />
+      <SolidColorBrush x:Key="UnieditorVideoSurfaceBrush" Color="#FF101010" />
+      <SolidColorBrush x:Key="UnieditorVideoOverlayBackgroundBrush" Color="#CC1F1F1E" />
+      <SolidColorBrush x:Key="UnieditorVideoForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoMutedForegroundBrush" Color="#FFD0CECB" />
+      <SolidColorBrush x:Key="UnieditorVideoButtonHoverBackgroundBrush" Color="#33FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoBigPlayBackgroundBrush" Color="#CC1F1F1E" />
+      <SolidColorBrush x:Key="UnieditorVideoBigPlayForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderTrackBrush" Color="#66FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderFillBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderThumbBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorFileSkeletonBackgroundBrush" Color="#FFEDECE9" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayBackgroundBrush" Color="#F2FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayBorderBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayForegroundBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayMutedBrush" Color="#FF7D7A75" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="UnieditorBackgroundBrush" Color="#FFFFFFFF" />
@@ -414,6 +463,54 @@
       <SolidColorBrush x:Key="UnieditorMobilePopoverInputBackgroundBrush" Color="#FFF9F8F7" />
       <SolidColorBrush x:Key="UnieditorMobilePopoverErrorBrush" Color="#FFEB5757" />
       <BoxShadows x:Key="UnieditorMobilePopoverShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
+      <!-- File upload, media card, PDF and video chrome. -->
+      <SolidColorBrush x:Key="UnieditorFileUploadBackgroundBrush" Color="#FFF7F7F5" />
+      <SolidColorBrush x:Key="UnieditorFileUploadHoverBackgroundBrush" Color="#FFF1F1EF" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBorderBrush" Color="#FFE3E2DF" />
+      <SolidColorBrush x:Key="UnieditorFileUploadDragOverBackgroundBrush" Color="#142383E2" />
+      <SolidColorBrush x:Key="UnieditorFileUploadDragOverBorderBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorFileUploadIconBackgroundBrush" Color="#FFEDECE9" />
+      <SolidColorBrush x:Key="UnieditorFileUploadIconForegroundBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorFileUploadTitleBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorFileUploadSubtitleBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBrowseBackgroundBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBrowseHoverBackgroundBrush" Color="#FF1F74C9" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBrowseForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorFileErrorBackgroundBrush" Color="#FFFDECEC" />
+      <SolidColorBrush x:Key="UnieditorFileErrorBorderBrush" Color="#FFF5C2C2" />
+      <SolidColorBrush x:Key="UnieditorFileErrorForegroundBrush" Color="#FFB42318" />
+      <SolidColorBrush x:Key="UnieditorFileProgressTrackBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorFileProgressFillBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorMediaCardBackgroundBrush" Color="#FFF7F7F5" />
+      <SolidColorBrush x:Key="UnieditorMediaCardBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorMediaCardHoverBorderBrush" Color="#FFD4D3CF" />
+      <SolidColorBrush x:Key="UnieditorMediaCardDragOverBorderBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarForegroundBrush" Color="#FF5F5D58" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarHoverBackgroundBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorMediaIconTileBackgroundBrush" Color="#FFEDECE9" />
+      <SolidColorBrush x:Key="UnieditorMediaIconTileForegroundBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMediaMetaTextBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorMediaTitleBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorPdfPreviewSurroundBrush" Color="#FFF1F1EF" />
+      <SolidColorBrush x:Key="UnieditorPdfPageBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorPdfPageBorderBrush" Color="#FFE3E2DF" />
+      <SolidColorBrush x:Key="UnieditorVideoSurfaceBrush" Color="#FF101010" />
+      <SolidColorBrush x:Key="UnieditorVideoOverlayBackgroundBrush" Color="#CC1F1F1E" />
+      <SolidColorBrush x:Key="UnieditorVideoForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoMutedForegroundBrush" Color="#FFD0CECB" />
+      <SolidColorBrush x:Key="UnieditorVideoButtonHoverBackgroundBrush" Color="#33FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoBigPlayBackgroundBrush" Color="#CC1F1F1E" />
+      <SolidColorBrush x:Key="UnieditorVideoBigPlayForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderTrackBrush" Color="#66FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderFillBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderThumbBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorFileSkeletonBackgroundBrush" Color="#FFEDECE9" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayBackgroundBrush" Color="#F2FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayBorderBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayForegroundBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayMutedBrush" Color="#FF7D7A75" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="UnieditorBackgroundBrush" Color="#FF191919" />
@@ -602,6 +699,54 @@
       <SolidColorBrush x:Key="UnieditorMobilePopoverInputBackgroundBrush" Color="#FF1E1E1D" />
       <SolidColorBrush x:Key="UnieditorMobilePopoverErrorBrush" Color="#FFFF8A80" />
       <BoxShadows x:Key="UnieditorMobilePopoverShadow">0 0 0 1 #FF383836, 0 14 28 -6 #33191919, 0 2 4 -1 #1E191919</BoxShadows>
+      <!-- File upload, media card, PDF and video chrome. -->
+      <SolidColorBrush x:Key="UnieditorFileUploadBackgroundBrush" Color="#FF232322" />
+      <SolidColorBrush x:Key="UnieditorFileUploadHoverBackgroundBrush" Color="#FF2B2B2A" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBorderBrush" Color="#FF3A3A38" />
+      <SolidColorBrush x:Key="UnieditorFileUploadDragOverBackgroundBrush" Color="#242383E2" />
+      <SolidColorBrush x:Key="UnieditorFileUploadDragOverBorderBrush" Color="#FF8AB4F8" />
+      <SolidColorBrush x:Key="UnieditorFileUploadIconBackgroundBrush" Color="#FF2E2E2D" />
+      <SolidColorBrush x:Key="UnieditorFileUploadIconForegroundBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorFileUploadTitleBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorFileUploadSubtitleBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBrowseBackgroundBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBrowseHoverBackgroundBrush" Color="#FF3D95EE" />
+      <SolidColorBrush x:Key="UnieditorFileUploadBrowseForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorFileErrorBackgroundBrush" Color="#FF3A2323" />
+      <SolidColorBrush x:Key="UnieditorFileErrorBorderBrush" Color="#FF6B3232" />
+      <SolidColorBrush x:Key="UnieditorFileErrorForegroundBrush" Color="#FFFF8A80" />
+      <SolidColorBrush x:Key="UnieditorFileProgressTrackBrush" Color="#FF383836" />
+      <SolidColorBrush x:Key="UnieditorFileProgressFillBrush" Color="#FF5C9EE6" />
+      <SolidColorBrush x:Key="UnieditorMediaCardBackgroundBrush" Color="#FF202020" />
+      <SolidColorBrush x:Key="UnieditorMediaCardBorderBrush" Color="#FF383836" />
+      <SolidColorBrush x:Key="UnieditorMediaCardHoverBorderBrush" Color="#FF4A4947" />
+      <SolidColorBrush x:Key="UnieditorMediaCardDragOverBorderBrush" Color="#FF8AB4F8" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarBackgroundBrush" Color="#FF2B2B2A" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarBorderBrush" Color="#FF3A3A38" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarForegroundBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorMediaToolbarHoverBackgroundBrush" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorMediaIconTileBackgroundBrush" Color="#FF2E2E2D" />
+      <SolidColorBrush x:Key="UnieditorMediaIconTileForegroundBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorMediaMetaTextBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorMediaTitleBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorPdfPreviewSurroundBrush" Color="#FF191919" />
+      <SolidColorBrush x:Key="UnieditorPdfPageBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorPdfPageBorderBrush" Color="#FF3A3A38" />
+      <SolidColorBrush x:Key="UnieditorVideoSurfaceBrush" Color="#FF101010" />
+      <SolidColorBrush x:Key="UnieditorVideoOverlayBackgroundBrush" Color="#CC1F1F1E" />
+      <SolidColorBrush x:Key="UnieditorVideoForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoMutedForegroundBrush" Color="#FFD0CECB" />
+      <SolidColorBrush x:Key="UnieditorVideoButtonHoverBackgroundBrush" Color="#33FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoBigPlayBackgroundBrush" Color="#CC1F1F1E" />
+      <SolidColorBrush x:Key="UnieditorVideoBigPlayForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderTrackBrush" Color="#66FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderFillBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderThumbBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorFileSkeletonBackgroundBrush" Color="#FF262625" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayBackgroundBrush" Color="#F2191919" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayBorderBrush" Color="#FF8AB4F8" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayForegroundBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorFileDropOverlayMutedBrush" Color="#FFADA9A3" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
@@ -916,4 +1061,132 @@
   <x:Double x:Key="UnieditorMobileLinkErrorFontSize">12</x:Double>
   <CornerRadius x:Key="UnieditorMobileLinkInputRadius">8</CornerRadius>
   <Thickness x:Key="UnieditorMobileLinkInputBorderThickness">1</Thickness>
+
+  <!-- File upload, media cards, PDF previews and video player. -->
+  <x:Double x:Key="UnieditorFileUploadMinHeight">68</x:Double>
+  <Thickness x:Key="UnieditorFileUploadPadding">12</Thickness>
+  <CornerRadius x:Key="UnieditorFileUploadCornerRadius">10</CornerRadius>
+  <Thickness x:Key="UnieditorFileUploadBorderThickness">1</Thickness>
+  <x:Double x:Key="UnieditorFileUploadGap">12</x:Double>
+  <x:Double x:Key="UnieditorFileUploadIconTileSize">38</x:Double>
+  <x:Double x:Key="UnieditorFileUploadIconSize">18</x:Double>
+  <x:Double x:Key="UnieditorFileUploadTitleFontSize">14</x:Double>
+  <x:Double x:Key="UnieditorFileUploadSubtitleFontSize">12</x:Double>
+  <Thickness x:Key="UnieditorFileUploadBrowsePadding">12,6</Thickness>
+  <CornerRadius x:Key="UnieditorFileUploadBrowseCornerRadius">6</CornerRadius>
+  <x:Double x:Key="UnieditorFileUploadBrowseFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorFileUploadBrowseMinHeight">28</x:Double>
+  <x:Double x:Key="UnieditorFileUploadProgressHeight">5</x:Double>
+  <x:Double x:Key="UnieditorFileUploadProgressSpacing">8</x:Double>
+  <Thickness x:Key="UnieditorFileUploadErrorPadding">10,6</Thickness>
+  <CornerRadius x:Key="UnieditorFileUploadErrorCornerRadius">6</CornerRadius>
+  <x:Double x:Key="UnieditorFileUploadErrorFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorFileUploadErrorSpacing">6</x:Double>
+  <x:Double x:Key="UnieditorFileStatusIconSize">20</x:Double>
+  <x:Double x:Key="UnieditorFileCardPadding">12</x:Double>
+  <CornerRadius x:Key="UnieditorFileCardCornerRadius">10</CornerRadius>
+  <Thickness x:Key="UnieditorFileCardBorderThickness">1</Thickness>
+  <x:Double x:Key="UnieditorFileCardGap">12</x:Double>
+  <Thickness x:Key="UnieditorMediaToolbarPadding">4</Thickness>
+  <x:Double x:Key="UnieditorMediaToolbarGap">2</x:Double>
+  <x:Double x:Key="UnieditorMediaToolbarButtonSize">28</x:Double>
+  <x:Double x:Key="UnieditorMediaToolbarIconSize">15</x:Double>
+  <CornerRadius x:Key="UnieditorMediaToolbarCornerRadius">8</CornerRadius>
+  <Thickness x:Key="UnieditorMediaToolbarBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorMediaToolbarMargin">8</Thickness>
+  <Thickness x:Key="UnieditorMediaCardPadding">8</Thickness>
+  <CornerRadius x:Key="UnieditorMediaCardCornerRadius">10</CornerRadius>
+  <Thickness x:Key="UnieditorMediaCardBorderThickness">1</Thickness>
+  <x:Double x:Key="UnieditorImagePreviewMaxHeight">520</x:Double>
+  <x:Double x:Key="UnieditorFileIconTileSize">36</x:Double>
+  <x:Double x:Key="UnieditorFileIconSize">18</x:Double>
+  <x:Double x:Key="UnieditorFileIconExtFontSize">9</x:Double>
+  <x:Double x:Key="UnieditorFileTitleFontSize">14</x:Double>
+  <x:Double x:Key="UnieditorFileMetaFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorFileMetaSpacing">2</x:Double>
+  <Thickness x:Key="UnieditorFileAttachmentPadding">10</Thickness>
+  <CornerRadius x:Key="UnieditorFileAttachmentCornerRadius">10</CornerRadius>
+  <Thickness x:Key="UnieditorFileAttachmentBorderThickness">1</Thickness>
+  <x:Double x:Key="UnieditorFileAttachmentGap">10</x:Double>
+  <x:Double x:Key="UnieditorFileActionButtonSize">30</x:Double>
+  <CornerRadius x:Key="UnieditorFileActionButtonCornerRadius">6</CornerRadius>
+  <x:Double x:Key="UnieditorFileActionIconSize">16</x:Double>
+  <Thickness x:Key="UnieditorFileErrorBannerPadding">8,6</Thickness>
+  <CornerRadius x:Key="UnieditorFileErrorBannerCornerRadius">6</CornerRadius>
+  <Thickness x:Key="UnieditorFileErrorBannerMargin">0,6,0,0</Thickness>
+  <CornerRadius x:Key="UnieditorVideoCornerRadius">10</CornerRadius>
+  <x:Double x:Key="UnieditorVideoControlsHeight">42</x:Double>
+  <Thickness x:Key="UnieditorVideoControlsPadding">8,4</Thickness>
+  <x:Double x:Key="UnieditorVideoControlsGap">8</x:Double>
+  <x:Double x:Key="UnieditorVideoButtonSize">30</x:Double>
+  <x:Double x:Key="UnieditorVideoIconSize">16</x:Double>
+  <x:Double x:Key="UnieditorVideoBigPlayIconSize">24</x:Double>
+  <x:Double x:Key="UnieditorVideoBigPlaySize">54</x:Double>
+  <CornerRadius x:Key="UnieditorVideoBigPlayCornerRadius">27</CornerRadius>
+  <x:Double x:Key="UnieditorVideoTimeFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorVideoTimeMinWidth">72</x:Double>
+  <x:Double x:Key="UnieditorVideoLoadingSpacing">8</x:Double>
+  <x:Double x:Key="UnieditorVideoMessageFontSize">13</x:Double>
+  <x:Double x:Key="UnieditorVideoMessagePadding">16</x:Double>
+  <x:Double x:Key="UnieditorVideoSliderHeight">20</x:Double>
+  <x:Double x:Key="UnieditorVideoSliderTrackHeight">4</x:Double>
+  <x:Double x:Key="UnieditorVideoSliderThumbSize">12</x:Double>
+  <CornerRadius x:Key="UnieditorVideoSliderThumbRadius">6</CornerRadius>
+  <CornerRadius x:Key="UnieditorVideoSliderTrackRadius">2</CornerRadius>
+  <x:Double x:Key="UnieditorVideoSliderHitHeight">20</x:Double>
+  <CornerRadius x:Key="UnieditorPdfCardCornerRadius">10</CornerRadius>
+  <Thickness x:Key="UnieditorPdfCardBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorPdfPreviewPadding">14</Thickness>
+  <CornerRadius x:Key="UnieditorPdfPageCornerRadius">4</CornerRadius>
+  <Thickness x:Key="UnieditorPdfPageBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorPdfMetaPadding">10,8</Thickness>
+  <x:Double x:Key="UnieditorPdfMetaGap">8</x:Double>
+  <x:Double x:Key="UnieditorPdfMetaFontSize">12</x:Double>
+  <CornerRadius x:Key="UnieditorFileDropOverlayCornerRadius">12</CornerRadius>
+  <Thickness x:Key="UnieditorFileDropOverlayPadding">18,14</Thickness>
+  <Thickness x:Key="UnieditorFileDropOverlayMargin">24</Thickness>
+  <Thickness x:Key="UnieditorFileDropOverlayBorderThickness">2</Thickness>
+  <x:Double x:Key="UnieditorFileDropOverlayFontSize">14</x:Double>
+  <x:Double x:Key="UnieditorFileDropOverlayIconSize">22</x:Double>
+  <x:Double x:Key="UnieditorFileDropOverlayGap">8</x:Double>
+  <x:Double x:Key="UnieditorFileBlockSpacing">6</x:Double>
+  <x:Double x:Key="UnieditorFileActionButtonSpacing">4</x:Double>
+  <x:Double x:Key="UnieditorFileDisabledOpacity">0.5</x:Double>
+  <x:Double x:Key="UnieditorFileLoadingSpacing">8</x:Double>
+  <Thickness x:Key="UnieditorFileLoadingPadding">18</Thickness>
+  <Thickness x:Key="UnieditorFileErrorCardPadding">18</Thickness>
+  <x:Double x:Key="UnieditorFileSkeletonHeight">180</x:Double>
+  <Thickness x:Key="UnieditorFileMetaRowMargin">2,6,2,0</Thickness>
+  <Thickness x:Key="UnieditorPdfMetaRowMargin">2,8,2,0</Thickness>
+  <x:Double x:Key="UnieditorFileErrorBannerColumnSpacing">8</x:Double>
+  <x:Double x:Key="UnieditorFileUploadStateGap">10</x:Double>
+  <CornerRadius x:Key="UnieditorFileIconTileRadius">8</CornerRadius>
+  <x:Double x:Key="UnieditorFileMetaRowGap">10</x:Double>
+  <Thickness x:Key="UnieditorFileProgressHeaderPercentMargin">8,0,0,0</Thickness>
+  <x:Double x:Key="UnieditorFilePlaceholderWithExtIconSize">16</x:Double>
+  <Thickness x:Key="UnieditorFileIconWithExtMargin">0,4,0,0</Thickness>
+  <Thickness x:Key="UnieditorFileIconExtMargin">0,0,0,3</Thickness>
+  <x:Double x:Key="UnieditorVideoPlaceholderIconSize">32</x:Double>
+  <x:Double x:Key="UnieditorVideoUnavailableIconSize">28</x:Double>
+  <x:Double x:Key="UnieditorVideoProgressWidth">100</x:Double>
+  <x:Double x:Key="UnieditorFileLoadingProgressWidth">96</x:Double>
+  <Thickness x:Key="UnieditorVideoUnavailableMargin">16</Thickness>
+  <x:Double x:Key="UnieditorVideoUnavailableSpacing">8</x:Double>
+  <Thickness x:Key="UnieditorVideoOpenExternalPadding">10,5</Thickness>
+  <x:Double x:Key="UnieditorVideoOpenExternalFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorVideoControlsCornerRadius">0</x:Double>
+  <x:Double x:Key="UnieditorFileInlineRetryPaddingH">10</x:Double>
+  <Thickness x:Key="UnieditorFileInlineRetryPadding">10,4</Thickness>
+  <x:Double x:Key="UnieditorFileInlineRetryFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorFileErrorBannerFontSize">12</x:Double>
+  <Thickness x:Key="UnieditorFileActionIconMargin">0</Thickness>
+  <x:Double x:Key="UnieditorPdfPreviewLoadingMinHeight">220</x:Double>
+  <x:Double x:Key="UnieditorPdfPageMinHeight">160</x:Double>
+  <x:Double x:Key="UnieditorFileUploadErrorStatePadding">2,0</x:Double>
+  <x:Double x:Key="UnieditorFileUploadTitleLineHeight">18</x:Double>
+  <x:Double x:Key="UnieditorFileUploadSubtitleLineHeight">16</x:Double>
+  <x:Double x:Key="UnieditorFileLoadingFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorFileErrorTitleFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorFileErrorTextFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorFileErrorIconSize">22</x:Double>
 </ResourceDictionary>

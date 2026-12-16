@@ -104,6 +104,12 @@ public sealed class BlockRegistry
         });
         registry.Register(new BlockDefinition
         {
+            Type = BlockTypes.File,
+            IsVoid = true,
+            EnterMode = EnterMode.InsertParagraphAfter,
+        });
+        registry.Register(new BlockDefinition
+        {
             Type = BlockTypes.Table,
             IsContainer = true,
             AllowsChildren = true,

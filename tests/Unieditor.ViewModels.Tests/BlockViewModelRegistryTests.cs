@@ -65,7 +65,11 @@ public sealed class BlockViewModelRegistryTests
             registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Video), path, depth));
         Assert.IsType<LinkCardBlockViewModel>(
             registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Pdf), path, depth));
-        Assert.Equal(17, registry.Count);
+        Assert.IsType<ImageBlockViewModel>(
+            registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Image), path, depth));
+        Assert.IsType<FileBlockViewModel>(
+            registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.File), path, depth));
+        Assert.Equal(19, registry.Count);
 
         var unsupportedNode = TestHelpers.NonTextBlock("future_block");
         var unsupported = Assert.IsType<UnsupportedBlockViewModel>(

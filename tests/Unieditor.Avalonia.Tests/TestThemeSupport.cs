@@ -37,6 +37,10 @@ internal static class TestThemeSupport
         });
         window.Styles.Add(new StyleInclude(BaseUri)
         {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorFileStyles.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(BaseUri)
+        {
             Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml"),
         });
         window.Styles.Add(new StyleInclude(BaseUri)

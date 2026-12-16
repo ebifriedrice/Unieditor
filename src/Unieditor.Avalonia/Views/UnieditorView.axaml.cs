@@ -5,9 +5,13 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
+using Unieditor.Avalonia.Services;
 using Unieditor.Core.Documents;
+using Unieditor.Core.Files;
 using Unieditor.Avalonia.Input;
 using Unieditor.Core.Editing;
 using Unieditor.ViewModels;
@@ -106,6 +110,10 @@ public partial class UnieditorView : UserControl
     private DocumentSelection? _mobileColorSelection;
     private MobileToolbarViewModel? _subscribedMobileToolbar;
     private readonly Func<bool> _backHandler;
+    private bool _fileDragActive;
+    private BlockViewModel? _fileDragBlock;
+    private Control? _fileDragHighlightView;
+    private int _fileDropNoticeVersion;
 
     public UnieditorView()
     {
@@ -165,6 +173,11 @@ public partial class UnieditorView : UserControl
         PART_MobileColorSheet.DismissRequested += OnMobileColorDismissRequested;
         PART_Surface.GotFocus += OnSurfaceFocusChanged;
         PART_Surface.LostFocus += OnSurfaceFocusChanged;
+        DragDrop.SetAllowDrop(this, true);
+        DragDrop.AddDragEnterHandler(this, OnFileDragEnter);
+        DragDrop.AddDragOverHandler(this, OnFileDragOver);
+        DragDrop.AddDragLeaveHandler(this, OnFileDragLeave);
+        DragDrop.AddDropHandler(this, OnFileDrop);
     }
 
     private void ConfigureGutterHints()
@@ -243,6 +256,16 @@ public partial class UnieditorView : UserControl
 
     public Canvas DropOverlay => PART_DropOverlay;
 
+    internal IFileAttachmentStore? FileAttachmentStoreOverride { get; set; }
+
+    internal bool IsFileDragActive => _fileDragActive;
+
+    internal bool IsFileDropOverlayVisible => PART_FileDropOverlay.IsVisible;
+
+    internal string FileDropOverlayText => PART_FileDropOverlayText.Text ?? string.Empty;
+
+    internal BlockViewModel? FileDragTargetBlock => _fileDragBlock;
+
     public Border DropIndicator => PART_DropIndicator;
 
     public Canvas DragGhostOverlay => PART_DragGhostOverlay;
@@ -313,6 +336,277 @@ public partial class UnieditorView : UserControl
 
     /// <summary>True while the block insert menu overlay is hosted and visible logically.</summary>
     public bool IsBlockInsertMenuOpen => _menuOpen;
+
+    private void OnFileDragEnter(object? sender, DragEventArgs e)
+    {
+        OnFileDragOver(sender, e);
+    }
+
+    private void OnFileDragOver(object? sender, DragEventArgs e)
+    {
+        var editor = Editor;
+        var files = GetDraggedStorageFiles(e);
+        if (editor is null || !editor.IsEditable || files.Count == 0)
+        {
+            e.DragEffects = DragDropEffects.None;
+            ClearFileDragState();
+            return;
+        }
+
+        e.DragEffects = DragDropEffects.Copy;
+        e.Handled = true;
+        UpdateFileDragVisuals(files.Count, e.GetPosition(this));
+    }
+
+    private void OnFileDragLeave(object? sender, DragEventArgs e)
+    {
+        var point = e.GetPosition(this);
+        if (new Rect(Bounds.Size).Contains(point))
+        {
+            return;
+        }
+
+        ClearFileDragState();
+    }
+
+    private void OnFileDrop(object? sender, DragEventArgs e)
+    {
+        var editor = Editor;
+        var storageFiles = GetDraggedStorageFiles(e);
+        if (editor is null || !editor.IsEditable || storageFiles.Count == 0)
+        {
+            e.DragEffects = DragDropEffects.None;
+            ClearFileDragState();
+            return;
+        }
+
+        e.DragEffects = DragDropEffects.Copy;
+        e.Handled = true;
+        var point = e.GetPosition(this);
+        ClearFileDragState();
+        _ = ImportDroppedStorageFilesAsync(storageFiles, point);
+    }
+
+    private static IReadOnlyList<IStorageFile> GetDraggedStorageFiles(DragEventArgs e)
+    {
+        try
+        {
+            var items = e.DataTransfer?.TryGetFiles();
+            if (items is null || items.Length == 0)
+            {
+                return Array.Empty<IStorageFile>();
+            }
+
+            return items.OfType<IStorageFile>().ToList();
+        }
+        catch
+        {
+            return Array.Empty<IStorageFile>();
+        }
+    }
+
+    private async Task ImportDroppedStorageFilesAsync(
+        IReadOnlyList<IStorageFile> storageFiles,
+        Point pointInView)
+    {
+        IReadOnlyList<FileImportSource> sources;
+        try
+        {
+            sources = await FileImportSource.FromStorageItemsAsync(storageFiles.Cast<IStorageItem>());
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch
+        {
+            ShowFileDropNotice("Couldn't upload dropped file.");
+            return;
+        }
+
+        if (sources.Count == 0)
+        {
+            ShowFileDropNotice("No supported files were dropped.");
+            return;
+        }
+
+        try
+        {
+            await HandleFileDropAsync(sources, pointInView);
+        }
+        catch
+        {
+            ShowFileDropNotice("Couldn't upload dropped file.");
+        }
+    }
+
+    internal void UpdateFileDragVisuals(int fileCount, Point pointInView)
+    {
+        var editor = Editor;
+        if (editor is null || !editor.IsEditable || fileCount <= 0)
+        {
+            ClearFileDragState();
+            return;
+        }
+
+        ClearFileDragHighlight();
+        PART_FileDropOverlay.IsVisible = false;
+        _fileDragActive = true;
+        _fileDragBlock = null;
+
+        BlockViewModel? hit = null;
+        if (TryTranslatePointToSurface(pointInView, out var pointInSurface))
+        {
+            hit = PART_Surface.HitTestBlock(pointInSurface);
+        }
+
+        if (hit is FileAttachmentBlockViewModel attachment)
+        {
+            _fileDragBlock = attachment;
+            var view = PART_Surface.FindBlockView(attachment);
+            if (view is ImageBlockView imageView)
+            {
+                imageView.SetFileDragOver(true);
+                _fileDragHighlightView = imageView;
+            }
+            else if (view is FileBlockView fileView)
+            {
+                fileView.SetFileDragOver(true);
+                _fileDragHighlightView = fileView;
+            }
+
+            return;
+        }
+
+        PART_FileDropOverlayText.Text = "Drop files to upload";
+        PART_FileDropOverlay.IsVisible = true;
+    }
+
+    internal async Task<FileImportResult> HandleFileDropAsync(
+        IReadOnlyList<FileImportSource> files,
+        Point pointInView)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        var editor = Editor;
+        if (editor is null || files.Count == 0)
+        {
+            return FileImportResult.Empty;
+        }
+
+        if (!editor.IsEditable)
+        {
+            return new FileImportResult(
+                files.Select(file => new FileImportItemResult(file.FileName, false, false, null, null, "The editor is read-only.")).ToList());
+        }
+
+        var store = FileAttachmentStoreOverride ?? FileAttachmentRuntime.Store;
+        var service = new FileImportService(store);
+        BlockViewModel? hit = null;
+        var pointInSurface = default(Point);
+        var hasSurfacePoint = TryTranslatePointToSurface(pointInView, out pointInSurface);
+        if (hasSurfacePoint)
+        {
+            hit = PART_Surface.HitTestBlock(pointInSurface);
+        }
+
+        FileImportResult result;
+        if (hit is FileAttachmentBlockViewModel attachment)
+        {
+            result = await service.ImportIntoBlockAsync(editor, attachment.Path, files);
+        }
+        else
+        {
+            NodePath? anchor = null;
+            var before = false;
+            if (hit is not null)
+            {
+                anchor = hit.Path;
+                if (hasSurfacePoint &&
+                    PART_Surface.TryGetBlockBounds(hit, out var blockBounds) &&
+                    !IsEmptyPlainParagraph(editor, hit.Path))
+                {
+                    before = pointInSurface.Y < blockBounds.Center.Y;
+                }
+            }
+            else if (editor.State.Document.Root.Children.Count > 0)
+            {
+                anchor = new NodePath(editor.State.Document.Root.Children.Count - 1);
+            }
+
+            result = await service.ImportAtAsync(editor, anchor, before, files);
+            if (result.HasFailures)
+            {
+                ShowFileDropNotice("Couldn't upload dropped file.");
+            }
+        }
+
+        if (result.SucceededCount > 0)
+        {
+            FocusEditor();
+        }
+
+        return result;
+    }
+
+    private static bool IsEmptyPlainParagraph(EditorViewModel editor, NodePath path)
+    {
+        if (!editor.State.Document.TryGetNode(path, out var node) || node is null)
+        {
+            return false;
+        }
+
+        return string.Equals(node.Type, BlockTypes.Paragraph, StringComparison.Ordinal) &&
+            node.Delta is { Length: 0 } &&
+            node.Children.Count == 0 &&
+            node.Attributes.IsEmpty;
+    }
+
+    internal void ClearFileDragState()
+    {
+        ClearFileDragHighlight();
+        _fileDragActive = false;
+        _fileDragBlock = null;
+        if (PART_FileDropOverlay is not null)
+        {
+            PART_FileDropOverlay.IsVisible = false;
+        }
+    }
+
+    private void ClearFileDragHighlight()
+    {
+        var view = _fileDragHighlightView;
+        _fileDragHighlightView = null;
+        if (view is ImageBlockView imageView)
+        {
+            imageView.SetFileDragOver(false);
+        }
+        else if (view is FileBlockView fileView)
+        {
+            fileView.SetFileDragOver(false);
+        }
+    }
+
+    private void ShowFileDropNotice(string message)
+    {
+        if (PART_FileDropOverlay is null)
+        {
+            return;
+        }
+
+        var version = ++_fileDropNoticeVersion;
+        PART_FileDropOverlayText.Text = message;
+        PART_FileDropOverlay.IsVisible = true;
+        DispatcherTimer.RunOnce(
+            () =>
+            {
+                if (_fileDropNoticeVersion == version && !_fileDragActive && PART_FileDropOverlay is not null)
+                {
+                    PART_FileDropOverlay.IsVisible = false;
+                    PART_FileDropOverlayText.Text = "Drop files to upload";
+                }
+            },
+            TimeSpan.FromSeconds(3));
+    }
 
     public void FocusEditor()
     {
@@ -460,6 +754,7 @@ public partial class UnieditorView : UserControl
             var editor = change.GetNewValue<EditorViewModel?>();
             var wasSlashMenu = _menuFromSlash;
             CancelDrag(releaseCapture: true, hideGutter: false);
+            ClearFileDragState();
             HideActionsMenuCore();
             HideGutterCore();
             HideBlockInsertMenuCore();
@@ -528,6 +823,7 @@ public partial class UnieditorView : UserControl
         PART_InsertMenu.LayoutUpdated -= OnInsertMenuLayoutUpdated;
         SizeChanged -= OnViewSizeChanged;
         CancelDrag(releaseCapture: true, hideGutter: false);
+        ClearFileDragState();
         HideActionsMenuCore();
         HideGutterCore();
         HideBlockInsertMenuCore();

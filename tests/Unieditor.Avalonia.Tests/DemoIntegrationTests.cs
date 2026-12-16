@@ -58,6 +58,10 @@ public sealed class DemoIntegrationTests
         });
         window.Styles.Add(new StyleInclude(LibraryBaseUri)
         {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorFileStyles.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(LibraryBaseUri)
+        {
             Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml"),
         });
         window.Styles.Add(new StyleInclude(LibraryBaseUri)
@@ -477,7 +481,7 @@ public sealed class DemoIntegrationTests
             var flyout = Assert.IsType<MenuFlyout>(insertButton.Flyout);
             var items = flyout.Items.OfType<MenuItem>().ToList();
             Assert.Equal(
-                ["Code block", "Callout", "Math block", "2 columns", "Table"],
+                ["Code block", "Callout", "Math block", "2 columns", "Table", "Image", "File"],
                 items.Select(item => item.Header?.ToString()));
 
             var model = Assert.IsType<DemoViewModel>(view.DataContext);
@@ -951,4 +955,47 @@ public sealed class DemoIntegrationTests
         }
     }
 
+
+    [AvaloniaFact]
+    public void MainViewInsertMenuAddsImageAndFileUploadBlocks()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var insertButton = view.GetVisualDescendants().OfType<Button>()
+                .Single(button => string.Equals(button.Content?.ToString(), "Insert", StringComparison.Ordinal));
+            var flyout = Assert.IsType<MenuFlyout>(insertButton.Flyout);
+            var items = flyout.Items.OfType<MenuItem>().ToList();
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            model.Editor.SetSelection(DocumentSelection.Collapsed(
+                new DocumentPosition(new NodePath(0), 0)));
+
+            var imageItem = items.Single(item => string.Equals(item.Header?.ToString(), "Image", StringComparison.Ordinal));
+            imageItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var image = Assert.IsType<ImageBlockViewModel>(model.Editor.Blocks[1]);
+            Assert.Equal(BlockTypes.Image, image.Type);
+            Assert.True(image.IsEmpty);
+            Assert.IsType<ImageBlockView>(editorView.Surface.FindBlockView(image));
+            Assert.True(editorView.Surface.IsFocused);
+
+            var fileItem = items.Single(item => string.Equals(item.Header?.ToString(), "File", StringComparison.Ordinal));
+            fileItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var file = model.Editor.Blocks.OfType<FileBlockViewModel>().Single();
+            Assert.True(file.IsEmpty);
+            Assert.IsType<FileBlockView>(editorView.Surface.FindBlockView(file));
+            Assert.True(editorView.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

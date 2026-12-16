@@ -127,6 +127,24 @@ public static class BlockMenuCatalog
         MediaAndLayoutGroup,
         ["columns", "column", "layout", "3 columns"]);
 
+    private static readonly BlockMenuItem ImageItem = new(
+        "image",
+        BlockInsertKind.Image,
+        "Image",
+        "Add an image from your device.",
+        "image",
+        MediaAndLayoutGroup,
+        ["image", "photo", "picture", "gif", "upload"]);
+
+    private static readonly BlockMenuItem FileItem = new(
+        "file",
+        BlockInsertKind.File,
+        "File",
+        "Upload any file.",
+        "file",
+        MediaAndLayoutGroup,
+        ["file", "attachment", "upload", "pdf", "video", "document"]);
+
     private static readonly IReadOnlyList<BlockMenuItem> DefaultItems = Array.AsReadOnly(
     [
         TextItem,
@@ -144,6 +162,8 @@ public static class BlockMenuCatalog
         MathBlockItem,
         Columns2Item,
         Columns3Item,
+        ImageItem,
+        FileItem,
     ]);
 
     private static readonly IReadOnlyList<BlockMenuItem> TurnIntoItems = Array.AsReadOnly(

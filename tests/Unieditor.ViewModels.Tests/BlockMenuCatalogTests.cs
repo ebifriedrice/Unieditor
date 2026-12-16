@@ -11,7 +11,7 @@ public sealed class BlockMenuCatalogTests
     {
         var items = BlockMenuCatalog.CreateDefault();
 
-        Assert.Equal(15, items.Count);
+        Assert.Equal(17, items.Count);
         Assert.Equal(
             [
                 BlockInsertKind.Paragraph,
@@ -29,10 +29,12 @@ public sealed class BlockMenuCatalogTests
                 BlockInsertKind.MathBlock,
                 BlockInsertKind.Columns2,
                 BlockInsertKind.Columns3,
+                BlockInsertKind.Image,
+                BlockInsertKind.File,
             ],
             items.Select(item => item.Kind));
         Assert.Equal(10, items.Count(item => item.Group == "Basic blocks"));
-        Assert.Equal(5, items.Count(item => item.Group == "Media & layout"));
+        Assert.Equal(7, items.Count(item => item.Group == "Media & layout"));
         Assert.Equal(items.Count, items.Select(item => item.Key).Distinct(StringComparer.Ordinal).Count());
         Assert.All(items, item =>
         {
@@ -132,6 +134,20 @@ public sealed class BlockMenuCatalogTests
         Assert.Equal("Create a 3-column layout.", byKind[BlockInsertKind.Columns3].Description);
         Assert.Equal("columns3", byKind[BlockInsertKind.Columns3].IconKey);
         Assert.Equal(["columns", "column", "layout", "3 columns"], byKind[BlockInsertKind.Columns3].Keywords);
+
+        Assert.Equal("Image", byKind[BlockInsertKind.Image].Title);
+        Assert.Equal("Add an image from your device.", byKind[BlockInsertKind.Image].Description);
+        Assert.Equal("image", byKind[BlockInsertKind.Image].IconKey);
+        Assert.Equal("Media & layout", byKind[BlockInsertKind.Image].Group);
+        Assert.Equal(["image", "photo", "picture", "gif", "upload"], byKind[BlockInsertKind.Image].Keywords);
+        Assert.Null(byKind[BlockInsertKind.Image].ShortcutHint);
+
+        Assert.Equal("File", byKind[BlockInsertKind.File].Title);
+        Assert.Equal("Upload any file.", byKind[BlockInsertKind.File].Description);
+        Assert.Equal("file", byKind[BlockInsertKind.File].IconKey);
+        Assert.Equal("Media & layout", byKind[BlockInsertKind.File].Group);
+        Assert.Equal(["file", "attachment", "upload", "pdf", "video", "document"], byKind[BlockInsertKind.File].Keywords);
+        Assert.Null(byKind[BlockInsertKind.File].ShortcutHint);
     }
 
     [Fact]

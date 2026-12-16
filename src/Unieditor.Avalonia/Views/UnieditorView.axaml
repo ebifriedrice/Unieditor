@@ -42,6 +42,20 @@
               Classes="drop-indicator"
               IsVisible="False" />
     </Canvas>
+    <Border Grid.Row="0"
+            x:Name="PART_FileDropOverlay"
+            Classes="file-drop-overlay"
+            IsVisible="False"
+            IsHitTestVisible="False">
+      <StackPanel Classes="file-drop-overlay-layout"
+                  Orientation="Horizontal">
+        <controls:Icon Classes="file-drop-overlay-icon"
+                       IconKey="upload" />
+        <TextBlock x:Name="PART_FileDropOverlayText"
+                   Classes="file-drop-overlay-text"
+                   Text="Drop files to upload" />
+      </StackPanel>
+    </Border>
     <Canvas Grid.Row="0"
             x:Name="PART_ToolbarOverlay"
             Classes="toolbar-overlay">

@@ -15,6 +15,11 @@ public static class TestAppBuilder
         // Headless view tests must never touch the network when sample link cards carry
         // thumbnail URLs; individual thumbnail tests inject their own loader explicitly.
         LinkCardBlockView.DefaultThumbnailLoaderOverride = NoThumbnailLoader.Instance;
+        var attachmentRoot = Path.Combine(
+            Path.GetTempPath(),
+            "unieditor-test-attachments",
+            Guid.NewGuid().ToString("N"));
+        FileAttachmentRuntime.Store = new FileAttachmentStore(attachmentRoot);
         return AppBuilder.Configure<Application>()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
             .UseSkia();

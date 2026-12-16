@@ -55,6 +55,8 @@ public sealed class BlockViewRegistryTests
             [typeof(TodoBlockViewModel)] = typeof(TodoBlockView),
             [typeof(QuoteBlockViewModel)] = typeof(QuoteBlockView),
             [typeof(DividerBlockViewModel)] = typeof(DividerBlockView),
+            [typeof(ImageBlockViewModel)] = typeof(ImageBlockView),
+            [typeof(FileBlockViewModel)] = typeof(FileBlockView),
             [typeof(MathBlockViewModel)] = typeof(MathBlockView),
             [typeof(TableBlockViewModel)] = typeof(TableBlockView),
             [typeof(TableCellBlockViewModel)] = typeof(TableCellView),

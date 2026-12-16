@@ -1031,7 +1031,9 @@ public partial class EditorSurface
                 || current is TextBox
                 || current is SelectingItemsControl
                 || current is RangeBase
-                || current is Views.PageHeaderView)
+                || current is Views.PageHeaderView
+                || current is ImageBlockView
+                || current is FileBlockView)
             {
                 return true;
             }

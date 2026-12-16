@@ -242,6 +242,14 @@ public class Icon : Control
             ["Check"] = "check",
             ["Reset"] = "rotate-ccw",
             ["Image"] = "image",
+            ["File"] = "file",
+            ["FileText"] = "file-text",
+            ["Upload"] = "upload",
+            ["ExternalLink"] = "external-link",
+            ["Play"] = "play",
+            ["Pause"] = "pause",
+            ["Volume"] = "volume-2",
+            ["VolumeX"] = "volume-x",
             ["Emoji"] = "smile",
 
             // Formatting extensions.

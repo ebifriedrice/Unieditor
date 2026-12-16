@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             x:Class="Unieditor.Avalonia.Views.FileUploadCard"
+             x:Name="Root"
+             x:DataType="blocks:FileAttachmentBlockViewModel"
+             Classes="file-upload-card">
+  <Border x:Name="PART_CardBorder"
+          Classes="file-upload-surface"
+          DragDrop.AllowDrop="True">
+    <Panel>
+      <Grid x:Name="PART_BrowseState"
+            Classes="file-upload-browse-state"
+            IsVisible="{Binding ShowUploadBrowseState}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Button x:Name="PART_BrowseAreaButton"
+                Grid.Column="0"
+                Classes="file-upload-area"
+                Click="OnBrowseClicked"
+                IsEnabled="{Binding Editor.IsEditable}">
+          <Grid Classes="file-upload-area-layout">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Classes="file-upload-icon-tile">
+              <controls:Icon x:Name="PART_Icon"
+                             Classes="file-upload-icon"
+                             IconKey="file" />
+            </Border>
+            <StackPanel Grid.Column="1" Classes="file-upload-text">
+              <TextBlock x:Name="PART_Title"
+                         Classes="file-upload-title"
+                         Text="Upload a file" />
+              <TextBlock x:Name="PART_Subtitle"
+                         Classes="file-upload-subtitle"
+                         Text="Click to browse or drag and drop" />
+            </StackPanel>
+          </Grid>
+        </Button>
+        <Button x:Name="PART_BrowseButton"
+                Grid.Column="1"
+                Classes="file-upload-browse-button"
+                Content="Browse"
+                Click="OnBrowseClicked"
+                IsEnabled="{Binding Editor.IsEditable}" />
+      </Grid>
+      <Grid x:Name="PART_UploadingState"
+            Classes="file-upload-uploading-state"
+            IsVisible="{Binding ShowUploadingState}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Classes="file-upload-icon-tile">
+          <controls:Icon Classes="file-upload-icon" IconKey="upload" />
+        </Border>
+        <StackPanel Grid.Column="1" Classes="file-upload-progress-layout">
+          <Grid Classes="file-upload-progress-header">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0"
+                       Classes="file-upload-filename"
+                       Text="{Binding UploadFileName}" />
+            <TextBlock Grid.Column="1"
+                       Classes="file-upload-percent"
+                       Text="{Binding UploadPercentText}" />
+          </Grid>
+          <TextBlock Classes="file-upload-subtitle"
+                     Text="{Binding FormattedUploadFileSize}" />
+          <ProgressBar Classes="file-upload-progress"
+                       Minimum="0"
+                       Maximum="1"
+                       Value="{Binding UploadProgress}" />
+        </StackPanel>
+        <Button x:Name="PART_CancelButton"
+                Grid.Column="2"
+                Classes="file-upload-cancel-button"
+                Content="Cancel"
+                Click="OnCancelClicked"
+                AutomationProperties.Name="Cancel upload" />
+      </Grid>
+      <Grid x:Name="PART_ErrorState"
+            Classes="file-upload-error-state"
+            IsVisible="{Binding ShowUploadErrorState}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Classes="file-upload-error-icon-tile">
+          <controls:Icon Classes="file-upload-error-icon" IconKey="file" />
+        </Border>
+        <StackPanel Grid.Column="1" Classes="file-upload-text">
+          <TextBlock x:Name="PART_ErrorMessage"
+                     Classes="file-upload-error-title"
+                     Text="{Binding UploadError}" />
+          <TextBlock Classes="file-upload-subtitle"
+                     Text="{Binding UploadFileName}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2"
+                    Classes="file-upload-error-actions"
+                    Orientation="Horizontal">
+          <Button x:Name="PART_RetryButton"
+                  Classes="file-upload-retry-button"
+                  Content="Retry"
+                  Click="OnRetryClicked"
+                  IsVisible="False"
+                  AutomationProperties.Name="Retry upload" />
+          <Button x:Name="PART_ReplaceButton"
+                  Classes="file-upload-browse-button"
+                  Content="Replace"
+                  Click="OnBrowseClicked"
+                  IsEnabled="{Binding Editor.IsEditable}"
+                  AutomationProperties.Name="Choose another file" />
+        </StackPanel>
+      </Grid>
+    </Panel>
+  </Border>
+</UserControl>

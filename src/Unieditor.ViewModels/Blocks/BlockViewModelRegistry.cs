@@ -48,6 +48,8 @@ public sealed class BlockViewModelRegistry : IBlockViewModelRegistry
         registry.Register(BlockTypes.TodoList, (editor, node, path, depth) => new TodoBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.Quote, (editor, node, path, depth) => new QuoteBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.Divider, (editor, node, path, depth) => new DividerBlockViewModel(editor, node, path, depth));
+        registry.Register(BlockTypes.Image, (editor, node, path, depth) => new ImageBlockViewModel(editor, node, path, depth));
+        registry.Register(BlockTypes.File, (editor, node, path, depth) => new FileBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.Code, (editor, node, path, depth) => new CodeBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.Math, (editor, node, path, depth) => new MathBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.Callout, (editor, node, path, depth) => new CalloutBlockViewModel(editor, node, path, depth));

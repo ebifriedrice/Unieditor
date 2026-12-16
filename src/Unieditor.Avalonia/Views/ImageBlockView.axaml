@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             x:Class="Unieditor.Avalonia.Views.ImageBlockView"
+             x:Name="Root"
+             x:DataType="blocks:ImageBlockViewModel"
+             Classes="block-view image-block-view">
+  <StackPanel Classes="file-block-layout">
+    <views:FileUploadCard x:Name="PART_UploadCard"
+                          Title="Add an image"
+                          Subtitle="Click to browse or drag and drop"
+                          BrowseLabel="Browse"
+                          IconKey="image"
+                          IsVisible="{Binding ShowUploadCard}"
+                          BrowseRequested="OnBrowseRequested"
+                          RetryRequested="OnRetryRequested"
+                          CancelRequested="OnCancelRequested" />
+    <StackPanel Classes="file-loaded-layout"
+                IsVisible="{Binding ShowLoadedContent}">
+      <Border Classes="media-card image-media-card">
+        <Grid>
+          <views:ImagePreviewView x:Name="PART_Preview"
+                                  Url="{Binding Url}" />
+          <Border Classes="media-toolbar"
+                  HorizontalAlignment="Right"
+                  VerticalAlignment="Top">
+            <StackPanel Classes="media-toolbar-actions"
+                        Orientation="Horizontal">
+              <Button Classes="media-toolbar-button"
+                      Click="OnOpenClick"
+                      AutomationProperties.Name="Open image externally"
+                      ToolTip.Tip="Open externally">
+                <controls:Icon Classes="media-toolbar-icon" IconKey="external-link" />
+              </Button>
+              <Button Classes="media-toolbar-button"
+                      Click="OnReplaceClick"
+                      IsEnabled="{Binding Editor.IsEditable}"
+                      AutomationProperties.Name="Replace image"
+                      ToolTip.Tip="Replace">
+                <controls:Icon Classes="media-toolbar-icon" IconKey="upload" />
+              </Button>
+              <Button Classes="media-toolbar-button"
+                      Click="OnRemoveClick"
+                      IsEnabled="{Binding Editor.IsEditable}"
+                      AutomationProperties.Name="Remove image"
+                      ToolTip.Tip="Remove">
+                <controls:Icon Classes="media-toolbar-icon" IconKey="trash" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+      <Border Classes="file-error-banner"
+              IsVisible="{Binding HasUploadError}">
+        <Grid Classes="file-error-banner-layout">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0"
+                     Classes="file-error-banner-text"
+                     Text="{Binding UploadError}" />
+          <Button Grid.Column="1"
+                  x:Name="PART_RetryButton"
+                  Classes="file-inline-retry"
+                  Content="Retry"
+                  Click="OnRetryClick"
+                  IsVisible="False"
+                  AutomationProperties.Name="Retry upload" />
+        </Grid>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

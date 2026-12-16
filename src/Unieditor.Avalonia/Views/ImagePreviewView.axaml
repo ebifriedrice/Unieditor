@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             x:Class="Unieditor.Avalonia.Views.ImagePreviewView"
+             x:Name="Root"
+             Classes="image-preview-view">
+  <Grid Classes="image-preview-host">
+    <controls:AnimatedImageControl x:Name="PART_Image"
+                                   Classes="image-preview"
+                                   HorizontalAlignment="Center"
+                                   IsVisible="False" />
+    <Border x:Name="PART_Loading"
+            Classes="file-preview-loading"
+            IsVisible="False">
+      <StackPanel Classes="file-loading-layout">
+        <ProgressBar Classes="file-loading-progress" IsIndeterminate="True" />
+        <TextBlock Classes="file-loading-text" Text="Loading preview…" />
+      </StackPanel>
+    </Border>
+    <Border x:Name="PART_Error"
+            Classes="file-preview-error"
+            IsVisible="False">
+      <StackPanel Classes="file-error-layout">
+        <controls:Icon Classes="file-error-icon" IconKey="image" />
+        <TextBlock x:Name="PART_ErrorText"
+                   Classes="file-error-text"
+                   Text="Couldn't load this image." />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

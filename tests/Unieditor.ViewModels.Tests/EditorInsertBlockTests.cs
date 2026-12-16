@@ -23,7 +23,7 @@ public sealed class EditorInsertBlockTests
         return kind switch
         {
             BlockInsertKind.Columns2 or BlockInsertKind.Columns3 => new NodePath(insertedPathIndex, 0, 0),
-            BlockInsertKind.Divider or BlockInsertKind.MathBlock => new NodePath(followingTextPathIndex),
+            BlockInsertKind.Divider or BlockInsertKind.MathBlock or BlockInsertKind.Image or BlockInsertKind.File => new NodePath(followingTextPathIndex),
             _ => new NodePath(insertedPathIndex),
         };
     }
@@ -68,6 +68,16 @@ public sealed class EditorInsertBlockTests
             case BlockInsertKind.MathBlock:
                 Assert.IsType<MathBlockViewModel>(block);
                 break;
+            case BlockInsertKind.Image:
+                var image = Assert.IsType<ImageBlockViewModel>(block);
+                Assert.True(image.IsEmpty);
+                Assert.NotEmpty(image.CanAcceptImagesOnly ? new[] { image } : Array.Empty<ImageBlockViewModel>());
+                break;
+            case BlockInsertKind.File:
+                var file = Assert.IsType<FileBlockViewModel>(block);
+                Assert.True(file.IsEmpty);
+                Assert.False(file.CanAcceptImagesOnly);
+                break;
             case BlockInsertKind.Columns2:
             case BlockInsertKind.Columns3:
                 var list = Assert.IsType<ColumnListBlockViewModel>(block);
@@ -101,6 +111,8 @@ public sealed class EditorInsertBlockTests
         (BlockInsertKind.MathBlock, BlockTypes.Math),
         (BlockInsertKind.Columns2, BlockTypes.ColumnList),
         (BlockInsertKind.Columns3, BlockTypes.ColumnList),
+        (BlockInsertKind.Image, BlockTypes.Image),
+        (BlockInsertKind.File, BlockTypes.File),
     ];
 
     [Theory]
@@ -115,7 +127,7 @@ public sealed class EditorInsertBlockTests
 
         Assert.True(editor.InsertBlockKind(kind));
 
-        var expectedTopLevelCount = kind is BlockInsertKind.Divider or BlockInsertKind.MathBlock ? 3 : 2;
+        var expectedTopLevelCount = kind is BlockInsertKind.Divider or BlockInsertKind.MathBlock or BlockInsertKind.Image or BlockInsertKind.File ? 3 : 2;
         Assert.Equal(expectedTopLevelCount, editor.Blocks.Count);
         Assert.Equal(expectedType, editor.Blocks[1].Type);
         AssertBlockMatchesKind(editor.Blocks[1], kind);

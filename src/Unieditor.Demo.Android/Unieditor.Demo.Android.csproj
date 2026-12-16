@@ -15,8 +15,20 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" Version="12.2.1" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageReference Include="VideoLAN.LibVLC.Android" Version="3.7.0-beta" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Unieditor.Demo\Unieditor.Demo.csproj" />
   </ItemGroup>
+  <!-- bblanchon.PDFium.Android ships the same libpdfium.so through both its
+       buildTransitive AndroidNativeLibrary items and NuGet runtime native assets, so the APK
+       packager sees each ABI twice (XA4301). The runtime asset path already copies the library
+       with the correct ABI metadata, so drop the duplicate AndroidNativeLibrary entries. -->
+  <Target Name="_RemoveDuplicatePdfiumAndroidNativeLibraries"
+          BeforeTargets="_CheckProjectItems;_GeneratePackageManagerJava;_PrepareBuildApk">
+    <ItemGroup>
+      <AndroidNativeLibrary Remove="@(AndroidNativeLibrary)"
+                            Condition="'%(AndroidNativeLibrary.Filename)' == 'libpdfium'" />
+    </ItemGroup>
+  </Target>
 </Project>

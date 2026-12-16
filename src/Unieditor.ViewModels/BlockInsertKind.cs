@@ -21,4 +21,6 @@ public enum BlockInsertKind
     Columns2,
     Columns3,
     Table,
+    Image,
+    File,
 }
