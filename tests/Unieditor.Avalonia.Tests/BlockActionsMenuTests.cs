@@ -29,7 +29,7 @@ public sealed class BlockActionsMenuTests
     [AvaloniaFact]
     public void DragHandleClickOpensMenuWithActionsConversionsSearchAndFooter()
     {
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines);
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines, height: 800);
         try
         {
             editor.SetCaret(new DocumentPosition(new NodePath(0), 3));
@@ -177,7 +177,7 @@ public sealed class BlockActionsMenuTests
     [AvaloniaFact]
     public void UnfilteredMenuRowsFitInsidePanelAndCalloutClickConverts()
     {
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines);
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines, height: 800);
         try
         {
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
@@ -213,7 +213,7 @@ public sealed class BlockActionsMenuTests
     [AvaloniaFact]
     public void SearchFiltersThenKeyboardSelectConvertsAndRefocusesEditor()
     {
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines);
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines, height: 800);
         try
         {
             editor.SetCaret(new DocumentPosition(new NodePath(0), 4));
@@ -268,7 +268,7 @@ public sealed class BlockActionsMenuTests
         string expectedType,
         int? expectedLevel)
     {
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines);
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines, height: 800);
         try
         {
             editor.SetCaret(new DocumentPosition(new NodePath(0), 5));
@@ -427,7 +427,7 @@ public sealed class BlockActionsMenuTests
     [AvaloniaFact]
     public void EscapeOutsideClickAndRightClickBehaveAndKeepSelection()
     {
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines);
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines, height: 800);
         try
         {
             editor.SetCaret(new DocumentPosition(new NodePath(0), 2));

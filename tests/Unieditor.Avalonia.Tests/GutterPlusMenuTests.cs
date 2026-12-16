@@ -23,7 +23,7 @@ public sealed class GutterPlusMenuTests
     [AvaloniaFact]
     public void PlusClickOpensInsertMenuAnchoredToBlockAndInsertsAfterHoveredBlock()
     {
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo", "charlie"]);
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo", "charlie"], height: 800);
         try
         {
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
