@@ -60,6 +60,22 @@
       <SolidColorBrush x:Key="UnieditorCodeForegroundBrush" Color="#FFEB5757" />
       <SolidColorBrush x:Key="UnieditorCodeBackgroundBrush" Color="#FFF1F1EF" />
       <SolidColorBrush x:Key="UnieditorCodeBlockBackgroundBrush" Color="#FFF7F7F5" />
+      <SolidColorBrush x:Key="UnieditorCodeBlockBorderBrush" Color="#FFE9E8E6" />
+      <SolidColorBrush x:Key="UnieditorCodeLanguageForegroundBrush" Color="#FF5F5D58" />
+      <SolidColorBrush x:Key="UnieditorCodeLanguageHoverBackgroundBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorCodeLanguagePressedBackgroundBrush" Color="#1F37352F" />
+      <SolidColorBrush x:Key="UnieditorSyntaxKeywordBrush" Color="#FF8B3AA8" />
+      <SolidColorBrush x:Key="UnieditorSyntaxTypeBrush" Color="#FF0369A1" />
+      <SolidColorBrush x:Key="UnieditorSyntaxStringBrush" Color="#FF2F7D4F" />
+      <SolidColorBrush x:Key="UnieditorSyntaxNumberBrush" Color="#FFB45309" />
+      <SolidColorBrush x:Key="UnieditorSyntaxCommentBrush" Color="#FF6F6B66" />
+      <SolidColorBrush x:Key="UnieditorSyntaxFunctionBrush" Color="#FF1D4ED8" />
+      <SolidColorBrush x:Key="UnieditorSyntaxPropertyBrush" Color="#FF0F766E" />
+      <SolidColorBrush x:Key="UnieditorSyntaxOperatorBrush" Color="#FF57606A" />
+      <SolidColorBrush x:Key="UnieditorSyntaxPunctuationBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorSyntaxTagBrush" Color="#FFC2410C" />
+      <SolidColorBrush x:Key="UnieditorSyntaxAttributeBrush" Color="#FF9A6700" />
+      <SolidColorBrush x:Key="UnieditorSyntaxConstantBrush" Color="#FFB45309" />
       <SolidColorBrush x:Key="UnieditorMathBackgroundBrush" Color="#FFF9F8F7" />
       <SolidColorBrush x:Key="UnieditorMathBorderBrush" Color="#FFE6E5E3" />
       <Color x:Key="UnieditorMathTextColor">#FF2C2C2B</Color>
@@ -219,6 +235,22 @@
       <SolidColorBrush x:Key="UnieditorCodeForegroundBrush" Color="#FFEB5757" />
       <SolidColorBrush x:Key="UnieditorCodeBackgroundBrush" Color="#FFF1F1EF" />
       <SolidColorBrush x:Key="UnieditorCodeBlockBackgroundBrush" Color="#FFF7F7F5" />
+      <SolidColorBrush x:Key="UnieditorCodeBlockBorderBrush" Color="#FFE9E8E6" />
+      <SolidColorBrush x:Key="UnieditorCodeLanguageForegroundBrush" Color="#FF5F5D58" />
+      <SolidColorBrush x:Key="UnieditorCodeLanguageHoverBackgroundBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorCodeLanguagePressedBackgroundBrush" Color="#1F37352F" />
+      <SolidColorBrush x:Key="UnieditorSyntaxKeywordBrush" Color="#FF8B3AA8" />
+      <SolidColorBrush x:Key="UnieditorSyntaxTypeBrush" Color="#FF0369A1" />
+      <SolidColorBrush x:Key="UnieditorSyntaxStringBrush" Color="#FF2F7D4F" />
+      <SolidColorBrush x:Key="UnieditorSyntaxNumberBrush" Color="#FFB45309" />
+      <SolidColorBrush x:Key="UnieditorSyntaxCommentBrush" Color="#FF6F6B66" />
+      <SolidColorBrush x:Key="UnieditorSyntaxFunctionBrush" Color="#FF1D4ED8" />
+      <SolidColorBrush x:Key="UnieditorSyntaxPropertyBrush" Color="#FF0F766E" />
+      <SolidColorBrush x:Key="UnieditorSyntaxOperatorBrush" Color="#FF57606A" />
+      <SolidColorBrush x:Key="UnieditorSyntaxPunctuationBrush" Color="#FF6B7280" />
+      <SolidColorBrush x:Key="UnieditorSyntaxTagBrush" Color="#FFC2410C" />
+      <SolidColorBrush x:Key="UnieditorSyntaxAttributeBrush" Color="#FF9A6700" />
+      <SolidColorBrush x:Key="UnieditorSyntaxConstantBrush" Color="#FFB45309" />
       <SolidColorBrush x:Key="UnieditorMathBackgroundBrush" Color="#FFF9F8F7" />
       <SolidColorBrush x:Key="UnieditorMathBorderBrush" Color="#FFE6E5E3" />
       <Color x:Key="UnieditorMathTextColor">#FF2C2C2B</Color>
@@ -378,6 +410,22 @@
       <SolidColorBrush x:Key="UnieditorCodeForegroundBrush" Color="#FF66A2CC" />
       <SolidColorBrush x:Key="UnieditorCodeBackgroundBrush" Color="#08FCFCFC" />
       <SolidColorBrush x:Key="UnieditorCodeBlockBackgroundBrush" Color="#08FCFCFC" />
+      <SolidColorBrush x:Key="UnieditorCodeBlockBorderBrush" Color="#FF2E2E2D" />
+      <SolidColorBrush x:Key="UnieditorCodeLanguageForegroundBrush" Color="#FFB8B5AF" />
+      <SolidColorBrush x:Key="UnieditorCodeLanguageHoverBackgroundBrush" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorCodeLanguagePressedBackgroundBrush" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorSyntaxKeywordBrush" Color="#FFD2A8FF" />
+      <SolidColorBrush x:Key="UnieditorSyntaxTypeBrush" Color="#FF79C0FF" />
+      <SolidColorBrush x:Key="UnieditorSyntaxStringBrush" Color="#FF7EE787" />
+      <SolidColorBrush x:Key="UnieditorSyntaxNumberBrush" Color="#FFFFA657" />
+      <SolidColorBrush x:Key="UnieditorSyntaxCommentBrush" Color="#FF8B949E" />
+      <SolidColorBrush x:Key="UnieditorSyntaxFunctionBrush" Color="#FFFFD866" />
+      <SolidColorBrush x:Key="UnieditorSyntaxPropertyBrush" Color="#FF56D4DD" />
+      <SolidColorBrush x:Key="UnieditorSyntaxOperatorBrush" Color="#FFC9D1D9" />
+      <SolidColorBrush x:Key="UnieditorSyntaxPunctuationBrush" Color="#FF9DA7B3" />
+      <SolidColorBrush x:Key="UnieditorSyntaxTagBrush" Color="#FFFF7B72" />
+      <SolidColorBrush x:Key="UnieditorSyntaxAttributeBrush" Color="#FFE3B341" />
+      <SolidColorBrush x:Key="UnieditorSyntaxConstantBrush" Color="#FFFF9E64" />
       <SolidColorBrush x:Key="UnieditorMathBackgroundBrush" Color="#FF202020" />
       <SolidColorBrush x:Key="UnieditorMathBorderBrush" Color="#FF383836" />
       <Color x:Key="UnieditorMathTextColor">#FFF0EFED</Color>
@@ -570,6 +618,22 @@
   <Thickness x:Key="UnieditorQuotePadding">14,6,14,6</Thickness>
   <Thickness x:Key="UnieditorCodeBlockPadding">22,24</Thickness>
   <CornerRadius x:Key="UnieditorCodeBlockCornerRadius">10</CornerRadius>
+  <Thickness x:Key="UnieditorCodeBlockBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorCodeLanguagePadding">8,4</Thickness>
+  <CornerRadius x:Key="UnieditorCodeLanguageCornerRadius">6</CornerRadius>
+  <x:Double x:Key="UnieditorCodeLanguageFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorCodeLanguageLineHeight">16</x:Double>
+  <Thickness x:Key="UnieditorCodeLanguageMargin">0,0,0,4</Thickness>
+  <x:Double x:Key="UnieditorCodeLanguageChevronSize">12</x:Double>
+  <x:Double x:Key="UnieditorCodeLanguagePickerWidth">220</x:Double>
+  <x:Double x:Key="UnieditorCodeLanguagePickerMaxHeight">320</x:Double>
+  <Thickness x:Key="UnieditorCodeLanguagePickerPadding">4</Thickness>
+  <x:Double x:Key="UnieditorCodeLanguageOptionHeight">32</x:Double>
+  <Thickness x:Key="UnieditorCodeLanguageOptionPadding">8,0</Thickness>
+  <CornerRadius x:Key="UnieditorCodeLanguageOptionCornerRadius">6</CornerRadius>
+  <x:Double x:Key="UnieditorCodeLanguageOptionSpacing">8</x:Double>
+  <x:Double x:Key="UnieditorCodeLanguageOptionFontSize">13</x:Double>
+  <x:Double x:Key="UnieditorCodeLanguageCheckSize">14</x:Double>
   <Thickness x:Key="UnieditorMathBlockPadding">16,16</Thickness>
   <Thickness x:Key="UnieditorMathBorderThickness">1</Thickness>
   <Thickness x:Key="UnieditorMathInputPadding">8,6</Thickness>
