@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Controls;
 using Unieditor.ViewModels;
 
 namespace Unieditor.Avalonia.Controls;
@@ -12,6 +13,7 @@ public partial class EditorSurface
     private ICaretBlinkScheduler _caretBlinkScheduler;
     private IDisposable? _caretBlinkTimer;
     private EditorViewModel? _caretSubscribedEditor;
+    private WindowBase? _caretWindow;
     private bool _isCaretBlinkVisible = true;
     private bool _isCaretVisible;
     private bool _appliedCaretVisible = true;
@@ -24,22 +26,30 @@ public partial class EditorSurface
 
     /// <summary>
     /// True when hosted lines are allowed to draw their caret: the surface is attached,
-    /// focused, editable and in the visible blink phase. Lines still need their own
-    /// <c>HasCaret</c> flag, which covers collapsed selection and caret availability.
+    /// focused, editable, hosted by an active window and in the visible blink phase. Lines
+    /// still need their own <c>HasCaret</c> flag, which covers collapsed selection and caret
+    /// availability.
     /// </summary>
     public bool IsCaretVisible => _isCaretVisible;
 
+    private bool IsCaretWindowActive => _caretWindow is null || _caretWindow.IsActive;
+
     private bool IsCaretBlinkActive =>
-        _isAttached && IsFocused && Editor is { IsEditable: true };
+        _isAttached &&
+        IsFocused &&
+        Editor is { IsEditable: true } &&
+        IsCaretWindowActive;
 
     partial void OnAttachedCaretPartial()
     {
+        HookCaretWindow();
         HookCaretEditor(Editor);
         UpdateCaretBlinkState(reset: true);
     }
 
     partial void OnDetachedCaretPartial()
     {
+        UnhookCaretWindow();
         HookCaretEditor(null);
         StopCaretBlinkTimer();
         _isCaretBlinkVisible = true;
@@ -50,6 +60,46 @@ public partial class EditorSurface
     {
         HookCaretEditor(_isAttached ? newEditor : null);
         UpdateCaretBlinkState(reset: true);
+    }
+
+    private bool HookCaretWindow()
+    {
+        var window = _isAttached ? TopLevel.GetTopLevel(this) as WindowBase : null;
+        if (ReferenceEquals(_caretWindow, window))
+        {
+            return false;
+        }
+
+        UnhookCaretWindow();
+        _caretWindow = window;
+        if (_caretWindow is not null)
+        {
+            _caretWindow.PropertyChanged += OnCaretWindowPropertyChanged;
+        }
+
+        return true;
+    }
+
+    private void UnhookCaretWindow()
+    {
+        var window = _caretWindow;
+        _caretWindow = null;
+        if (window is not null)
+        {
+            window.PropertyChanged -= OnCaretWindowPropertyChanged;
+        }
+    }
+
+    private void OnCaretWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (!_isAttached ||
+            e.Property != WindowBase.IsActiveProperty ||
+            !ReferenceEquals(sender, _caretWindow))
+        {
+            return;
+        }
+
+        UpdateCaretBlinkState(reset: e.GetNewValue<bool>());
     }
 
     private void HookCaretEditor(EditorViewModel? editor)
@@ -90,6 +140,7 @@ public partial class EditorSurface
 
     private void UpdateCaretBlinkState(bool reset)
     {
+        reset |= HookCaretWindow();
         if (!IsCaretBlinkActive)
         {
             StopCaretBlinkTimer();
@@ -110,6 +161,12 @@ public partial class EditorSurface
 
     private void ResetCaretBlink()
     {
+        if (HookCaretWindow())
+        {
+            UpdateCaretBlinkState(reset: true);
+            return;
+        }
+
         if (IsCaretBlinkActive)
         {
             RestartCaretBlink();
