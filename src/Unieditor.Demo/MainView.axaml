@@ -4,73 +4,102 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="using:Unieditor.Demo"
              xmlns:views="using:Unieditor.Avalonia.Views"
-             mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="720"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="820"
              x:Class="Unieditor.Demo.MainView"
              x:DataType="local:DemoViewModel"
              Classes="main-view">
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
+  <Grid Classes="main-view" RowDefinitions="Auto,*">
     <Border Grid.Row="0" Classes="host-bar">
-      <StackPanel Classes="host-bar-layout">
-        <WrapPanel Classes="host-bar-row">
-          <TextBlock Classes="host-title" Text="Unieditor" />
-          <Button Classes="host-action" Content="New" Click="OnNewClick" />
-          <Button Classes="host-action" Content="Open JSON" Click="OnOpenClick" />
-          <Button Classes="host-action" Content="Save JSON" Click="OnSaveClick" />
-          <Button Classes="host-action" Content="Insert">
-            <Button.Flyout>
-              <MenuFlyout>
-                <MenuItem Header="Code block" Click="OnInsertCodeClick" />
-                <MenuItem Header="Callout" Click="OnInsertCalloutClick" />
-                <MenuItem Header="Math block" Click="OnInsertMathClick" />
-                <MenuItem Header="2 columns" Click="OnInsertColumnsClick" />
-              </MenuFlyout>
-            </Button.Flyout>
-          </Button>
-          <Button x:Name="AddLinkButton"
-                  Classes="host-action"
-                  Content="Add link"
-                  Click="OnAddLinkClick">
-            <Button.Flyout>
-              <Flyout Placement="BottomEdgeAlignedLeft"
-                      FlyoutPresenterClasses="link-form-presenter"
-                      Opened="OnLinkFlyoutOpened"
-                      Closed="OnLinkFlyoutClosed">
-                <StackPanel Classes="link-form" KeyDown="OnLinkFormKeyDown">
-                  <TextBlock Classes="link-form-label" Text="URL" />
-                  <TextBox x:Name="LinkUrlTextBox"
-                           Classes="link-form-input"
-                           PlaceholderText="https://example.com/..."
-                           KeyDown="OnLinkUrlKeyDown" />
-                  <TextBlock Classes="link-form-label" Text="Kind" />
-                  <ComboBox x:Name="LinkKindComboBox"
-                            Classes="link-form-select"
-                            SelectedIndex="0">
-                    <ComboBoxItem Content="Bookmark" />
-                    <ComboBoxItem Content="Video" />
-                    <ComboBoxItem Content="PDF" />
-                  </ComboBox>
-                  <StackPanel Classes="link-form-actions">
-                    <Button x:Name="LinkAddButton"
-                            Classes="host-action link-form-button"
-                            Content="Add"
-                            Click="OnLinkAddClick" />
-                    <Button x:Name="LinkCancelButton"
-                            Classes="host-action link-form-button"
-                            Content="Cancel"
-                            Click="OnLinkCancelClick" />
+      <Grid Classes="host-bar-layout" RowDefinitions="Auto,Auto">
+        <Grid Grid.Row="0" Classes="host-bar-row-layout" ColumnDefinitions="Auto,*">
+          <TextBlock Grid.Column="0"
+                     Classes="host-title"
+                     Text="Unieditor" />
+          <WrapPanel Grid.Column="1"
+                     Classes="host-bar-row"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Center">
+            <Button Classes="host-action"
+                    Content="New"
+                    AutomationProperties.Name="New"
+                    Click="OnNewClick" />
+            <Button Classes="host-action"
+                    Content="Open JSON"
+                    AutomationProperties.Name="Open JSON"
+                    Click="OnOpenClick" />
+            <Button Classes="host-action"
+                    Content="Save JSON"
+                    AutomationProperties.Name="Save JSON"
+                    Click="OnSaveClick" />
+            <Button Classes="host-action"
+                    Content="Insert"
+                    AutomationProperties.Name="Insert">
+              <Button.Flyout>
+                <MenuFlyout>
+                  <MenuItem Header="Code block" Click="OnInsertCodeClick" />
+                  <MenuItem Header="Callout" Click="OnInsertCalloutClick" />
+                  <MenuItem Header="Math block" Click="OnInsertMathClick" />
+                  <MenuItem Header="2 columns" Click="OnInsertColumnsClick" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+            <Button x:Name="AddLinkButton"
+                    Classes="host-action"
+                    Content="Add link"
+                    AutomationProperties.Name="Add link"
+                    Click="OnAddLinkClick">
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft"
+                        FlyoutPresenterClasses="link-form-presenter"
+                        Opened="OnLinkFlyoutOpened"
+                        Closed="OnLinkFlyoutClosed">
+                  <StackPanel Classes="link-form" KeyDown="OnLinkFormKeyDown">
+                    <TextBlock Classes="link-form-label"
+                               Text="URL"
+                               AutomationProperties.Name="Link URL" />
+                    <TextBox x:Name="LinkUrlTextBox"
+                             Classes="link-form-input"
+                             PlaceholderText="https://example.com/..."
+                             AutomationProperties.Name="Link URL"
+                             KeyDown="OnLinkUrlKeyDown" />
+                    <TextBlock Classes="link-form-label"
+                               Text="Kind"
+                               AutomationProperties.Name="Link kind" />
+                    <ComboBox x:Name="LinkKindComboBox"
+                              Classes="link-form-select"
+                              SelectedIndex="0"
+                              AutomationProperties.Name="Link kind">
+                      <ComboBoxItem Content="Bookmark" />
+                      <ComboBoxItem Content="Video" />
+                      <ComboBoxItem Content="PDF" />
+                    </ComboBox>
+                    <StackPanel Classes="link-form-actions">
+                      <Button x:Name="LinkAddButton"
+                              Classes="host-action link-form-button"
+                              Content="Add"
+                              AutomationProperties.Name="Add link card"
+                              Click="OnLinkAddClick" />
+                      <Button x:Name="LinkCancelButton"
+                              Classes="host-action link-form-button"
+                              Content="Cancel"
+                              AutomationProperties.Name="Cancel add link"
+                              Click="OnLinkCancelClick" />
+                    </StackPanel>
                   </StackPanel>
-                </StackPanel>
-              </Flyout>
-            </Button.Flyout>
-          </Button>
-          <Button Classes="host-action" Content="Reset sample" Click="OnResetClick" />
-        </WrapPanel>
-        <TextBlock Classes="host-status" Text="{Binding Status}" />
-      </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <Button Classes="host-action"
+                    Content="Reset sample"
+                    AutomationProperties.Name="Reset sample"
+                    Click="OnResetClick" />
+          </WrapPanel>
+        </Grid>
+        <TextBlock Grid.Row="1"
+                   Classes="host-status"
+                   Text="{Binding Status}"
+                   IsVisible="{Binding HasStatus}" />
+      </Grid>
     </Border>
     <views:UnieditorView Grid.Row="1"
                          x:Name="EditorView"
