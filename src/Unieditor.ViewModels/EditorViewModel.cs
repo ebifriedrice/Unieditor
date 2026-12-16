@@ -170,6 +170,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         IsInlineCodeActive = FormattingCommands.IsCodeActive(State);
         OnPropertyChanged(nameof(Selection));
         UpdateOverlays();
+        NotifyClipboardCommands();
     }
 
     private void ReconcileDocument()
