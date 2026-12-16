@@ -266,4 +266,52 @@ public sealed class SlashCommandSessionTests
         Assert.Equal(editor.Slash.Menu.AllItems, editor.Slash.Menu.Items);
         Assert.Equal(0, editor.Slash.Menu.SelectedIndex);
     }
+
+    [Fact]
+    public void DeletingBlockAndUndoingClosesSessionSafely()
+    {
+        var path = new NodePath(0);
+        var editor = SlashTestHelpers.EditorAt(
+            path,
+            3,
+            TestHelpers.Paragraph("/he"),
+            TestHelpers.Paragraph("next"));
+        Assert.True(editor.TryOpenAt(path, 0));
+        Assert.True(editor.Slash.IsOpen);
+        Assert.Equal("he", editor.Slash.Query);
+
+        Assert.True(editor.DeleteBlock(path));
+
+        Assert.False(editor.Slash.IsOpen);
+        var remaining = Assert.Single(editor.State.Document.Root.Children);
+        Assert.Equal("next", remaining.Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+            editor.State.Selection);
+
+        Assert.True(editor.State.Undo());
+
+        Assert.False(editor.Slash.IsOpen);
+        Assert.Equal(2, editor.State.Document.Root.Children.Count);
+        Assert.Equal("/he", SlashTestHelpers.BlockText(editor.State.Document, path));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 3)),
+            editor.State.Selection);
+
+        var undoEditor = SlashTestHelpers.EditorAt();
+        undoEditor.InsertText("/");
+        undoEditor.InsertText("head");
+        Assert.True(undoEditor.Slash.IsOpen);
+
+        Assert.True(undoEditor.State.Undo());
+
+        Assert.False(undoEditor.Slash.IsOpen);
+        Assert.Equal(string.Empty, SlashTestHelpers.BlockText(undoEditor.State.Document, path));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 0)),
+            undoEditor.State.Selection);
+        Assert.Equal(string.Empty, undoEditor.Slash.Query);
+        Assert.Equal(string.Empty, undoEditor.Slash.Menu.Query);
+        Assert.Equal(undoEditor.Slash.Menu.AllItems, undoEditor.Slash.Menu.Items);
+    }
 }
