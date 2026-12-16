@@ -159,4 +159,51 @@ public sealed class BlockTreeTests
         Assert.False(editor.TryFindBlock(new NodePath(99), out var missing));
         Assert.Null(missing);
     }
+
+    [Fact]
+    public void TextBlockContentProjectsRichRunsMarksLinksColorsAndInlineMath()
+    {
+        var bold = TestHelpers.Attrs(
+            (InlineKeys.Bold, true),
+            ("extension", "keep"));
+        var italic = TestHelpers.Attrs(
+            (InlineKeys.Italic, true),
+            (InlineKeys.FontColor, "#ff0000"),
+            (InlineKeys.BgColor, "#00ff00"));
+        var link = TestHelpers.Attrs((InlineKeys.Href, "https://example.com"));
+        var math = TestHelpers.Attrs(("inline_math", "x^2"));
+        var delta = new TextDelta(
+            new TextInsert("b", bold),
+            new TextInsert("i", italic),
+            new TextInsert("l", link),
+            new TextInsert("\uFFFC", math));
+        var node = new Node(BlockTypes.Paragraph, delta: delta);
+        var editor = new EditorViewModel(TestHelpers.Page(node));
+
+        var block = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(editor.Blocks));
+
+        Assert.Equal("bil\uFFFC", block.Content.Text);
+        Assert.Equal("bil$x^2$", block.Content.PlainText);
+        Assert.Equal(4, block.Content.Length);
+        Assert.Equal(4, block.Content.Runs.Count);
+
+        var boldRun = block.Content.Runs[0];
+        Assert.Equal("b", boldRun.Text);
+        Assert.True(boldRun.Bold);
+        Assert.Same(bold, boldRun.RawAttributes);
+        Assert.Equal("keep", boldRun.RawAttributes!.GetString("extension"));
+
+        var italicRun = block.Content.Runs[1];
+        Assert.True(italicRun.Italic);
+        Assert.Equal("#ff0000", italicRun.FontColor);
+        Assert.Equal("#00ff00", italicRun.BackgroundColor);
+
+        var linkRun = block.Content.Runs[2];
+        Assert.Equal("https://example.com", linkRun.Href);
+
+        var mathRun = block.Content.Runs[3];
+        Assert.Equal("\uFFFC", mathRun.Text);
+        Assert.Equal("x^2", mathRun.InlineMath);
+        Assert.Same(math, mathRun.RawAttributes);
+    }
 }
