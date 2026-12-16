@@ -288,6 +288,10 @@
 
   <!-- MathView.FontSize is Single while theme font size tokens are Double, so the view
        resolves UnieditorMathFontSize in code-behind; the color properties bind directly. -->
+  <Style Selector="Border.math-formula-host">
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+
   <Style Selector="csharp|MathView.math-view">
     <Setter Property="TextColor" Value="{DynamicResource UnieditorMathTextColor}" />
     <Setter Property="ErrorColor" Value="{DynamicResource UnieditorMathErrorColor}" />
