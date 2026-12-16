@@ -92,6 +92,7 @@
       <x:Double x:Key="UnieditorOverlayIconTileSize">20</x:Double>
       <CornerRadius x:Key="UnieditorOverlayIconTileCornerRadius">4</CornerRadius>
       <x:Double x:Key="UnieditorOverlayHintFontSize">12</x:Double>
+      <x:Double x:Key="UnieditorOverlayLabelFontSize">14</x:Double>
       <FontWeight x:Key="UnieditorOverlaySectionHeaderFontWeight">Medium</FontWeight>
       <x:Double x:Key="UnieditorOverlayFooterMinHeight">42</x:Double>
       <Thickness x:Key="UnieditorOverlayFooterBorderThickness">0,1,0,0</Thickness>
@@ -145,7 +146,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
-    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorOverlayLabelFontSize}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -210,7 +211,7 @@
   <Style Selector="TextBlock.menu-label">
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
-    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorOverlayLabelFontSize}" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="TextWrapping" Value="NoWrap" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
