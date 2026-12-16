@@ -527,4 +527,62 @@ public sealed class EditorSurfaceImeTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void NullEditorAndReadOnlyEditorAreSafeForImeOperations()
+    {
+        var surface = new EditorSurface();
+        var window = TestThemeSupport.ShowSurface(surface);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            var nullClient = Assert.IsType<EditorImeClient>(surface.ImeClient);
+
+            Assert.Same(surface, nullClient.TextViewVisual);
+            Assert.Equal(string.Empty, nullClient.SurroundingText);
+            Assert.Equal(default(TextSelection), nullClient.Selection);
+            var fallback = nullClient.CursorRectangle;
+            Assert.True(fallback.Width > 0);
+            Assert.True(fallback.Height > 0);
+
+            nullClient.SetPreeditText("x");
+            nullClient.SetPreeditText(null);
+            nullClient.Selection = new TextSelection(0, 1);
+            nullClient.ExecuteContextMenuAction(ContextMenuAction.SelectAll);
+            nullClient.ExecuteContextMenuAction(ContextMenuAction.Copy);
+            nullClient.ExecuteContextMenuAction(ContextMenuAction.Cut);
+            nullClient.ExecuteContextMenuAction(ContextMenuAction.Paste);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        var readOnlyEditor = TextEditor("hello", 1);
+        readOnlyEditor.IsEditable = false;
+        var (readOnlyWindow, readOnlySurface) = InputTestSupport.ShowEditor(readOnlyEditor);
+        try
+        {
+            var client = FocusAndGetClient(readOnlySurface);
+            var selectionBefore = client.Selection;
+
+            client.SetPreeditText("x");
+            client.SetPreeditText(null);
+            client.Selection = new TextSelection(0, 3);
+
+            Assert.Equal("hello", InputTestSupport.TextOf(readOnlyEditor, 0));
+            Assert.False(readOnlyEditor.Input.IsComposing);
+            Assert.Null(readOnlyEditor.State.Composition);
+            Assert.Equal(selectionBefore, client.Selection);
+            Assert.Equal(
+                new DocumentSelection(new DocumentPosition(new NodePath(0), 1), new DocumentPosition(new NodePath(0), 1)),
+                readOnlyEditor.Selection);
+            Assert.Equal(0, readOnlyEditor.State.History.UndoCount);
+        }
+        finally
+        {
+            readOnlyWindow.Close();
+            readOnlyEditor.Dispose();
+        }
+    }
 }
