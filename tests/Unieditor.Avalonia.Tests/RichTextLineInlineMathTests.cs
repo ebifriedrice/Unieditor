@@ -128,6 +128,20 @@ public sealed class RichTextLineInlineMathTests
         return count;
     }
 
+    private sealed record GeometrySnapshot(
+        int LogicalLength,
+        int LineCount,
+        Size DesiredSize,
+        Size LineBounds,
+        Rect[] Carets,
+        Rect[] AtomSelectionRects,
+        Rect AtomBounds,
+        Rect SentenceBounds,
+        int HitLeft,
+        int HitRight,
+        int PixelWidth,
+        int PixelHeight);
+
     private static Rect? FindInkBoundsInRegion(
         byte[] pixels,
         int width,
@@ -592,6 +606,136 @@ public sealed class RichTextLineInlineMathTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void InlineMathGeometryStaysStableAcrossRenderScaling()
+    {
+        const string prefix = "Inline math like ";
+        int atomIndex = prefix.Length;
+        var content = Content(
+            new InlineRun(prefix),
+            Atom("E = mc^2"),
+            new InlineRun(" renders in a sentence"));
+
+        GeometrySnapshot Capture(double scale)
+        {
+            var window = new Window
+            {
+                Width = 480,
+                Height = 160,
+                Background = Brushes.White,
+            };
+            var line = new RichTextLine
+            {
+                Content = content,
+                FontSize = 20,
+                Foreground = Brushes.Black,
+                TextWrapping = TextWrapping.NoWrap,
+                SelectionBrush = Brushes.LightBlue,
+                SelectionStart = atomIndex,
+                SelectionEnd = atomIndex + 1,
+            };
+            window.Content = line;
+            window.Show();
+            try
+            {
+                window.SetRenderScaling(scale);
+                window.UpdateLayout();
+                var pixels = CapturePixels(window, out int pixelWidth, out int pixelHeight);
+                Assert.True(pixels.Length > 0);
+                var carets = new Rect[line.LogicalLength + 1];
+                for (int offset = 0; offset <= line.LogicalLength; offset++)
+                {
+                    carets[offset] = line.GetCaretRect(offset);
+                }
+
+                var atomSelections = line.GetSelectionRects(atomIndex, 1).ToArray();
+                var atomBounds = line.GetRangeBounds(atomIndex, 1);
+                double sampleY = atomBounds.Y + atomBounds.Height / 2d;
+                int hitLeft = line.GetOffsetFromPoint(new Point(atomBounds.X + atomBounds.Width * 0.25, sampleY));
+                int hitRight = line.GetOffsetFromPoint(new Point(atomBounds.X + atomBounds.Width * 0.75, sampleY));
+                return new GeometrySnapshot(
+                    line.LogicalLength,
+                    line.LineCount,
+                    line.DesiredSize,
+                    line.Bounds.Size,
+                    carets,
+                    atomSelections,
+                    atomBounds,
+                    line.GetRangeBounds(0, line.LogicalLength),
+                    hitLeft,
+                    hitRight,
+                    pixelWidth,
+                    pixelHeight);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+
+        static void AssertRectClose(Rect expected, Rect actual, string context)
+        {
+            Assert.True(
+                Math.Abs(expected.X - actual.X) < 0.01 &&
+                Math.Abs(expected.Y - actual.Y) < 0.01 &&
+                Math.Abs(expected.Width - actual.Width) < 0.01 &&
+                Math.Abs(expected.Height - actual.Height) < 0.01,
+                $"{context}: expected {expected}, actual {actual}");
+        }
+
+        var baseline = Capture(1d);
+        Assert.Equal(40, baseline.LogicalLength);
+        Assert.Equal(1, baseline.LineCount);
+        Assert.True(baseline.Carets.Length == baseline.LogicalLength + 1);
+        Assert.NotEmpty(baseline.AtomSelectionRects);
+        Assert.Equal(atomIndex, baseline.HitLeft);
+        Assert.Equal(atomIndex + 1, baseline.HitRight);
+        Assert.Equal(480, baseline.PixelWidth);
+        Assert.Equal(160, baseline.PixelHeight);
+
+        foreach (double scale in new[] { 2d, 2.625 })
+        {
+            var scaled = Capture(scale);
+            Assert.InRange(
+                scaled.PixelWidth,
+                (int)Math.Round(480d * scale) - 1,
+                (int)Math.Round(480d * scale) + 1);
+            Assert.InRange(
+                scaled.PixelHeight,
+                (int)Math.Round(160d * scale) - 1,
+                (int)Math.Round(160d * scale) + 1);
+            Assert.Equal(baseline.LogicalLength, scaled.LogicalLength);
+            Assert.Equal(baseline.LineCount, scaled.LineCount);
+            Assert.Equal(baseline.DesiredSize.Width, scaled.DesiredSize.Width, precision: 3);
+            // Font line-height reporting can shift by a fraction of a DIP when headless
+            // scaling changes, but the shaped content geometry below must stay pinned.
+            Assert.InRange(
+                scaled.DesiredSize.Height,
+                baseline.DesiredSize.Height - 1d,
+                baseline.DesiredSize.Height + 1d);
+            Assert.Equal(baseline.LineBounds, scaled.LineBounds);
+            Assert.Equal(baseline.Carets.Length, scaled.Carets.Length);
+            for (int i = 0; i < baseline.Carets.Length; i++)
+            {
+                AssertRectClose(baseline.Carets[i], scaled.Carets[i], $"caret {i} at scale {scale}");
+            }
+
+            Assert.Equal(baseline.AtomSelectionRects.Length, scaled.AtomSelectionRects.Length);
+            for (int i = 0; i < baseline.AtomSelectionRects.Length; i++)
+            {
+                AssertRectClose(
+                    baseline.AtomSelectionRects[i],
+                    scaled.AtomSelectionRects[i],
+                    $"atom selection {i} at scale {scale}");
+            }
+
+            AssertRectClose(baseline.AtomBounds, scaled.AtomBounds, $"atom bounds at scale {scale}");
+            AssertRectClose(baseline.SentenceBounds, scaled.SentenceBounds, $"sentence bounds at scale {scale}");
+            Assert.Equal(atomIndex, scaled.HitLeft);
+            Assert.Equal(atomIndex + 1, scaled.HitRight);
         }
     }
 }
