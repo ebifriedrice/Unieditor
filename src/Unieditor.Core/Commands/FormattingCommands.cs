@@ -108,6 +108,35 @@ public static class FormattingCommands
     }
 
     /// <summary>
+    /// Sets the inline background color on the selected range, or stores a pending caret
+    /// override when the selection is collapsed. The color is trimmed and may be any
+    /// non-empty string such as a CSS hex value or named color; null, empty or
+    /// whitespace-only input removes the color. Range formatting preserves unrelated
+    /// attributes and records one structural undo step, while collapsed formatting records
+    /// no history. Returns false when nothing changed.
+    /// </summary>
+    public static bool SetBackgroundColor(EditorState state, string? color)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var normalized = NormalizeInlineValue(color);
+        return SetInlineAttribute(
+            state,
+            InlineKeys.BgColor,
+            normalized is null ? null : JsonValue.Create(normalized));
+    }
+
+    /// <summary>
+    /// Removes the inline background color from the selected range, or suppresses inherited
+    /// background color with a pending mark at a collapsed caret. Returns false when there
+    /// was nothing to change.
+    /// </summary>
+    public static bool RemoveBackgroundColor(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return SetBackgroundColor(state, null);
+    }
+
+    /// <summary>
     /// Returns the font color shared by every non-empty selected character, the effective
     /// color at a collapsed caret with pending overrides applied, or null when the selection
     /// is mixed, uncolored, empty or missing.
