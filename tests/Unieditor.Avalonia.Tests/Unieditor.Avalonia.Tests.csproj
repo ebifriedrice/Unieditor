@@ -13,5 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Unieditor.Avalonia\Unieditor.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Unieditor.Demo\Unieditor.Demo.csproj" />
   </ItemGroup>
 </Project>
