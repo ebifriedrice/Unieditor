@@ -69,4 +69,22 @@ public sealed class RichTextLineVerticalMoveTests
 
         Assert.Equal(line.GetCaretRect(length).X, line.GetCaretRect(length + 100).X);
     }
+
+    [AvaloniaFact]
+    public void VerticalMoveKeepsGoalAcrossShortLines()
+    {
+        var content = new RichTextContent(new[] { new InlineRun("wwwwwwwwww\nx\nwwwwwwwwww") });
+        var line = RichTextLineTestSupport.CreateMeasured(content, width: 500);
+        Assert.Equal(3, line.LineCount);
+
+        double goalX = line.GetCaretX(8);
+        Assert.True(line.TryMoveVertically(8, +1, ref goalX, out int middle));
+        Assert.True(line.GetCaretRect(middle).Y > 0);
+        Assert.Equal(goalX, line.GetCaretX(8));
+
+        double savedGoal = goalX;
+        Assert.True(line.TryMoveVertically(middle, +1, ref goalX, out int bottom));
+        Assert.Equal(savedGoal, goalX);
+        Assert.Equal(line.GetCaretRect(8).X, line.GetCaretX(bottom), precision: 1);
+    }
 }
