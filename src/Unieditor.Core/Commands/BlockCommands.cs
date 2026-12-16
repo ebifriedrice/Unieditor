@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Unieditor.Core.Blocks;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
+using Unieditor.Core.Text;
 
 namespace Unieditor.Core.Commands;
 
@@ -254,6 +255,71 @@ public static class BlockCommands
             new DocumentPosition(newEndPath, selection.End.Offset)));
         transaction.HistoryKind = HistoryKind.Structural;
         return state.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Inserts a new block of <paramref name="type"/> immediately after the block at
+    /// <paramref name="anchorPath"/> and returns the new block's path, or null when the anchor
+    /// is the root or does not exist. Text blocks receive <paramref name="delta"/> (or an empty
+    /// delta when omitted) and non-text blocks ignore it. Selection moves to the start of the
+    /// first text block at or after the new block; when no text block follows, an empty
+    /// paragraph is appended after the new block and selected so the caret always has a home.
+    /// </summary>
+    public static NodePath? InsertBlockAfter(
+        EditorState state,
+        NodePath anchorPath,
+        string type,
+        Attributes? attributes = null,
+        TextDelta? delta = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        if (anchorPath.IsRoot ||
+            !state.Document.TryGetNode(anchorPath, out var anchor) ||
+            anchor is null)
+        {
+            return null;
+        }
+
+        var definition = state.BlockRegistry.Get(type);
+        var transaction = state.CreateTransaction();
+        var parentPath = anchorPath.Parent!.Value;
+        var index = anchorPath.Segments[^1];
+        var node = CreateBlock(definition, attributes, delta);
+        transaction.InsertChildren(parentPath, index + 1, node);
+        var newPath = parentPath.Append(index + 1);
+        var caret = EnsureSelectionPosition(transaction, newPath);
+        transaction.SetSelection(DocumentSelection.Collapsed(caret));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction) ? newPath : null;
+    }
+
+    private static Node CreateBlock(BlockDefinition definition, Attributes? attributes, TextDelta? delta)
+    {
+        if (definition.IsTextBlock)
+        {
+            var textDelta = delta is null || delta.IsEmpty ? TextDelta.Empty : delta;
+            return new Node(definition.Type, attributes, textDelta);
+        }
+
+        return new Node(definition.Type, attributes, delta: null);
+    }
+
+    private static DocumentPosition EnsureSelectionPosition(Transaction transaction, NodePath newPath)
+    {
+        foreach (var block in DocumentText.EnumerateTextBlocks(transaction.Document))
+        {
+            if (block.Path >= newPath)
+            {
+                return new DocumentPosition(block.Path, 0);
+            }
+        }
+
+        var parentPath = newPath.Parent!.Value;
+        var index = newPath.Segments[^1];
+        var paragraph = new Node(BlockTypes.Paragraph, delta: TextDelta.Empty);
+        transaction.InsertChildren(parentPath, index + 1, paragraph);
+        return new DocumentPosition(parentPath.Append(index + 1), 0);
     }
 
     private static Attributes ConvertBlockAttributes(
