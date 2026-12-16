@@ -982,7 +982,12 @@ public sealed class PageHeaderViewTests
             }
             Pump(window);
             Assert.True(editor.HasPageCover);
-            Assert.True(surface.IsFocused);
+            var changeCover = FindButton(header, "change-cover-button");
+            var changeFlyout = Assert.IsType<Flyout>(changeCover.Flyout);
+            Assert.True(changeFlyout.IsOpen);
+            Assert.Equal(
+                "violet",
+                Assert.IsType<CoverPickerView>(changeFlyout.Content).SelectedPreset);
         }
         finally
         {
