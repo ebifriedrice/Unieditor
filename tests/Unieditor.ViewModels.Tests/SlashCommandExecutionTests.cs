@@ -817,4 +817,42 @@ public sealed class SlashCommandExecutionTests
         Assert.Equal(0, directEditor.Slash.Menu.SelectedIndex);
         Assert.Equal(string.Empty, directEditor.Slash.Menu.Query);
     }
+
+    [Fact]
+    public void ExecuteDividerOnEmptyParagraphWithAttributesInsertsAfterAndPreservesAttributes()
+    {
+        var path = new NodePath(0);
+        var block = TestHelpers.TextBlock(
+            BlockTypes.Paragraph,
+            "/div",
+            TestHelpers.Attrs((AttributeKeys.Align, "center")),
+            id: "aligned-id");
+        var editor = SlashTestHelpers.EditorAt(path, 4, block);
+        Assert.True(editor.TryOpenAt(path, 0));
+
+        Assert.True(editor.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.Divider)));
+
+        Assert.True(editor.Slash.IsOpen is false);
+        Assert.Equal(3, editor.State.Document.Root.Children.Count);
+        var current = editor.State.Document.Root.Children[0];
+        Assert.Equal(BlockTypes.Paragraph, current.Type);
+        Assert.Equal("aligned-id", current.Id);
+        Assert.Equal(string.Empty, current.Delta!.PlainText);
+        Assert.Equal("center", current.Attributes.GetString(AttributeKeys.Align));
+        Assert.Equal(BlockTypes.Divider, editor.State.Document.Root.Children[1].Type);
+        Assert.Equal(BlockTypes.Paragraph, editor.State.Document.Root.Children[2].Type);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(2), 0)),
+            editor.State.Selection);
+
+        editor.UndoCommand.Execute(null);
+
+        var restored = Assert.Single(editor.State.Document.Root.Children);
+        Assert.Equal("aligned-id", restored.Id);
+        Assert.Equal("/div", restored.Delta!.PlainText);
+        Assert.Equal("center", restored.Attributes.GetString(AttributeKeys.Align));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 4)),
+            editor.State.Selection);
+    }
 }
