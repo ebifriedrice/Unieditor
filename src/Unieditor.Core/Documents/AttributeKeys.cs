@@ -12,6 +12,7 @@ public static class AttributeKeys
     public const string TextDirection = "textDirection";
     public const string BgColor = "bgColor";
     public const string Language = "language";
+    public const string Latex = "latex";
     public const string Icon = "icon";
     public const string BackgroundColor = "bg_color";
 }
