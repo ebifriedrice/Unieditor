@@ -13,11 +13,13 @@ using Unieditor.ViewModels.Blocks;
 namespace Unieditor.Avalonia.Views;
 
 /// <summary>
-/// Renders a display math block as a CSharpMath surface that enters in-place editing on
-/// click. A single <see cref="CSharpMath.Avalonia.MathView"/> serves both the read-only card
-/// and the live edit preview, so wide formulas stay horizontally scrollable and pannable in
-/// both modes. The card handles pointer clicks itself and marks non-interactive pointer
-/// presses handled so the surrounding editor surface never moves its caret for a math block.
+/// Renders a display math block as a static, centered CSharpMath surface that enters in-place
+/// editing on click. A single <see cref="CSharpMath.Avalonia.MathView"/> serves both the
+/// read-only card and the live edit preview; panning and nested scrolling are disabled and the
+/// formula host clips overflow so pointer drags and wheel events never move the rendered math
+/// or consume scrolling from the surrounding editor surface. The card handles pointer clicks
+/// itself and marks non-interactive pointer presses handled so the surrounding editor surface
+/// never moves its caret for a math block.
 /// </summary>
 public partial class MathBlockView : UserControl
 {
