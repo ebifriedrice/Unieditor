@@ -1,0 +1,2 @@
+Unieditor file sample text
+Hello from a local file!

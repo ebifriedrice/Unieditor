@@ -15,4 +15,7 @@
     <ProjectReference Include="..\..\src\Unieditor.Avalonia\Unieditor.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Unieditor.Demo\Unieditor.Demo.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
