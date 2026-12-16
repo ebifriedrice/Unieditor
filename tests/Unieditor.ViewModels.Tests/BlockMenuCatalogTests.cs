@@ -1,0 +1,128 @@
+using Unieditor.ViewModels;
+using Unieditor.ViewModels.Menus;
+using Xunit;
+
+namespace Unieditor.ViewModels.Tests;
+
+public sealed class BlockMenuCatalogTests
+{
+    [Fact]
+    public void CreateDefaultReturnsOrderedGroupsWithCopyIconsKeywordsAndShortcutHints()
+    {
+        var items = BlockMenuCatalog.CreateDefault();
+
+        Assert.Equal(14, items.Count);
+        Assert.Equal(
+            [
+                BlockInsertKind.Paragraph,
+                BlockInsertKind.Heading1,
+                BlockInsertKind.Heading2,
+                BlockInsertKind.Heading3,
+                BlockInsertKind.BulletedList,
+                BlockInsertKind.NumberedList,
+                BlockInsertKind.TodoList,
+                BlockInsertKind.Quote,
+                BlockInsertKind.Divider,
+                BlockInsertKind.Callout,
+                BlockInsertKind.CodeBlock,
+                BlockInsertKind.MathBlock,
+                BlockInsertKind.Columns2,
+                BlockInsertKind.Columns3,
+            ],
+            items.Select(item => item.Kind));
+        Assert.Equal(9, items.Count(item => item.Group == "Basic blocks"));
+        Assert.Equal(5, items.Count(item => item.Group == "Media & layout"));
+        Assert.Equal(items.Count, items.Select(item => item.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.All(items, item =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(item.Key));
+            Assert.False(string.IsNullOrWhiteSpace(item.Title));
+            Assert.False(string.IsNullOrWhiteSpace(item.Description));
+            Assert.False(string.IsNullOrWhiteSpace(item.IconKey));
+            Assert.NotEmpty(item.Keywords);
+            Assert.True(item.IsAvailable);
+        });
+
+        var byKind = items.ToDictionary(item => item.Kind);
+        Assert.Equal("Text", byKind[BlockInsertKind.Paragraph].Title);
+        Assert.Equal("Just start writing with plain text.", byKind[BlockInsertKind.Paragraph].Description);
+        Assert.Equal("text", byKind[BlockInsertKind.Paragraph].IconKey);
+        Assert.Equal(["text", "paragraph", "plain", "body", "p"], byKind[BlockInsertKind.Paragraph].Keywords);
+        Assert.Null(byKind[BlockInsertKind.Paragraph].ShortcutHint);
+
+        Assert.Equal("Heading 1", byKind[BlockInsertKind.Heading1].Title);
+        Assert.Equal("Big section heading.", byKind[BlockInsertKind.Heading1].Description);
+        Assert.Equal("heading1", byKind[BlockInsertKind.Heading1].IconKey);
+        Assert.Equal(["h1", "heading", "title", "#"], byKind[BlockInsertKind.Heading1].Keywords);
+        Assert.Equal("#", byKind[BlockInsertKind.Heading1].ShortcutHint);
+
+        Assert.Equal("Heading 2", byKind[BlockInsertKind.Heading2].Title);
+        Assert.Equal("Medium section heading.", byKind[BlockInsertKind.Heading2].Description);
+        Assert.Equal("heading2", byKind[BlockInsertKind.Heading2].IconKey);
+        Assert.Equal(["h2", "heading", "##"], byKind[BlockInsertKind.Heading2].Keywords);
+        Assert.Equal("##", byKind[BlockInsertKind.Heading2].ShortcutHint);
+
+        Assert.Equal("Heading 3", byKind[BlockInsertKind.Heading3].Title);
+        Assert.Equal("Small section heading.", byKind[BlockInsertKind.Heading3].Description);
+        Assert.Equal("heading3", byKind[BlockInsertKind.Heading3].IconKey);
+        Assert.Equal(["h3", "heading", "###"], byKind[BlockInsertKind.Heading3].Keywords);
+        Assert.Equal("###", byKind[BlockInsertKind.Heading3].ShortcutHint);
+
+        Assert.Equal("Bulleted list", byKind[BlockInsertKind.BulletedList].Title);
+        Assert.Equal("Create a simple bulleted list.", byKind[BlockInsertKind.BulletedList].Description);
+        Assert.Equal("bulleted", byKind[BlockInsertKind.BulletedList].IconKey);
+        Assert.Equal(["bullet", "list", "unordered", "ul", "-"], byKind[BlockInsertKind.BulletedList].Keywords);
+        Assert.Equal("-", byKind[BlockInsertKind.BulletedList].ShortcutHint);
+
+        Assert.Equal("Numbered list", byKind[BlockInsertKind.NumberedList].Title);
+        Assert.Equal("Create a list with numbering.", byKind[BlockInsertKind.NumberedList].Description);
+        Assert.Equal("numbered", byKind[BlockInsertKind.NumberedList].IconKey);
+        Assert.Equal(["numbered", "ordered", "ol", "1."], byKind[BlockInsertKind.NumberedList].Keywords);
+        Assert.Equal("1.", byKind[BlockInsertKind.NumberedList].ShortcutHint);
+
+        Assert.Equal("To-do list", byKind[BlockInsertKind.TodoList].Title);
+        Assert.Equal("Track tasks with a to-do list.", byKind[BlockInsertKind.TodoList].Description);
+        Assert.Equal("todo", byKind[BlockInsertKind.TodoList].IconKey);
+        Assert.Equal(["todo", "checkbox", "task", "check", "[]"], byKind[BlockInsertKind.TodoList].Keywords);
+        Assert.Equal("[]", byKind[BlockInsertKind.TodoList].ShortcutHint);
+
+        Assert.Equal("Quote", byKind[BlockInsertKind.Quote].Title);
+        Assert.Equal("Capture a quote.", byKind[BlockInsertKind.Quote].Description);
+        Assert.Equal("quote", byKind[BlockInsertKind.Quote].IconKey);
+        Assert.Equal(["quote", "blockquote", "\""], byKind[BlockInsertKind.Quote].Keywords);
+        Assert.Equal("\"", byKind[BlockInsertKind.Quote].ShortcutHint);
+
+        Assert.Equal("Divider", byKind[BlockInsertKind.Divider].Title);
+        Assert.Equal("Visually divide blocks.", byKind[BlockInsertKind.Divider].Description);
+        Assert.Equal("divider", byKind[BlockInsertKind.Divider].IconKey);
+        Assert.Equal(["divider", "hr", "line", "---"], byKind[BlockInsertKind.Divider].Keywords);
+        Assert.Equal("---", byKind[BlockInsertKind.Divider].ShortcutHint);
+
+        Assert.Equal("Callout", byKind[BlockInsertKind.Callout].Title);
+        Assert.Equal("Make writing stand out.", byKind[BlockInsertKind.Callout].Description);
+        Assert.Equal("callout", byKind[BlockInsertKind.Callout].IconKey);
+        Assert.Equal(["callout", "note", "tip"], byKind[BlockInsertKind.Callout].Keywords);
+        Assert.Equal("Media & layout", byKind[BlockInsertKind.Callout].Group);
+        Assert.Null(byKind[BlockInsertKind.Callout].ShortcutHint);
+
+        Assert.Equal("Code block", byKind[BlockInsertKind.CodeBlock].Title);
+        Assert.Equal("Capture a code snippet.", byKind[BlockInsertKind.CodeBlock].Description);
+        Assert.Equal("code", byKind[BlockInsertKind.CodeBlock].IconKey);
+        Assert.Equal(["code", "snippet", "monospace"], byKind[BlockInsertKind.CodeBlock].Keywords);
+
+        Assert.Equal("Math block", byKind[BlockInsertKind.MathBlock].Title);
+        Assert.Equal("Insert a LaTeX equation.", byKind[BlockInsertKind.MathBlock].Description);
+        Assert.Equal("math", byKind[BlockInsertKind.MathBlock].IconKey);
+        Assert.Equal(["math", "equation", "latex", "tex", "formula"], byKind[BlockInsertKind.MathBlock].Keywords);
+
+        Assert.Equal("2 columns", byKind[BlockInsertKind.Columns2].Title);
+        Assert.Equal("Create a 2-column layout.", byKind[BlockInsertKind.Columns2].Description);
+        Assert.Equal("columns2", byKind[BlockInsertKind.Columns2].IconKey);
+        Assert.Equal(["columns", "column", "layout", "2 columns"], byKind[BlockInsertKind.Columns2].Keywords);
+
+        Assert.Equal("3 columns", byKind[BlockInsertKind.Columns3].Title);
+        Assert.Equal("Create a 3-column layout.", byKind[BlockInsertKind.Columns3].Description);
+        Assert.Equal("columns3", byKind[BlockInsertKind.Columns3].IconKey);
+        Assert.Equal(["columns", "column", "layout", "3 columns"], byKind[BlockInsertKind.Columns3].Keywords);
+    }
+}
