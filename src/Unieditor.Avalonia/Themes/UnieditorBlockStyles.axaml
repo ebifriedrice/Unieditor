@@ -578,6 +578,7 @@
   </Style>
 
   <Style Selector="TextBox.page-title">
+    <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorPageTitleFontSize}" />
     <Setter Property="LineHeight" Value="{DynamicResource UnieditorPageTitleLineHeight}" />
