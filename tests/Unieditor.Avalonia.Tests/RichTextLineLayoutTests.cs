@@ -60,4 +60,22 @@ public sealed class RichTextLineLayoutTests
         Assert.True(larger.DesiredSize.Height > normal.DesiredSize.Height);
         Assert.True(larger.GetCaretRect(0).Height > normal.GetCaretRect(0).Height);
     }
+
+    [AvaloniaFact]
+    public void LineHeightAndLetterSpacingAffectLayout()
+    {
+        var content = new RichTextContent(new[] { new InlineRun("abc") });
+        var fixedHeight = new RichTextLine { Content = content, FontSize = 16, LineHeight = 30 };
+        fixedHeight.Measure(new Size(200, double.PositiveInfinity));
+
+        Assert.Equal(30d, fixedHeight.DesiredSize.Height, precision: 1);
+        Assert.Equal(30d, fixedHeight.GetCaretRect(0).Height, precision: 1);
+
+        var normal = new RichTextLine { Content = content, FontSize = 16 };
+        normal.Measure(new Size(200, double.PositiveInfinity));
+        var spaced = new RichTextLine { Content = content, FontSize = 16, LetterSpacing = 4 };
+        spaced.Measure(new Size(200, double.PositiveInfinity));
+
+        Assert.True(spaced.DesiredSize.Width > normal.DesiredSize.Width);
+    }
 }
