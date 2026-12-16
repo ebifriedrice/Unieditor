@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
 using Unieditor.Core.Documents;
+using Unieditor.Core.Editing;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Blocks;
 
@@ -192,5 +193,66 @@ public class EditorSurface : TemplatedControl
         {
             UpdateLayout();
         }
+    }
+
+    public bool TryHitTest(Point pointInSurface, out DocumentPosition position)
+    {
+        EnsureLayoutPass();
+        var bounds = new Rect(0, 0, Bounds.Width, Bounds.Height);
+        if (Bounds.Width <= 0 || Bounds.Height <= 0 || !bounds.Contains(pointInSurface))
+        {
+            position = default;
+            return false;
+        }
+
+        var line = FindLineAt(pointInSurface);
+        if (line is null || line.DataContext is not TextBlockViewModel block)
+        {
+            position = default;
+            return false;
+        }
+
+        var localPoint = this.TranslatePoint(pointInSurface, line);
+        if (localPoint is null)
+        {
+            position = default;
+            return false;
+        }
+
+        position = new DocumentPosition(block.Path, line.GetOffsetFromPoint(localPoint.Value));
+        return true;
+    }
+
+    private RichTextLine? FindLineAt(Point pointInSurface)
+    {
+        if (_scrollViewer is not null)
+        {
+            var viewportTopLeft = _scrollViewer.TranslatePoint(default, this);
+            var viewportBottomRight = _scrollViewer.TranslatePoint(
+                new Point(_scrollViewer.Bounds.Width, _scrollViewer.Bounds.Height),
+                this);
+            if (viewportTopLeft is null ||
+                viewportBottomRight is null ||
+                !NormalizeRect(viewportTopLeft.Value, viewportBottomRight.Value).Contains(pointInSurface))
+            {
+                return null;
+            }
+        }
+
+        RichTextLine? found = null;
+        foreach (var (line, _) in EnumerateRealizedLines())
+        {
+            if (!TryTransformRect(new Rect(line.Bounds.Size), line, out var bounds))
+            {
+                continue;
+            }
+
+            if (bounds.Contains(pointInSurface))
+            {
+                found = line;
+            }
+        }
+
+        return found;
     }
 }
