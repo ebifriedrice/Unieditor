@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             x:Class="Unieditor.Avalonia.Views.DividerBlockView"
+             x:DataType="blocks:DividerBlockViewModel"
+             Classes="block-view divider-block">
+  <StackPanel Classes="block-layout">
+    <Border Classes="divider-rule" />
+    <controls:BlockListView Classes="block-children"
+                            Blocks="{Binding Children}"
+                            IsVisible="{Binding HasChildren}" />
+  </StackPanel>
+</UserControl>
