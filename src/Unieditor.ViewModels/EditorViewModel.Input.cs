@@ -116,6 +116,17 @@ public partial class EditorViewModel
             }
         }
 
+        if (IsEditable &&
+            gesture.Key == EditorKey.Tab &&
+            gesture.Modifiers is KeyModifiers.None or KeyModifiers.Shift)
+        {
+            var forward = gesture.Modifiers == KeyModifiers.None;
+            if (TableCommands.NavigateCell(State, forward))
+            {
+                return true;
+            }
+        }
+
         if (!Keymap.TryResolve(gesture, out var commandId))
         {
             return false;
