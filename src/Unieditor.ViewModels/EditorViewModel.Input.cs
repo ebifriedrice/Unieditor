@@ -73,6 +73,28 @@ public partial class EditorViewModel
 
     public bool HandleKey(KeyGesture gesture)
     {
+        if (Slash.IsOpen && gesture.Modifiers == KeyModifiers.None)
+        {
+            switch (gesture.Key)
+            {
+                case EditorKey.Up:
+                    Slash.MoveSelection(-1);
+                    return true;
+
+                case EditorKey.Down:
+                    Slash.MoveSelection(1);
+                    return true;
+
+                case EditorKey.Enter:
+                    Slash.ExecuteSelected();
+                    return true;
+
+                case EditorKey.Escape:
+                    Slash.Dismiss();
+                    return true;
+            }
+        }
+
         if (!Keymap.TryResolve(gesture, out var commandId))
         {
             return false;
