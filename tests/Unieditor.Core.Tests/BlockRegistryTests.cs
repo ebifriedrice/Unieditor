@@ -104,7 +104,7 @@ public sealed class BlockRegistryTests
         Assert.False(column.IsIndentable);
         Assert.Equal(EnterMode.InsertParagraphAfter, column.EnterMode);
 
-        Assert.Equal(16, registry.Count);
+        Assert.Equal(19, registry.Count);
         Assert.True(registry.Definitions.Count == registry.Count);
     }
 

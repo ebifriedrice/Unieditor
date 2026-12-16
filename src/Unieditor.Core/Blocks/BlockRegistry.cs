@@ -152,6 +152,30 @@ public sealed class BlockRegistry
             AllowsChildren = true,
             EnterMode = EnterMode.InsertParagraphAfter,
         });
+        registry.Register(new BlockDefinition
+        {
+            Type = BlockTypes.Bookmark,
+            IsTextBlock = false,
+            AllowsChildren = false,
+            IsIndentable = false,
+            EnterMode = EnterMode.InsertParagraphAfter,
+        });
+        registry.Register(new BlockDefinition
+        {
+            Type = BlockTypes.Video,
+            IsTextBlock = false,
+            AllowsChildren = false,
+            IsIndentable = false,
+            EnterMode = EnterMode.InsertParagraphAfter,
+        });
+        registry.Register(new BlockDefinition
+        {
+            Type = BlockTypes.Pdf,
+            IsTextBlock = false,
+            AllowsChildren = false,
+            IsIndentable = false,
+            EnterMode = EnterMode.InsertParagraphAfter,
+        });
         return registry;
     }
 
