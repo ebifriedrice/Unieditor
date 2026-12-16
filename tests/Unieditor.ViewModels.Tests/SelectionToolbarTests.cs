@@ -228,4 +228,66 @@ public sealed class SelectionToolbarTests
             Assert.Equal(item.Key == expectedKey, item.IsActive);
         }
     }
+
+    [Fact]
+    public void BlockTypeCommandsConvertSelectionAndRefreshActiveState()
+    {
+        var state = TestHelpers.Ranged(
+            TestHelpers.Page(TestHelpers.Paragraph("one"), TestHelpers.Paragraph("two")),
+            new NodePath(0),
+            0,
+            new NodePath(1),
+            3);
+        using var toolbar = CreateToolbar(state, out _);
+        var heading2 = toolbar.BlockTypes.Single(item => item.Key == "heading2");
+        var bulleted = toolbar.BlockTypes.Single(item => item.Key == "bulleted");
+        var todo = toolbar.BlockTypes.Single(item => item.Key == "todo");
+        var quote = toolbar.BlockTypes.Single(item => item.Key == "quote");
+        var paragraph = toolbar.BlockTypes.Single(item => item.Key == "paragraph");
+        var heading1 = toolbar.BlockTypes.Single(item => item.Key == "heading1");
+
+        AssertActiveBlockType(toolbar, "paragraph");
+
+        heading2.Command.Execute(null);
+
+        Assert.All(state.Document.Root.Children, node =>
+        {
+            Assert.Equal(BlockTypes.Heading, node.Type);
+            Assert.Equal(2, node.Attributes.GetInt(AttributeKeys.Level));
+        });
+        AssertActiveBlockType(toolbar, "heading2");
+
+        bulleted.Command.Execute(null);
+
+        Assert.All(state.Document.Root.Children, node => Assert.Equal(BlockTypes.BulletedList, node.Type));
+        AssertActiveBlockType(toolbar, "bulleted");
+
+        todo.Command.Execute(null);
+
+        Assert.All(state.Document.Root.Children, node => Assert.Equal(BlockTypes.TodoList, node.Type));
+        AssertActiveBlockType(toolbar, "todo");
+
+        quote.Command.Execute(null);
+
+        Assert.All(state.Document.Root.Children, node => Assert.Equal(BlockTypes.Quote, node.Type));
+        AssertActiveBlockType(toolbar, "quote");
+
+        paragraph.Command.Execute(null);
+
+        Assert.All(state.Document.Root.Children, node =>
+        {
+            Assert.Equal(BlockTypes.Paragraph, node.Type);
+            Assert.False(node.Attributes.ContainsKey(AttributeKeys.Level));
+        });
+        AssertActiveBlockType(toolbar, "paragraph");
+
+        heading1.Command.Execute(null);
+
+        Assert.All(state.Document.Root.Children, node =>
+        {
+            Assert.Equal(BlockTypes.Heading, node.Type);
+            Assert.Equal(1, node.Attributes.GetInt(AttributeKeys.Level));
+        });
+        AssertActiveBlockType(toolbar, "heading1");
+    }
 }
