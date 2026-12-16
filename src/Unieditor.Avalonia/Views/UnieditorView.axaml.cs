@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -83,6 +84,7 @@ public partial class UnieditorView : UserControl
     public UnieditorView()
     {
         InitializeComponent();
+        ConfigureGutterHints();
         PART_InsertMenu.ItemChosen += OnInsertMenuItemChosen;
         PART_InsertMenu.DismissRequested += OnInsertMenuDismissRequested;
         PART_ActionsMenu.ActionApplied += OnActionsMenuActionApplied;
@@ -114,6 +116,16 @@ public partial class UnieditorView : UserControl
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
         PointerExited += OnViewPointerExited;
+    }
+
+    private void ConfigureGutterHints()
+    {
+        var plusHint = TooltipHint.CreateGutterPlus();
+        var dragHint = TooltipHint.CreateGutterDragHandle();
+        ToolTip.SetTip(PART_GutterPlusButton, plusHint);
+        ToolTip.SetTip(PART_GutterDragHandle, dragHint);
+        AutomationProperties.SetName(PART_GutterPlusButton, TooltipHint.AccessibleNameOf(plusHint));
+        AutomationProperties.SetName(PART_GutterDragHandle, TooltipHint.AccessibleNameOf(dragHint));
     }
 
     public EditorViewModel? Editor
