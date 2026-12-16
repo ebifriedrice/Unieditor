@@ -239,4 +239,31 @@ public sealed class SlashCommandSessionTests
         Assert.Equal(string.Empty, acrossBlocks.Slash.Menu.Query);
         Assert.Equal(acrossBlocks.Slash.Menu.AllItems, acrossBlocks.Slash.Menu.Items);
     }
+
+    [Fact]
+    public void RemovingSlashCharacterClosesSession()
+    {
+        var editor = SlashTestHelpers.EditorAt("/head", 5);
+        var path = new NodePath(0);
+        Assert.True(editor.TryOpenAt(path, 0));
+        Assert.True(editor.Slash.IsOpen);
+
+        var node = editor.State.Document.GetNode(path);
+        var transaction = editor.State.CreateTransaction();
+        transaction.SetDelta(path, node.Delta!.Delete(0, 1));
+        transaction.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(path, 4)));
+        transaction.HistoryKind = HistoryKind.Structural;
+
+        Assert.True(editor.State.Apply(transaction));
+
+        Assert.False(editor.Slash.IsOpen);
+        Assert.Equal("head", SlashTestHelpers.BlockText(editor.State.Document, path));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 4)),
+            editor.State.Selection);
+        Assert.Equal(string.Empty, editor.Slash.Query);
+        Assert.Equal(string.Empty, editor.Slash.Menu.Query);
+        Assert.Equal(editor.Slash.Menu.AllItems, editor.Slash.Menu.Items);
+        Assert.Equal(0, editor.Slash.Menu.SelectedIndex);
+    }
 }
