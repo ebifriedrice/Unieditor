@@ -97,4 +97,45 @@
     <Setter Property="FontStyle" Value="Italic" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
+
+  <Style Selector="Border.code-block">
+    <Setter Property="Background" Value="{DynamicResource UnieditorCodeBackgroundBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCardRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorCodeBlockPadding}" />
+  </Style>
+
+  <Style Selector="StackPanel.code-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorBlockSpacing}" />
+  </Style>
+
+  <Style Selector="TextBlock.code-language">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorCodeFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMutedTextBrush}" />
+  </Style>
+
+  <Style Selector="controls|RichTextLine.code-line">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorCodeFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorCodeFontSize}" />
+  </Style>
+
+  <Style Selector="Border.callout">
+    <Setter Property="Background" Value="{DynamicResource UnieditorCalloutBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorCalloutBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorCalloutBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCardRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorCalloutPadding}" />
+  </Style>
+
+  <Style Selector="TextBlock.callout-icon">
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorBodyFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorMarkerMargin}" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+
+  <Style Selector="controls|ColumnListPanel.column-list-panel">
+    <Setter Property="Gap" Value="{DynamicResource UnieditorColumnGap}" />
+    <Setter Property="Breakpoint" Value="{DynamicResource UnieditorColumnBreakpoint}" />
+  </Style>
 </Styles>
