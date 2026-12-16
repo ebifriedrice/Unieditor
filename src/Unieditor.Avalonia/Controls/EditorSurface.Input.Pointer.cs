@@ -13,17 +13,32 @@ namespace Unieditor.Avalonia.Controls;
 public partial class EditorSurface
 {
     private const double MultiClickDistance = 6d;
+    private const double TouchScrollSlop = 8d;
 
     private static readonly TimeSpan MultiClickInterval = TimeSpan.FromMilliseconds(500);
+
+    private enum TouchGestureState
+    {
+        None,
+        PendingTap,
+        Scrolling,
+        Suppressed,
+    }
 
     private readonly Func<DateTime> _clock;
 
     private IPointer? _activePointer;
     private bool _isPointerDown;
     private bool _isDragging;
+    private bool _isTouchPointer;
+    private TouchGestureState _touchGestureState;
+    private Point _touchStartPoint;
+    private Vector _touchStartOffset;
     private DateTime _lastClickTime = DateTime.MinValue;
     private Point _lastClickPoint;
     private int _clickCount;
+
+    private ulong TouchStartTimestamp { get; set; }
 
     public EditorSurface()
         : this(static () => DateTime.UtcNow)
@@ -70,6 +85,20 @@ public partial class EditorSurface
 
         Focus();
         ResetVerticalGoalPartial();
+
+        if (e.Pointer.Type == PointerType.Touch)
+        {
+            if (editor.IsEditable)
+            {
+                RequestInputPaneActivation();
+            }
+
+            e.PreventGestureRecognition();
+            BeginTouchGesture(e.Pointer, point, e.Timestamp);
+            e.Pointer.Capture(this);
+            e.Handled = true;
+            return;
+        }
 
         if (!editor.IsEditable)
         {
@@ -141,6 +170,14 @@ public partial class EditorSurface
         }
 
         var currentPoint = e.GetCurrentPoint(this);
+        if (_isTouchPointer)
+        {
+            e.PreventGestureRecognition();
+            UpdateTouchGesture(currentPoint.Position);
+            e.Handled = true;
+            return;
+        }
+
         if (!currentPoint.Properties.IsLeftButtonPressed)
         {
             EndPointerDrag(releaseCapture: true);
@@ -184,6 +221,22 @@ public partial class EditorSurface
             return;
         }
 
+        if (_isTouchPointer)
+        {
+            var releasePoint = e.GetCurrentPoint(this).Position;
+            bool isTap = _touchGestureState == TouchGestureState.PendingTap &&
+                IsWithinTouchSlop(releasePoint);
+            EndPointerDrag(releaseCapture: true);
+            if (isTap)
+            {
+                ApplyTouchTap(releasePoint);
+            }
+
+            e.Handled = true;
+            base.OnPointerReleased(e);
+            return;
+        }
+
         EndPointerDrag(releaseCapture: true);
         e.Handled = true;
         base.OnPointerReleased(e);
@@ -199,12 +252,131 @@ public partial class EditorSurface
         base.OnPointerCaptureLost(e);
     }
 
+    private void BeginTouchGesture(IPointer pointer, Point point, ulong timestamp)
+    {
+        _activePointer = pointer;
+        _isPointerDown = true;
+        _isDragging = false;
+        _isTouchPointer = true;
+        _touchGestureState = TouchGestureState.PendingTap;
+        _touchStartPoint = point;
+        TouchStartTimestamp = timestamp;
+        _touchStartOffset = ScrollViewer?.Offset ?? default;
+        _pointerInteractionActive = false;
+    }
+
+    private void UpdateTouchGesture(Point point)
+    {
+        if (_touchGestureState == TouchGestureState.Scrolling)
+        {
+            ScrollForTouch(point);
+            return;
+        }
+
+        if (_touchGestureState != TouchGestureState.PendingTap)
+        {
+            return;
+        }
+
+        double dx = point.X - _touchStartPoint.X;
+        double dy = point.Y - _touchStartPoint.Y;
+        double absX = Math.Abs(dx);
+        double absY = Math.Abs(dy);
+        if (absY > TouchScrollSlop && absY >= absX)
+        {
+            _touchGestureState = TouchGestureState.Scrolling;
+            ScrollForTouch(point);
+        }
+        else if (absX > TouchScrollSlop && absX > absY)
+        {
+            _touchGestureState = TouchGestureState.Suppressed;
+        }
+    }
+
+    private void ScrollForTouch(Point point)
+    {
+        var scrollViewer = ScrollViewer;
+        if (scrollViewer is null)
+        {
+            return;
+        }
+
+        double deltaY = point.Y - _touchStartPoint.Y;
+        SetScrollOffsetY(scrollViewer, _touchStartOffset.Y - deltaY);
+    }
+
+    private static double ClampScrollOffsetY(ScrollViewer scrollViewer, double offsetY)
+    {
+        double maxY = Math.Max(0d, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
+        return Math.Clamp(offsetY, 0d, maxY);
+    }
+
+    private static void SetScrollOffsetY(ScrollViewer scrollViewer, double offsetY)
+    {
+        double newY = ClampScrollOffsetY(scrollViewer, offsetY);
+        var current = scrollViewer.Offset;
+        if (Math.Abs(newY - current.Y) > 0.01d)
+        {
+            scrollViewer.Offset = new Vector(current.X, newY);
+        }
+    }
+
+    private bool IsWithinTouchSlop(Point point)
+    {
+        double dx = Math.Abs(point.X - _touchStartPoint.X);
+        double dy = Math.Abs(point.Y - _touchStartPoint.Y);
+        return dx <= TouchScrollSlop && dy <= TouchScrollSlop;
+    }
+
+    private void ApplyTouchTap(Point point)
+    {
+        var editor = Editor;
+        if (editor is null || !editor.IsEditable)
+        {
+            return;
+        }
+
+        if (!new Rect(Bounds.Size).Contains(point))
+        {
+            return;
+        }
+
+        if (!TryResolvePointerPosition(point, out var position))
+        {
+            return;
+        }
+
+        ResetVerticalGoalPartial();
+        _pointerInteractionActive = true;
+        try
+        {
+            switch (UpdateClickCount(point))
+            {
+                case 2:
+                    editor.SelectWordAt(position);
+                    break;
+                case 3:
+                    editor.SelectBlockAt(position);
+                    break;
+                default:
+                    editor.BeginSelection(position);
+                    break;
+            }
+        }
+        finally
+        {
+            _pointerInteractionActive = false;
+        }
+    }
+
     private void EndPointerDrag(bool releaseCapture)
     {
         var pointer = _activePointer;
         _activePointer = null;
         _isPointerDown = false;
         _isDragging = false;
+        _isTouchPointer = false;
+        _touchGestureState = TouchGestureState.None;
         _pointerInteractionActive = false;
         if (releaseCapture && pointer is not null && ReferenceEquals(pointer.Captured, this))
         {
