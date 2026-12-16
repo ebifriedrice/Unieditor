@@ -209,11 +209,11 @@ public sealed class MathBlockViewTests
             var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
             var card = FindCard(view);
             Assert.Contains("math-display", card.Classes);
-            Assert.Equal(new Thickness(16, 12), card.Padding);
+            Assert.Equal(new Thickness(16, 16), card.Padding);
             Assert.Equal(new CornerRadius(8), card.CornerRadius);
             Assert.Equal(new Thickness(1), card.BorderThickness);
-            Assert.Equal(Color.Parse("#FFF8FAFC"), Assert.IsAssignableFrom<ISolidColorBrush>(card.Background).Color);
-            Assert.Equal(Color.Parse("#FFD1D5DB"), Assert.IsAssignableFrom<ISolidColorBrush>(card.BorderBrush).Color);
+            Assert.Equal(Color.Parse("#FFF9F8F7"), Assert.IsAssignableFrom<ISolidColorBrush>(card.Background).Color);
+            Assert.Equal(Color.Parse("#FFE6E5E3"), Assert.IsAssignableFrom<ISolidColorBrush>(card.BorderBrush).Color);
             Assert.Equal("Edit equation", ToolTip.GetTip(card));
             Assert.Equal("Edit equation", AutomationProperties.GetName(card));
 
@@ -225,8 +225,8 @@ public sealed class MathBlockViewTests
             Assert.True(mathView.DisplayErrorInline);
             Assert.False(mathView.EnablePanning);
             Assert.Equal(24f, mathView.FontSize);
-            Assert.Equal(Color.Parse("#FF1F2937"), mathView.TextColor);
-            Assert.Equal(Color.Parse("#FFB91C1C"), mathView.ErrorColor);
+            Assert.Equal(Color.Parse("#FF2C2C2B"), mathView.TextColor);
+            Assert.Equal(Color.Parse("#FFEB5757"), mathView.ErrorColor);
             Assert.True(string.IsNullOrEmpty(mathView.ErrorMessage));
 
             Assert.True(FindFormulaHost(view).IsVisible);
@@ -258,7 +258,7 @@ public sealed class MathBlockViewTests
             Assert.Equal("Add equation", ToolTip.GetTip(placeholder));
             Assert.NotNull(placeholder.Command);
             Assert.Equal(
-                Color.Parse("#FF6B7280"),
+                Color.Parse("#FF7D7A75"),
                 Assert.IsAssignableFrom<ISolidColorBrush>(placeholder.Foreground).Color);
             Assert.False(FindFormulaHost(view).IsVisible);
             Assert.False(FindTextBox(view).IsVisible);
@@ -301,7 +301,7 @@ public sealed class MathBlockViewTests
             Assert.Equal("x^2", textBox.Text);
             Assert.True(textBox.AcceptsReturn);
             Assert.Contains("JetBrains Mono", textBox.FontFamily.Name);
-            Assert.Equal(14d, textBox.FontSize);
+            Assert.Equal(13.6d, textBox.FontSize);
             Assert.Equal(new Thickness(8, 6), textBox.Padding);
 
             var apply = FindButton(view, "math-apply");
@@ -454,7 +454,7 @@ public sealed class MathBlockViewTests
             Assert.True(mathView.DisplayErrorInline);
             Assert.False(string.IsNullOrEmpty(mathView.ErrorMessage));
             Assert.Contains("Missing closing brace", mathView.ErrorMessage);
-            Assert.Equal(Color.Parse("#FFB91C1C"), mathView.ErrorColor);
+            Assert.Equal(Color.Parse("#FFEB5757"), mathView.ErrorColor);
             CaptureFrame(window);
 
             textBox.Text = "\\frac{1}{2}";
