@@ -10,7 +10,8 @@ public partial class DemoViewModel : ObservableObject, IDisposable
     private bool _disposed;
 
     [ObservableProperty]
-    private string _status = "Sample document loaded. Select text to open the toolbar.";
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    private string _status = string.Empty;
 
     public DemoViewModel()
     {
@@ -18,6 +19,11 @@ public partial class DemoViewModel : ObservableObject, IDisposable
     }
 
     public EditorViewModel Editor { get; }
+
+    /// <summary>
+    /// Whether <see cref="Status"/> has a message worth showing in the quiet host strip.
+    /// </summary>
+    public bool HasStatus => !string.IsNullOrEmpty(Status);
 
     public void NewDocument()
     {

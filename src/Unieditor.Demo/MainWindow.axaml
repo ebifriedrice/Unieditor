@@ -3,14 +3,15 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Unieditor.Demo"
-        mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="720"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="820"
         x:Class="Unieditor.Demo.MainWindow"
         Title="Unieditor"
-        Width="960"
-        Height="720"
+        Width="1100"
+        Height="820"
         MinWidth="360"
         MinHeight="480"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource UnieditorBackgroundBrush}">
+        Background="{DynamicResource UnieditorBackgroundBrush}"
+        Foreground="{DynamicResource UnieditorTextBrush}">
   <local:MainView />
 </Window>

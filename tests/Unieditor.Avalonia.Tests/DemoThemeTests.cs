@@ -3,7 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
 using Unieditor.Avalonia.Themes;
+using Unieditor.Demo;
 using Unieditor.Demo.Themes;
 using Xunit;
 
@@ -49,5 +51,28 @@ public sealed class DemoThemeTests
 
         Assert.True(resources.TryGetResource("UnieditorCodeBackgroundBrush", ThemeVariant.Light, out var codeBackground));
         Assert.Equal(Color.Parse("#FFF1F1EF"), Assert.IsAssignableFrom<ISolidColorBrush>(codeBackground).Color);
+    }
+
+    [AvaloniaFact]
+    public void DemoAppDefaultsToLightThemeAndKeepsIconAndOverlayResources()
+    {
+        var app = new App();
+        app.Initialize();
+
+        Assert.Equal(ThemeVariant.Light, app.RequestedThemeVariant);
+        Assert.Equal(ThemeVariant.Light, app.ActualThemeVariant);
+
+        Assert.True(app.TryFindResource("UnieditorIconPlus", out var icon));
+        Assert.NotNull(icon);
+        Assert.True(app.TryFindResource("UnieditorAccentBrush", out var accent));
+        Assert.Equal(Color.Parse("#FF2383E2"), Assert.IsAssignableFrom<ISolidColorBrush>(accent).Color);
+        Assert.True(app.TryFindResource("UnieditorOverlaySurfaceBrush", out var overlaySurface));
+        Assert.Equal(Color.Parse("#FFFFFFFF"), Assert.IsAssignableFrom<ISolidColorBrush>(overlaySurface).Color);
+        Assert.True(app.TryFindResource("UnieditorPageCoverBrush", out var cover));
+        var coverGradient = Assert.IsType<LinearGradientBrush>(cover);
+        Assert.Equal(Color.Parse("#FFE6E8FF"), coverGradient.GradientStops[0].Color);
+
+        Assert.IsType<FluentTheme>(app.Styles[0]);
+        Assert.Equal(6, app.Styles.Count);
     }
 }

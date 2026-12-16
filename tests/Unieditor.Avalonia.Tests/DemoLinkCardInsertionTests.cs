@@ -1,5 +1,6 @@
 using System.Net;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -7,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
@@ -37,7 +39,7 @@ public sealed class DemoLinkCardInsertionTests
         Button AddButton,
         Button CancelButton);
 
-    private static Window ShowMainView(MainView view, double width = 960, double height = 720)
+    private static Window ShowMainView(MainView view, double width = 1100, double height = 820)
     {
         var window = new Window
         {
@@ -46,6 +48,10 @@ public sealed class DemoLinkCardInsertionTests
             RequestedThemeVariant = ThemeVariant.Light,
         };
         window.Resources.MergedDictionaries.Add(new UnieditorTheme());
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(LibraryBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorIcons.axaml"),
+        });
         window.Resources.MergedDictionaries.Add(new DemoBrand());
         window.Styles.Add(new FluentTheme());
         window.Styles.Add(new StyleInclude(LibraryBaseUri)
@@ -59,6 +65,10 @@ public sealed class DemoLinkCardInsertionTests
         window.Styles.Add(new StyleInclude(LibraryBaseUri)
         {
             Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(LibraryBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml"),
         });
         window.Styles.Add(new StyleInclude(DemoBaseUri)
         {
@@ -109,6 +119,11 @@ public sealed class DemoLinkCardInsertionTests
         Assert.True(flyout.IsOpen);
     }
 
+    private static Color ColorOf(IBrush? brush)
+    {
+        return Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+    }
+
     private static Func<string, CancellationToken, Task<IPAddress[]>> PublicDns()
     {
         return (_, _) => Task.FromResult(new[] { PublicAddress });
@@ -141,12 +156,68 @@ public sealed class DemoLinkCardInsertionTests
             Assert.True(flyout.IsOpen);
             Assert.Contains("URL", model.Status);
             Assert.True(form.AddButton.IsEnabled);
-            Assert.Equal(22, model.Editor.Blocks.Count);
+            Assert.Equal(25, model.Editor.Blocks.Count);
 
             form.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Pump(window);
             Assert.False(flyout.IsOpen);
-            Assert.Equal(22, model.Editor.Blocks.Count);
+            Assert.Equal(25, model.Editor.Blocks.Count);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void AddLinkFlyoutUsesOverlaySurfaceAndFormTokens()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Pump(window);
+            var (button, flyout) = FindAddLinkButton(view);
+            Assert.Equal(Colors.Transparent, ColorOf(button.Background));
+            Assert.Equal(Color.Parse("#FF7D7A75"), ColorOf(button.Foreground));
+            Assert.Equal(14d, button.FontSize);
+            Assert.Equal(28d, button.Height);
+            Assert.Equal(new CornerRadius(6), button.CornerRadius);
+            Assert.Equal("Add link", AutomationProperties.GetName(button));
+
+            OpenFlyout(button, flyout, window);
+            var form = FindForm(flyout);
+            var presenter = Assert.Single(form.Root.GetVisualAncestors().OfType<FlyoutPresenter>());
+            Assert.Equal(Color.Parse("#FFFFFFFF"), ColorOf(presenter.Background));
+            Assert.Equal(Color.Parse("#FFE6E5E3"), ColorOf(presenter.BorderBrush));
+            Assert.Equal(new Thickness(1), presenter.BorderThickness);
+            Assert.Equal(new CornerRadius(10), presenter.CornerRadius);
+            Assert.Equal(new Thickness(12), presenter.Padding);
+
+            var labels = form.Root.GetLogicalDescendants().OfType<TextBlock>()
+                .Where(label => label.Classes.Contains("link-form-label"))
+                .ToList();
+            Assert.Equal(2, labels.Count);
+            Assert.All(labels, label =>
+            {
+                Assert.Equal(12d, label.FontSize);
+                Assert.Equal(Color.Parse("#FF7D7A75"), ColorOf(label.Foreground));
+            });
+            Assert.Equal(Color.Parse("#FFF9F8F7"), ColorOf(form.UrlBox.Background));
+            Assert.Equal(Color.Parse("#FF2C2C2B"), ColorOf(form.UrlBox.Foreground));
+            Assert.Equal(Color.Parse("#FFE6E5E3"), ColorOf(form.UrlBox.BorderBrush));
+            Assert.Equal(new CornerRadius(6), form.UrlBox.CornerRadius);
+            Assert.Equal(12d, form.UrlBox.FontSize);
+            Assert.Equal(Color.Parse("#FFF9F8F7"), ColorOf(form.KindBox.Background));
+            Assert.Equal(Color.Parse("#FF2C2C2B"), ColorOf(form.KindBox.Foreground));
+            Assert.Equal(new CornerRadius(6), form.KindBox.CornerRadius);
+            Assert.Equal(12d, form.KindBox.FontSize);
+            Assert.Equal(Colors.Transparent, ColorOf(form.AddButton.Background));
+            Assert.Equal(14d, form.AddButton.FontSize);
+            Assert.Equal(28d, form.AddButton.Height);
+            Assert.Equal(new CornerRadius(6), form.AddButton.CornerRadius);
+            Assert.Equal("Add link card", AutomationProperties.GetName(form.AddButton));
+            Assert.Equal("Cancel add link", AutomationProperties.GetName(form.CancelButton));
         }
         finally
         {
@@ -164,7 +235,7 @@ public sealed class DemoLinkCardInsertionTests
             Pump(window);
             var model = Assert.IsType<DemoViewModel>(view.DataContext);
             var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
-            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(21), 0)));
+            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(24), 0)));
             Pump(window);
 
             var (button, flyout) = FindAddLinkButton(view);
@@ -176,10 +247,10 @@ public sealed class DemoLinkCardInsertionTests
             Pump(window);
 
             Assert.False(flyout.IsOpen);
-            Assert.Equal(23, model.Editor.Blocks.Count);
-            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[21]);
+            Assert.Equal(26, model.Editor.Blocks.Count);
+            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[24]);
             Assert.True(inserted.IsVideo);
-            Assert.Equal(new NodePath(21), inserted.Path);
+            Assert.Equal(new NodePath(24), inserted.Path);
             Assert.Equal("https://www.youtube.com/watch?v=6Z9pQ4y1k2M", inserted.Url);
             Assert.Equal("YouTube", inserted.SiteName);
             Assert.Equal("youtube", inserted.Provider);
@@ -187,9 +258,9 @@ public sealed class DemoLinkCardInsertionTests
             Assert.Equal(string.Empty, inserted.Title);
             Assert.Equal(string.Empty, inserted.Description);
             Assert.Equal(string.Empty, inserted.FileName);
-            var following = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[22]);
-            Assert.Equal(new NodePath(22), following.Path);
-            Assert.Equal(new NodePath(22), model.Editor.Selection!.Start.Path);
+            var following = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[25]);
+            Assert.Equal(new NodePath(25), following.Path);
+            Assert.Equal(new NodePath(25), model.Editor.Selection!.Start.Path);
             Assert.IsType<LinkCardBlockView>(editorView.Surface.FindBlockView(inserted));
             Assert.Contains("video", model.Status);
             Assert.True(editorView.Surface.IsFocused);
@@ -210,7 +281,7 @@ public sealed class DemoLinkCardInsertionTests
             Pump(window);
             var model = Assert.IsType<DemoViewModel>(view.DataContext);
             var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
-            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(21), 0)));
+            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(24), 0)));
             Pump(window);
 
             var (button, flyout) = FindAddLinkButton(view);
@@ -222,10 +293,10 @@ public sealed class DemoLinkCardInsertionTests
             Pump(window);
 
             Assert.False(flyout.IsOpen);
-            Assert.Equal(23, model.Editor.Blocks.Count);
-            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[21]);
+            Assert.Equal(26, model.Editor.Blocks.Count);
+            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[24]);
             Assert.True(inserted.IsPdf);
-            Assert.Equal(new NodePath(21), inserted.Path);
+            Assert.Equal(new NodePath(24), inserted.Path);
             Assert.Equal("https://example.com/files/report.pdf", inserted.Url);
             Assert.Equal("example.com", inserted.SiteName);
             Assert.Equal("report.pdf", inserted.FileName);
@@ -233,9 +304,9 @@ public sealed class DemoLinkCardInsertionTests
             Assert.Equal(string.Empty, inserted.Description);
             Assert.Equal(string.Empty, inserted.Provider);
             Assert.Equal(string.Empty, inserted.ThumbnailUrl);
-            var following = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[22]);
-            Assert.Equal(new NodePath(22), following.Path);
-            Assert.Equal(new NodePath(22), model.Editor.Selection!.Start.Path);
+            var following = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[25]);
+            Assert.Equal(new NodePath(25), following.Path);
+            Assert.Equal(new NodePath(25), model.Editor.Selection!.Start.Path);
             Assert.IsType<LinkCardBlockView>(editorView.Surface.FindBlockView(inserted));
             Assert.Contains("PDF", model.Status);
             Assert.True(editorView.Surface.IsFocused);
@@ -267,7 +338,7 @@ public sealed class DemoLinkCardInsertionTests
             Pump(window);
             var model = Assert.IsType<DemoViewModel>(view.DataContext);
             var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
-            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(21), 0)));
+            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(24), 0)));
             Pump(window);
 
             var (button, flyout) = FindAddLinkButton(view);
@@ -280,10 +351,10 @@ public sealed class DemoLinkCardInsertionTests
 
             Assert.False(flyout.IsOpen);
             Assert.Equal(1, handler.RequestCount);
-            Assert.Equal(23, model.Editor.Blocks.Count);
-            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[21]);
+            Assert.Equal(26, model.Editor.Blocks.Count);
+            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[24]);
             Assert.True(inserted.IsBookmark);
-            Assert.Equal(new NodePath(21), inserted.Path);
+            Assert.Equal(new NodePath(24), inserted.Path);
             Assert.Equal("https://example.com/article", inserted.Url);
             Assert.Equal("Fetched title", inserted.Title);
             Assert.Equal("Fetched description", inserted.Description);
@@ -292,9 +363,9 @@ public sealed class DemoLinkCardInsertionTests
             Assert.Equal(string.Empty, inserted.Provider);
             Assert.Equal(string.Empty, inserted.FileName);
             Assert.True(inserted.HasDescription);
-            var following = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[22]);
-            Assert.Equal(new NodePath(22), following.Path);
-            Assert.Equal(new NodePath(22), model.Editor.Selection!.Start.Path);
+            var following = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[25]);
+            Assert.Equal(new NodePath(25), following.Path);
+            Assert.Equal(new NodePath(25), model.Editor.Selection!.Start.Path);
             Assert.IsType<LinkCardBlockView>(editorView.Surface.FindBlockView(inserted));
             Assert.Contains("bookmark", model.Status);
             Assert.True(editorView.Surface.IsFocused);
@@ -317,7 +388,7 @@ public sealed class DemoLinkCardInsertionTests
             Pump(window);
             var model = Assert.IsType<DemoViewModel>(view.DataContext);
             var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
-            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(21), 0)));
+            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(24), 0)));
             Pump(window);
 
             var (button, flyout) = FindAddLinkButton(view);
@@ -329,10 +400,10 @@ public sealed class DemoLinkCardInsertionTests
 
             Assert.False(flyout.IsOpen);
             Assert.Equal(1, handler.RequestCount);
-            Assert.Equal(23, model.Editor.Blocks.Count);
-            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[21]);
+            Assert.Equal(26, model.Editor.Blocks.Count);
+            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[24]);
             Assert.True(inserted.IsBookmark);
-            Assert.Equal(new NodePath(21), inserted.Path);
+            Assert.Equal(new NodePath(24), inserted.Path);
             Assert.Equal("https://www.example.com/missing", inserted.Url);
             Assert.Equal(string.Empty, inserted.Title);
             Assert.Equal(string.Empty, inserted.Description);
@@ -343,7 +414,7 @@ public sealed class DemoLinkCardInsertionTests
             Assert.Equal(string.Empty, inserted.FileName);
             Assert.Contains("Could not fetch", model.Status);
             Assert.Contains("preview", model.Status);
-            Assert.Equal(new NodePath(22), model.Editor.Selection!.Start.Path);
+            Assert.Equal(new NodePath(25), model.Editor.Selection!.Start.Path);
             Assert.IsType<LinkCardBlockView>(editorView.Surface.FindBlockView(inserted));
             Assert.True(editorView.Surface.IsFocused);
         }
@@ -386,14 +457,14 @@ public sealed class DemoLinkCardInsertionTests
             Assert.True(form.CancelButton.IsEnabled);
             Assert.Equal("Fetching link preview...", model.Status);
             Assert.Equal(1, handler.RequestCount);
-            Assert.Equal(22, model.Editor.Blocks.Count);
+            Assert.Equal(25, model.Editor.Blocks.Count);
 
             form.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Pump(window);
             Assert.False(flyout.IsOpen);
             Assert.True(form.AddButton.IsEnabled);
             Assert.True(cancellationObserved.Task.IsCompleted);
-            Assert.Equal(22, model.Editor.Blocks.Count);
+            Assert.Equal(25, model.Editor.Blocks.Count);
         }
         finally
         {
@@ -421,9 +492,9 @@ public sealed class DemoLinkCardInsertionTests
             });
             Pump(window);
             Assert.False(flyout.IsOpen);
-            Assert.Equal(22, model.Editor.Blocks.Count);
+            Assert.Equal(25, model.Editor.Blocks.Count);
 
-            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(21), 0)));
+            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(24), 0)));
             Pump(window);
             OpenFlyout(button, flyout, window);
             Assert.Equal(0, form.KindBox.SelectedIndex);
@@ -437,8 +508,8 @@ public sealed class DemoLinkCardInsertionTests
             Pump(window);
 
             Assert.False(flyout.IsOpen);
-            Assert.Equal(23, model.Editor.Blocks.Count);
-            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[21]);
+            Assert.Equal(26, model.Editor.Blocks.Count);
+            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[24]);
             Assert.True(inserted.IsPdf);
             Assert.Equal("enter.pdf", inserted.FileName);
             Assert.Contains("PDF", model.Status);
@@ -496,7 +567,7 @@ public sealed class DemoLinkCardInsertionTests
             Assert.True(flyout.IsOpen);
             Assert.True(form.AddButton.IsEnabled);
             Assert.Contains("read-only", model.Status);
-            Assert.Equal(22, model.Editor.Blocks.Count);
+            Assert.Equal(25, model.Editor.Blocks.Count);
         }
         finally
         {

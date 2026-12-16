@@ -10,7 +10,16 @@ internal static class SampleDocument
     {
         var nodes = new Node[]
         {
-            Heading(1, "Unieditor Demo"),
+            new Node(
+                BlockTypes.Paragraph,
+                delta: TextDelta.FromPlainText(
+                    "Unieditor is a quiet, block-based editor. Everything on this page is editable, so click into any line and start typing.")),
+            new Node(
+                BlockTypes.Callout,
+                attributes: Attrs((AttributeKeys.Icon, "💡")),
+                delta: TextDelta.FromPlainText(
+                    "Type '/' to insert blocks. Select text for formatting.")),
+            Heading(2, "Text and formatting"),
             new Node(
                 BlockTypes.Paragraph,
                 delta: new TextDelta(
@@ -31,12 +40,6 @@ internal static class SampleDocument
                     new TextInsert(", "),
                     new TextInsert("highlighted text", Attrs((InlineKeys.BgColor, "#FDE68A"))),
                     new TextInsert("."))),
-            new Node(
-                BlockTypes.Code,
-                attributes: Attrs((AttributeKeys.Language, "csharp")),
-                delta: new TextDelta(
-                    new TextInsert("var blocks = new[] { \"code\", \"callout\", \"columns\" };\n"),
-                    new TextInsert("Console.WriteLine(string.Join(\", \", blocks));"))),
             Heading(2, "Lists and structure"),
             new Node(
                 BlockTypes.BulletedList,
@@ -64,14 +67,12 @@ internal static class SampleDocument
                     new TextInsert("out of the way", Attrs((InlineKeys.Italic, true))),
                     new TextInsert(" of the writing."))),
             new Node(
-                BlockTypes.Callout,
-                attributes: Attrs(
-                    (AttributeKeys.Icon, "💡"),
-                    (AttributeKeys.BackgroundColor, "#FEF3C7")),
+                BlockTypes.Code,
+                attributes: Attrs((AttributeKeys.Language, "csharp")),
                 delta: new TextDelta(
-                    new TextInsert("Callouts highlight "),
-                    new TextInsert("one idea", Attrs((InlineKeys.Bold, true))),
-                    new TextInsert(" without breaking the reading flow."))),
+                    new TextInsert("var blocks = new[] { \"code\", \"callout\", \"columns\" };\n"),
+                    new TextInsert("Console.WriteLine(string.Join(\", \", blocks));"))),
+            Heading(2, "Columns"),
             new Node(
                 BlockTypes.ColumnList,
                 children:
@@ -99,8 +100,7 @@ internal static class SampleDocument
                                 delta: TextDelta.FromPlainText("Continue in the right cell")),
                         ]),
                 ]),
-            new Node(BlockTypes.Divider),
-            Heading(3, "Keep writing"),
+            Heading(2, "Math"),
             new Node(
                 BlockTypes.Paragraph,
                 delta: TextDelta.FromPlainText(
@@ -116,6 +116,8 @@ internal static class SampleDocument
                         InlineMathFormat.Placeholder,
                         InlineMathFormat.CreateAttributes("E = mc^2")),
                     new TextInsert(" renders in a sentence, and this paragraph is editable."))),
+            new Node(BlockTypes.Divider),
+            Heading(2, "Link cards"),
             new Node(
                 BlockTypes.Paragraph,
                 delta: TextDelta.FromPlainText(
@@ -145,7 +147,11 @@ internal static class SampleDocument
                 delta: TextDelta.Empty),
         };
 
-        return new Document(new Node(BlockTypes.Page, children: nodes));
+        var pageAttributes = Attrs(
+            (AttributeKeys.PageTitle, "Welcome to Unieditor"),
+            (AttributeKeys.PageIcon, "📔"),
+            (AttributeKeys.PageCover, "violet"));
+        return new Document(new Node(BlockTypes.Page, attributes: pageAttributes, children: nodes));
     }
 
     private static Node Heading(int level, string text)

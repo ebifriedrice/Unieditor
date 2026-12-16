@@ -1,40 +1,87 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Style Selector="UserControl.main-view">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Unieditor.Demo">
+  <Style Selector="local|MainView.main-view">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+  </Style>
+
+  <Style Selector="Grid.main-view">
     <Setter Property="Background" Value="{DynamicResource UnieditorBackgroundBrush}" />
   </Style>
 
   <Style Selector="Border.host-bar">
-    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderSecondaryBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
     <Setter Property="Padding" Value="12,8" />
-  </Style>
-
-  <Style Selector="StackPanel.host-bar-layout">
-    <Setter Property="Spacing" Value="6" />
+    <Setter Property="MinHeight" Value="44" />
   </Style>
 
   <Style Selector="WrapPanel.host-bar-row">
-    <Setter Property="ItemSpacing" Value="8" />
-    <Setter Property="LineSpacing" Value="8" />
+    <Setter Property="ItemSpacing" Value="2" />
+    <Setter Property="LineSpacing" Value="4" />
   </Style>
 
   <Style Selector="TextBlock.host-title">
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
-    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontSize" Value="15" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
-    <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="Margin" Value="0,0,4,0" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="0,4,12,0" />
   </Style>
 
   <Style Selector="Button.host-action">
-    <Setter Property="Padding" Value="10,4" />
-    <Setter Property="MinHeight" Value="30" />
-    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorSecondaryTextBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="MinWidth" Value="0" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
-    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.host-action:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+  </Style>
+  <Style Selector="Button.host-action:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPressedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+  </Style>
+  <Style Selector="Button.host-action:focus-visible">
+    <Setter Property="Background" Value="{DynamicResource UnieditorHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderStrongBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+  </Style>
+  <Style Selector="Button.host-action:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorDisabledTextBrush}" />
+    <Setter Property="Opacity" Value="0.6" />
   </Style>
 
   <Style Selector="TextBlock.host-status">
@@ -42,14 +89,30 @@
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorMutedTextBrush}" />
     <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Margin" Value="0,4,0,0" />
   </Style>
 
   <Style Selector="FlyoutPresenter.link-form-presenter">
-    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRadius}" />
     <Setter Property="Padding" Value="12" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                BoxShadow="{DynamicResource UnieditorOverlayShadow}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
   </Style>
 
   <Style Selector="StackPanel.link-form">
@@ -61,20 +124,27 @@
   <Style Selector="TextBlock.link-form-label">
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
   </Style>
 
   <Style Selector="TextBox.link-form-input">
-    <Setter Property="Background" Value="{DynamicResource UnieditorBackgroundBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRowCornerRadius}" />
+    <Setter Property="Padding" Value="8,6" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
     <Setter Property="MinWidth" Value="216" />
   </Style>
 
   <Style Selector="ComboBox.link-form-select">
+    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRowCornerRadius}" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
