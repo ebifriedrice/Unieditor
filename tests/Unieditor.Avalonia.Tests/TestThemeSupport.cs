@@ -17,6 +17,10 @@ internal static class TestThemeSupport
     public static void ApplyTheme(Window window, ResourceDictionary? overrides = null)
     {
         window.Resources.MergedDictionaries.Add(new UnieditorTheme());
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(BaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorIcons.axaml"),
+        });
         if (overrides is not null)
         {
             window.Resources.MergedDictionaries.Add(overrides);
@@ -34,6 +38,10 @@ internal static class TestThemeSupport
         window.Styles.Add(new StyleInclude(BaseUri)
         {
             Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(BaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml"),
         });
     }
 

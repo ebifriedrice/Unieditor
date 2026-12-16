@@ -1,16 +1,22 @@
 <!--
   Selection toolbar styles and ToolbarButton control theme for Unieditor. Merge the semantic
-  tokens first and include this sheet after the control themes and block styles (and after a
-  base theme such as FluentTheme):
+  tokens and icon dictionary first and include this sheet after the control themes and block
+  styles, followed by the overlay styles, after a base theme such as FluentTheme:
 
       <Application.Resources>
-        <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
+        <ResourceDictionary>
+          <ResourceDictionary.MergedDictionaries>
+            <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
+            <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorIcons.axaml" />
+          </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
       </Application.Resources>
       <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml" />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml" />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml" />
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml" />
       </Application.Styles>
 
   Every selector targets a semantic class or control type and pulls brushes, radii, spacing

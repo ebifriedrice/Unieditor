@@ -6,6 +6,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
+        <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorIcons.axaml" />
         <ResourceInclude Source="avares://Unieditor.Demo/Themes/DemoBrand.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
@@ -15,6 +16,7 @@
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml" />
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml" />
     <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml" />
+    <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml" />
     <StyleInclude Source="avares://Unieditor.Demo/Themes/DemoStyles.axaml" />
   </Application.Styles>
 </Application>
