@@ -139,6 +139,44 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
         return defaultValue;
     }
 
+    /// <summary>
+    /// Reads a 64-bit integer attribute. Values stored as JSON numbers are accepted when they
+    /// fit in <see cref="long"/>; missing keys, non-numeric values and out-of-range numbers
+    /// return <paramref name="defaultValue"/>.
+    /// </summary>
+    public long GetLong(string key, long defaultValue = 0)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!_values.TryGetValue(key, out var node))
+        {
+            return defaultValue;
+        }
+
+        if (node is JsonValue jsonValue)
+        {
+            if (jsonValue.TryGetValue<long>(out var longValue))
+            {
+                return longValue;
+            }
+
+            if (jsonValue.TryGetValue<int>(out var intValue))
+            {
+                return intValue;
+            }
+
+            if (jsonValue.TryGetValue<double>(out var doubleValue) &&
+                double.IsFinite(doubleValue) &&
+                Math.Floor(doubleValue) == doubleValue &&
+                doubleValue >= long.MinValue &&
+                doubleValue <= long.MaxValue)
+            {
+                return (long)doubleValue;
+            }
+        }
+
+        return defaultValue;
+    }
+
     public Attributes Set(string key, JsonNode? value)
     {
         ArgumentNullException.ThrowIfNull(key);

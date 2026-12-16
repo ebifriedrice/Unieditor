@@ -155,4 +155,22 @@ public sealed class AttributesTests
         Assert.True(value!.AsObject()["nested"]!.GetValue<bool>());
         Assert.False(attributes.TryGetValue("missing", out _));
     }
+
+    [Fact]
+    public void GetLongReadsIntegralJsonNumbersWithinRange()
+    {
+        var attributes = Attributes.Empty
+            .Set("long", JsonValue.Create(5_000_000_000L))
+            .Set("int", JsonValue.Create(42))
+            .Set("double", JsonValue.Create(12.0))
+            .Set("fraction", JsonValue.Create(1.5))
+            .Set("text", JsonValue.Create("100"));
+
+        Assert.Equal(5_000_000_000L, attributes.GetLong("long"));
+        Assert.Equal(42L, attributes.GetLong("int"));
+        Assert.Equal(12L, attributes.GetLong("double"));
+        Assert.Equal(7L, attributes.GetLong("fraction", 7));
+        Assert.Equal(8L, attributes.GetLong("text", 8));
+        Assert.Equal(9L, attributes.GetLong("missing", 9));
+    }
 }
