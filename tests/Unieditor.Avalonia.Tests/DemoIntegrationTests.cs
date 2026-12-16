@@ -220,6 +220,32 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
+    public void MainViewWrapsContentInResizeAwareInputPaneDecorator()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var decorator = Assert.Single(
+                view.GetVisualDescendants().OfType<InputPaneAwareDecorator>());
+            Assert.Equal(InputPaneAwareBehavior.Resize, decorator.Behavior);
+            Assert.Equal(view.Bounds.Width, decorator.Bounds.Width, precision: 1);
+            Assert.Equal(view.Bounds.Height, decorator.Bounds.Height, precision: 1);
+
+            var mainRoot = Assert.IsType<Grid>(decorator.Child);
+            Assert.Contains("main-view", mainRoot.Classes);
+            Assert.Equal(decorator.Bounds.Width, mainRoot.Bounds.Width, precision: 1);
+            Assert.Equal(decorator.Bounds.Height, mainRoot.Bounds.Height, precision: 1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void MainViewHostStripUsesSlimGhostActions()
     {
         var view = new MainView();
