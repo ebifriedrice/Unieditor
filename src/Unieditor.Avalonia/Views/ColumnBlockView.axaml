@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             x:Class="Unieditor.Avalonia.Views.ColumnBlockView"
+             x:DataType="blocks:ColumnBlockViewModel"
+             Classes="block-view column-block">
+  <controls:BlockListView Classes="column-children"
+                          Blocks="{Binding Children}"
+                          IsVisible="{Binding HasChildren}" />
+</UserControl>
