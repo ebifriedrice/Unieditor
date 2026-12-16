@@ -5,7 +5,9 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
+using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Blocks;
@@ -85,6 +87,7 @@ public partial class UnieditorView : UserControl
     {
         InitializeComponent();
         ConfigureGutterHints();
+        ApplyDragCursorState();
         PART_InsertMenu.ItemChosen += OnInsertMenuItemChosen;
         PART_InsertMenu.DismissRequested += OnInsertMenuDismissRequested;
         PART_ActionsMenu.ActionApplied += OnActionsMenuActionApplied;
@@ -128,6 +131,31 @@ public partial class UnieditorView : UserControl
         AutomationProperties.SetName(PART_GutterDragHandle, TooltipHint.AccessibleNameOf(dragHint));
     }
 
+    private void ApplyDragCursorState()
+    {
+        bool grabbing = _dragActive && _dragPointer is not null;
+        var dragHandleCursor = grabbing ? EditorCursors.Grabbing : EditorCursors.Grab;
+        if (dragHandleCursor is not null)
+        {
+            PART_GutterDragHandle.Cursor = dragHandleCursor;
+        }
+
+        if (grabbing)
+        {
+            var grabbingCursor = EditorCursors.Grabbing;
+            if (grabbingCursor is not null)
+            {
+                Cursor = grabbingCursor;
+            }
+        }
+        else
+        {
+            ClearValue(CursorProperty);
+        }
+
+        PART_Surface.SetBlockDragCursor(grabbing);
+    }
+
     public EditorViewModel? Editor
     {
         get => GetValue(EditorProperty);
@@ -168,6 +196,12 @@ public partial class UnieditorView : UserControl
 
     /// <summary>True while the gutter controls are visible for the hovered block.</summary>
     public bool IsGutterVisible => _gutterVisible && PART_GutterOverlay.IsVisible;
+
+    /// <summary>True while a gutter block drag has crossed its movement threshold.</summary>
+    public bool IsBlockDragActive => _dragActive && _dragPointer is not null;
+
+    /// <summary>Semantic cursor state currently applied to the editor surface.</summary>
+    public EditorCursorKind SurfaceCursorKind => PART_Surface.CurrentCursorKind;
 
     /// <summary>The block currently owning the gutter handles, or null when hidden.</summary>
     public BlockViewModel? GutterBlock => _hoveredBlock;
@@ -1109,6 +1143,11 @@ public partial class UnieditorView : UserControl
         _lastPointerType = e.Pointer.Type;
         _hasPointerPoint = true;
 
+        if (!IsPointerOverSurface(e.Source))
+        {
+            PART_Surface.ClearHoverCursor();
+        }
+
         if (_dragPointer is not null && ReferenceEquals(e.Pointer, _dragPointer))
         {
             HandleDragPointerMoved(e, pointInView);
@@ -1180,6 +1219,24 @@ public partial class UnieditorView : UserControl
         }
 
         HideGutterCore();
+    }
+
+    private bool IsPointerOverSurface(object? source)
+    {
+        if (source is not Visual visual)
+        {
+            return false;
+        }
+
+        for (Visual? current = visual; current is not null; current = current.GetVisualParent())
+        {
+            if (ReferenceEquals(current, PART_Surface))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void UpdateGutterHover(Point pointInView, PointerType pointerType, bool allowPinnedMenus)
@@ -1813,6 +1870,7 @@ public partial class UnieditorView : UserControl
 
             _dragActive = true;
             BeginDragVisuals();
+            ApplyDragCursorState();
             if (_dragPointer is null)
             {
                 return;
@@ -2061,6 +2119,8 @@ public partial class UnieditorView : UserControl
         {
             pointer.Capture(null);
         }
+
+        ApplyDragCursorState();
     }
 
     private void OnDragPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)

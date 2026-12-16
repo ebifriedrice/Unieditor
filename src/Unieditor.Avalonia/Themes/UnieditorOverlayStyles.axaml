@@ -538,9 +538,6 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
     <Setter Property="Opacity" Value="{DynamicResource UnieditorOverlayDisabledOpacity}" />
   </Style>
-  <Style Selector="Button.gutter-button.drag-handle">
-    <Setter Property="Cursor" Value="SizeAll" />
-  </Style>
   <Style Selector="Button.gutter-button controls|Icon">
     <Setter Property="Size" Value="{DynamicResource UnieditorGutterIconSize}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorGutterForegroundBrush}" />
