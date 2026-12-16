@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Unieditor.Core.Blocks;
@@ -32,6 +33,7 @@ public sealed class SlashCommandSession : ObservableObject
         ArgumentNullException.ThrowIfNull(editor);
         _editor = editor;
         Menu = new BlockInsertMenuViewModel();
+        _editor.PropertyChanged += OnEditorPropertyChanged;
     }
 
     public BlockInsertMenuViewModel Menu { get; }
@@ -279,6 +281,14 @@ public sealed class SlashCommandSession : ObservableObject
         var query = text.Substring(_startOffset + 1, caretOffset - _startOffset - 1);
         Query = query;
         Menu.SetQuery(query);
+    }
+
+    private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(EditorViewModel.IsEditable) && !_editor.IsEditable)
+        {
+            Dismiss();
+        }
     }
 
     private void OpenSession(NodePath blockPath, Node node, int slashOffset, string query)
