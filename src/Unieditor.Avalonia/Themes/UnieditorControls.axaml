@@ -68,6 +68,7 @@
         <Setter Property="BoldFontWeight" Value="{DynamicResource UnieditorBoldFontWeight}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource UnieditorSelectionBrush}" />
         <Setter Property="CaretBrush" Value="{DynamicResource UnieditorCaretBrush}" />
+        <Setter Property="PlaceholderBrush" Value="{DynamicResource UnieditorPlaceholderBrush}" />
         <Setter Property="CompositionBrush" Value="{DynamicResource UnieditorCompositionBrush}" />
         <Setter Property="CaretWidth" Value="{DynamicResource UnieditorCaretWidth}" />
         <Setter Property="LinkBrush" Value="{DynamicResource UnieditorLinkBrush}" />
