@@ -167,6 +167,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         IsStrikethroughActive = FormattingCommands.IsStrikethroughActive(State);
         IsInlineCodeActive = FormattingCommands.IsCodeActive(State);
         OnPropertyChanged(nameof(Selection));
+        UpdateOverlays();
     }
 
     private void ReconcileDocument()
