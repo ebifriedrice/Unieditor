@@ -119,4 +119,48 @@ public sealed class SlashCommandTriggerTests
         Assert.False(noTextEditor.Slash.IsOpen);
         Assert.Equal(0, noTextEditor.State.History.UndoCount);
     }
+
+    [Fact]
+    public void TryOpenAtOpensExistingSlashWithQueryAndRejectsInvalidPositions()
+    {
+        var editor = SlashTestHelpers.EditorAt("/head", 5);
+
+        Assert.True(editor.TryOpenAt(new NodePath(0), 0));
+
+        Assert.True(editor.Slash.IsOpen);
+        Assert.Equal("head", editor.Slash.Query);
+        Assert.Equal("head", editor.Slash.Menu.Query);
+        Assert.Equal(
+            [BlockInsertKind.Heading1, BlockInsertKind.Heading2, BlockInsertKind.Heading3],
+            editor.Slash.Menu.Items.Select(item => item.Kind));
+        Assert.Equal(BlockInsertKind.Heading1, editor.Slash.Menu.SelectedItem?.Kind);
+        Assert.Equal(new NodePath(0), editor.Slash.BlockPath);
+        Assert.Equal(0, editor.Slash.StartOffset);
+        Assert.Equal("/head", SlashTestHelpers.BlockText(editor.State.Document, new NodePath(0)));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 5)),
+            editor.State.Selection);
+
+        var notSlash = SlashTestHelpers.EditorAt("abc", 2);
+        Assert.False(notSlash.Slash.TryOpenAt(new NodePath(0), 0));
+        Assert.False(notSlash.Slash.TryOpenAt(new NodePath(0), 3));
+        Assert.False(notSlash.Slash.TryOpenAt(new NodePath(0), -1));
+        Assert.False(notSlash.Slash.TryOpenAt(NodePath.Root, 0));
+        Assert.False(notSlash.Slash.TryOpenAt(new NodePath(9), 0));
+        Assert.False(notSlash.Slash.IsOpen);
+
+        var beforeSlash = SlashTestHelpers.EditorAt("/head", 0);
+        Assert.False(beforeSlash.TryOpenAt(new NodePath(0), 0));
+        Assert.False(beforeSlash.Slash.IsOpen);
+
+        var rangedState = TestHelpers.Ranged(
+            TestHelpers.Page(TestHelpers.Paragraph("/head")),
+            new NodePath(0),
+            0,
+            new NodePath(0),
+            2);
+        var rangedEditor = new EditorViewModel(rangedState);
+        Assert.False(rangedEditor.TryOpenAt(new NodePath(0), 0));
+        Assert.False(rangedEditor.Slash.IsOpen);
+    }
 }
