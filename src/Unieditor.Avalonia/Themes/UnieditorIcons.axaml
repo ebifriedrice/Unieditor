@@ -1,0 +1,69 @@
+<!--
+  Semantic icon resources for Unieditor. Merge this dictionary alongside the theme tokens:
+
+      <Application.Resources>
+        <ResourceDictionary>
+          <ResourceDictionary.MergedDictionaries>
+            <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
+            <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorIcons.axaml" />
+          </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+      </Application.Resources>
+
+  Vector icons are 24x24 stroke paths stored under the UnieditorIcon{Key} naming convention
+  (for example "plus" -> UnieditorIconPlus, "drag-handle" -> UnieditorIconDragHandle). The
+  Icon control normalizes semantic keys from any casing/separator style, draws the geometry
+  with a round 2-unit pen scaled to the requested icon size, and never bakes in a palette:
+  color always comes from Foreground.
+
+  A few letterform marks that would look muddy as vector outlines (H1/H2/H3, B/I/U/S, 1. and
+  </>) instead live as resource-driven glyph strings under UnieditorIconGlyph{Key}. Keeping
+  both conventions in this dictionary means views only ever refer to semantic IconKey values.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Block insert catalog icons. -->
+  <StreamGeometry x:Key="UnieditorIconText">M5 7h14 M5 12h14 M5 17h10</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconBulleted">M5 7h.01 M5 12h.01 M5 17h.01 M9 7h10 M9 12h10 M9 17h10</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconTodo">M5 5h14v14H5z M8.5 12l2.5 2.5l4.5-5</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconQuote">M9 8H5v5h4v-1c0 2-1 3-3 4 M19 8h-4v5h4v-1c0 2-1 3-3 4</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconDivider">M4 12h16</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconCallout">M4 5h16v11H9l-4 3v-3H4z M12 8v4 M12 15h.01</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconCode">M8 8l-4 4l4 4 M16 8l4 4l-4 4 M13.5 6l-3 12</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconMath">M17 6H7l5 6l-5 6h10</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconColumns2">M4 5h6v14H4z M14 5h6v14h-6z</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconColumns3">M3 5h4v14H3z M10 5h4v14h-4z M17 5h4v14h-4z</StreamGeometry>
+
+  <!-- Action and chrome icons. -->
+  <StreamGeometry x:Key="UnieditorIconPlus">M12 5v14 M5 12h14</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconDragHandle">M9 7h.01 M15 7h.01 M9 12h.01 M15 12h.01 M9 17h.01 M15 17h.01</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconMoreHorizontal">M6 12h.01 M12 12h.01 M18 12h.01</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconChevronDown">M6 9l6 6l6-6</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconChevronRight">M9 6l6 6l-6 6</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconClose">M6 6l12 12 M18 6L6 18</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconSearch">M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13z M15.5 15.5L20 20</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconLink">M10 13a5 5 0 0 0 7.54 .54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconTurnInto">M4 7h8a4 4 0 0 1 4 4v4 M12 15l4 4l4-4</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconDuplicate">M8 8h11v12H8z M5 16H4V4h12v3</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconTrash">M4 7h16 M9 7V5h6v2 M6 7l1 13h10l1-13 M10 11v6 M14 11v6</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconMoveUp">M12 19V5 M6 11l6-6l6 6</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconMoveDown">M12 5v14 M6 13l6 6l6-6</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconMove">M12 3v18 M3 12h18 M9 6l3-3l3 3 M9 18l3 3l3-3 M6 9l-3 3l3 3 M18 9l3 3l-3 3</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconCopy">M8 6h8v15H8z M10 4h4v2h-4z M10 10h4 M10 14h4</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconInsertAbove">M4 4h16 M12 20V8 M7 13l5-5l5 5</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconInsertBelow">M4 20h16 M12 4v12 M7 11l5 5l5-5</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconColor">M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M7.5 11h.01 M11 8h.01 M15.5 8.5h.01 M9.5 15.5h.01</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconCheck">M5 12.5l4.5 4.5L19 7.5</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconReset">M4 4v5h5 M5.5 15a8 8 0 1 0 2-8.4L4 9</StreamGeometry>
+
+  <!-- Resource-driven glyph fallbacks for letterform-heavy marks. -->
+  <x:String x:Key="UnieditorIconGlyphHeading1">H1</x:String>
+  <x:String x:Key="UnieditorIconGlyphHeading2">H2</x:String>
+  <x:String x:Key="UnieditorIconGlyphHeading3">H3</x:String>
+  <x:String x:Key="UnieditorIconGlyphNumbered">1.</x:String>
+  <x:String x:Key="UnieditorIconGlyphBold">B</x:String>
+  <x:String x:Key="UnieditorIconGlyphItalic">I</x:String>
+  <x:String x:Key="UnieditorIconGlyphUnderline">U</x:String>
+  <x:String x:Key="UnieditorIconGlyphStrikethrough">S</x:String>
+  <x:String x:Key="UnieditorIconGlyphCodeInline">&lt;/&gt;</x:String>
+</ResourceDictionary>
