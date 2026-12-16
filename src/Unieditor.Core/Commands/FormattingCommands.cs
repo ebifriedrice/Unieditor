@@ -79,6 +79,35 @@ public static class FormattingCommands
     }
 
     /// <summary>
+    /// Sets the inline font color on the selected range, or stores a pending caret override
+    /// when the selection is collapsed. The color is trimmed and may be any non-empty string
+    /// such as a CSS hex value or named color; null, empty or whitespace-only input removes
+    /// the color. Range formatting preserves unrelated attributes and records one structural
+    /// undo step, while collapsed formatting records no history and follows the pending-mark
+    /// conventions of <see cref="SetInlineAttribute"/>. Returns false when nothing changed.
+    /// </summary>
+    public static bool SetTextColor(EditorState state, string? color)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var normalized = NormalizeInlineValue(color);
+        return SetInlineAttribute(
+            state,
+            InlineKeys.FontColor,
+            normalized is null ? null : JsonValue.Create(normalized));
+    }
+
+    /// <summary>
+    /// Removes the inline font color from the selected range, or suppresses inherited color
+    /// with a pending mark at a collapsed caret. Returns false when there was nothing to
+    /// change.
+    /// </summary>
+    public static bool RemoveTextColor(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return SetTextColor(state, null);
+    }
+
+    /// <summary>
     /// Returns true when the mark is active across the selection. A collapsed caret checks the
     /// pending override first and then the inherited character formatting. A range is active
     /// only when every non-empty selected character has a truthy value for the mark; mixed,
@@ -434,6 +463,12 @@ public static class FormattingCommands
 
         transaction.HistoryKind = HistoryKind.Structural;
         return state.Apply(transaction);
+    }
+
+    private static string? NormalizeInlineValue(string? value)
+    {
+        var trimmed = value?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
     private static bool AllCharactersHaveTruthyAttribute(TextBlockSlice slice, string key)
