@@ -90,5 +90,9 @@ public partial class EditorViewModel
     partial void OnIsEditableChanged(bool value)
     {
         NotifyClipboardCommands();
+        if (!value)
+        {
+            Slash.Dismiss();
+        }
     }
 }
