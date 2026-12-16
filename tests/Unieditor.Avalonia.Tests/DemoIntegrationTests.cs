@@ -590,4 +590,171 @@ public sealed class DemoIntegrationTests
             model.Dispose();
         }
     }
+
+    private static void PumpMain(Window window)
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+    }
+
+    private static Button MainViewButton(MainView view, string content)
+    {
+        return view.GetVisualDescendants().OfType<Button>()
+            .Single(button => string.Equals(button.Content?.ToString(), content, StringComparison.Ordinal));
+    }
+
+    private static void ClickMainButton(Window window, Button button)
+    {
+        var point = button.TranslatePoint(
+            new Point(button.Bounds.Width / 2d, button.Bounds.Height / 2d),
+            window);
+        Assert.NotNull(point);
+        InputTestSupport.Click(window, point.Value);
+        PumpMain(window);
+    }
+
+    [AvaloniaFact]
+    public void MainViewPhoneTouchDragOverCardsMathAndTodoScrollsAndTapToggles()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view, width: 411, height: 900);
+        try
+        {
+            PumpMain(window);
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            var surface = editorView.Surface;
+            var scroll = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+
+            // Touch drag over the page cover also scrolls the page.
+            scroll.Offset = new Vector(0, 0);
+            PumpMain(window);
+            var cover = editorView.Surface.PageHeader!.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Classes.Contains("page-cover"));
+            var coverPoint = cover.TranslatePoint(new Point(120, 120), window);
+            Assert.NotNull(coverPoint);
+            var coverEnd = new Point(coverPoint.Value.X, coverPoint.Value.Y - 90d);
+            using (var touch = window.TouchBegin(coverPoint.Value, RawInputModifiers.None))
+            {
+                window.TouchMove(touch, coverEnd, RawInputModifiers.None);
+                window.TouchEnd(touch, coverEnd, RawInputModifiers.None);
+            }
+            PumpMain(window);
+            Assert.True(scroll.Offset.Y > 40d, $"touch drag over cover did not scroll: {scroll.Offset.Y}");
+
+            // Touch drag over the title scrolls the page too.
+            scroll.Offset = new Vector(0, 0);
+            PumpMain(window);
+            var titleBox = editorView.Surface.PageHeader!.GetVisualDescendants().OfType<TextBox>()
+                .Single(box => box.Classes.Contains("page-title"));
+            var titlePoint = titleBox.TranslatePoint(new Point(80, titleBox.Bounds.Height / 2d), window);
+            Assert.NotNull(titlePoint);
+            var titleEnd = new Point(titlePoint.Value.X, titlePoint.Value.Y - 90d);
+            using (var touch = window.TouchBegin(titlePoint.Value, RawInputModifiers.None))
+            {
+                window.TouchMove(touch, titleEnd, RawInputModifiers.None);
+                window.TouchEnd(touch, titleEnd, RawInputModifiers.None);
+            }
+            PumpMain(window);
+            Assert.True(scroll.Offset.Y > 40d, $"touch drag over title did not scroll: {scroll.Offset.Y}");
+
+            scroll.Offset = new Vector(0, 0);
+            PumpMain(window);
+            var titleTapPoint = titleBox.TranslatePoint(new Point(80, titleBox.Bounds.Height / 2d), window);
+            Assert.NotNull(titleTapPoint);
+            using (var tap = window.TouchBegin(titleTapPoint.Value, RawInputModifiers.None))
+            {
+                window.TouchEnd(tap, titleTapPoint.Value, RawInputModifiers.None);
+            }
+            PumpMain(window);
+            Assert.True(titleBox.IsFocused, "touch tap on title did not focus it");
+            InputTestSupport.FocusSurface(surface);
+            PumpMain(window);
+
+            // Link card and math block are interactive children; dragging them must scroll the page.
+            var bookmark = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[21]);
+            Assert.True(surface.TryGetBlockBounds(bookmark, out var bookmarkBounds));
+            var bookmarkTop = bookmarkBounds.Top + scroll.Offset.Y;
+            scroll.Offset = new Vector(0, Math.Clamp(bookmarkTop - 400d, 0d, scroll.Extent.Height - scroll.Viewport.Height));
+            PumpMain(window);
+            var bookmarkView = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(bookmark));
+            var bookmarkOrigin = bookmarkView.TranslatePoint(new Point(80, 40), window);
+            Assert.NotNull(bookmarkOrigin);
+            var beforeCard = scroll.Offset.Y;
+            var cardEnd = new Point(bookmarkOrigin.Value.X, bookmarkOrigin.Value.Y - 120d);
+            using (var touch = window.TouchBegin(bookmarkOrigin.Value, RawInputModifiers.None))
+            {
+                window.TouchMove(touch, cardEnd, RawInputModifiers.None);
+                window.TouchEnd(touch, cardEnd, RawInputModifiers.None);
+            }
+            PumpMain(window);
+            Assert.True(scroll.Offset.Y > beforeCard + 40d, $"touch drag over link card did not scroll: {beforeCard} -> {scroll.Offset.Y}");
+
+            var math = Assert.IsType<MathBlockViewModel>(model.Editor.Blocks[16]);
+            Assert.True(surface.TryGetBlockBounds(math, out var mathBounds));
+            var mathTop = mathBounds.Top + scroll.Offset.Y;
+            scroll.Offset = new Vector(0, Math.Clamp(mathTop - 400d, 0d, scroll.Extent.Height - scroll.Viewport.Height));
+            PumpMain(window);
+            var mathView = Assert.IsType<MathBlockView>(surface.FindBlockView(math));
+            var mathOrigin = mathView.TranslatePoint(new Point(100, 40), window);
+            Assert.NotNull(mathOrigin);
+            var beforeMath = scroll.Offset.Y;
+            var mathEnd = new Point(mathOrigin.Value.X, mathOrigin.Value.Y - 120d);
+            using (var touch = window.TouchBegin(mathOrigin.Value, RawInputModifiers.None))
+            {
+                window.TouchMove(touch, mathEnd, RawInputModifiers.None);
+                window.TouchEnd(touch, mathEnd, RawInputModifiers.None);
+            }
+            PumpMain(window);
+            Assert.True(scroll.Offset.Y > beforeMath + 40d, $"touch drag over math did not scroll: {beforeMath} -> {scroll.Offset.Y}");
+
+            // Touch drag starting on a todo checkbox scrolls without toggling.
+            var todo = Assert.IsType<TodoBlockViewModel>(
+                model.Editor.Blocks.OfType<TodoBlockViewModel>().First());
+            Assert.True(surface.TryGetBlockBounds(todo, out var todoBounds));
+            var todoTop = todoBounds.Top + scroll.Offset.Y;
+            scroll.Offset = new Vector(0, Math.Clamp(todoTop - 350d, 0d, scroll.Extent.Height - scroll.Viewport.Height));
+            PumpMain(window);
+            var selectionBefore = model.Editor.Selection;
+            var wasChecked = todo.IsChecked;
+            var checkBox = Assert.IsType<TodoBlockView>(surface.FindBlockView(todo))
+                .GetVisualDescendants().OfType<CheckBox>().Single();
+            var boxOrigin = checkBox.TranslatePoint(new Point(checkBox.Bounds.Width / 2d, checkBox.Bounds.Height / 2d), window);
+            Assert.NotNull(boxOrigin);
+            var beforeCheckboxDrag = scroll.Offset.Y;
+            var checkboxDragEnd = new Point(boxOrigin.Value.X, boxOrigin.Value.Y - 100d);
+            using (var drag = window.TouchBegin(boxOrigin.Value, RawInputModifiers.None))
+            {
+                window.TouchMove(drag, checkboxDragEnd, RawInputModifiers.None);
+                window.TouchEnd(drag, checkboxDragEnd, RawInputModifiers.None);
+            }
+            PumpMain(window);
+            Assert.True(scroll.Offset.Y > beforeCheckboxDrag + 40d,
+                $"touch drag over checkbox did not scroll: {beforeCheckboxDrag} -> {scroll.Offset.Y}");
+            Assert.Equal(wasChecked, todo.IsChecked);
+            Assert.Equal(selectionBefore, model.Editor.Selection);
+
+            // Touch tap on a todo checkbox toggles it without clearing selection.
+            scroll.Offset = new Vector(0, Math.Clamp(todoTop - 250d, 0d, scroll.Extent.Height - scroll.Viewport.Height));
+            PumpMain(window);
+            boxOrigin = checkBox.TranslatePoint(new Point(checkBox.Bounds.Width / 2d, checkBox.Bounds.Height / 2d), window);
+            Assert.NotNull(boxOrigin);
+            using (var tap = window.TouchBegin(boxOrigin.Value, RawInputModifiers.None))
+            {
+                window.TouchEnd(tap, boxOrigin.Value, RawInputModifiers.None);
+            }
+            PumpMain(window);
+            Assert.Equal(!wasChecked, todo.IsChecked);
+            Assert.Equal(selectionBefore, model.Editor.Selection);
+            Assert.True(surface.IsFocused || surface.IsKeyboardFocusWithin);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
