@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
@@ -247,6 +248,58 @@ public sealed class UnieditorViewTests
             Assert.True(
                 afterResize.Bottom <= selectionAfterResize.Top + 0.01d ||
                 afterResize.Top >= selectionAfterResize.Bottom - 0.01d);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TouchDragScrollsAndKeepsSelectionToolbarInSync()
+    {
+        var lines = new string[80];
+        for (var i = 0; i < lines.Length; i++)
+        {
+            lines[i] = $"row {i} with some text to select";
+        }
+
+        var editor = CreateEditor(lines, selectionBlock: 5, start: 0, end: 8);
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view, width: 800, height: 320);
+        try
+        {
+            window.UpdateLayout();
+            var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
+            Assert.True(scrollViewer.Extent.Height > scrollViewer.Viewport.Height);
+            var selectionBefore = editor.Selection;
+            Assert.NotNull(selectionBefore);
+            var selectionRectBefore = GetSelectionRectInView(view);
+            var toolbarRectBefore = GetToolbarRectInView(view);
+
+            var firstBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var firstLine = Assert.IsType<RichTextLine>(view.Surface.FindLine(firstBlock));
+            var startSurface = InputTestSupport.CharCenterSurfacePoint(view.Surface, firstLine, 2);
+            var endSurface = new Point(startSurface.X, startSurface.Y - 80);
+            var startWindow = view.Surface.TranslatePoint(startSurface, window);
+            var endWindow = view.Surface.TranslatePoint(endSurface, window);
+            Assert.NotNull(startWindow);
+            Assert.NotNull(endWindow);
+
+            using var touch = window.TouchBegin(startWindow.Value, RawInputModifiers.None);
+            window.TouchMove(touch, endWindow.Value, RawInputModifiers.None);
+            window.TouchEnd(touch, endWindow.Value, RawInputModifiers.None);
+            window.UpdateLayout();
+
+            Assert.InRange(scrollViewer.Offset.Y, 79d, 81d);
+            Assert.Equal(selectionBefore, editor.Selection);
+            var selectionRectAfter = GetSelectionRectInView(view);
+            var toolbarRectAfter = GetToolbarRectInView(view);
+            Assert.True(selectionRectAfter.Top < selectionRectBefore.Top - 10d);
+            Assert.True(toolbarRectAfter.Top < toolbarRectBefore.Top - 10d);
+            Assert.True(toolbarRectAfter.Bottom <= selectionRectAfter.Top + 0.01d);
+            AssertWithinView(view, toolbarRectAfter);
         }
         finally
         {
