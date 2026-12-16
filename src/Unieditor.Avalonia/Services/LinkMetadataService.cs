@@ -325,6 +325,47 @@ public sealed class LinkMetadataService : IDisposable
         }
     }
 
+    /// <summary>
+    /// Builds video link metadata without network access. YouTube and Vimeo URLs are
+    /// recognized across their common host and path variants and canonicalized with their
+    /// provider, site name and, for YouTube, a deterministic thumbnail URL. Any other valid
+    /// public http or https URL is accepted as a generic video card; invalid, non-http and
+    /// unsafe targets return false.
+    /// </summary>
+    public static bool TryBuildVideoMetadata(
+        string? url,
+        [NotNullWhen(true)] out LinkMetadata? metadata)
+    {
+        metadata = null;
+        if (!TryGetSafePublicUri(url, out var uri))
+        {
+            return false;
+        }
+
+        var host = GetNormalizedHost(uri);
+        if (IsYouTubeHost(host) && TryExtractYouTubeId(uri, host, out var youtubeId))
+        {
+            metadata = new LinkMetadata(
+                $"https://www.youtube.com/watch?v={youtubeId}",
+                SiteName: "YouTube",
+                ImageUrl: $"https://i.ytimg.com/vi/{youtubeId}/hqdefault.jpg",
+                Provider: "youtube");
+            return true;
+        }
+
+        if (IsVimeoHost(host) && TryExtractVimeoId(uri, out var vimeoId))
+        {
+            metadata = new LinkMetadata(
+                $"https://vimeo.com/{vimeoId}",
+                SiteName: "Vimeo",
+                Provider: "vimeo");
+            return true;
+        }
+
+        metadata = new LinkMetadata(uri.AbsoluteUri);
+        return true;
+    }
+
     private static Dictionary<string, List<string>> CollectMetaValues(IDocument document)
     {
         var values = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
@@ -427,6 +468,144 @@ public sealed class LinkMetadataService : IDisposable
         {
             return null;
         }
+    }
+
+    private static bool IsYouTubeHost(string host)
+    {
+        return host.Equals("youtube.com", StringComparison.Ordinal) ||
+            host.EndsWith(".youtube.com", StringComparison.Ordinal) ||
+            host.Equals("youtu.be", StringComparison.Ordinal) ||
+            host.EndsWith(".youtu.be", StringComparison.Ordinal) ||
+            host.Equals("youtube-nocookie.com", StringComparison.Ordinal) ||
+            host.EndsWith(".youtube-nocookie.com", StringComparison.Ordinal);
+    }
+
+    private static bool IsVimeoHost(string host)
+    {
+        return host.Equals("vimeo.com", StringComparison.Ordinal) ||
+            host.EndsWith(".vimeo.com", StringComparison.Ordinal);
+    }
+
+    private static bool TryExtractYouTubeId(
+        Uri uri,
+        string host,
+        [NotNullWhen(true)] out string? videoId)
+    {
+        videoId = null;
+        var segments = GetPathSegments(uri);
+        if (host.Equals("youtu.be", StringComparison.Ordinal) ||
+            host.EndsWith(".youtu.be", StringComparison.Ordinal))
+        {
+            return segments.Length > 0 && TryUseYouTubeId(segments[0], out videoId);
+        }
+
+        if (segments.Length == 0)
+        {
+            return false;
+        }
+
+        var candidate = segments[0].ToLowerInvariant() switch
+        {
+            "watch" => GetQueryParameter(uri, "v"),
+            "shorts" or "embed" or "live" or "v" => segments.Length > 1 ? segments[1] : null,
+            _ => null,
+        };
+        return TryUseYouTubeId(candidate, out videoId);
+    }
+
+    private static bool TryUseYouTubeId(string? candidate, [NotNullWhen(true)] out string? videoId)
+    {
+        videoId = null;
+        if (candidate is null || !IsValidVideoId(candidate))
+        {
+            return false;
+        }
+
+        videoId = candidate;
+        return true;
+    }
+
+    private static bool IsValidVideoId(string? value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length > 64)
+        {
+            return false;
+        }
+
+        foreach (var ch in value)
+        {
+            if (!char.IsAsciiLetterOrDigit(ch) && ch != '-' && ch != '_')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryExtractVimeoId(Uri uri, [NotNullWhen(true)] out string? videoId)
+    {
+        videoId = null;
+        foreach (var segment in GetPathSegments(uri))
+        {
+            if (segment.Length is > 0 and <= 20 && segment.All(char.IsAsciiDigit))
+            {
+                videoId = segment;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string[] GetPathSegments(Uri uri)
+    {
+        return uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private static string? GetQueryParameter(Uri uri, string name)
+    {
+        var query = uri.Query;
+        if (string.IsNullOrEmpty(query))
+        {
+            return null;
+        }
+
+        if (query[0] == '?')
+        {
+            query = query[1..];
+        }
+
+        foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var separator = pair.IndexOf('=');
+            var rawKey = separator >= 0 ? pair[..separator] : pair;
+            var rawValue = separator >= 0 ? pair[(separator + 1)..] : string.Empty;
+            string key;
+            string value;
+            try
+            {
+                key = Uri.UnescapeDataString(rawKey.Replace('+', ' '));
+                value = Uri.UnescapeDataString(rawValue.Replace('+', ' '));
+            }
+            catch (UriFormatException)
+            {
+                continue;
+            }
+
+            if (string.Equals(key, name, StringComparison.OrdinalIgnoreCase) &&
+                value.Length > 0)
+            {
+                return value;
+            }
+        }
+
+        return null;
+    }
+
+    private static string GetNormalizedHost(Uri uri)
+    {
+        return uri.Host.Trim('[', ']').TrimEnd('.').ToLowerInvariant();
     }
 
     private static bool HasUriScheme(string value)
