@@ -68,6 +68,37 @@ public sealed class BlockRegistryTests
         var cell = registry.Get(BlockTypes.TableCell);
         Assert.True(cell.IsContainer);
         Assert.False(cell.IsTextBlock);
+
+        var code = registry.Get(BlockTypes.Code);
+        Assert.True(code.IsTextBlock);
+        Assert.False(code.AllowsChildren);
+        Assert.False(code.IsIndentable);
+        Assert.Equal(EnterMode.SoftLineBreak, code.EnterMode);
+
+        var callout = registry.Get(BlockTypes.Callout);
+        Assert.True(callout.IsTextBlock);
+        Assert.False(callout.AllowsChildren);
+        Assert.False(callout.IsIndentable);
+        Assert.Equal(EnterMode.SplitTextBlock, callout.EnterMode);
+        Assert.Equal(BlockTypes.Paragraph, callout.ContinuationType);
+        Assert.Equal(BlockTypes.Paragraph, callout.EmptyEnterFallbackType);
+
+        var columnList = registry.Get(BlockTypes.ColumnList);
+        Assert.True(columnList.IsContainer);
+        Assert.True(columnList.AllowsChildren);
+        Assert.False(columnList.IsTextBlock);
+        Assert.False(columnList.IsIndentable);
+        Assert.Equal(EnterMode.InsertParagraphAfter, columnList.EnterMode);
+
+        var column = registry.Get(BlockTypes.Column);
+        Assert.True(column.IsContainer);
+        Assert.True(column.AllowsChildren);
+        Assert.False(column.IsTextBlock);
+        Assert.False(column.IsIndentable);
+        Assert.Equal(EnterMode.InsertParagraphAfter, column.EnterMode);
+
+        Assert.Equal(15, registry.Count);
+        Assert.True(registry.Definitions.Count == registry.Count);
     }
 
     [Fact]
@@ -161,28 +192,28 @@ public sealed class BlockRegistryTests
         var registry = BlockRegistry.CreateDefault();
         registry.Register(new BlockDefinition
         {
-            Type = "columns",
+            Type = "panel",
             IsContainer = true,
             AllowsChildren = true,
             EnterMode = EnterMode.InsertParagraphAfter,
         });
         registry.Register(new BlockDefinition
         {
-            Type = "callout",
+            Type = "card",
             IsTextBlock = true,
             AllowsChildren = true,
             EnterMode = EnterMode.SplitTextBlock,
-            ContinuationType = "callout",
+            ContinuationType = "card",
         });
 
-        var columns = registry.Get("columns");
-        Assert.True(columns.IsContainer);
-        Assert.True(columns.AllowsChildren);
-        Assert.Equal(EnterMode.InsertParagraphAfter, columns.EnterMode);
+        var panel = registry.Get("panel");
+        Assert.True(panel.IsContainer);
+        Assert.True(panel.AllowsChildren);
+        Assert.Equal(EnterMode.InsertParagraphAfter, panel.EnterMode);
 
-        var callout = registry.Get("callout");
-        Assert.True(callout.IsTextBlock);
-        Assert.Equal("callout", callout.ContinuationType);
-        Assert.Equal(EnterMode.SplitTextBlock, callout.EnterMode);
+        var card = registry.Get("card");
+        Assert.True(card.IsTextBlock);
+        Assert.Equal("card", card.ContinuationType);
+        Assert.Equal(EnterMode.SplitTextBlock, card.EnterMode);
     }
 }
