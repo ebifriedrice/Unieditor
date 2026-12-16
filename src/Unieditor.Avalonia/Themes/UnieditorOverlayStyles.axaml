@@ -456,7 +456,6 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
   </Style>
 
-<<<<<<< HEAD
   <Style Selector="Border.menu-surface.toolbar-popover">
     <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarPopoverPadding}" />
   </Style>
@@ -467,7 +466,8 @@
 
   <Style Selector="Border.menu-surface.color-popover">
     <Setter Property="Padding" Value="{DynamicResource UnieditorColorPopoverPadding}" />
-=======
+  </Style>
+
   <Style Selector="Border.block-gutter">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="0" />
