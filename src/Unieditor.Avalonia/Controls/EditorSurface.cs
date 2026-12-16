@@ -146,7 +146,22 @@ public partial class EditorSurface : TemplatedControl
 
     public bool TryGetSelectionBounds(out Rect bounds)
     {
-        EnsureLayoutPass();
+        return TryGetSelectionBounds(out bounds, ensureLayout: true);
+    }
+
+    /// <summary>
+    /// Returns the union of the realized selection rectangles in surface coordinates. Pass
+    /// <paramref name="ensureLayout"/> as false when called from a layout or overlay update
+    /// pass that must not trigger a nested layout pass; the caller is expected to reposition
+    /// again once layout settles.
+    /// </summary>
+    public bool TryGetSelectionBounds(out Rect bounds, bool ensureLayout)
+    {
+        if (ensureLayout)
+        {
+            EnsureLayoutPass();
+        }
+
         bounds = default;
         var hasBounds = false;
         foreach (var (line, block) in EnumerateRealizedLines())
