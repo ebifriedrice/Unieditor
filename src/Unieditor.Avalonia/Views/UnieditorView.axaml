@@ -13,5 +13,15 @@
       <views:SelectionToolbarView x:Name="PART_Toolbar"
                                   Classes="unieditor-toolbar" />
     </Canvas>
+    <Canvas x:Name="PART_MenuOverlay"
+            Classes="block-insert-overlay"
+            IsVisible="False"
+            ClipToBounds="True">
+      <Border x:Name="PART_MenuDismissSurface"
+              Classes="menu-dismiss-surface"
+              PointerPressed="OnMenuDismissSurfacePointerPressed" />
+      <views:BlockInsertMenuView x:Name="PART_InsertMenu"
+                                 Classes="unieditor-insert-menu" />
+    </Canvas>
   </Grid>
 </UserControl>
