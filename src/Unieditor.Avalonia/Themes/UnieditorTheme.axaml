@@ -495,6 +495,13 @@
   <x:Double x:Key="UnieditorEmojiGridItemSpacing">4</x:Double>
   <x:Double x:Key="UnieditorEmojiGridLineSpacing">4</x:Double>
   <x:Double x:Key="UnieditorEmojiPickerSpacing">8</x:Double>
+  <x:Double x:Key="UnieditorEmojiPickerListMaxHeight">236</x:Double>
+  <x:Double x:Key="UnieditorEmojiSearchHeight">32</x:Double>
+  <Thickness x:Key="UnieditorEmojiSearchPadding">8,0</Thickness>
+  <CornerRadius x:Key="UnieditorEmojiSearchCornerRadius">6</CornerRadius>
+  <Thickness x:Key="UnieditorEmojiSearchBorderThickness">1</Thickness>
+  <x:Double x:Key="UnieditorEmojiSearchFontSize">14</x:Double>
+  <Thickness x:Key="UnieditorEmojiEmptyMargin">0,12</Thickness>
   <x:Double x:Key="UnieditorCoverPickerWidth">272</x:Double>
   <Thickness x:Key="UnieditorCoverPickerPadding">8</Thickness>
   <Thickness x:Key="UnieditorCoverOptionPadding">2</Thickness>
