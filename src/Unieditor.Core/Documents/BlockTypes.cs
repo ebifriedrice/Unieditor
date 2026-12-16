@@ -14,6 +14,7 @@ public static class BlockTypes
     public const string Quote = "quote";
     public const string Divider = "divider";
     public const string Image = "image";
+    public const string File = "file";
     public const string Table = "table";
     public const string TableCell = "table/cell";
     public const string Code = "code";

@@ -23,6 +23,9 @@ public static class AttributeKeys
     public const string ThumbnailUrl = "thumbnail_url";
     public const string Provider = "provider";
     public const string FileName = "file_name";
+    public const string FileSize = "file_size";
+    public const string MimeType = "mime_type";
+    public const string MediaKind = "media_kind";
     public const string PageTitle = Title;
     public const string PageIcon = Icon;
     public const string PageCover = "cover";

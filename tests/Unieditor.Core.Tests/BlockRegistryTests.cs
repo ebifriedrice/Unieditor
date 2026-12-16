@@ -60,6 +60,13 @@ public sealed class BlockRegistryTests
         Assert.True(image.IsVoid);
         Assert.Equal(EnterMode.InsertParagraphAfter, image.EnterMode);
 
+        var file = registry.Get(BlockTypes.File);
+        Assert.False(file.IsTextBlock);
+        Assert.True(file.IsVoid);
+        Assert.False(file.AllowsChildren);
+        Assert.False(file.IsIndentable);
+        Assert.Equal(EnterMode.InsertParagraphAfter, file.EnterMode);
+
         var table = registry.Get(BlockTypes.Table);
         Assert.True(table.IsContainer);
         Assert.False(table.IsTextBlock);
@@ -104,7 +111,7 @@ public sealed class BlockRegistryTests
         Assert.False(column.IsIndentable);
         Assert.Equal(EnterMode.InsertParagraphAfter, column.EnterMode);
 
-        Assert.Equal(19, registry.Count);
+        Assert.Equal(20, registry.Count);
         Assert.True(registry.Definitions.Count == registry.Count);
     }
 
