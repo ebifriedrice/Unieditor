@@ -1,8 +1,10 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.TextInput;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Input;
 using Unieditor.Core.Documents;
@@ -444,6 +446,80 @@ public sealed class EditorSurfaceImeTests
 
             Assert.Equal("你好", InputTestSupport.TextOf(editor, 0));
             Assert.Equal(new TextSelection(2, 2), client.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void CursorRectangleUpdatesAndRaisesEventsForSelectionPreeditAndScroll()
+    {
+        var nodes = new List<Node>();
+        for (var i = 0; i < 60; i++)
+        {
+            nodes.Add(BlockTestSupport.TextBlock(BlockTypes.Paragraph, $"line {i}"));
+        }
+
+        var editor = BlockTestSupport.EditorAt(
+            BlockTestSupport.Page(nodes.ToArray()),
+            new NodePath(0),
+            2);
+        var (window, surface) = InputTestSupport.ShowEditor(editor, width: 500, height: 220);
+        try
+        {
+            var client = FocusAndGetClient(surface);
+            surface.UpdateLayout();
+            int selectionEvents = 0;
+            int surroundingEvents = 0;
+            int cursorEvents = 0;
+            client.SelectionChanged += (_, _) => selectionEvents++;
+            client.SurroundingTextChanged += (_, _) => surroundingEvents++;
+            client.CursorRectangleChanged += (_, _) => cursorEvents++;
+
+            var firstBlock = InputTestSupport.BlockAt(editor, 0);
+            Assert.True(surface.TryGetCaretRect(firstBlock, 2, out var expectedCaret));
+            var initial = client.CursorRectangle;
+            Assert.True(initial.Width > 0);
+            Assert.True(initial.Height > 0);
+            Assert.Equal(expectedCaret, initial);
+
+            editor.SetSelection(new DocumentSelection(new NodePath(0), 1, 4));
+            var selected = client.CursorRectangle;
+            Assert.True(selected.Width > 0);
+            Assert.True(selected.Height > 0);
+            Assert.True(selectionEvents > 0);
+            Assert.True(cursorEvents > 0);
+            Assert.Equal(0, surroundingEvents);
+
+            int beforePreeditSelection = selectionEvents;
+            int beforePreeditSurrounding = surroundingEvents;
+            int beforePreeditCursor = cursorEvents;
+            client.SetPreeditText("x");
+            Assert.True(selectionEvents > beforePreeditSelection);
+            Assert.True(surroundingEvents > beforePreeditSurrounding);
+            Assert.True(cursorEvents > beforePreeditCursor);
+            var composed = client.CursorRectangle;
+            Assert.True(composed.Width > 0);
+            Assert.True(composed.Height > 0);
+            client.SetPreeditText(null);
+
+            var scrollViewer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            Assert.True(scrollViewer.Extent.Height > scrollViewer.Viewport.Height);
+            var beforeScroll = client.CursorRectangle;
+            int beforeScrollCursor = cursorEvents;
+            double maxOffset = scrollViewer.Extent.Height - scrollViewer.Viewport.Height;
+            scrollViewer.Offset = new Vector(scrollViewer.Offset.X, Math.Min(40, maxOffset));
+            surface.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+
+            var afterScroll = client.CursorRectangle;
+            Assert.NotEqual(beforeScroll.Y, afterScroll.Y);
+            Assert.True(afterScroll.Width > 0);
+            Assert.True(afterScroll.Height > 0);
+            Assert.True(cursorEvents > beforeScrollCursor);
         }
         finally
         {
