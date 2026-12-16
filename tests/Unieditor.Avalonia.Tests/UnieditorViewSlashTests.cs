@@ -743,4 +743,147 @@ public sealed class UnieditorViewSlashTests
             editor.Dispose();
         }
     }
+    [AvaloniaFact]
+    public void ShowBlockInsertMenuInvokesCallbackHidesAndRefocusesEditor()
+    {
+        var editor = new EditorViewModel(new EditorState(BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body"))));
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            window.UpdateLayout();
+            var menu = new BlockInsertMenuViewModel();
+            BlockMenuItem? chosen = null;
+            var dismissCount = 0;
+            var refocusCount = 0;
+            var anchor = new Rect(120, 80, 12, 24);
+
+            var shown = view.ShowBlockInsertMenu(
+                menu,
+                anchor,
+                item => chosen = item,
+                () => dismissCount++,
+                () => refocusCount++);
+
+            window.UpdateLayout();
+            Assert.True(shown);
+            Assert.True(view.IsBlockInsertMenuOpen);
+            Assert.True(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Same(menu, view.BlockInsertMenuView.Menu);
+            var menuRect = MenuRectInView(view);
+            Assert.InRange(menuRect.Top, anchor.Bottom + 5.5d, anchor.Bottom + 6.5d);
+            Assert.Equal(anchor.Left, menuRect.Left, precision: 1);
+            AssertMenuInsideView(view, menuRect);
+
+            ClickControl(window, RowNamed(view, "Heading 1"));
+
+            Assert.NotNull(chosen);
+            Assert.Equal("Heading 1", chosen!.Title);
+            Assert.Equal(0, dismissCount);
+            Assert.Equal(1, refocusCount);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Null(view.BlockInsertMenuView.Menu);
+            Assert.Equal("body", editor.State.Document.Root.Children[0].Delta!.PlainText);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ShowBlockInsertMenuDismissCallbackHandlesOutsideClickAndFooterClose()
+    {
+        var editor = new EditorViewModel(new EditorState(BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body"))));
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            window.UpdateLayout();
+            var menu = new BlockInsertMenuViewModel();
+            var chosen = 0;
+            var dismissed = 0;
+            var anchor = new Rect(200, 150, 10, 20);
+            Assert.True(view.ShowBlockInsertMenu(menu, anchor, _ => chosen++, () => dismissed++));
+            window.UpdateLayout();
+
+            var menuRect = MenuRectInView(view);
+            var outsidePoint = new Point(view.Bounds.Width - 4d, view.Bounds.Height - 4d);
+            Assert.False(menuRect.Contains(outsidePoint));
+            var windowPoint = view.TranslatePoint(outsidePoint, window);
+            Assert.NotNull(windowPoint);
+            InputTestSupport.Click(window, windowPoint.Value);
+            window.UpdateLayout();
+
+            Assert.Equal(0, chosen);
+            Assert.Equal(1, dismissed);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.True(view.Surface.IsFocused);
+
+            Assert.True(view.ShowBlockInsertMenu(menu, anchor, _ => chosen++, () => dismissed++));
+            window.UpdateLayout();
+            var close = view.GetVisualDescendants()
+                .OfType<Button>()
+                .Single(button => button.Classes.Contains("menu-footer-button"));
+            ClickControl(window, close);
+
+            Assert.Equal(0, chosen);
+            Assert.Equal(2, dismissed);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ShowBlockInsertMenuFlipsClampsAndHideClosesWithoutCallbacks()
+    {
+        var editor = new EditorViewModel(new EditorState(BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body"))));
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            window.UpdateLayout();
+            var menu = new BlockInsertMenuViewModel();
+            var chosen = 0;
+            var dismissed = 0;
+            var anchor = new Rect(view.Bounds.Width - 40d, view.Bounds.Height - 60d, 20, 20);
+
+            Assert.True(view.ShowBlockInsertMenu(menu, anchor, _ => chosen++, () => dismissed++));
+            window.UpdateLayout();
+
+            var menuRect = MenuRectInView(view);
+            Assert.True(menuRect.Height > 300d);
+            Assert.True(menuRect.Bottom <= anchor.Top - 6d + 0.5d);
+            Assert.True(menuRect.Right <= view.Bounds.Width - 8d + 0.5d);
+            Assert.True(menuRect.Left < anchor.Left);
+            AssertMenuInsideView(view, menuRect);
+
+            view.HideBlockInsertMenu();
+            window.UpdateLayout();
+
+            Assert.Equal(0, chosen);
+            Assert.Equal(0, dismissed);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Null(view.BlockInsertMenuView.Menu);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
 }
