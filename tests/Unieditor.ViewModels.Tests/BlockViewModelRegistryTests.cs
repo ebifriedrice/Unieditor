@@ -55,13 +55,17 @@ public sealed class BlockViewModelRegistryTests
             registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.ColumnList), path, depth));
         Assert.IsType<ColumnBlockViewModel>(
             registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Column), path, depth));
+        Assert.IsType<TableBlockViewModel>(
+            registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Table), path, depth));
+        Assert.IsType<TableCellBlockViewModel>(
+            registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.TableCell), path, depth));
         Assert.IsType<LinkCardBlockViewModel>(
             registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Bookmark), path, depth));
         Assert.IsType<LinkCardBlockViewModel>(
             registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Video), path, depth));
         Assert.IsType<LinkCardBlockViewModel>(
             registry.Create(editor, TestHelpers.NonTextBlock(BlockTypes.Pdf), path, depth));
-        Assert.Equal(15, registry.Count);
+        Assert.Equal(17, registry.Count);
 
         var unsupportedNode = TestHelpers.NonTextBlock("future_block");
         var unsupported = Assert.IsType<UnsupportedBlockViewModel>(
