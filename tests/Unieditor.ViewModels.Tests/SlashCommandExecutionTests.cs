@@ -686,4 +686,45 @@ public sealed class SlashCommandExecutionTests
         Assert.Same(noMatchDocument, editor.State.Document);
         Assert.Equal(undoBefore, editor.State.History.UndoCount);
     }
+
+    [Fact]
+    public void ReadOnlyEditorDoesNotOpenOrExecuteSlashSession()
+    {
+        var path = new NodePath(0);
+        var readOnlyEditor = SlashTestHelpers.EditorAt("abc", 3);
+        readOnlyEditor.IsEditable = false;
+        var readOnlyDocument = readOnlyEditor.State.Document;
+
+        readOnlyEditor.InsertText("/");
+
+        Assert.Same(readOnlyDocument, readOnlyEditor.State.Document);
+        Assert.Equal("abc", SlashTestHelpers.BlockText(readOnlyEditor.State.Document, path));
+        Assert.False(readOnlyEditor.Slash.IsOpen);
+        Assert.Equal(0, readOnlyEditor.State.History.UndoCount);
+
+        var existingSlash = SlashTestHelpers.EditorAt("/head", 5);
+        existingSlash.IsEditable = false;
+        Assert.False(existingSlash.TryOpenAt(path, 0));
+        Assert.False(existingSlash.Slash.IsOpen);
+        Assert.False(existingSlash.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.Heading1)));
+
+        var activeEditor = SlashTestHelpers.EditorAt();
+        activeEditor.InsertText("/");
+        activeEditor.InsertText("head");
+        Assert.True(activeEditor.Slash.IsOpen);
+        var activeDocument = activeEditor.State.Document;
+        var activeSelection = activeEditor.State.Selection;
+        var undoBefore = activeEditor.State.History.UndoCount;
+
+        activeEditor.IsEditable = false;
+
+        Assert.False(activeEditor.Slash.IsOpen);
+        Assert.Same(activeDocument, activeEditor.State.Document);
+        Assert.Equal(activeSelection, activeEditor.State.Selection);
+        Assert.False(activeEditor.Slash.ExecuteSelected());
+        Assert.False(activeEditor.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.Heading1)));
+        Assert.Same(activeDocument, activeEditor.State.Document);
+        Assert.Equal(undoBefore, activeEditor.State.History.UndoCount);
+        Assert.Equal("/head", SlashTestHelpers.BlockText(activeEditor.State.Document, path));
+    }
 }
