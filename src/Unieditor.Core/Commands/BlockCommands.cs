@@ -305,6 +305,11 @@ public static class BlockCommands
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        if (string.Equals(type, BlockTypes.Table, StringComparison.Ordinal))
+        {
+            return TableCommands.InsertTable(state, anchorPath: anchorPath, before: true);
+        }
+
         if (anchorPath.IsRoot ||
             !state.Document.TryGetNode(anchorPath, out var anchor) ||
             anchor is null)
@@ -342,6 +347,11 @@ public static class BlockCommands
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        if (string.Equals(type, BlockTypes.Table, StringComparison.Ordinal))
+        {
+            return TableCommands.InsertTable(state, anchorPath: anchorPath);
+        }
+
         if (anchorPath.IsRoot ||
             !state.Document.TryGetNode(anchorPath, out var anchor) ||
             anchor is null)
@@ -377,6 +387,11 @@ public static class BlockCommands
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        if (string.Equals(type, BlockTypes.Table, StringComparison.Ordinal))
+        {
+            return TableCommands.InsertTable(state);
+        }
+
         var selection = state.Selection;
         if (selection is null)
         {
