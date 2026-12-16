@@ -577,6 +577,5 @@
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorOverlayHintFontSize}" />
     <Setter Property="VerticalAlignment" Value="Center" />
->>>>>>> feat/gutter
   </Style>
 </Styles>
