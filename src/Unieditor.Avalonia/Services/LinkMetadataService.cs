@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
+using AngleSharp.Dom;
+using AngleSharp.Html.Parser;
 
 namespace Unieditor.Avalonia.Services;
 
@@ -161,6 +163,200 @@ public sealed class LinkMetadataService : IDisposable
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Extracts link metadata from an HTML document using Open Graph tags first, then Twitter
+    /// card tags, then standard title and description elements. Text values are trimmed and
+    /// empty values become null. Image URLs are resolved against <paramref name="baseUri"/>
+    /// and ignored when they resolve outside a safe public http or https target. Parsing is
+    /// scriptless and never loads subresources; malformed markup never throws.
+    /// </summary>
+    public static LinkMetadata? ParseHtmlMetadata(string? html, Uri? baseUri)
+    {
+        if (html is null || baseUri is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var parser = new HtmlParser(new HtmlParserOptions
+            {
+                IsScripting = false,
+                IsEmbedded = false,
+                IsSupportingProcessingInstructions = false,
+            });
+            var document = parser.ParseDocument(html);
+            var metaValues = CollectMetaValues(document);
+
+            var title = FirstMetaValue(metaValues, "og:title") ??
+                FirstMetaValue(metaValues, "twitter:title") ??
+                Clean(document.QuerySelector("title")?.TextContent);
+            var description = FirstMetaValue(metaValues, "og:description") ??
+                FirstMetaValue(metaValues, "twitter:description") ??
+                FirstMetaValue(metaValues, "description");
+            var siteName = FirstMetaValue(metaValues, "og:site_name");
+            var imageUrl = ResolveFirstSafeImage(
+                baseUri,
+                metaValues,
+                "og:image:secure_url",
+                "og:image",
+                "twitter:image",
+                "twitter:image:src");
+
+            return new LinkMetadata(
+                baseUri.AbsoluteUri,
+                Title: title,
+                Description: description,
+                SiteName: siteName,
+                ImageUrl: imageUrl);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static Dictionary<string, List<string>> CollectMetaValues(IDocument document)
+    {
+        var values = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var meta in document.QuerySelectorAll("meta"))
+        {
+            var key = Clean(meta.GetAttribute("property")) ?? Clean(meta.GetAttribute("name"));
+            var content = Clean(meta.GetAttribute("content"));
+            if (key is null || content is null)
+            {
+                continue;
+            }
+
+            if (!values.TryGetValue(key, out var list))
+            {
+                list = [];
+                values[key] = list;
+            }
+
+            list.Add(content);
+        }
+
+        return values;
+    }
+
+    private static string? FirstMetaValue(Dictionary<string, List<string>> metaValues, string key)
+    {
+        if (!metaValues.TryGetValue(key, out var values))
+        {
+            return null;
+        }
+
+        foreach (var value in values)
+        {
+            var cleaned = Clean(value);
+            if (cleaned is not null)
+            {
+                return cleaned;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? ResolveFirstSafeImage(
+        Uri baseUri,
+        Dictionary<string, List<string>> metaValues,
+        params string[] keys)
+    {
+        foreach (var key in keys)
+        {
+            if (!metaValues.TryGetValue(key, out var values))
+            {
+                continue;
+            }
+
+            foreach (var value in values)
+            {
+                var resolved = ResolveSafeImageUrl(baseUri, value);
+                if (resolved is not null)
+                {
+                    return resolved;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static string? ResolveSafeImageUrl(Uri baseUri, string value)
+    {
+        var cleaned = Clean(value);
+        if (cleaned is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            Uri? candidate;
+            if (!cleaned.StartsWith("//", StringComparison.Ordinal) &&
+                HasUriScheme(cleaned) &&
+                Uri.TryCreate(cleaned, UriKind.Absolute, out var absolute))
+            {
+                candidate = absolute;
+            }
+            else if (Uri.TryCreate(baseUri, cleaned, out var combined))
+            {
+                candidate = combined;
+            }
+            else
+            {
+                return null;
+            }
+
+            return TryGetSafePublicUri(candidate.AbsoluteUri, out var safe)
+                ? safe.AbsoluteUri
+                : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static bool HasUriScheme(string value)
+    {
+        var colon = value.IndexOf(':');
+        if (colon <= 0)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < colon; i++)
+        {
+            var ch = value[i];
+            if (i == 0)
+            {
+                if (!char.IsAsciiLetter(ch))
+                {
+                    return false;
+                }
+            }
+            else if (!char.IsAsciiLetterOrDigit(ch) && ch is not '+' and not '-' and not '.')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static string? Clean(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        return value.Trim();
     }
 
     private static bool IsSafePublicIPv4(IPAddress address)
