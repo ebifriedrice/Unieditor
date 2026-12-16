@@ -308,4 +308,75 @@ public sealed class SlashCommandExecutionTests
         Assert.False(paragraph.Attributes.ContainsKey(AttributeKeys.Checked));
         Assert.Equal("right", paragraph.Attributes.GetString(AttributeKeys.Align));
     }
+
+    [Fact]
+    public void ExecuteDividerAndMathOnEmptyBlockReplaceInPlaceAndEnsureFollowingParagraph()
+    {
+        (BlockInsertKind Kind, string Query, string Type)[] cases =
+        [
+            (BlockInsertKind.Divider, "divider", BlockTypes.Divider),
+            (BlockInsertKind.MathBlock, "equation", BlockTypes.Math),
+        ];
+
+        foreach (var (kind, query, expectedType) in cases)
+        {
+            var path = new NodePath(0);
+            var followingPath = new NodePath(1);
+            var editor = SlashTestHelpers.EditorAt();
+            editor.InsertText("/");
+            editor.InsertText(query);
+            Assert.True(editor.Slash.IsOpen);
+            Assert.Equal(kind, editor.Slash.Menu.SelectedItem?.Kind);
+            var undoBefore = editor.State.History.UndoCount;
+
+            Assert.True(editor.Slash.ExecuteSelected());
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.Equal(undoBefore + 1, editor.State.History.UndoCount);
+            Assert.Equal(HistoryKind.Structural, editor.State.History.UndoEntries[^1].Kind);
+            Assert.Equal(2, editor.State.Document.Root.Children.Count);
+            var inserted = editor.State.Document.Root.Children[0];
+            Assert.Equal(expectedType, inserted.Type);
+            Assert.Null(inserted.Delta);
+            var following = editor.State.Document.Root.Children[1];
+            Assert.Equal(BlockTypes.Paragraph, following.Type);
+            Assert.Equal(string.Empty, following.Delta!.PlainText);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(followingPath, 0)),
+                editor.State.Selection);
+            if (kind == BlockInsertKind.Divider)
+            {
+                Assert.IsType<DividerBlockViewModel>(editor.Blocks[0]);
+            }
+            else
+            {
+                Assert.IsType<MathBlockViewModel>(editor.Blocks[0]);
+            }
+
+            var home = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            Assert.True(home.HasCaret);
+            Assert.Equal(0, home.CaretOffset);
+            Assert.True(home.Content.IsEmpty);
+
+            editor.UndoCommand.Execute(null);
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+            var restored = Assert.Single(editor.State.Document.Root.Children);
+            Assert.Equal(BlockTypes.Paragraph, restored.Type);
+            Assert.Equal("/" + query, restored.Delta!.PlainText);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(path, 1 + query.Length)),
+                editor.State.Selection);
+
+            editor.RedoCommand.Execute(null);
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.Equal(2, editor.State.Document.Root.Children.Count);
+            Assert.Equal(expectedType, editor.State.Document.Root.Children[0].Type);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(followingPath, 0)),
+                editor.State.Selection);
+        }
+    }
 }
