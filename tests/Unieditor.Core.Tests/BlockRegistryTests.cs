@@ -108,6 +108,25 @@ public sealed class BlockRegistryTests
         Assert.True(registry.Definitions.Count == registry.Count);
     }
 
+    [Theory]
+    [InlineData(BlockTypes.Bookmark)]
+    [InlineData(BlockTypes.Video)]
+    [InlineData(BlockTypes.Pdf)]
+    public void DefaultRegistryDescribesLinkCardsAsNonTextLeafBlocks(string type)
+    {
+        var registry = BlockRegistry.CreateDefault();
+
+        Assert.True(registry.TryGet(type, out var definition));
+        Assert.Equal(type, definition.Type);
+        Assert.False(definition.IsTextBlock);
+        Assert.False(definition.AllowsChildren);
+        Assert.False(definition.IsIndentable);
+        Assert.False(definition.IsContainer);
+        Assert.False(definition.IsListLike);
+        Assert.False(definition.IsChecklist);
+        Assert.Equal(EnterMode.InsertParagraphAfter, definition.EnterMode);
+    }
+
     [Fact]
     public void UnknownTypeGetsSafeNonTextLeafFallback()
     {
