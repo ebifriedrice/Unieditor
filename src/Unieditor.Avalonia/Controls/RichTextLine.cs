@@ -37,6 +37,7 @@ public class RichTextLine : Control
     private int[]? _logicalToDisplay;
     private int[]? _displayToLogical;
     private int _displayLength;
+    private double _mathRenderScale = 1d;
 
     private sealed record InlineMathAtom(
         int LogicalIndex,
@@ -691,6 +692,7 @@ public class RichTextLine : Control
             DrawSelection(context, layout);
             DrawComposition(context, layout);
             layout.Draw(context, default);
+            DrawInlineMath(context, layout);
             DrawCaret(context);
         }
     }
@@ -1272,6 +1274,12 @@ public class RichTextLine : Control
         return remaining <= relative;
     }
 
+    private double GetRenderScale()
+    {
+        double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d;
+        return double.IsFinite(scale) && scale > 0d ? scale : 1d;
+    }
+
     private double GetEffectiveCaretWidth()
     {
         return double.IsFinite(CaretWidth) && CaretWidth > 0 ? CaretWidth : 0d;
@@ -1357,6 +1365,87 @@ public class RichTextLine : Control
             context.FillRectangle(brush, rect);
             double underlineY = rect.Bottom - thickness / 2d;
             context.DrawLine(pen, new Point(rect.Left, underlineY), new Point(rect.Right, underlineY));
+        }
+    }
+
+    private void DrawInlineMath(DrawingContext context, TextLayout layout)
+    {
+        if (_mathAtoms.Count == 0)
+        {
+            return;
+        }
+
+        double scale = GetRenderScale();
+        if (Math.Abs(scale - _mathRenderScale) > 1e-6)
+        {
+            _mathCache.ClearImages();
+            _mathRenderScale = scale;
+        }
+
+        var baseTypeface = new Typeface(FontFamily ?? DefaultFontFamily, FontStyle, FontWeight, FontStretch.Normal);
+        var lines = layout.TextLines;
+        foreach (var atom in _mathAtoms)
+        {
+            Rect? atomRect = null;
+            foreach (var candidate in layout.HitTestTextRange(atom.DisplayStart, atom.DisplayLength))
+            {
+                if (candidate.Width <= 0 || candidate.Height <= 0)
+                {
+                    continue;
+                }
+
+                atomRect = candidate;
+                break;
+            }
+
+            if (atomRect is not { } rect)
+            {
+                continue;
+            }
+
+            // CSharpMath measures relative to the math baseline; aligning that baseline with
+            // the Avalonia line baseline keeps inline formulas on the surrounding text line.
+            double baselineY;
+            int lineIndex = FindLineIndex(lines, rect.Y + rect.Height / 2d);
+            if (lineIndex >= 0 && lineIndex < lines.Count)
+            {
+                var line = lines[lineIndex];
+                double lineTop = GetLineTop(lines, lineIndex);
+                double lineBaseline = line.Baseline;
+                if (!double.IsFinite(lineBaseline) || lineBaseline <= 0d || lineBaseline > Math.Max(line.Height, 1d) * 1.5d)
+                {
+                    lineBaseline = Math.Max(0d, line.Height * 0.8d);
+                }
+
+                baselineY = lineTop + lineBaseline;
+            }
+            else
+            {
+                baselineY = rect.Y + rect.Height * 0.8d;
+            }
+
+            var metrics = atom.Metrics;
+            double width = metrics.Width;
+            double height = metrics.Height;
+            if (!double.IsFinite(width) || width <= 0d)
+            {
+                width = Math.Max(1d, rect.Width);
+            }
+
+            if (!double.IsFinite(height) || height <= 0d)
+            {
+                height = Math.Max(1d, rect.Height);
+            }
+
+            var image = _mathCache.GetImage(atom.Key, metrics, baseTypeface, scale);
+            if (image is null)
+            {
+                continue;
+            }
+
+            double left = rect.X + (rect.Width - width) / 2d;
+            double top = baselineY - metrics.Ascent;
+            context.DrawImage(image, new Rect(left, top, width, height));
         }
     }
 
