@@ -32,15 +32,19 @@
           </Button>
           <Button x:Name="AddLinkButton"
                   Classes="host-action"
-                  Content="Add link">
+                  Content="Add link"
+                  Click="OnAddLinkClick">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedLeft"
-                      FlyoutPresenterClasses="link-form-presenter">
-                <StackPanel Classes="link-form">
+                      FlyoutPresenterClasses="link-form-presenter"
+                      Opened="OnLinkFlyoutOpened"
+                      Closed="OnLinkFlyoutClosed">
+                <StackPanel Classes="link-form" KeyDown="OnLinkFormKeyDown">
                   <TextBlock Classes="link-form-label" Text="URL" />
                   <TextBox x:Name="LinkUrlTextBox"
                            Classes="link-form-input"
-                           PlaceholderText="https://example.com/..." />
+                           PlaceholderText="https://example.com/..."
+                           KeyDown="OnLinkUrlKeyDown" />
                   <TextBlock Classes="link-form-label" Text="Kind" />
                   <ComboBox x:Name="LinkKindComboBox"
                             Classes="link-form-select"
@@ -52,10 +56,12 @@
                   <StackPanel Classes="link-form-actions">
                     <Button x:Name="LinkAddButton"
                             Classes="host-action link-form-button"
-                            Content="Add" />
+                            Content="Add"
+                            Click="OnLinkAddClick" />
                     <Button x:Name="LinkCancelButton"
                             Classes="host-action link-form-button"
-                            Content="Cancel" />
+                            Content="Cancel"
+                            Click="OnLinkCancelClick" />
                   </StackPanel>
                 </StackPanel>
               </Flyout>

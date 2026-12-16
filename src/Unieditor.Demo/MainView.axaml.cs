@@ -1,10 +1,12 @@
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Unieditor.Avalonia.Services;
 
 namespace Unieditor.Demo;
 
@@ -18,6 +20,9 @@ public partial class MainView : UserControl, IDisposable
     };
 
     private readonly DemoViewModel _viewModel;
+    private CancellationTokenSource? _linkInsertionCts;
+    private long _linkInsertionVersion;
+    private bool _isSubmittingLink;
     private bool _disposed;
 
     public MainView()
@@ -26,6 +31,14 @@ public partial class MainView : UserControl, IDisposable
         _viewModel = new DemoViewModel();
         DataContext = _viewModel;
     }
+
+    /// <summary>
+    /// Optional metadata service override used by headless tests to supply a fake handler and
+    /// DNS resolver. Production code leaves this null and uses <see cref="LinkMetadataService.Default"/>.
+    /// </summary>
+    internal LinkMetadataService? LinkMetadataServiceOverride { get; set; }
+
+    private Flyout LinkFlyout => (Flyout)AddLinkButton.Flyout!;
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -50,6 +63,7 @@ public partial class MainView : UserControl, IDisposable
         }
 
         _disposed = true;
+        CancelLinkInsertion();
         _viewModel.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -222,6 +236,210 @@ public partial class MainView : UserControl, IDisposable
 
         _viewModel.Editor.InsertColumns(2);
         FocusEditor();
+    }
+
+    private void OnAddLinkClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (AddLinkButton.Flyout is Flyout flyout && !flyout.IsOpen)
+        {
+            flyout.ShowAt(AddLinkButton);
+        }
+    }
+
+    private void OnLinkFlyoutOpened(object? sender, EventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        LinkUrlTextBox.Text = string.Empty;
+        LinkKindComboBox.SelectedIndex = 0;
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                if (!_disposed && LinkFlyout.IsOpen)
+                {
+                    LinkUrlTextBox.Focus();
+                }
+            },
+            DispatcherPriority.Input);
+    }
+
+    private void OnLinkFlyoutClosed(object? sender, EventArgs e)
+    {
+        CancelLinkInsertion();
+        if (_disposed)
+        {
+            return;
+        }
+
+        _isSubmittingLink = false;
+        LinkAddButton.IsEnabled = true;
+    }
+
+    private void OnLinkFormKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            LinkFlyout.Hide();
+        }
+    }
+
+    private async void OnLinkUrlKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            await SubmitLinkAsync();
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            LinkFlyout.Hide();
+        }
+    }
+
+    private async void OnLinkAddClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        await SubmitLinkAsync();
+    }
+
+    private void OnLinkCancelClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        LinkFlyout.Hide();
+    }
+
+    private async Task SubmitLinkAsync()
+    {
+        if (_disposed || _isSubmittingLink)
+        {
+            return;
+        }
+
+        var kind = GetSelectedLinkKind();
+        var rawUrl = LinkUrlTextBox.Text;
+        var service = LinkMetadataServiceOverride ?? LinkMetadataService.Default;
+        var version = ++_linkInsertionVersion;
+        var cts = new CancellationTokenSource();
+        _linkInsertionCts = cts;
+        _isSubmittingLink = true;
+        LinkAddButton.IsEnabled = false;
+        _viewModel.Status = kind == LinkCardKind.Bookmark
+            ? "Fetching link preview..."
+            : "Adding link card...";
+
+        try
+        {
+            var result = await LinkCardInsertion.CreateAsync(service, kind, rawUrl, cts.Token);
+            if (_disposed || version != _linkInsertionVersion || cts.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (!result.Success || result.Data is null)
+            {
+                if (!result.IsCancelled)
+                {
+                    _viewModel.Status = result.Error ?? result.StatusMessage;
+                }
+
+                return;
+            }
+
+            if (!_viewModel.Editor.InsertLinkCard(LinkCardInsertion.BlockTypeFor(kind), result.Data))
+            {
+                _viewModel.Status = "Could not insert link card. The document may be read-only.";
+                return;
+            }
+
+            _viewModel.Status = result.StatusMessage;
+            CancelLinkInsertion();
+            _isSubmittingLink = false;
+            LinkAddButton.IsEnabled = true;
+            LinkFlyout.Hide();
+            FocusEditor();
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (!_disposed && version == _linkInsertionVersion)
+            {
+                _viewModel.Status = $"Could not add link: {ex.Message}";
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_linkInsertionCts, cts))
+            {
+                _linkInsertionCts = null;
+            }
+
+            if (!_disposed && version == _linkInsertionVersion)
+            {
+                _isSubmittingLink = false;
+                LinkAddButton.IsEnabled = true;
+            }
+
+            cts.Dispose();
+        }
+    }
+
+    private LinkCardKind GetSelectedLinkKind()
+    {
+        return LinkKindComboBox.SelectedIndex switch
+        {
+            1 => LinkCardKind.Video,
+            2 => LinkCardKind.Pdf,
+            _ => LinkCardKind.Bookmark,
+        };
+    }
+
+    private void CancelLinkInsertion()
+    {
+        _linkInsertionVersion++;
+        var cts = _linkInsertionCts;
+        _linkInsertionCts = null;
+        if (cts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private void FocusEditor()
