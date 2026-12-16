@@ -226,6 +226,17 @@ public sealed class UnieditorThemeTests
     }
 
     [AvaloniaFact]
+    public void ThemeProvidesColumnResizeTokens()
+    {
+        var theme = new UnieditorTheme();
+
+        AssertDouble(theme, "UnieditorColumnMinWidth", 96d);
+        AssertDouble(theme, "UnieditorColumnSplitterThickness", 2d);
+        AssertBrush(theme, "UnieditorColumnSplitterBrush", "#FFD4D3CF", "#FF4A4947");
+        AssertBrush(theme, "UnieditorColumnSplitterActiveBrush", "#FF2383E2", "#FF2383E2");
+    }
+
+    [AvaloniaFact]
     public void ResolveEmojiFontFamilySelectsDefaultOnAndroidAndConfiguredOnDesktop()
     {
         var configured = new FontFamily("Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, $Default");
