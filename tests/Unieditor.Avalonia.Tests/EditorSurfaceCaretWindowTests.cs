@@ -191,4 +191,51 @@ public sealed class EditorSurfaceCaretWindowTests
         }
     }
 
+    [AvaloniaFact]
+    public void ReadOnlyEditorStaysHiddenAcrossWindowReactivationUntilEditable()
+    {
+        var (window, surface, scheduler, editor) = ShowCaretEditor();
+        try
+        {
+            var line = LineFor(surface, editor);
+            InputTestSupport.FocusSurface(surface);
+            Assert.True(surface.IsCaretVisible);
+            var visibleSchedules = scheduler.ScheduleCount;
+
+            editor.IsEditable = false;
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+
+            DeactivateWindow(window);
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+
+            ActivateWindow(window);
+            Assert.True(window.IsActive);
+            Assert.True(surface.IsFocused);
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(line.IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+            Assert.False(scheduler.FireTick());
+            Assert.Equal(visibleSchedules, scheduler.ScheduleCount);
+
+            editor.IsEditable = true;
+
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(surface.IsCaretBlinkVisible);
+            Assert.True(line.IsCaretVisible);
+            Assert.True(scheduler.IsRunning);
+            Assert.Equal(visibleSchedules + 1, scheduler.ScheduleCount);
+            Assert.Equal(EditorSurface.CaretBlinkInterval, scheduler.LastInterval);
+
+            Assert.True(scheduler.FireTick());
+            Assert.False(surface.IsCaretVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
 }
