@@ -2,16 +2,35 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:blocks="using:Unieditor.ViewModels.Blocks"
              xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:views="using:Unieditor.Avalonia.Views"
              x:Class="Unieditor.Avalonia.Views.CodeBlockView"
              x:DataType="blocks:CodeBlockViewModel"
              Classes="block-view code-block-view">
   <Border Classes="code-block">
     <StackPanel Classes="code-layout">
-      <TextBlock Classes="code-language"
-                 Text="{Binding Language}"
-                 IsVisible="{Binding HasLanguage}" />
+      <Button x:Name="LanguageButton"
+              Classes="code-language-button"
+              IsEnabled="{Binding Editor.IsEditable}"
+              AutomationProperties.Name="{Binding LanguageButtonName}"
+              ToolTip.Tip="{Binding LanguageButtonName}"
+              Click="OnLanguageButtonClick">
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedRight"
+                  FlyoutPresenterClasses="code-language-flyout"
+                  Opened="OnLanguageFlyoutOpened"
+                  Closed="OnLanguageFlyoutClosed">
+            <views:CodeLanguagePickerView LanguageSelected="OnLanguageSelected"
+                                          DismissRequested="OnLanguageDismissRequested" />
+          </Flyout>
+        </Button.Flyout>
+        <StackPanel Classes="code-language-button-content">
+          <TextBlock Classes="code-language" Text="{Binding LanguageDisplayName}" />
+          <controls:Icon Classes="code-language-chevron" IconKey="chevron-down" />
+        </StackPanel>
+      </Button>
       <controls:RichTextLine Classes="block-line code-line"
                              Content="{Binding Content}"
+                             SyntaxLanguage="{Binding Language}"
                              ShowPlaceholder="{Binding HasCaret}"
                              PlaceholderText="Code"
                              SelectionStart="{Binding SelectionStart}"

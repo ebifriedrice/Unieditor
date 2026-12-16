@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Unieditor.Avalonia.Views.CodeLanguagePickerView"
+             Classes="code-language-picker"
+             Focusable="False">
+  <ScrollViewer Classes="code-language-scroll"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto"
+                Focusable="False">
+    <StackPanel x:Name="OptionsPanel" Classes="code-language-options" />
+  </ScrollViewer>
+</UserControl>
