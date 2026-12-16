@@ -638,6 +638,11 @@ public static class BlockCommands
             return false;
         }
 
+        if (string.Equals(parent.Type, BlockTypes.Column, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
         if (!state.Document.TryGetNode(grandparent.Value, out var grandparentNode) ||
             grandparentNode is null)
         {
