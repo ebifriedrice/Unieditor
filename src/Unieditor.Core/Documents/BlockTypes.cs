@@ -16,4 +16,8 @@ public static class BlockTypes
     public const string Image = "image";
     public const string Table = "table";
     public const string TableCell = "table/cell";
+    public const string Code = "code";
+    public const string Callout = "callout";
+    public const string ColumnList = "column_list";
+    public const string Column = "column";
 }
