@@ -184,4 +184,31 @@ public sealed class RichTextLineInlineMathTests
         Assert.Equal(before, line.GetCaretRect(-10));
         Assert.Equal(after, line.GetCaretRect(10));
     }
+
+    [AvaloniaFact]
+    public void SelectionAndCaretMapAroundInlineMath()
+    {
+        var content = Content(new InlineRun("A "), Atom("x^2"), new InlineRun(" B"));
+        var line = RichTextLineTestSupport.CreateMeasured(content, width: 500);
+        Assert.Equal(5, line.LogicalLength);
+
+        var textBefore = line.GetRangeBounds(0, 2);
+        var atomOnly = line.GetSelectionRects(2, 1);
+        Assert.NotEmpty(atomOnly);
+        Assert.True(atomOnly[0].Width > 0);
+
+        var includingAtom = line.GetRangeBounds(0, 3);
+        Assert.True(includingAtom.Width > textBefore.Width + 5);
+
+        var atomBounds = line.GetRangeBounds(2, 1);
+        var afterAtom = line.GetRangeBounds(3, 2);
+        Assert.True(afterAtom.X >= atomBounds.Right - 1);
+        Assert.True(afterAtom.Width > 0);
+
+        var whole = line.GetRangeBounds(0, line.LogicalLength);
+        Assert.True(whole.Height > 0);
+        Assert.True(whole.Width >= includingAtom.Width);
+        Assert.Equal(line.GetCaretRect(2), line.GetRangeBounds(2, 0));
+        Assert.Empty(line.GetSelectionRects(5, 5));
+    }
 }
