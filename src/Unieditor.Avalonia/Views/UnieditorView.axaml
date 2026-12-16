@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             x:Class="Unieditor.Avalonia.Views.UnieditorView"
+             x:Name="Root"
+             Classes="unieditor-view">
+  <Grid Classes="unieditor-root">
+    <controls:EditorSurface x:Name="PART_Surface"
+                            Classes="unieditor-surface" />
+    <Canvas x:Name="PART_ToolbarOverlay"
+            Classes="toolbar-overlay">
+      <views:SelectionToolbarView x:Name="PART_Toolbar"
+                                  Classes="unieditor-toolbar" />
+    </Canvas>
+  </Grid>
+</UserControl>
