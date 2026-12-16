@@ -82,6 +82,49 @@ public sealed class UnieditorThemeTests
         AssertThemeBrush(theme, "UnieditorCheckBoxAccentBrush");
     }
 
+    [AvaloniaFact]
+    public void ThemeProvidesToolbarTokensForLightAndDark()
+    {
+        var theme = new UnieditorTheme();
+
+        string[] toolbarBrushes =
+        [
+            "UnieditorToolbarSurfaceBrush",
+            "UnieditorToolbarBackgroundBrush",
+            "UnieditorToolbarBorderBrush",
+            "UnieditorToolbarForegroundBrush",
+            "UnieditorToolbarMutedForegroundBrush",
+            "UnieditorToolbarHoverBrush",
+            "UnieditorToolbarHoverBackgroundBrush",
+            "UnieditorToolbarActiveBackgroundBrush",
+            "UnieditorToolbarActiveForegroundBrush",
+            "UnieditorToolbarErrorBrush",
+            "UnieditorToolbarDisabledForegroundBrush",
+            "UnieditorToolbarInputBackgroundBrush",
+            "UnieditorToolbarLinkEditorBackgroundBrush",
+        ];
+        foreach (var key in toolbarBrushes)
+        {
+            AssertThemeBrush(theme, key);
+        }
+
+        Assert.True(theme.TryGetResource("UnieditorToolbarCornerRadius", null, out var cornerRadius));
+        Assert.Equal(new CornerRadius(8), Assert.IsType<CornerRadius>(cornerRadius));
+        Assert.True(theme.TryGetResource("UnieditorToolbarButtonCornerRadius", null, out var buttonRadius));
+        Assert.Equal(new CornerRadius(6), Assert.IsType<CornerRadius>(buttonRadius));
+        Assert.True(theme.TryGetResource("UnieditorToolbarBorderThickness", null, out var borderThickness));
+        Assert.Equal(new Thickness(1), Assert.IsType<Thickness>(borderThickness));
+        Assert.True(theme.TryGetResource("UnieditorToolbarPadding", null, out var padding));
+        Assert.Equal(new Thickness(6), Assert.IsType<Thickness>(padding));
+        Assert.True(theme.TryGetResource("UnieditorToolbarFontSize", null, out var fontSize));
+        Assert.Equal(14d, Assert.IsType<double>(fontSize));
+        Assert.True(theme.TryGetResource("UnieditorToolbarShadow", ThemeVariant.Light, out var lightShadow));
+        Assert.True(theme.TryGetResource("UnieditorToolbarShadow", ThemeVariant.Dark, out var darkShadow));
+        Assert.IsType<BoxShadows>(lightShadow);
+        Assert.IsType<BoxShadows>(darkShadow);
+        Assert.NotEqual(lightShadow, darkShadow);
+    }
+
     private static void AssertThemeBrush(UnieditorTheme theme, string key)
     {
         Assert.True(theme.TryGetResource(key, ThemeVariant.Light, out var light));
