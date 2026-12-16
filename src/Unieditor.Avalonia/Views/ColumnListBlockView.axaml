@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             x:Class="Unieditor.Avalonia.Views.ColumnListBlockView"
+             x:DataType="blocks:ColumnListBlockViewModel"
+             Classes="block-view column-list-block">
+  <ItemsControl Classes="column-list-items"
+                ItemsSource="{Binding Columns}">
+    <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate>
+        <controls:ColumnListPanel Classes="column-list-panel" />
+      </ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate DataType="blocks:ColumnBlockViewModel">
+        <views:ColumnBlockView />
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>
