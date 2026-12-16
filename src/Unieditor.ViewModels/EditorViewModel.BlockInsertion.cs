@@ -23,6 +23,11 @@ public partial class EditorViewModel
             return false;
         }
 
+        if (string.Equals(type, BlockTypes.Table, StringComparison.Ordinal))
+        {
+            return TableCommands.InsertTable(State, anchorPath: anchorPath, before: true).HasValue;
+        }
+
         if (!TryBuildInsertAttributes(type, headingLevel, out var attributes))
         {
             return false;
@@ -48,6 +53,11 @@ public partial class EditorViewModel
         if (string.Equals(type, BlockTypes.ColumnList, StringComparison.Ordinal))
         {
             return BlockCommands.InsertColumns(State, 2, anchorPath).HasValue;
+        }
+
+        if (string.Equals(type, BlockTypes.Table, StringComparison.Ordinal))
+        {
+            return TableCommands.InsertTable(State, anchorPath: anchorPath).HasValue;
         }
 
         if (!TryBuildInsertAttributes(type, headingLevel, out var attributes))
@@ -78,6 +88,11 @@ public partial class EditorViewModel
             return BlockCommands.InsertColumns(State, 2).HasValue;
         }
 
+        if (string.Equals(type, BlockTypes.Table, StringComparison.Ordinal))
+        {
+            return TableCommands.InsertTable(State).HasValue;
+        }
+
         if (!TryBuildInsertAttributes(type, headingLevel, out var attributes))
         {
             return false;
@@ -106,6 +121,13 @@ public partial class EditorViewModel
             return afterPath.HasValue
                 ? BlockCommands.InsertColumns(State, columnCount, afterPath.Value).HasValue
                 : BlockCommands.InsertColumns(State, columnCount).HasValue;
+        }
+
+        if (kind == BlockInsertKind.Table)
+        {
+            return afterPath.HasValue
+                ? TableCommands.InsertTable(State, anchorPath: afterPath.Value).HasValue
+                : TableCommands.InsertTable(State).HasValue;
         }
 
         if (!TryMapInsertKind(kind, out var type, out var headingLevel))
@@ -189,6 +211,9 @@ public partial class EditorViewModel
                 return true;
             case BlockInsertKind.MathBlock:
                 type = BlockTypes.Math;
+                return true;
+            case BlockInsertKind.Table:
+                type = BlockTypes.Table;
                 return true;
             default:
                 return false;

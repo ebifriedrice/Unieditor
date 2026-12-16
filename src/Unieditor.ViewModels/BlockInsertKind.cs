@@ -20,4 +20,5 @@ public enum BlockInsertKind
     MathBlock,
     Columns2,
     Columns3,
+    Table,
 }
