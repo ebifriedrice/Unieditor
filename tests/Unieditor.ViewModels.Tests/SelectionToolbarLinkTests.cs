@@ -95,4 +95,21 @@ public sealed class SelectionToolbarLinkTests
         Assert.False(toolbar.CanRemoveLink);
         Assert.Null(FormattingCommands.GetLinkAtSelection(state));
     }
+
+    [Fact]
+    public void ApplyLinkWithBlankUrlRemovesExistingLinkAndCloses()
+    {
+        using var toolbar = CreateToolbar(0, 5, out var editor, out var state);
+        Assert.True(editor.SetLink("https://example.com"));
+        toolbar.OpenLinkEditorCommand.Execute(null);
+        Assert.True(toolbar.CanRemoveLink);
+        toolbar.LinkUrl = "   ";
+
+        toolbar.ApplyLinkCommand.Execute(null);
+
+        Assert.Null(toolbar.LinkError);
+        Assert.False(toolbar.IsLinkEditorOpen);
+        Assert.False(toolbar.CanRemoveLink);
+        Assert.Null(FormattingCommands.GetLinkAtSelection(state));
+    }
 }
