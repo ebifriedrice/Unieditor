@@ -402,4 +402,31 @@ public sealed class SelectionToolbarTests
         Assert.False(bold.IsActive);
         Assert.False(toolbar.IsVisible);
     }
+
+    [Fact]
+    public void DisposeStopsRefreshingFromEditorChanges()
+    {
+        var state = TestHelpers.Ranged(
+            TestHelpers.Page(TestHelpers.Paragraph("hello")),
+            new NodePath(0),
+            0,
+            new NodePath(0),
+            5);
+        var toolbar = CreateToolbar(state, out var editor);
+        var bold = toolbar.FormatItems.Single(item => item.Key == "bold");
+        Assert.True(toolbar.IsVisible);
+        Assert.False(bold.IsActive);
+        Assert.True(bold.IsEnabled);
+
+        toolbar.Dispose();
+        toolbar.Dispose();
+
+        state.SetSelection(DocumentSelection.Create(new NodePath(0), 1, 2));
+        editor.ToggleBoldCommand.Execute(null);
+        editor.IsEditable = false;
+
+        Assert.True(toolbar.IsVisible);
+        Assert.True(bold.IsEnabled);
+        Assert.False(bold.IsActive);
+    }
 }
