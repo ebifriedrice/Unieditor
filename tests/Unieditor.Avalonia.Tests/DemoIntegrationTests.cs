@@ -142,6 +142,11 @@ public sealed class DemoIntegrationTests
             var codeLine = Assert.IsType<RichTextLine>(surface.FindLine(codeBlock));
             Assert.Contains("code-line", codeLine.Classes);
             Assert.Contains("Console.WriteLine", codeLine.Content!.Text);
+            Assert.Equal("csharp", codeLine.SyntaxLanguage);
+            Assert.NotEmpty(codeLine.SyntaxTokens);
+            Assert.Contains(codeLine.SyntaxTokens, token => token.Kind == Unieditor.Core.Code.SyntaxTokenKind.Keyword);
+            Assert.Contains(codeLine.SyntaxTokens, token => token.Kind == Unieditor.Core.Code.SyntaxTokenKind.String);
+            Assert.Contains(codeLine.SyntaxTokens, token => token.Kind == Unieditor.Core.Code.SyntaxTokenKind.Function);
 
             var calloutBlock = Assert.IsType<CalloutBlockViewModel>(blocks[1]);
             Assert.Equal("💡", calloutBlock.Icon);
