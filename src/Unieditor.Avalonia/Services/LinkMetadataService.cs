@@ -1,0 +1,359 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
+using System.Net.Sockets;
+
+namespace Unieditor.Avalonia.Services;
+
+/// <summary>
+/// Fetches and parses link metadata from public web pages and builds offline metadata for
+/// video and PDF links. Every network entry point validates the target syntactically and
+/// refuses loopback, private, link-local, carrier-grade, multicast and otherwise non-public
+/// addresses, including IPv4-mapped IPv6 forms. During a fetch the host is resolved through
+/// an injectable resolver and every redirect target is revalidated before it is requested.
+/// Failures of any kind, including malformed input and timeouts, yield null rather than
+/// throwing into the UI.
+/// </summary>
+public sealed class LinkMetadataService : IDisposable
+{
+    public const int MaxRedirects = 3;
+    public const int MaxResponseBytes = 256 * 1024;
+    public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(8);
+
+    private const string UserAgent = "Unieditor/1.0";
+
+    private readonly HttpClient _httpClient;
+    private readonly Func<string, CancellationToken, Task<IPAddress[]>> _dnsResolver;
+
+    public LinkMetadataService(
+        HttpMessageHandler? handler = null,
+        Func<string, CancellationToken, Task<IPAddress[]>>? dnsResolver = null)
+    {
+        _dnsResolver = dnsResolver ?? ResolveDnsAsync;
+        if (handler is null)
+        {
+            var defaultHandler = new HttpClientHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                AutomaticDecompression = DecompressionMethods.None,
+            };
+            _httpClient = new HttpClient(defaultHandler, disposeHandler: true)
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+            };
+        }
+        else
+        {
+            _httpClient = new HttpClient(handler, disposeHandler: false)
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+            };
+        }
+    }
+
+    /// <summary>
+    /// Shared instance used by app code that does not need to inject a handler or resolver.
+    /// Tests construct their own instance with a fake handler and resolver.
+    /// </summary>
+    public static LinkMetadataService Default { get; } = new();
+
+    public void Dispose()
+    {
+        _httpClient.Dispose();
+    }
+
+    /// <summary>
+    /// Returns true when <paramref name="rawUrl"/> is an absolute http or https URL whose
+    /// host is not a localhost name and, when the host is an IP literal, is a safe public
+    /// address. No DNS resolution is performed here; callers that fetch must also resolve and
+    /// validate resolved addresses.
+    /// </summary>
+    public static bool IsSafePublicUrl(string? rawUrl)
+    {
+        return TryGetSafePublicUri(rawUrl, out _);
+    }
+
+    /// <summary>
+    /// Parses and validates a URL, returning the absolute URI when it is a safe public http
+    /// or https target.
+    /// </summary>
+    public static bool IsSafePublicUrl(string? rawUrl, [NotNullWhen(true)] out Uri? uri)
+    {
+        return TryGetSafePublicUri(rawUrl, out uri);
+    }
+
+    internal static bool TryGetSafePublicUri(string? rawUrl, [NotNullWhen(true)] out Uri? uri)
+    {
+        uri = null;
+        if (string.IsNullOrWhiteSpace(rawUrl))
+        {
+            return false;
+        }
+
+        var trimmed = rawUrl.Trim();
+        if (trimmed.IndexOf('\\') >= 0 || trimmed.Any(char.IsControl))
+        {
+            return false;
+        }
+
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed))
+        {
+            return false;
+        }
+
+        if (!string.Equals(parsed.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(parsed.Host) || parsed.UserInfo.Length > 0)
+        {
+            return false;
+        }
+
+        if (ContainsAuthorityCredentials(trimmed))
+        {
+            return false;
+        }
+
+        if (parsed.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6)
+        {
+            if (!IPAddress.TryParse(GetHostForAddress(parsed), out var address) ||
+                !IsSafePublicAddress(address))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            if (IsDisallowedHostName(parsed.Host))
+            {
+                return false;
+            }
+        }
+
+        uri = parsed;
+        return true;
+    }
+
+    /// <summary>
+    /// Classifies an IP address as a safe public destination. Loopback, unspecified,
+    /// private, link-local, carrier-grade NAT, multicast, reserved, documentation and IPv6
+    /// unique-local ranges are rejected; IPv4-mapped, IPv4-compatible, 6to4 and NAT64 forms
+    /// are checked through their embedded IPv4 address.
+    /// </summary>
+    public static bool IsSafePublicAddress(IPAddress? address)
+    {
+        if (address is null)
+        {
+            return false;
+        }
+
+        if (address.AddressFamily == AddressFamily.InterNetwork)
+        {
+            return IsSafePublicIPv4(address);
+        }
+
+        if (address.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            return IsSafePublicIPv6(address);
+        }
+
+        return false;
+    }
+
+    private static bool IsSafePublicIPv4(IPAddress address)
+    {
+        Span<byte> bytes = stackalloc byte[4];
+        if (!address.TryWriteBytes(bytes, out var written) || written != 4)
+        {
+            return false;
+        }
+
+        var a = bytes[0];
+        var b = bytes[1];
+        var c = bytes[2];
+
+        if (a == 0)
+        {
+            return false;
+        }
+
+        if (a == 10)
+        {
+            return false;
+        }
+
+        if (a == 100 && b is >= 64 and <= 127)
+        {
+            return false;
+        }
+
+        if (a == 127)
+        {
+            return false;
+        }
+
+        if (a == 169 && b == 254)
+        {
+            return false;
+        }
+
+        if (a == 172 && b is >= 16 and <= 31)
+        {
+            return false;
+        }
+
+        if (a == 192 && b == 168)
+        {
+            return false;
+        }
+
+        if (a == 192 && b == 0 && c is 0 or 2)
+        {
+            return false;
+        }
+
+        if (a == 198 && b is 18 or 19)
+        {
+            return false;
+        }
+
+        if (a == 198 && b == 51 && c == 100)
+        {
+            return false;
+        }
+
+        if (a == 203 && b == 0 && c == 113)
+        {
+            return false;
+        }
+
+        return a < 224;
+    }
+
+    private static bool IsSafePublicIPv6(IPAddress address)
+    {
+        if (address.Equals(IPAddress.IPv6Any) || address.Equals(IPAddress.IPv6Loopback))
+        {
+            return false;
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            return IsSafePublicIPv4(address.MapToIPv4());
+        }
+
+        Span<byte> bytes = stackalloc byte[16];
+        if (!address.TryWriteBytes(bytes, out var written) || written != 16)
+        {
+            return false;
+        }
+
+        if (IsIPv4Compatible(bytes))
+        {
+            return false;
+        }
+
+        if (bytes[0] == 0xFF)
+        {
+            return false;
+        }
+
+        if (bytes[0] == 0xFE && (bytes[1] & 0xC0) == 0x80)
+        {
+            return false;
+        }
+
+        if (bytes[0] == 0xFE && (bytes[1] & 0xC0) == 0xC0)
+        {
+            return false;
+        }
+
+        if ((bytes[0] & 0xFE) == 0xFC)
+        {
+            return false;
+        }
+
+        if (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x0D && bytes[3] == 0xB8)
+        {
+            return false;
+        }
+
+        if (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x00 && bytes[3] == 0x00)
+        {
+            return false;
+        }
+
+        if (bytes[0] == 0x20 && bytes[1] == 0x02)
+        {
+            var embedded = new IPAddress(new byte[] { bytes[2], bytes[3], bytes[4], bytes[5] });
+            return IsSafePublicIPv4(embedded);
+        }
+
+        if (bytes[0] == 0x00 && bytes[1] == 0x64 && bytes[2] == 0xFF && bytes[3] == 0x9B &&
+            bytes[4] == 0 && bytes[5] == 0 && bytes[6] == 0 && bytes[7] == 0 &&
+            bytes[8] == 0 && bytes[9] == 0 && bytes[10] == 0 && bytes[11] == 0)
+        {
+            var embedded = new IPAddress(new byte[] { bytes[12], bytes[13], bytes[14], bytes[15] });
+            return IsSafePublicIPv4(embedded);
+        }
+
+        return true;
+    }
+
+    private static bool IsIPv4Compatible(ReadOnlySpan<byte> bytes)
+    {
+        for (var i = 0; i < 12; i++)
+        {
+            if (bytes[i] != 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsDisallowedHostName(string host)
+    {
+        var normalized = host.TrimEnd('.');
+        if (normalized.Length == 0)
+        {
+            return true;
+        }
+
+        return normalized.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+            normalized.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("localhost.localdomain", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("ip6-localhost", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("ip6-loopback", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool ContainsAuthorityCredentials(string url)
+    {
+        var schemeIndex = url.IndexOf("://", StringComparison.Ordinal);
+        if (schemeIndex < 0)
+        {
+            return false;
+        }
+
+        var authorityStart = schemeIndex + 3;
+        var authorityEnd = url.IndexOfAny(['/', '?', '#'], authorityStart);
+        var authority = authorityEnd < 0
+            ? url[authorityStart..]
+            : url[authorityStart..authorityEnd];
+        return authority.Contains('@');
+    }
+
+    private static string GetHostForAddress(Uri uri)
+    {
+        return uri.HostNameType == UriHostNameType.IPv6 ? uri.DnsSafeHost : uri.Host;
+    }
+
+    private static Task<IPAddress[]> ResolveDnsAsync(string host, CancellationToken cancellationToken)
+    {
+        return Dns.GetHostAddressesAsync(host, cancellationToken);
+    }
+}
