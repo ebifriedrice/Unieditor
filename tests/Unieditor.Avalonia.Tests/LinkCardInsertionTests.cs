@@ -75,4 +75,32 @@ public sealed class LinkCardInsertionTests
         Assert.Equal(BlockTypes.Video, LinkCardInsertion.BlockTypeFor(LinkCardKind.Video));
         Assert.Equal(0, handler.RequestCount);
     }
+
+    [Fact]
+    public async Task CreateAsyncBuildsPdfCardWithFileNameAndSiteName()
+    {
+        var handler = new FakeHttpMessageHandler(_ =>
+            throw new InvalidOperationException("Handler must not be called."));
+        using var service = new LinkMetadataService(handler, PublicDns());
+
+        var result = await LinkCardInsertion.CreateAsync(
+            service,
+            LinkCardKind.Pdf,
+            "https://www.example.com/files/guide.pdf",
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Success);
+        Assert.False(result.IsFallback);
+        var data = Assert.IsType<LinkCardData>(result.Data);
+        Assert.Equal("https://www.example.com/files/guide.pdf", data.Url);
+        Assert.Null(data.Title);
+        Assert.Null(data.Description);
+        Assert.Equal("example.com", data.SiteName);
+        Assert.Null(data.ThumbnailUrl);
+        Assert.Null(data.Provider);
+        Assert.Equal("guide.pdf", data.FileName);
+        Assert.Equal("Inserted PDF card.", result.StatusMessage);
+        Assert.Equal(BlockTypes.Pdf, LinkCardInsertion.BlockTypeFor(LinkCardKind.Pdf));
+        Assert.Equal(0, handler.RequestCount);
+    }
 }
