@@ -271,6 +271,83 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
+    public void SampleDocumentLinkCardsRenderMetadataAndFallbackTiles()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            var surface = editorView.Surface;
+            var blocks = model.Editor.Blocks;
+
+            var bookmark = Assert.IsType<LinkCardBlockViewModel>(blocks[18]);
+            Assert.True(bookmark.IsBookmark);
+            Assert.Equal("https://avaloniaui.net", bookmark.Url);
+            Assert.Equal("Avalonia UI", bookmark.Title);
+            Assert.Equal("Avalonia", bookmark.DisplaySiteName);
+            Assert.Equal("avaloniaui.net", bookmark.DisplayDomain);
+            var bookmarkView = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(bookmark));
+            Assert.Equal("↗", FindLinkCardText(bookmarkView, "link-card-kind-glyph").Text);
+            Assert.Equal("Link", FindLinkCardText(bookmarkView, "link-card-badge-text").Text);
+            Assert.True(FindLinkCardFallback(bookmarkView).IsVisible);
+            Assert.Null(FindLinkCardImage(bookmarkView).Source);
+
+            var video = Assert.IsType<LinkCardBlockViewModel>(blocks[19]);
+            Assert.True(video.IsVideo);
+            Assert.Equal("Getting Started with Avalonia", video.Title);
+            Assert.Equal("YouTube", video.Provider);
+            Assert.Equal("youtube.com", video.DisplaySiteName);
+            Assert.Contains("youtube.com", video.Url);
+            Assert.False(string.IsNullOrEmpty(video.ThumbnailUrl));
+            var videoView = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(video));
+            Assert.Equal("▶", FindLinkCardText(videoView, "link-card-kind-glyph").Text);
+            Assert.Equal("Video", FindLinkCardText(videoView, "link-card-badge-text").Text);
+            Assert.True(FindLinkCardFallback(videoView).IsVisible);
+            Assert.Null(FindLinkCardImage(videoView).Source);
+
+            var pdf = Assert.IsType<LinkCardBlockViewModel>(blocks[20]);
+            Assert.True(pdf.IsPdf);
+            Assert.Equal("unieditor-guide.pdf", pdf.DisplayTitle);
+            Assert.Equal("unieditor-guide.pdf", pdf.FileName);
+            Assert.Equal("example.com", pdf.DisplayDomain);
+            var pdfView = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(pdf));
+            Assert.Equal("PDF", FindLinkCardText(pdfView, "link-card-kind-glyph").Text);
+            Assert.Equal("PDF", FindLinkCardText(pdfView, "link-card-badge-text").Text);
+            Assert.True(FindLinkCardFallback(pdfView).IsVisible);
+            Assert.Null(FindLinkCardImage(pdfView).Source);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static TextBlock FindLinkCardText(LinkCardBlockView view, string className)
+    {
+        return Assert.Single(
+            view.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.Classes.Contains(className));
+    }
+
+    private static Border FindLinkCardFallback(LinkCardBlockView view)
+    {
+        return Assert.Single(
+            view.GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("link-card-thumbnail-fallback"));
+    }
+
+    private static Image FindLinkCardImage(LinkCardBlockView view)
+    {
+        return Assert.Single(
+            view.GetVisualDescendants().OfType<Image>(),
+            image => image.Classes.Contains("link-card-thumbnail-image"));
+    }
+
+    [AvaloniaFact]
     public void DemoViewModelResetsNewSavesAndLoadsDocuments()
     {
         var model = new DemoViewModel();
