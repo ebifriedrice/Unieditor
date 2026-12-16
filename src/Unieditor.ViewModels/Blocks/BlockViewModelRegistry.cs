@@ -49,6 +49,7 @@ public sealed class BlockViewModelRegistry : IBlockViewModelRegistry
         registry.Register(BlockTypes.Quote, (editor, node, path, depth) => new QuoteBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.Divider, (editor, node, path, depth) => new DividerBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.Code, (editor, node, path, depth) => new CodeBlockViewModel(editor, node, path, depth));
+        registry.Register(BlockTypes.Math, (editor, node, path, depth) => new MathBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.Callout, (editor, node, path, depth) => new CalloutBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.ColumnList, (editor, node, path, depth) => new ColumnListBlockViewModel(editor, node, path, depth));
         registry.Register(BlockTypes.Column, (editor, node, path, depth) => new ColumnBlockViewModel(editor, node, path, depth));
