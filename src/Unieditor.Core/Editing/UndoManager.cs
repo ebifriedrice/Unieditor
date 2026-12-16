@@ -12,6 +12,7 @@ public sealed class UndoManager
 
     private readonly List<UndoEntry> _undo = new();
     private readonly List<UndoEntry> _redo = new();
+    private List<UndoEntry>? _compositionRedoBackup;
     private HistoryKind? _openKind;
 
     public UndoManager(int maxDepth = DefaultMaxDepth)
@@ -85,6 +86,7 @@ public sealed class UndoManager
                     {
                         _undo.RemoveAt(_undo.Count - 1);
                         _openKind = null;
+                        RestoreCompositionRedo();
                     }
                     else
                     {
@@ -114,6 +116,11 @@ public sealed class UndoManager
     /// </summary>
     public void SealOpenGroup()
     {
+        if (_openKind == HistoryKind.Composition)
+        {
+            _compositionRedoBackup = null;
+        }
+
         _openKind = null;
     }
 
@@ -125,6 +132,7 @@ public sealed class UndoManager
         if (_openKind == HistoryKind.Composition)
         {
             _openKind = null;
+            _compositionRedoBackup = null;
         }
     }
 
@@ -147,6 +155,7 @@ public sealed class UndoManager
             _undo.RemoveAt(_undo.Count - 1);
         }
 
+        RestoreCompositionRedo();
         return true;
     }
 
@@ -207,16 +216,32 @@ public sealed class UndoManager
     {
         _undo.Clear();
         _redo.Clear();
+        _compositionRedoBackup = null;
         _openKind = null;
     }
 
     private void PushOpenEntry(UndoEntry entry, HistoryKind kind)
     {
         SealOpenGroup();
+        _compositionRedoBackup = kind == HistoryKind.Composition && _redo.Count > 0
+            ? new List<UndoEntry>(_redo)
+            : null;
         _undo.Add(entry);
         EnforceMaxDepth();
         _redo.Clear();
         _openKind = kind;
+    }
+
+    private void RestoreCompositionRedo()
+    {
+        if (_compositionRedoBackup is null)
+        {
+            return;
+        }
+
+        _redo.Clear();
+        _redo.AddRange(_compositionRedoBackup);
+        _compositionRedoBackup = null;
     }
 
     private void EnforceMaxDepth()
