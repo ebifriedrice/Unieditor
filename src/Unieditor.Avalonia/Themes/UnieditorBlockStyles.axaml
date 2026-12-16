@@ -671,7 +671,48 @@
   </Style>
 
   <Style Selector="StackPanel.emoji-picker-layout">
+    <Setter Property="Width" Value="{DynamicResource UnieditorEmojiPickerWidth}" />
     <Setter Property="Spacing" Value="{DynamicResource UnieditorEmojiPickerSpacing}" />
+  </Style>
+
+  <Style Selector="TextBox.emoji-search /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayIconBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorEmojiSearchBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorEmojiSearchCornerRadius}" />
+  </Style>
+  <Style Selector="TextBox.emoji-search">
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorEmojiSearchHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorEmojiSearchHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorEmojiSearchPadding}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayIconBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorEmojiSearchBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorEmojiSearchCornerRadius}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorEmojiSearchFontSize}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBox.emoji-search:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+
+  <Style Selector="ScrollViewer.emoji-scroll">
+    <Setter Property="MaxHeight" Value="{DynamicResource UnieditorEmojiPickerListMaxHeight}" />
+    <Setter Property="Focusable" Value="False" />
+  </Style>
+  <Style Selector="StackPanel.emoji-results">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorEmojiPickerSpacing}" />
+  </Style>
+  <Style Selector="TextBlock.emoji-empty">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorEmojiEmptyMargin}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorEmojiSearchFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
 
   <Style Selector="WrapPanel.emoji-grid">

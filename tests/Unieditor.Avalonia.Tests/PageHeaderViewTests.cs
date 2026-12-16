@@ -392,7 +392,8 @@ public sealed class PageHeaderViewTests
             var options = addPicker.EmojiPanel.Children.OfType<Button>()
                 .Where(button => button.Classes.Contains("emoji-option"))
                 .ToList();
-            Assert.Equal(24, options.Count);
+            Assert.Equal(EmojiPickerView.AllOptions.Count, options.Count);
+            Assert.True(options.Count >= 80, $"expected a rich palette, found {options.Count}");
             Assert.Contains(options, option => Equals(option.Content, "📝"));
 
             ClickButtonEvent(window, addIcon);

@@ -425,6 +425,10 @@ public partial class PageHeaderView : UserControl
     private void OnEmojiFlyoutOpened(object? sender, EventArgs e)
     {
         _openedFlyout = sender as Flyout;
+        if (_openedFlyout?.Content is EmojiPickerView picker)
+        {
+            picker.ResetFilter();
+        }
     }
 
     private void OnEmojiSelected(object? sender, EmojiSelectedEventArgs e)
