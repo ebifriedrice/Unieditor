@@ -266,12 +266,6 @@
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="Button.callout-icon-button:pointerover">
-    <Setter Property="Background" Value="{DynamicResource UnieditorHoverBrush}" />
-  </Style>
-  <Style Selector="Button.callout-icon-button:pressed">
-    <Setter Property="Background" Value="{DynamicResource UnieditorPressedBrush}" />
-  </Style>
 
   <Style Selector="views|ColumnBlockView.column-block">
     <Setter Property="Padding" Value="0" />

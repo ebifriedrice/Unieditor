@@ -332,6 +332,10 @@ public sealed class CalloutIconPickerTests
             var button = FindIconButton(view);
             Assert.Equal(new CornerRadius(6), button.CornerRadius);
             Assert.Equal(0, Assert.IsAssignableFrom<ISolidColorBrush>(button.Background).Color.A);
+            var pseudo = (IPseudoClasses)button.Classes;
+            pseudo.Set(":pointerover", true);
+            pseudo.Set(":pressed", true);
+            Assert.Equal(0, Assert.IsAssignableFrom<ISolidColorBrush>(button.Background).Color.A);
         }
         finally
         {
