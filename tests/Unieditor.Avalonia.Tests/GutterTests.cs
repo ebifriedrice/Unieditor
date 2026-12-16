@@ -357,4 +357,58 @@ public sealed class GutterTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void GutterHoverZoneStaysActiveThroughGapThenHidesOnLeaveAndSwitchesBlocks()
+    {
+        var (window, view, editor) = ShowView();
+        try
+        {
+            var first = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var second = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            MoveMouse(window, view, BlockCenterInView(view, first));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(first, view.GutterBlock);
+
+            var firstRect = BlockRectInView(view, first);
+            var panelRect = ControlRectInView(view, view.GutterPanel);
+            var dragRect = ControlRectInView(view, view.GutterDragHandle);
+            var plusRect = ControlRectInView(view, view.GutterPlusButton);
+            Assert.True(dragRect.Right < firstRect.Left - 0.5d);
+            var gapPoints = new[]
+            {
+                new Point(firstRect.Left - 0.25d, plusRect.Center.Y),
+                new Point((dragRect.Right + firstRect.Left) / 2d, plusRect.Center.Y),
+                new Point(dragRect.Right + 0.25d, plusRect.Center.Y),
+            };
+            foreach (var gapPoint in gapPoints)
+            {
+                Assert.False(firstRect.Contains(gapPoint));
+                Assert.False(panelRect.Contains(gapPoint));
+                MoveMouse(window, view, gapPoint);
+                Assert.True(view.IsGutterVisible);
+                Assert.Same(first, view.GutterBlock);
+            }
+
+            MoveMouse(window, view, BlockCenterInView(view, second));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(second, view.GutterBlock);
+
+            var secondRect = BlockRectInView(view, second);
+            var secondPanelRect = ControlRectInView(view, view.GutterPanel);
+            var secondPlusRect = ControlRectInView(view, view.GutterPlusButton);
+            double belowBand = Math.Max(secondRect.Bottom, secondPanelRect.Bottom) + 4d;
+            Assert.True(belowBand < view.Bounds.Height);
+            MoveMouse(window, view, new Point(secondPlusRect.Center.X, belowBand));
+            Assert.False(view.IsGutterVisible);
+            Assert.Null(view.GutterBlock);
+            Assert.False(view.GutterOverlay.IsVisible);
+            Assert.False(view.GutterPanel.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
