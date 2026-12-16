@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:csharp="using:CSharpMath.Avalonia"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             x:Class="Unieditor.Avalonia.Views.MathBlockView"
+             x:DataType="blocks:MathBlockViewModel"
+             Classes="block-view math-block-view">
+  <Border x:Name="MathCard"
+          Classes="math-block math-display"
+          ToolTip.Tip="Edit equation"
+          AutomationProperties.Name="Edit equation">
+    <StackPanel Classes="math-layout">
+      <TextBox x:Name="LatexTextBox"
+               Classes="math-input"
+               IsVisible="{Binding IsEditing}"
+               Text="{Binding DraftLatex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+               AcceptsReturn="True"
+               TextWrapping="Wrap"
+               VerticalContentAlignment="Top"
+               PlaceholderText="Enter LaTeX"
+               AutomationProperties.Name="LaTeX equation" />
+      <ScrollViewer x:Name="FormulaScrollViewer"
+                    Classes="math-scroll"
+                    IsVisible="{Binding PreviewLatex, Converter={x:Static views:MathLatexVisibilityConverter.HasContent}}"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Disabled"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center">
+        <csharp:MathView x:Name="FormulaMathView"
+                         Classes="math-view"
+                         LaTeX="{Binding PreviewLatex}"
+                         PaintStyle="Fill"
+                         LineStyle="Display"
+                         DisplayErrorInline="True"
+                         EnablePanning="True"
+                         TextAlignment="Center"
+                         HorizontalAlignment="Center" />
+      </ScrollViewer>
+      <Panel Classes="math-placeholder-host"
+             IsVisible="{Binding !IsEditing}">
+        <Button x:Name="PlaceholderButton"
+                Classes="math-button math-placeholder"
+                Content="Add equation"
+                Command="{Binding BeginEditCommand}"
+                IsVisible="{Binding PreviewLatex, Converter={x:Static views:MathLatexVisibilityConverter.IsEmpty}}"
+                ToolTip.Tip="Add equation"
+                AutomationProperties.Name="Add equation" />
+      </Panel>
+      <WrapPanel Classes="math-editor-actions"
+                 Orientation="Horizontal"
+                 IsVisible="{Binding IsEditing}">
+        <Button x:Name="ApplyButton"
+                Classes="math-button math-action math-apply"
+                Content="Apply"
+                Command="{Binding CommitEditCommand}"
+                IsEnabled="{Binding Editor.IsEditable}"
+                ToolTip.Tip="Apply equation"
+                AutomationProperties.Name="Apply equation" />
+        <Button x:Name="CancelButton"
+                Classes="math-button math-action math-cancel"
+                Content="Cancel"
+                Command="{Binding CancelEditCommand}"
+                ToolTip.Tip="Cancel equation"
+                AutomationProperties.Name="Cancel equation" />
+      </WrapPanel>
+    </StackPanel>
+  </Border>
+</UserControl>
