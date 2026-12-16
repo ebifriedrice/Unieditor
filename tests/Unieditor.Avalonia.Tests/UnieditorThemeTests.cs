@@ -189,6 +189,32 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorToolbarHeight", 36d);
         AssertDouble(theme, "UnieditorToolbarIconSize", 18d);
         AssertDouble(theme, "UnieditorToolbarButtonSize", 30d);
+        AssertDouble(theme, "UnieditorOverlayCheckIconSize", 16d);
+        AssertDouble(theme, "UnieditorToolbarDividerWidth", 1d);
+        AssertDouble(theme, "UnieditorToolbarDividerHeight", 18d);
+        AssertThickness(theme, "UnieditorToolbarDividerMargin", new Thickness(2, 0));
+        AssertThickness(theme, "UnieditorToolbarIconButtonPadding", new Thickness(0));
+        AssertDouble(theme, "UnieditorToolbarDisabledOpacity", 0.5d);
+        AssertDouble(theme, "UnieditorToolbarPopoverGap", 4d);
+        AssertThickness(theme, "UnieditorToolbarPopoverPadding", new Thickness(6));
+        AssertDouble(theme, "UnieditorToolbarPopoverSpacing", 6d);
+        AssertDouble(theme, "UnieditorToolbarBlockPopoverWidth", 220d);
+        AssertDouble(theme, "UnieditorToolbarBlockPopoverMaxHeight", 360d);
+        AssertThickness(theme, "UnieditorToolbarLinkPopoverPadding", new Thickness(8));
+        AssertDouble(theme, "UnieditorToolbarLinkInputMinHeight", 32d);
+        AssertDouble(theme, "UnieditorToolbarLinkActionMinHeight", 30d);
+        AssertThickness(theme, "UnieditorToolbarLinkActionPadding", new Thickness(10, 4));
+        AssertDouble(theme, "UnieditorToolbarLinkActionSpacing", 6d);
+        AssertDouble(theme, "UnieditorColorPopoverWidth", 196d);
+        AssertThickness(theme, "UnieditorColorPopoverPadding", new Thickness(8));
+        AssertDouble(theme, "UnieditorColorPopoverSpacing", 8d);
+        AssertDouble(theme, "UnieditorColorSwatchCellWidth", 40d);
+        AssertDouble(theme, "UnieditorColorSwatchCellHeight", 36d);
+        AssertDouble(theme, "UnieditorColorSwatchSize", 22d);
+        AssertCornerRadius(theme, "UnieditorColorSwatchCornerRadius", new CornerRadius(11));
+        AssertDouble(theme, "UnieditorColorSwatchCheckSize", 12d);
+        AssertCornerRadius(theme, "UnieditorColorSwatchCheckCornerRadius", new CornerRadius(6));
+        AssertDouble(theme, "UnieditorColorSwatchCheckIconSize", 10d);
     }
 
     [AvaloniaFact]
@@ -217,7 +243,7 @@ public sealed class UnieditorThemeTests
         AssertCornerRadius(theme, "UnieditorToolbarButtonCornerRadius", new CornerRadius(6));
         AssertThickness(theme, "UnieditorToolbarBorderThickness", new Thickness(1));
         AssertThickness(theme, "UnieditorToolbarButtonBorderThickness", new Thickness(1));
-        AssertThickness(theme, "UnieditorToolbarPadding", new Thickness(4, 2));
+        AssertThickness(theme, "UnieditorToolbarPadding", new Thickness(6, 2));
         AssertThickness(theme, "UnieditorToolbarButtonPadding", new Thickness(8, 4));
         AssertThickness(theme, "UnieditorToolbarInputPadding", new Thickness(6, 4));
         AssertThickness(theme, "UnieditorToolbarPickerPadding", new Thickness(4));
