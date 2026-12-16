@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Menus;
 using Xunit;
@@ -262,5 +261,48 @@ public sealed class BlockInsertMenuViewModelTests
         Assert.Equal(string.Empty, menu.Query);
         Assert.Equal(menu.AllItems, menu.Items);
         Assert.Equal(0, menu.SelectedIndex);
+    }
+
+    [Fact]
+    public void SelectionAndQueryChangesRaiseObservablePropertyNotifications()
+    {
+        var menu = new BlockInsertMenuViewModel();
+        var changed = new List<string?>();
+        menu.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+        menu.MoveSelection(1);
+
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedIndex), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedItem), changed);
+        Assert.Same(menu.AllItems[1], menu.SelectedItem);
+
+        changed.Clear();
+        menu.SetQuery("head");
+
+        Assert.Contains(nameof(BlockInsertMenuViewModel.Query), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.Items), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.HasItems), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedIndex), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedItem), changed);
+        Assert.Same(menu.AllItems[1], menu.SelectedItem);
+
+        changed.Clear();
+        menu.SetQuery("zzzz");
+
+        Assert.Contains(nameof(BlockInsertMenuViewModel.Items), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.HasItems), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedIndex), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedItem), changed);
+        Assert.Null(menu.SelectedItem);
+
+        changed.Clear();
+        menu.Open();
+
+        Assert.Contains(nameof(BlockInsertMenuViewModel.Query), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.Items), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.HasItems), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedIndex), changed);
+        Assert.Contains(nameof(BlockInsertMenuViewModel.SelectedItem), changed);
+        Assert.Same(menu.AllItems[0], menu.SelectedItem);
     }
 }
