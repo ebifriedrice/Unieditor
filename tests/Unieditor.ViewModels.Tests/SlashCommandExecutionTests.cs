@@ -727,4 +727,55 @@ public sealed class SlashCommandExecutionTests
         Assert.Equal(undoBefore, activeEditor.State.History.UndoCount);
         Assert.Equal("/head", SlashTestHelpers.BlockText(activeEditor.State.Document, path));
     }
+
+    [Fact]
+    public void PlusMenuFlowUsesInsertBlockKindAfterPathWithoutOpeningSlashSession()
+    {
+        var path = new NodePath(0);
+        var editor = SlashTestHelpers.EditorAt("existing", 3);
+        var menu = new BlockInsertMenuViewModel();
+        menu.Open();
+        menu.SetQuery("heading 2");
+        Assert.Equal(BlockInsertKind.Heading2, menu.SelectedItem?.Kind);
+        var item = Assert.IsAssignableFrom<BlockMenuItem>(menu.SelectCurrent());
+
+        Assert.True(editor.InsertBlockKind(item.Kind, path));
+
+        Assert.False(editor.Slash.IsOpen);
+        Assert.Equal(string.Empty, editor.Slash.Query);
+        Assert.Equal(string.Empty, editor.Slash.Menu.Query);
+        Assert.Equal(editor.Slash.Menu.AllItems, editor.Slash.Menu.Items);
+        Assert.Equal(2, editor.State.Document.Root.Children.Count);
+        Assert.Equal("existing", editor.State.Document.Root.Children[0].Delta!.PlainText);
+        var heading = editor.State.Document.Root.Children[1];
+        Assert.Equal(BlockTypes.Heading, heading.Type);
+        Assert.Equal(2, heading.Attributes.GetInt(AttributeKeys.Level));
+        Assert.Equal(string.Empty, heading.Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            editor.State.Selection);
+        Assert.True(editor.TryFindBlock(new NodePath(1), out var block));
+        var headingBlock = Assert.IsType<HeadingBlockViewModel>(block);
+        Assert.Equal(2, headingBlock.Level);
+        Assert.True(headingBlock.HasCaret);
+        Assert.Equal(0, headingBlock.CaretOffset);
+        Assert.Equal("heading 2", menu.Query);
+
+        var dividerEditor = SlashTestHelpers.EditorAt("existing", 3);
+        var dividerMenu = new BlockInsertMenuViewModel();
+        dividerMenu.SetQuery("divider");
+        var dividerItem = Assert.IsAssignableFrom<BlockMenuItem>(dividerMenu.SelectCurrent());
+        Assert.Equal(BlockInsertKind.Divider, dividerItem.Kind);
+
+        Assert.True(dividerEditor.InsertBlockKind(dividerItem.Kind, path));
+
+        Assert.False(dividerEditor.Slash.IsOpen);
+        Assert.Equal(3, dividerEditor.State.Document.Root.Children.Count);
+        Assert.Equal(BlockTypes.Paragraph, dividerEditor.State.Document.Root.Children[0].Type);
+        Assert.Equal(BlockTypes.Divider, dividerEditor.State.Document.Root.Children[1].Type);
+        Assert.Equal(BlockTypes.Paragraph, dividerEditor.State.Document.Root.Children[2].Type);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(2), 0)),
+            dividerEditor.State.Selection);
+    }
 }
