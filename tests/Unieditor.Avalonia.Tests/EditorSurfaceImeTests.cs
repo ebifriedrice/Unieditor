@@ -138,4 +138,55 @@ public sealed class EditorSurfaceImeTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void PreeditSequenceCommitsAsSingleUndoStepAndRedoRestores()
+    {
+        var editor = TextEditor(string.Empty, 0);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            var client = FocusAndGetClient(surface);
+
+            client.SetPreeditText("n");
+            Assert.Equal("n", editor.Input.Text);
+            Assert.True(editor.Input.IsComposing);
+            Assert.Equal(new CompositionRange(new NodePath(0), 0, 1), editor.State.Composition);
+
+            client.SetPreeditText("ni");
+            Assert.Equal("ni", editor.Input.Text);
+            Assert.Equal(new CompositionRange(new NodePath(0), 0, 2), editor.State.Composition);
+
+            client.SetPreeditText("你");
+            Assert.Equal("你", editor.Input.Text);
+            Assert.Equal(new CompositionRange(new NodePath(0), 0, 1), editor.State.Composition);
+            Assert.Equal(new TextSelection(1, 1), client.Selection);
+            Assert.Equal(1, editor.State.History.UndoCount);
+
+            client.SetPreeditText(null);
+
+            Assert.Equal("你", InputTestSupport.TextOf(editor, 0));
+            Assert.False(editor.Input.IsComposing);
+            Assert.Null(editor.State.Composition);
+            Assert.Equal(new DocumentSelection(new DocumentPosition(new NodePath(0), 1), new DocumentPosition(new NodePath(0), 1)), editor.Selection);
+            Assert.Equal(1, InputTestSupport.BlockAt(editor, 0).CaretOffset);
+            Assert.Equal(1, editor.State.History.UndoCount);
+
+            Assert.True(editor.State.Undo());
+            Assert.Equal(string.Empty, InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(new TextSelection(0, 0), client.Selection);
+            Assert.False(editor.State.CanUndo);
+            Assert.True(editor.State.CanRedo);
+
+            Assert.True(editor.State.Redo());
+            Assert.Equal("你", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(new TextSelection(1, 1), client.Selection);
+            Assert.Equal(new DocumentPosition(new NodePath(0), 1), Assert.IsType<DocumentSelection>(editor.Selection).Start);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
