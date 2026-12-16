@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Unieditor.Avalonia.Views.EmojiPickerView"
+             Classes="emoji-picker">
+  <StackPanel Classes="emoji-picker-layout">
+    <WrapPanel x:Name="EmojiPanel" Classes="emoji-grid" />
+    <Button x:Name="RemoveButton"
+            Classes="emoji-remove-button"
+            Content="Remove"
+            AutomationProperties.Name="Remove icon"
+            Click="OnRemoveClick" />
+  </StackPanel>
+</UserControl>

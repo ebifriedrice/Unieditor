@@ -435,4 +435,93 @@
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
+  <Style Selector="FlyoutPresenter.emoji-picker-flyout">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorEmojiPickerPadding}" />
+  </Style>
+
+  <Style Selector="StackPanel.emoji-picker-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorEmojiPickerSpacing}" />
+  </Style>
+
+  <Style Selector="WrapPanel.emoji-grid">
+    <Setter Property="Width" Value="{DynamicResource UnieditorEmojiPickerWidth}" />
+    <Setter Property="ItemSpacing" Value="{DynamicResource UnieditorEmojiGridItemSpacing}" />
+    <Setter Property="LineSpacing" Value="{DynamicResource UnieditorEmojiGridLineSpacing}" />
+  </Style>
+
+  <Style Selector="Button.emoji-option">
+    <Setter Property="Width" Value="{DynamicResource UnieditorEmojiButtonSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorEmojiButtonSize}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorEmojiButtonCornerRadius}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorEmojiFontSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.emoji-option:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayHoverBrush}" />
+  </Style>
+
+  <Style Selector="Button.emoji-remove-button">
+    <Setter Property="Height" Value="{DynamicResource UnieditorPageControlHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorPageControlHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorPageControlPadding}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPageControlRadius}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorPageControlFontSize}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.emoji-remove-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+  </Style>
 </Styles>
