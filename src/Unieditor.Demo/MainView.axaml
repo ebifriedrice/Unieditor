@@ -8,6 +8,7 @@
              x:Class="Unieditor.Demo.MainView"
              x:DataType="local:DemoViewModel"
              Classes="main-view">
+  <InputPaneAwareDecorator Behavior="Resize">
   <Grid Classes="main-view" RowDefinitions="Auto,*">
     <Border Grid.Row="0" Classes="host-bar">
       <Grid Classes="host-bar-layout" RowDefinitions="Auto,Auto">
@@ -105,4 +106,5 @@
                          x:Name="EditorView"
                          Editor="{Binding Editor}" />
   </Grid>
+  </InputPaneAwareDecorator>
 </UserControl>
