@@ -1,0 +1,67 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Unieditor.Avalonia.Controls;
+using Unieditor.Core.Documents;
+using Xunit;
+using static Unieditor.Avalonia.Tests.CaretTestSupport;
+
+namespace Unieditor.Avalonia.Tests;
+
+public sealed class EditorSurfaceCaretWindowTests
+{
+    [AvaloniaFact]
+    public void WindowDeactivationHidesCaretAndReactivationRestartsSolidBlink()
+    {
+        var (window, surface, scheduler, editor) = ShowCaretEditor();
+        try
+        {
+            var line = LineFor(surface, editor);
+            InputTestSupport.FocusSurface(surface);
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(surface.IsCaretBlinkVisible);
+            Assert.True(line.IsCaretVisible);
+            Assert.True(scheduler.IsRunning);
+            var schedules = scheduler.ScheduleCount;
+
+            DeactivateWindow(window);
+
+            Assert.False(window.IsActive);
+            Assert.True(surface.IsFocused);
+            Assert.True(line.HasCaret);
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(line.IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+            Assert.False(scheduler.FireTick());
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(line.IsCaretVisible);
+
+            ActivateWindow(window);
+
+            Assert.True(window.IsActive);
+            Assert.True(surface.IsFocused);
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(surface.IsCaretBlinkVisible);
+            Assert.True(line.IsCaretVisible);
+            Assert.True(scheduler.IsRunning);
+            Assert.Equal(schedules + 1, scheduler.ScheduleCount);
+            Assert.Equal(EditorSurface.CaretBlinkInterval, scheduler.LastInterval);
+
+            Assert.True(scheduler.FireTick());
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(line.IsCaretVisible);
+            Assert.True(scheduler.FireTick());
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(line.IsCaretVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+}
