@@ -149,6 +149,8 @@ internal static class InputTestSupport
             Key.PageUp => PhysicalKey.PageUp,
             Key.PageDown => PhysicalKey.PageDown,
             Key.Space => PhysicalKey.Space,
+            Key.Oem2 => PhysicalKey.Slash,
+            Key.Oem5 => PhysicalKey.Backslash,
             _ => PhysicalKey.None,
         };
     }
