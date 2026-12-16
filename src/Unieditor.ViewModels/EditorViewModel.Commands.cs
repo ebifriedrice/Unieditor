@@ -152,6 +152,26 @@ public partial class EditorViewModel
         return InsertExtensionBlock(BlockTypes.Callout);
     }
 
+    /// <summary>
+    /// Inserts a non-text math block at the current selection, replacing an empty plain
+    /// paragraph in place or placing the block after the caret block. A non-empty
+    /// <paramref name="latex"/> is stored in the block's latex attribute. Selection moves to
+    /// the following paragraph as with other non-text insertions. Returns false when the
+    /// editor is read-only or there is no usable caret block.
+    /// </summary>
+    public bool InsertMathBlock(string latex = "")
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        Attributes? attributes = string.IsNullOrEmpty(latex)
+            ? null
+            : Attributes.Empty.Set(AttributeKeys.Latex, latex);
+        return BlockCommands.InsertBlockAtSelection(State, BlockTypes.Math, attributes).HasValue;
+    }
+
     public bool InsertColumns(int count = 2)
     {
         if (!IsEditable)
