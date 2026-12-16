@@ -93,11 +93,26 @@
   </Style>
 
   <Style Selector="FlyoutPresenter.link-form-presenter">
-    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRadius}" />
     <Setter Property="Padding" Value="12" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                BoxShadow="{DynamicResource UnieditorOverlayShadow}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
   </Style>
 
   <Style Selector="StackPanel.link-form">
@@ -109,20 +124,27 @@
   <Style Selector="TextBlock.link-form-label">
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
   </Style>
 
   <Style Selector="TextBox.link-form-input">
-    <Setter Property="Background" Value="{DynamicResource UnieditorBackgroundBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRowCornerRadius}" />
+    <Setter Property="Padding" Value="8,6" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
     <Setter Property="MinWidth" Value="216" />
   </Style>
 
   <Style Selector="ComboBox.link-form-select">
+    <Setter Property="Background" Value="{DynamicResource UnieditorSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRowCornerRadius}" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
