@@ -130,4 +130,17 @@ public sealed class RichTextLineLayoutTests
         Assert.True(line.GetCaretRect(1).X >= line.GetCaretRect(0).X);
         Assert.True(line.GetOffsetFromPoint(new Point(0, 5)) >= 0);
     }
+
+    [AvaloniaFact]
+    public void ZeroWidthConstraintProducesFiniteDesiredSize()
+    {
+        var content = new RichTextContent(new[] { new InlineRun("ab cd") });
+        var line = new RichTextLine { Content = content, FontSize = 16 };
+        line.Measure(new Size(0, double.PositiveInfinity));
+        line.Arrange(new Rect(0, 0, 0, line.DesiredSize.Height));
+
+        Assert.Equal(0d, line.DesiredSize.Width);
+        Assert.True(line.DesiredSize.Height > 0);
+        Assert.True(line.GetCaretRect(0).Height > 0);
+    }
 }
