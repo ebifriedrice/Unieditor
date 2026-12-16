@@ -71,6 +71,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarCornerRadius}" />
     <Setter Property="BoxShadow" Value="{DynamicResource UnieditorToolbarShadow}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarPadding}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorToolbarHeight}" />
   </Style>
 
   <Style Selector="StackPanel.toolbar-layout">
@@ -140,7 +141,7 @@
   <Style Selector="TextBox.toolbar-link-input">
     <Setter Property="Background" Value="{DynamicResource UnieditorToolbarInputBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarForegroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorToolbarBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorToolbarSeparatorBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorToolbarBorderThickness}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarInputPadding}" />
