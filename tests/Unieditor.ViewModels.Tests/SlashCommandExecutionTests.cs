@@ -439,4 +439,43 @@ public sealed class SlashCommandExecutionTests
                 editor.State.Selection);
         }
     }
+
+    [Fact]
+    public void ExecuteDividerBeforeExistingSiblingInsertsAndSelectsEmptyParagraphHome()
+    {
+        var path = new NodePath(0);
+        var editor = SlashTestHelpers.EditorAt(
+            path,
+            9,
+            TestHelpers.Paragraph("text /div"),
+            TestHelpers.Paragraph("next"));
+        Assert.True(editor.TryOpenAt(path, 5));
+        Assert.Equal("div", editor.Slash.Query);
+
+        Assert.True(editor.Slash.ExecuteSelected());
+
+        Assert.False(editor.Slash.IsOpen);
+        Assert.Equal(4, editor.State.Document.Root.Children.Count);
+        Assert.Equal("text ", editor.State.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(BlockTypes.Divider, editor.State.Document.Root.Children[1].Type);
+        Assert.Equal(BlockTypes.Paragraph, editor.State.Document.Root.Children[2].Type);
+        Assert.Equal(string.Empty, editor.State.Document.Root.Children[2].Delta!.PlainText);
+        Assert.Equal("next", editor.State.Document.Root.Children[3].Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(2), 0)),
+            editor.State.Selection);
+        Assert.True(editor.TryFindBlock(new NodePath(2), out var home));
+        var paragraph = Assert.IsType<ParagraphBlockViewModel>(home);
+        Assert.True(paragraph.HasCaret);
+        Assert.Equal(0, paragraph.CaretOffset);
+
+        editor.UndoCommand.Execute(null);
+
+        Assert.Equal(2, editor.State.Document.Root.Children.Count);
+        Assert.Equal("text /div", editor.State.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal("next", editor.State.Document.Root.Children[1].Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 9)),
+            editor.State.Selection);
+    }
 }
