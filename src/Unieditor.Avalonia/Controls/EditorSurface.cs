@@ -59,6 +59,8 @@ public partial class EditorSurface : TemplatedControl
             _blockList.Registry = ViewRegistry;
             _blockList.Blocks = Editor?.Blocks;
         }
+
+        OnApplyTemplateImePartial();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

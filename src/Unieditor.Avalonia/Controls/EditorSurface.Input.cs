@@ -21,6 +21,7 @@ public partial class EditorSurface
         UpdateStateSubscription();
         OnEditorChangedPointerPartial(oldEditor, newEditor);
         OnEditorChangedClipboardPartial(oldEditor, newEditor);
+        OnEditorChangedImePartial(oldEditor, newEditor);
     }
 
     partial void ResetVerticalGoalPartial();
@@ -31,11 +32,19 @@ public partial class EditorSurface
 
     partial void OnEditorChangedClipboardPartial(EditorViewModel? oldEditor, EditorViewModel? newEditor);
 
+    partial void OnEditorChangedImePartial(EditorViewModel? oldEditor, EditorViewModel? newEditor);
+
     partial void OnAttachedClipboardPartial();
 
     partial void OnDetachedClipboardPartial();
 
     partial void OnDetachedPointerPartial();
+
+    partial void OnAttachedImePartial();
+
+    partial void OnDetachedImePartial();
+
+    partial void OnApplyTemplateImePartial();
 
     private void UpdateStateSubscription()
     {
@@ -76,6 +85,7 @@ public partial class EditorSurface
         _isAttached = true;
         UpdateStateSubscription();
         OnAttachedClipboardPartial();
+        OnAttachedImePartial();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -84,6 +94,7 @@ public partial class EditorSurface
         UpdateStateSubscription();
         OnDetachedClipboardPartial();
         OnDetachedPointerPartial();
+        OnDetachedImePartial();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -143,6 +154,12 @@ public partial class EditorSurface
             ResetVerticalGoalPartial();
             editor.InsertNewline();
             BringCaretIntoView();
+            e.Handled = true;
+            return;
+        }
+
+        if (TryConsumeDuplicateImeText(text))
+        {
             e.Handled = true;
             return;
         }
