@@ -19,12 +19,65 @@ public partial class PageHeaderView : UserControl
 {
     public const string DefaultCoverKey = "violet";
 
+    /// <summary>Cover presets in picker order. Violet keeps the original cover token key.</summary>
+    public static readonly IReadOnlyList<string> CoverPresets =
+    [
+        "violet", "ocean", "sunset", "mint", "sand", "rose", "slate",
+    ];
+
     public static readonly StyledProperty<EditorViewModel?> EditorProperty =
         AvaloniaProperty.Register<PageHeaderView, EditorViewModel?>(nameof(Editor));
 
     private EditorViewModel? _subscribedEditor;
     private Flyout? _openedFlyout;
     private bool _syncingTitle;
+
+    /// <summary>
+    /// Normalizes a stored cover attribute (or UI selection) to a known preset key. Empty or
+    /// legacy unknown values fall back to the default violet preset.
+    /// </summary>
+    public static string NormalizeCoverPreset(string? cover)
+    {
+        if (string.IsNullOrWhiteSpace(cover))
+        {
+            return DefaultCoverKey;
+        }
+
+        var normalized = cover.Trim().ToLowerInvariant();
+        return CoverPresets.Contains(normalized, StringComparer.Ordinal)
+            ? normalized
+            : DefaultCoverKey;
+    }
+
+    /// <summary>The theme brush resource key used to paint a cover preset.</summary>
+    public static string CoverBrushResourceKeyForPreset(string? cover)
+    {
+        return NormalizeCoverPreset(cover) switch
+        {
+            "ocean" => "UnieditorPageCoverOceanBrush",
+            "sunset" => "UnieditorPageCoverSunsetBrush",
+            "mint" => "UnieditorPageCoverMintBrush",
+            "sand" => "UnieditorPageCoverSandBrush",
+            "rose" => "UnieditorPageCoverRoseBrush",
+            "slate" => "UnieditorPageCoverSlateBrush",
+            _ => "UnieditorPageCoverBrush",
+        };
+    }
+
+    /// <summary>Human-readable label for a cover preset used by picker names and tooltips.</summary>
+    public static string CoverDisplayName(string? cover)
+    {
+        return NormalizeCoverPreset(cover) switch
+        {
+            "ocean" => "Ocean",
+            "sunset" => "Sunset",
+            "mint" => "Mint",
+            "sand" => "Sand",
+            "rose" => "Rose",
+            "slate" => "Slate",
+            _ => "Violet",
+        };
+    }
 
     public PageHeaderView()
     {
@@ -176,23 +229,44 @@ public partial class PageHeaderView : UserControl
 
     private void UpdateHeaderClasses()
     {
-        if (HeaderRoot is null)
+        if (HeaderRoot is not null)
+        {
+            var hasCover = ActiveEditor?.HasPageCover == true;
+            if (hasCover)
+            {
+                if (!HeaderRoot.Classes.Contains("has-cover"))
+                {
+                    HeaderRoot.Classes.Add("has-cover");
+                }
+            }
+            else
+            {
+                HeaderRoot.Classes.Remove("has-cover");
+            }
+        }
+
+        UpdateCoverClasses();
+    }
+
+    private void UpdateCoverClasses()
+    {
+        if (Cover is null)
         {
             return;
         }
 
-        var hasCover = ActiveEditor?.HasPageCover == true;
-        if (hasCover)
+        foreach (var preset in CoverPresets)
         {
-            if (!HeaderRoot.Classes.Contains("has-cover"))
-            {
-                HeaderRoot.Classes.Add("has-cover");
-            }
+            Cover.Classes.Remove("cover-" + preset);
         }
-        else
+
+        var editor = ActiveEditor;
+        if (editor is null || !editor.HasPageCover)
         {
-            HeaderRoot.Classes.Remove("has-cover");
+            return;
         }
+
+        Cover.Classes.Add("cover-" + NormalizeCoverPreset(editor.PageCover));
     }
 
     private void OnTitleTextChanged(object? sender, TextChangedEventArgs e)
@@ -243,13 +317,90 @@ public partial class PageHeaderView : UserControl
 
     private void OnAddCoverClick(object? sender, RoutedEventArgs e)
     {
-        ActiveEditor?.SetPageCover(DefaultCoverKey);
-        FocusEditorSurface();
+        OpenCoverPicker(AddCoverButton);
+    }
+
+    private void OnChangeCoverClick(object? sender, RoutedEventArgs e)
+    {
+        OpenCoverPicker(ChangeCoverButton);
     }
 
     private void OnRemoveCoverClick(object? sender, RoutedEventArgs e)
     {
         ActiveEditor?.SetPageCover(null);
+        FocusEditorSurface();
+    }
+
+    private IPointer? _coverPointerDown;
+
+    private void OnCoverPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        _coverPointerDown = null;
+        if (ActiveEditor?.HasPageCover != true)
+        {
+            return;
+        }
+
+        var point = e.GetCurrentPoint(this);
+        if (e.Pointer.Type != PointerType.Mouse || !point.Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        _coverPointerDown = e.Pointer;
+        e.Handled = true;
+    }
+
+    private void OnCoverPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!ReferenceEquals(e.Pointer, _coverPointerDown))
+        {
+            return;
+        }
+
+        _coverPointerDown = null;
+        if (ActiveEditor?.HasPageCover != true || Cover is null)
+        {
+            return;
+        }
+
+        if (!new Rect(Cover.Bounds.Size).Contains(e.GetPosition(Cover)))
+        {
+            return;
+        }
+
+        OpenCoverPicker(ChangeCoverButton, Cover);
+        e.Handled = true;
+    }
+
+    private void OpenCoverPicker(Button button, Control? anchor = null)
+    {
+        if (button.Flyout is Flyout flyout && !flyout.IsOpen)
+        {
+            flyout.ShowAt(anchor ?? button);
+        }
+    }
+
+    private void OnCoverFlyoutOpened(object? sender, EventArgs e)
+    {
+        if (sender is not Flyout flyout)
+        {
+            return;
+        }
+
+        _openedFlyout = flyout;
+        if (flyout.Content is CoverPickerView picker)
+        {
+            var editor = ActiveEditor;
+            picker.SetSelectedPreset(editor?.HasPageCover == true ? editor.PageCover : null);
+        }
+    }
+
+    private void OnCoverSelected(object? sender, CoverSelectedEventArgs e)
+    {
+        ActiveEditor?.SetPageCover(e.Preset);
+        _openedFlyout?.Hide();
+        _openedFlyout = null;
         FocusEditorSurface();
     }
 

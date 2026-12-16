@@ -15,7 +15,11 @@
     <Border Grid.Row="0"
             x:Name="Cover"
             Classes="page-cover"
-            IsVisible="{Binding HasPageCover}" />
+            IsVisible="{Binding HasPageCover}"
+            AutomationProperties.Name="Page cover"
+            ToolTip.Tip="Change cover"
+            PointerPressed="OnCoverPointerPressed"
+            PointerReleased="OnCoverPointerReleased" />
     <Border Grid.Row="1" Classes="page-header-body">
       <StackPanel Classes="page-header-content">
         <Button x:Name="IconButton"
@@ -49,9 +53,34 @@
               AutomationProperties.Name="Add cover"
               ToolTip.Tip="Add cover"
               Click="OnAddCoverClick">
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedRight"
+                  FlyoutPresenterClasses="cover-picker-flyout"
+                  Opened="OnCoverFlyoutOpened">
+            <views:CoverPickerView CoverSelected="OnCoverSelected" />
+          </Flyout>
+        </Button.Flyout>
         <views:PageControlContent Classes="page-control-content" Label="Add cover">
           <controls:Icon Classes="page-control-icon" IconKey="image" />
           <TextBlock Classes="page-control-label" Text="Add cover" />
+        </views:PageControlContent>
+      </Button>
+      <Button x:Name="ChangeCoverButton"
+              Classes="page-control change-cover-button"
+              IsVisible="{Binding HasPageCover}"
+              AutomationProperties.Name="Change cover"
+              ToolTip.Tip="Change cover"
+              Click="OnChangeCoverClick">
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedRight"
+                  FlyoutPresenterClasses="cover-picker-flyout"
+                  Opened="OnCoverFlyoutOpened">
+            <views:CoverPickerView CoverSelected="OnCoverSelected" />
+          </Flyout>
+        </Button.Flyout>
+        <views:PageControlContent Classes="page-control-content" Label="Change cover">
+          <controls:Icon Classes="page-control-icon" IconKey="image" />
+          <TextBlock Classes="page-control-label" Text="Change cover" />
         </views:PageControlContent>
       </Button>
       <Button x:Name="RemoveCoverButton"

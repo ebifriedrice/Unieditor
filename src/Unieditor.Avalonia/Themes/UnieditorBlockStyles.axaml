@@ -486,6 +486,25 @@
     <Setter Property="Height" Value="{DynamicResource UnieditorPageCoverHeight}" />
     <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverBrush}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPageCoverCornerRadius}" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Border.page-cover.cover-ocean">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverOceanBrush}" />
+  </Style>
+  <Style Selector="Border.page-cover.cover-sunset">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverSunsetBrush}" />
+  </Style>
+  <Style Selector="Border.page-cover.cover-mint">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverMintBrush}" />
+  </Style>
+  <Style Selector="Border.page-cover.cover-sand">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverSandBrush}" />
+  </Style>
+  <Style Selector="Border.page-cover.cover-rose">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverRoseBrush}" />
+  </Style>
+  <Style Selector="Border.page-cover.cover-slate">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverSlateBrush}" />
   </Style>
 
   <Style Selector="Border.page-header-body">
@@ -731,5 +750,95 @@
   <Style Selector="Button.emoji-remove-button:pointerover">
     <Setter Property="Background" Value="{DynamicResource UnieditorOverlayHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+  </Style>
+
+  <Style Selector="FlyoutPresenter.cover-picker-flyout">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorCoverPickerPadding}" />
+  </Style>
+
+  <Style Selector="WrapPanel.cover-preset-grid">
+    <Setter Property="Width" Value="{DynamicResource UnieditorCoverPickerWidth}" />
+    <Setter Property="ItemSpacing" Value="{DynamicResource UnieditorCoverPresetSpacing}" />
+    <Setter Property="LineSpacing" Value="{DynamicResource UnieditorCoverPresetSpacing}" />
+  </Style>
+
+  <Style Selector="Button.cover-option">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorCoverOptionPadding}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCoverOptionCornerRadius}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.cover-option:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayHoverBrush}" />
+  </Style>
+  <Style Selector="Button.cover-option.selected">
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySelectedBrush}" />
+  </Style>
+
+  <Style Selector="Border.cover-swatch">
+    <Setter Property="Width" Value="{DynamicResource UnieditorCoverSwatchWidth}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorCoverSwatchHeight}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorCoverSwatchBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCoverSwatchCornerRadius}" />
+  </Style>
+  <Style Selector="Border.cover-swatch.cover-swatch-ocean">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverOceanBrush}" />
+  </Style>
+  <Style Selector="Border.cover-swatch.cover-swatch-sunset">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverSunsetBrush}" />
+  </Style>
+  <Style Selector="Border.cover-swatch.cover-swatch-mint">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverMintBrush}" />
+  </Style>
+  <Style Selector="Border.cover-swatch.cover-swatch-sand">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverSandBrush}" />
+  </Style>
+  <Style Selector="Border.cover-swatch.cover-swatch-rose">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverRoseBrush}" />
+  </Style>
+  <Style Selector="Border.cover-swatch.cover-swatch-slate">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverSlateBrush}" />
+  </Style>
+
+  <Style Selector="Border.cover-option-check">
+    <Setter Property="Width" Value="{DynamicResource UnieditorCoverCheckSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorCoverCheckSize}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCoverCheckCornerRadius}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlaySurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorCoverCheckMargin}" />
+  </Style>
+  <Style Selector="controls|Icon.cover-option-check-icon">
+    <Setter Property="Size" Value="{DynamicResource UnieditorCoverCheckIconSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 </Styles>

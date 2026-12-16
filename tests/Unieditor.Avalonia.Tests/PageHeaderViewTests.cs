@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -9,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
+using Unieditor.Avalonia.Themes;
 using Unieditor.Avalonia.Views;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -94,6 +96,42 @@ public sealed class PageHeaderViewTests
     private static Color ColorOf(IBrush? brush)
     {
         return Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+    }
+
+    private static CoverPickerView CoverPickerOf(Button button)
+    {
+        var flyout = Assert.IsType<Flyout>(button.Flyout);
+        return Assert.IsType<CoverPickerView>(flyout.Content);
+    }
+
+    private static Button CoverOption(CoverPickerView picker, string preset)
+    {
+        return Assert.Single(
+            picker.PresetPanel.Children.OfType<Button>(),
+            button => string.Equals(button.Tag as string, preset, StringComparison.Ordinal));
+    }
+
+    private static Border CoverOptionCheck(Button option)
+    {
+        var grid = Assert.IsType<Grid>(option.Content);
+        return Assert.Single(
+            grid.Children.OfType<Border>(),
+            border => border.Classes.Contains("cover-option-check"));
+    }
+
+    private static Color[] CoverGradientColors(Border cover)
+    {
+        var gradient = Assert.IsType<LinearGradientBrush>(cover.Background);
+        return gradient.GradientStops.Select(stop => stop.Color).ToArray();
+    }
+
+    private static Color[] CoverPresetColors(string preset, ThemeVariant variant)
+    {
+        var theme = new UnieditorTheme();
+        var key = PageHeaderView.CoverBrushResourceKeyForPreset(preset);
+        Assert.True(theme.TryGetResource(key, variant, out var value), $"Missing {key} for {variant}.");
+        var gradient = Assert.IsType<LinearGradientBrush>(value);
+        return gradient.GradientStops.Select(stop => stop.Color).ToArray();
     }
 
     [AvaloniaFact]
@@ -265,18 +303,40 @@ public sealed class PageHeaderViewTests
             Pump(window);
             var cover = FindClass<Border>(header, "page-cover");
             var addCover = FindButton(header, "add-cover-button");
+            var changeCover = FindButton(header, "change-cover-button");
             var removeCover = FindButton(header, "remove-cover-button");
+            Assert.True(addCover.IsVisible);
+            Assert.False(changeCover.IsVisible);
+            Assert.False(removeCover.IsVisible);
 
             ClickControl(window, addCover);
 
-            Assert.Equal(PageHeaderView.DefaultCoverKey, editor.PageCover);
+            var addFlyout = Assert.IsType<Flyout>(addCover.Flyout);
+            var picker = CoverPickerOf(addCover);
+            Assert.True(addFlyout.IsOpen);
+            Assert.Equal(PageHeaderView.CoverPresets.Count, picker.PresetPanel.Children.OfType<Button>().Count());
+            Assert.Null(picker.SelectedPreset);
+            Assert.Equal(string.Empty, editor.PageCover);
+            Assert.False(editor.HasPageCover);
+            Assert.False(cover.IsVisible);
+            Assert.True(addCover.IsVisible);
+
+            ClickButtonEvent(window, CoverOption(picker, "ocean"));
+
+            Assert.Equal("ocean", editor.PageCover);
             Assert.True(editor.HasPageCover);
-            Assert.Equal("violet", editor.State.Document.Root.Attributes.GetString(AttributeKeys.PageCover));
+            Assert.Equal("ocean", editor.State.Document.Root.Attributes.GetString(AttributeKeys.PageCover));
+            Assert.Equal("ocean", picker.SelectedPreset);
+            Assert.False(addFlyout.IsOpen);
             Assert.True(cover.IsVisible);
             Assert.Equal(180d, cover.Bounds.Height, precision: 1);
+            Assert.Equal(CoverPresetColors("ocean", ThemeVariant.Light), CoverGradientColors(cover));
             Assert.False(addCover.IsVisible);
+            Assert.True(changeCover.IsVisible);
             Assert.True(removeCover.IsVisible);
             Assert.Contains("has-cover", FindClass<Grid>(header, "page-header").Classes);
+            Assert.Contains("cover-ocean", cover.Classes);
+            Assert.DoesNotContain("cover-violet", cover.Classes);
 
             ClickControl(window, removeCover);
 
@@ -284,16 +344,28 @@ public sealed class PageHeaderViewTests
             Assert.False(editor.HasPageCover);
             Assert.False(cover.IsVisible);
             Assert.True(addCover.IsVisible);
+            Assert.False(changeCover.IsVisible);
             Assert.False(removeCover.IsVisible);
             Assert.DoesNotContain("has-cover", FindClass<Grid>(header, "page-header").Classes);
+            Assert.DoesNotContain("cover-ocean", cover.Classes);
 
             editor.UndoCommand.Execute(null);
             Pump(window);
 
-            Assert.Equal("violet", editor.PageCover);
+            Assert.Equal("ocean", editor.PageCover);
             Assert.True(cover.IsVisible);
             Assert.False(addCover.IsVisible);
+            Assert.True(changeCover.IsVisible);
             Assert.True(removeCover.IsVisible);
+            Assert.Contains("cover-ocean", cover.Classes);
+
+            editor.RedoCommand.Execute(null);
+            Pump(window);
+
+            Assert.Equal(string.Empty, editor.PageCover);
+            Assert.False(cover.IsVisible);
+            Assert.True(addCover.IsVisible);
+            Assert.False(changeCover.IsVisible);
         }
         finally
         {
@@ -511,6 +583,11 @@ public sealed class PageHeaderViewTests
             InputTestSupport.Click(window, coverPoint.Value);
             Pump(window);
             Assert.Equal(expected, editor.Selection);
+            var changeCover = FindButton(header, "change-cover-button");
+            var coverFlyout = Assert.IsType<Flyout>(changeCover.Flyout);
+            Assert.True(coverFlyout.IsOpen);
+            coverFlyout.Hide();
+            Pump(window);
 
             var iconButton = FindClass<Button>(header, "page-icon-button");
             ClickControl(window, iconButton);
@@ -841,8 +918,14 @@ public sealed class PageHeaderViewTests
             Assert.NotNull(headerPoint);
             window.MouseMove(headerPoint.Value, RawInputModifiers.None);
             Pump(window);
-            ClickControl(window, FindButton(header, "add-cover-button"));
+            var addCover = FindButton(header, "add-cover-button");
+            ClickControl(window, addCover);
+            Assert.False(editor.HasPageCover);
+            var addPicker = CoverPickerOf(addCover);
+            Assert.True(Assert.IsType<Flyout>(addCover.Flyout).IsOpen);
+            ClickButtonEvent(window, CoverOption(addPicker, "rose"));
             Assert.True(editor.HasPageCover);
+            Assert.Equal("rose", editor.PageCover);
             Assert.True(surface.IsFocused);
 
             ClickControl(window, FindClass<Button>(header, "page-icon-button"));
