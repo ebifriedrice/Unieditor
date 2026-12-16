@@ -114,4 +114,29 @@ public sealed class BlockInsertMenuViewModelTests
         Assert.Equal(menu.AllItems, menu.Items);
         Assert.Equal(0, menu.SelectedIndex);
     }
+
+    [Fact]
+    public void NoResultsClearsSelectionAndIgnoresSelectionMovement()
+    {
+        var menu = new BlockInsertMenuViewModel();
+        menu.SetQuery("head");
+        menu.MoveSelection(1);
+        Assert.Equal(1, menu.SelectedIndex);
+
+        menu.SetQuery("zzzz");
+
+        Assert.Empty(menu.Items);
+        Assert.False(menu.HasItems);
+        Assert.Equal(-1, menu.SelectedIndex);
+        Assert.Null(menu.SelectedItem);
+        Assert.Null(menu.SelectCurrent());
+
+        menu.MoveSelection(1);
+        Assert.Equal(-1, menu.SelectedIndex);
+        Assert.Null(menu.SelectedItem);
+
+        menu.MoveSelection(-1);
+        Assert.Equal(-1, menu.SelectedIndex);
+        Assert.Null(menu.SelectedItem);
+    }
 }
