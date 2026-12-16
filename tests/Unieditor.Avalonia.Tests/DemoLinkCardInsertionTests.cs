@@ -448,4 +448,30 @@ public sealed class DemoLinkCardInsertionTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void AddLinkFlyoutFitsInsidePhoneWidthWindow()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view, width: 360, height: 640);
+        try
+        {
+            Pump(window);
+            var (button, flyout) = FindAddLinkButton(view);
+            var form = FindForm(flyout);
+            OpenFlyout(button, flyout, window);
+
+            Assert.True(flyout.IsOpen);
+            Assert.True(form.UrlBox.IsFocused);
+            Assert.InRange(form.Root.Bounds.Width, 1d, 360.5d);
+            Assert.True(form.Root.Bounds.Height > 0d);
+            Assert.True(form.UrlBox.Bounds.Width > 0d);
+            Assert.True(form.AddButton.Bounds.Width > 0d);
+            Assert.True(form.CancelButton.Bounds.Width > 0d);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
