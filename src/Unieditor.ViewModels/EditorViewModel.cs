@@ -26,9 +26,11 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private IEditorClipboard? _clipboard;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UndoCommand))]
     private bool _canUndo;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RedoCommand))]
     private bool _canRedo;
 
     [ObservableProperty]
