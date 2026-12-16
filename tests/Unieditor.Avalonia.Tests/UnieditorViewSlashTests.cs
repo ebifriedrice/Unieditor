@@ -846,6 +846,46 @@ public sealed class UnieditorViewSlashTests
     }
 
     [AvaloniaFact]
+    public void ShowBlockInsertMenuEscapeDismissesThroughCallbackAndRefocusesEditor()
+    {
+        var editor = new EditorViewModel(new EditorState(BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body"))));
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            window.UpdateLayout();
+            InputTestSupport.FocusSurface(view.Surface);
+            var menu = new BlockInsertMenuViewModel();
+            var chosen = 0;
+            var dismissed = 0;
+            var anchor = new Rect(200, 150, 10, 20);
+            Assert.True(view.ShowBlockInsertMenu(menu, anchor, _ => chosen++, () => dismissed++));
+            window.UpdateLayout();
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+
+            Assert.Equal(0, chosen);
+            Assert.Equal(1, dismissed);
+            Assert.False(view.IsBlockInsertMenuOpen);
+            Assert.False(view.BlockInsertMenuOverlay.IsVisible);
+            Assert.Null(view.BlockInsertMenuView.Menu);
+            Assert.True(view.Surface.IsFocused);
+            Assert.Equal("body", InputTestSupport.TextOf(editor, 0));
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+            Assert.Equal(1, dismissed);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void ShowBlockInsertMenuFlipsClampsAndHideClosesWithoutCallbacks()
     {
         var editor = new EditorViewModel(new EditorState(BlockTestSupport.Page(
