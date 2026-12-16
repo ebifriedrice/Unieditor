@@ -678,6 +678,81 @@ public static class BlockCommands
         return state.Apply(transaction);
     }
 
+    /// <summary>
+    /// Stores normalized width shares on every <c>column</c> child of the <c>column_list</c>
+    /// at <paramref name="columnListPath"/>. The path must address a column list with at least
+    /// two column children, and <paramref name="widths"/> must contain one finite positive value
+    /// per column; values are normalized to sum to one. The command is a no-op without history
+    /// when the normalized shares match the layout already in effect, including equal widths
+    /// requested for columns without stored width attributes. Updating widths preserves node
+    /// ids, children, unrelated attributes and selection, and records one structural undo step.
+    /// </summary>
+    public static bool ResizeColumns(
+        EditorState state,
+        NodePath columnListPath,
+        IReadOnlyList<double> widths)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(widths);
+        if (!TryGetColumnList(state, columnListPath, out var columnList) ||
+            columnList.Children.Count != widths.Count ||
+            !ColumnLayout.TryNormalizeWidths(widths, out var normalized))
+        {
+            return false;
+        }
+
+        var current = ColumnLayout.ResolveWidths(columnList);
+        if (ColumnLayout.WidthsAreEquivalent(current, normalized))
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        for (var i = 0; i < columnList.Children.Count; i++)
+        {
+            var child = columnList.Children[i];
+            var attributes = child.Attributes.Set(
+                AttributeKeys.ColumnWidth,
+                JsonValue.Create(normalized[i]));
+            if (attributes.Equals(child.Attributes))
+            {
+                continue;
+            }
+
+            transaction.SetNode(columnListPath.Append(i), child.WithAttributes(attributes));
+        }
+
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    private static bool TryGetColumnList(
+        EditorState state,
+        NodePath path,
+        out Node columnList)
+    {
+        columnList = null!;
+        if (path.IsRoot ||
+            !state.Document.TryGetNode(path, out var node) ||
+            node is null ||
+            !string.Equals(node.Type, BlockTypes.ColumnList, StringComparison.Ordinal) ||
+            node.Children.Count < 2)
+        {
+            return false;
+        }
+
+        foreach (var child in node.Children)
+        {
+            if (!string.Equals(child.Type, BlockTypes.Column, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        columnList = node;
+        return true;
+    }
+
     private static Node CreateColumnList(int columnCount)
     {
         var columns = new Node[columnCount];
