@@ -1,6 +1,8 @@
 using System.Text;
+using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
+using Unieditor.Core.Text;
 
 namespace Unieditor.Core.Input;
 
@@ -16,6 +18,9 @@ public sealed class InputSession
     private readonly EditorState _state;
     private InputSegment[] _segments = Array.Empty<InputSegment>();
     private string _text = string.Empty;
+    private bool _hasPreedit;
+    private int _preeditFlatStart;
+    private int _preeditFlatLength;
 
     public InputSession(EditorState state)
     {
@@ -33,6 +38,12 @@ public sealed class InputSession
     public int SelectionStart => TryGetSelectionFlat(out var start, out _) ? start : 0;
 
     public int SelectionEnd => TryGetSelectionFlat(out _, out var end) ? end : 0;
+
+    public bool IsComposing => _hasPreedit;
+
+    public int PreeditStart => _hasPreedit ? _preeditFlatStart : -1;
+
+    public int PreeditLength => _hasPreedit ? _preeditFlatLength : 0;
 
     /// <summary>
     /// Rebuilds the flattened text and segment map from the current document. Call this after
@@ -107,6 +118,299 @@ public sealed class InputSession
 
         var last = _segments[^1];
         return new DocumentPosition(last.Path, last.Length);
+    }
+
+    /// <summary>
+    /// Replaces the flat range <c>[flatStart, flatStart + flatLength)</c> with
+    /// <paramref name="text"/> through <see cref="TextEditingCommands.ReplaceRange"/>.
+    /// Ranges that cover a block separator delete across blocks and join the surviving
+    /// prefix and suffix. When <paramref name="isComposing"/> is true the applied history
+    /// kind is composition and the resulting inserted text is exposed as editor composition
+    /// state when it stays in a single text block; otherwise composition state is cleared
+    /// and any open composition history group is finished. The flat map is refreshed before
+    /// returning whether the document changed.
+    /// </summary>
+    public bool Replace(int flatStart, int flatLength, string text, bool isComposing)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (_segments.Length == 0)
+        {
+            return false;
+        }
+
+        var start = Math.Clamp(flatStart, 0, _text.Length);
+        var length = Math.Clamp(flatLength, 0, _text.Length - start);
+        var end = start + length;
+        if (length == 0 && text.Length == 0)
+        {
+            if (isComposing)
+            {
+                if (_state.Composition is not null)
+                {
+                    _state.SetComposition(null);
+                }
+
+                ClearPreeditTracking();
+            }
+            else
+            {
+                ClearCompositionAndSeal();
+                ClearPreeditTracking();
+            }
+
+            return false;
+        }
+
+        var startPosition = FromFlatOffset(start);
+        var endPosition = FromFlatOffset(end);
+        var normalizedText = NormalizeLineEndings(text);
+        var kind = isComposing
+            ? HistoryKind.Composition
+            : length > 0 || normalizedText.IndexOf('\n') >= 0
+                ? HistoryKind.Structural
+                : HistoryKind.Typing;
+
+        var changed = NeedsBoundaryMerge(startPosition, endPosition, length)
+            ? ApplyBoundaryReplace(startPosition, endPosition, text, kind)
+            : TextEditingCommands.ReplaceRange(
+                _state,
+                startPosition,
+                endPosition,
+                text,
+                kind);
+        Refresh();
+
+        if (!isComposing)
+        {
+            ClearCompositionAndSeal();
+            ClearPreeditTracking();
+            return changed;
+        }
+
+        CompositionRange? range = null;
+        if (changed &&
+            normalizedText.Length > 0 &&
+            normalizedText.IndexOf('\n') < 0 &&
+            _state.Selection is { } selection)
+        {
+            var caret = selection.Start;
+            var insertedLength = normalizedText.Length;
+            if (caret.Offset >= insertedLength &&
+                DocumentText.TryGetTextBlock(_state.Document, caret.Path, out _))
+            {
+                range = new CompositionRange(
+                    caret.Path,
+                    caret.Offset - insertedLength,
+                    insertedLength);
+            }
+        }
+
+        if (_state.Composition != range)
+        {
+            _state.SetComposition(range);
+        }
+
+        if (changed && normalizedText.Length > 0)
+        {
+            if (range is not null)
+            {
+                var mappedStart = ToFlatOffset(new DocumentPosition(range.Path, range.Start));
+                _preeditFlatStart = mappedStart >= 0 ? mappedStart : start;
+                _preeditFlatLength = range.Length;
+            }
+            else
+            {
+                _preeditFlatStart = start;
+                _preeditFlatLength = normalizedText.Length;
+            }
+
+            _hasPreedit = true;
+        }
+        else
+        {
+            ClearPreeditTracking();
+        }
+
+        return changed;
+    }
+
+    private bool ApplyBoundaryReplace(
+        DocumentPosition start,
+        DocumentPosition end,
+        string text,
+        HistoryKind kind)
+    {
+        var endNodeId = _state.Document.GetNode(end.Path).Id;
+        var working = new EditorState(_state.Document, _state.Selection, _state.BlockRegistry);
+        if (!_state.PendingMarks.IsEmpty)
+        {
+            var seed = working.CreateTransaction();
+            seed.HistoryKind = HistoryKind.Typing;
+            seed.SetPendingMarks(_state.PendingMarks);
+            working.Apply(seed);
+        }
+
+        var startNode = working.Document.GetNode(start.Path);
+        var startLength = startNode.Delta!.Length;
+        var startOffset = Math.Clamp(start.Offset, 0, startLength);
+        var replaceStart = new DocumentPosition(start.Path, startOffset);
+        DocumentPosition? caret;
+        if (TextEditingCommands.ReplaceRange(
+                working,
+                replaceStart,
+                end,
+                text,
+                HistoryKind.Structural))
+        {
+            caret = working.Selection?.Start;
+        }
+        else if (startOffset == startLength && text.Length == 0)
+        {
+            caret = replaceStart;
+        }
+        else if (startOffset == startLength)
+        {
+            if (!TextEditingCommands.ReplaceRange(
+                    working,
+                    replaceStart,
+                    replaceStart,
+                    text,
+                    HistoryKind.Structural))
+            {
+                return false;
+            }
+
+            caret = working.Selection?.Start;
+        }
+        else
+        {
+            return false;
+        }
+
+        if (!caret.HasValue)
+        {
+            return false;
+        }
+
+        if (!TryFindPathById(working.Document.Root, endNodeId, out var endPath))
+        {
+            return false;
+        }
+
+        var caretPosition = caret.Value;
+        var caretPath = caretPosition.Path;
+        var caretNode = working.Document.GetNode(caretPath);
+        var endNode = working.Document.GetNode(endPath);
+        var endParentPath = endPath.Parent;
+        var finalSelection = DocumentSelection.Collapsed(caretPosition);
+        if (endParentPath.HasValue &&
+            caretPath != endPath &&
+            caretNode.Delta is not null &&
+            endNode.Delta is not null)
+        {
+            var mergedDelta = ConcatDeltas(caretNode.Delta, endNode.Delta);
+            var merge = working.CreateTransaction();
+            merge.SetNode(caretPath, caretNode.WithDelta(mergedDelta));
+            merge.ReplaceChildren(endParentPath.Value, endPath.Segments[^1], 1, endNode.Children);
+            merge.SetSelection(finalSelection);
+            merge.HistoryKind = HistoryKind.None;
+            working.Apply(merge);
+        }
+
+        var transaction = _state.CreateTransaction();
+        transaction.SetNode(NodePath.Root, working.Document.Root);
+        transaction.SetSelection(finalSelection);
+        transaction.HistoryKind = kind;
+        return _state.Apply(transaction);
+    }
+
+    private void ClearCompositionAndSeal()
+    {
+        if (_state.Composition is not null)
+        {
+            _state.SetComposition(null);
+        }
+
+        _state.FinishComposition();
+    }
+
+    private void ClearPreeditTracking()
+    {
+        _hasPreedit = false;
+        _preeditFlatStart = 0;
+        _preeditFlatLength = 0;
+    }
+
+    private static bool NeedsBoundaryMerge(
+        DocumentPosition start,
+        DocumentPosition end,
+        int flatLength)
+    {
+        return flatLength > 0 &&
+            start.Path != end.Path &&
+            start.Offset > 0 &&
+            end.Offset == 0;
+    }
+
+    private static string NormalizeLineEndings(string text)
+    {
+        return text.Replace("\r\n", "\n").Replace('\r', '\n');
+    }
+
+    private static TextDelta ConcatDeltas(TextDelta left, TextDelta right)
+    {
+        if (left.IsEmpty)
+        {
+            return right;
+        }
+
+        if (right.IsEmpty)
+        {
+            return left;
+        }
+
+        var operations = new List<TextOperation>(left.Operations.Count + right.Operations.Count);
+        operations.AddRange(left.Operations);
+        operations.AddRange(right.Operations);
+        return TextDelta.FromOperations(operations);
+    }
+
+    private static bool TryFindPathById(Node root, string id, out NodePath path)
+    {
+        if (string.Equals(root.Id, id, StringComparison.Ordinal))
+        {
+            path = NodePath.Root;
+            return true;
+        }
+
+        return TryFindPathByIdRecursive(root, NodePath.Root, id, out path);
+    }
+
+    private static bool TryFindPathByIdRecursive(
+        Node node,
+        NodePath path,
+        string id,
+        out NodePath result)
+    {
+        var children = node.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            var childPath = path.Append(i);
+            if (string.Equals(child.Id, id, StringComparison.Ordinal))
+            {
+                result = childPath;
+                return true;
+            }
+
+            if (TryFindPathByIdRecursive(child, childPath, id, out result))
+            {
+                return true;
+            }
+        }
+
+        result = default;
+        return false;
     }
 
     private bool TryGetSelectionFlat(out int start, out int end)
