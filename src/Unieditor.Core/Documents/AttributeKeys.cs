@@ -22,4 +22,7 @@ public static class AttributeKeys
     public const string ThumbnailUrl = "thumbnail_url";
     public const string Provider = "provider";
     public const string FileName = "file_name";
+    public const string PageTitle = Title;
+    public const string PageIcon = Icon;
+    public const string PageCover = "cover";
 }
