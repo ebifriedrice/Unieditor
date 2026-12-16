@@ -140,6 +140,132 @@
     <Setter Property="Breakpoint" Value="{DynamicResource UnieditorColumnBreakpoint}" />
   </Style>
 
+  <Style Selector="Button.link-card">
+    <Setter Property="Background" Value="{DynamicResource UnieditorLinkCardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorLinkCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorLinkCardBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorLinkCardCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorLinkCardPadding}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorLinkCardTitleBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.link-card:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorLinkCardHoverBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorLinkCardHoverBorderBrush}" />
+  </Style>
+
+  <Style Selector="Button.link-card:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorLinkCardHoverBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorLinkCardHoverBorderBrush}" />
+  </Style>
+
+  <Style Selector="Border.link-card-thumbnail">
+    <Setter Property="Width" Value="{DynamicResource UnieditorLinkCardThumbnailWidth}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorLinkCardThumbnailHeight}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorLinkCardThumbnailCornerRadius}" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+
+  <Style Selector="Image.link-card-thumbnail-image">
+    <Setter Property="Stretch" Value="UniformToFill" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
+
+  <Style Selector="Border.link-card-thumbnail-fallback">
+    <Setter Property="Background" Value="{DynamicResource UnieditorLinkCardThumbnailBackgroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
+
+  <Style Selector="TextBlock.link-card-kind-glyph">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorLinkCardGlyphFontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorLinkCardBadgeFontWeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorLinkCardThumbnailForegroundBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="StackPanel.link-card-text">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorLinkCardTextSpacing}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorLinkCardTextMargin}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.link-card-badge">
+    <Setter Property="Background" Value="{DynamicResource UnieditorLinkCardBadgeBackgroundBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorLinkCardBadgeCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorLinkCardBadgePadding}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorLinkCardBadgeMargin}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.link-card-badge-text">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorLinkCardBadgeFontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorLinkCardBadgeFontWeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorLinkCardBadgeForegroundBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.link-card-site">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorLinkCardOverlineFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorLinkCardOverlineBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+
+  <Style Selector="TextBlock.link-card-title">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorLinkCardTitleFontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorLinkCardTitleFontWeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorLinkCardTitleBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="MaxLines" Value="2" />
+  </Style>
+
+  <Style Selector="TextBlock.link-card-description">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorLinkCardDescriptionFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorLinkCardDescriptionBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="MaxLines" Value="2" />
+  </Style>
+
+  <Style Selector="TextBlock.link-card-domain">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorLinkCardOverlineFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorLinkCardFooterBrush}" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+
   <Style Selector="Border.math-block">
     <Setter Property="Background" Value="{DynamicResource UnieditorMathBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMathBorderBrush}" />
