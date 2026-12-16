@@ -20,23 +20,20 @@
                VerticalContentAlignment="Top"
                PlaceholderText="Enter LaTeX"
                AutomationProperties.Name="LaTeX equation" />
-      <ScrollViewer x:Name="FormulaScrollViewer"
-                    Classes="math-scroll"
-                    IsVisible="{Binding PreviewLatex, Converter={x:Static views:MathLatexVisibilityConverter.HasContent}}"
-                    HorizontalScrollBarVisibility="Auto"
-                    VerticalScrollBarVisibility="Disabled"
-                    HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center">
+      <Border x:Name="FormulaHost"
+              Classes="math-formula-host"
+              IsVisible="{Binding PreviewLatex, Converter={x:Static views:MathLatexVisibilityConverter.HasContent}}">
         <csharp:MathView x:Name="FormulaMathView"
                          Classes="math-view"
                          LaTeX="{Binding PreviewLatex}"
                          PaintStyle="Fill"
                          LineStyle="Display"
                          DisplayErrorInline="True"
-                         EnablePanning="True"
+                         EnablePanning="False"
                          TextAlignment="Center"
-                         HorizontalAlignment="Center" />
-      </ScrollViewer>
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+      </Border>
       <Panel Classes="math-placeholder-host"
              IsVisible="{Binding !IsEditing}">
         <Button x:Name="PlaceholderButton"
