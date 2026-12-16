@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
+using Avalonia.Styling;
 using Avalonia.Utilities;
 using Unieditor.ViewModels.Presentation;
 
@@ -45,6 +46,11 @@ public class RichTextLine : Control
         InlineMathKey Key,
         InlineMathMetrics Metrics);
 
+    public RichTextLine()
+    {
+        ActualThemeVariantChanged += (_, _) => OnLayoutPropertyChanged();
+    }
+
     static RichTextLine()
     {
         FocusableProperty.OverrideDefaultValue<RichTextLine>(false);
@@ -69,7 +75,8 @@ public class RichTextLine : Control
             CodeFontFamilyProperty,
             CodeFontSizeProperty,
             CodeBackgroundBrushProperty,
-            CodeForegroundBrushProperty);
+            CodeForegroundBrushProperty,
+            LightBackgroundForegroundBrushProperty);
 
         AffectsRender<RichTextLine>(
             SelectionStartProperty,
@@ -188,6 +195,10 @@ public class RichTextLine : Control
     /// <summary>Foreground brush for inline code runs. Null inherits the resolved run foreground.</summary>
     public static readonly StyledProperty<IBrush?> CodeForegroundBrushProperty =
         AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(CodeForegroundBrush), defaultValue: null);
+
+    /// <summary>Foreground used for inline runs with a light highlight in dark themes.</summary>
+    public static readonly StyledProperty<IBrush?> LightBackgroundForegroundBrushProperty =
+        AvaloniaProperty.Register<RichTextLine, IBrush?>(nameof(LightBackgroundForegroundBrush), defaultValue: null);
 
     /// <summary>Text drawn behind empty content when <see cref="ShowPlaceholder"/> is true.</summary>
     public static readonly StyledProperty<string?> PlaceholderTextProperty =
@@ -383,6 +394,12 @@ public class RichTextLine : Control
     {
         get => GetValue(CodeForegroundBrushProperty);
         set => SetValue(CodeForegroundBrushProperty, value);
+    }
+
+    public IBrush? LightBackgroundForegroundBrush
+    {
+        get => GetValue(LightBackgroundForegroundBrushProperty);
+        set => SetValue(LightBackgroundForegroundBrushProperty, value);
     }
 
     /// <summary>Gets or sets the placeholder text rendered for empty content.</summary>
@@ -1110,6 +1127,25 @@ public class RichTextLine : Control
             background = CodeBackgroundBrush;
         }
 
+        if (ActualThemeVariant == ThemeVariant.Dark)
+        {
+            if (run.FontColor is not null &&
+                foreground is ISolidColorBrush explicitForeground &&
+                baseForeground is ISolidColorBrush baseSolid)
+            {
+                foreground = new ImmutableSolidColorBrush(
+                    EnsureDarkThemeContrast(explicitForeground.Color, baseSolid.Color));
+            }
+
+            if (run.BackgroundColor is not null &&
+                background is ISolidColorBrush highlight &&
+                IsLightColor(highlight.Color) &&
+                LightBackgroundForegroundBrush is { } contrastForeground)
+            {
+                foreground = contrastForeground;
+            }
+        }
+
         var decorations = BuildDecorations(run);
         return new GenericTextRunProperties(
             typeface,
@@ -1168,6 +1204,60 @@ public class RichTextLine : Control
                 decorations.Add(decoration);
             }
         }
+    }
+
+    internal static Color EnsureDarkThemeContrast(Color color, Color fallback)
+    {
+        const double minimumLuminance = 0.38d;
+        if (RelativeLuminance(color) >= minimumLuminance)
+        {
+            return color;
+        }
+
+        for (double amount = 0.3d; amount <= 0.91d; amount += 0.1d)
+        {
+            var blended = Blend(color, fallback, amount);
+            if (RelativeLuminance(blended) >= minimumLuminance)
+            {
+                return blended;
+            }
+        }
+
+        return fallback;
+    }
+
+    internal static bool IsLightColor(Color color)
+    {
+        return RelativeLuminance(color) >= 0.5d;
+    }
+
+    private static Color Blend(Color from, Color to, double amount)
+    {
+        static byte Lerp(byte start, byte end, double t)
+        {
+            return (byte)Math.Clamp(Math.Round(start + (end - start) * t), 0d, 255d);
+        }
+
+        return Color.FromArgb(
+            from.A,
+            Lerp(from.R, to.R, amount),
+            Lerp(from.G, to.G, amount),
+            Lerp(from.B, to.B, amount));
+    }
+
+    private static double RelativeLuminance(Color color)
+    {
+        static double Linearize(byte channel)
+        {
+            var value = channel / 255d;
+            return value <= 0.03928d
+                ? value / 12.92d
+                : Math.Pow((value + 0.055d) / 1.055d, 2.4d);
+        }
+
+        return 0.2126d * Linearize(color.R) +
+            0.7152d * Linearize(color.G) +
+            0.0722d * Linearize(color.B);
     }
 
     private static IBrush? TryParseBrush(string? value)

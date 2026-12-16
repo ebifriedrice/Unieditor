@@ -71,8 +71,7 @@
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
-      <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
-      <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorLinkCardBackgroundBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorLinkCardBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorLinkCardHoverBackgroundBrush" Color="#FFF9F8F7" />
@@ -158,6 +157,8 @@
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FFEDECE9" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorLinkCardBackgroundBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorLinkCardBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorLinkCardHoverBackgroundBrush" Color="#FFF9F8F7" />
@@ -243,6 +244,8 @@
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FF2E2E2D" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorLinkCardBackgroundBrush" Color="#FF202020" />
       <SolidColorBrush x:Key="UnieditorLinkCardBorderBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorLinkCardHoverBackgroundBrush" Color="#FF252525" />

@@ -84,6 +84,7 @@
         <Setter Property="CodeFontSize" Value="{DynamicResource UnieditorCodeFontSize}" />
         <Setter Property="CodeBackgroundBrush" Value="{DynamicResource UnieditorCodeBackgroundBrush}" />
         <Setter Property="CodeForegroundBrush" Value="{DynamicResource UnieditorCodeForegroundBrush}" />
+        <Setter Property="LightBackgroundForegroundBrush" Value="{DynamicResource UnieditorInlineLightBackgroundForegroundBrush}" />
       </ControlTheme>
     </ResourceDictionary>
   </Styles.Resources>
