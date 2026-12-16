@@ -55,6 +55,8 @@
   <StreamGeometry x:Key="UnieditorIconColor">M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M7.5 11h.01 M11 8h.01 M15.5 8.5h.01 M9.5 15.5h.01</StreamGeometry>
   <StreamGeometry x:Key="UnieditorIconCheck">M5 12.5l4.5 4.5L19 7.5</StreamGeometry>
   <StreamGeometry x:Key="UnieditorIconReset">M4 4v5h5 M5.5 15a8 8 0 1 0 2-8.4L4 9</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconImage">M4 5h16v14H4z M4 15l4-4l3 3l3-4l6 6 M8.5 9h.01</StreamGeometry>
+  <StreamGeometry x:Key="UnieditorIconEmoji">M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M9 10h.01 M15 10h.01 M8 14c1 1.5 2.3 2 4 2s3-.5 4-2</StreamGeometry>
 
   <!-- Resource-driven glyph fallbacks for letterform-heavy marks. -->
   <x:String x:Key="UnieditorIconGlyphHeading1">H1</x:String>
