@@ -31,6 +31,12 @@ internal static class SampleDocument
                     new TextInsert(", "),
                     new TextInsert("highlighted text", Attrs((InlineKeys.BgColor, "#FDE68A"))),
                     new TextInsert("."))),
+            new Node(
+                BlockTypes.Code,
+                attributes: Attrs((AttributeKeys.Language, "csharp")),
+                delta: new TextDelta(
+                    new TextInsert("var blocks = new[] { \"code\", \"callout\", \"columns\" };\n"),
+                    new TextInsert("Console.WriteLine(string.Join(\", \", blocks));"))),
             Heading(2, "Lists and structure"),
             new Node(
                 BlockTypes.BulletedList,
@@ -57,6 +63,42 @@ internal static class SampleDocument
                     new TextInsert("Good tools get "),
                     new TextInsert("out of the way", Attrs((InlineKeys.Italic, true))),
                     new TextInsert(" of the writing."))),
+            new Node(
+                BlockTypes.Callout,
+                attributes: Attrs(
+                    (AttributeKeys.Icon, "💡"),
+                    (AttributeKeys.BackgroundColor, "#FEF3C7")),
+                delta: new TextDelta(
+                    new TextInsert("Callouts highlight "),
+                    new TextInsert("one idea", Attrs((InlineKeys.Bold, true))),
+                    new TextInsert(" without breaking the reading flow."))),
+            new Node(
+                BlockTypes.ColumnList,
+                children:
+                [
+                    new Node(
+                        BlockTypes.Column,
+                        children:
+                        [
+                            new Node(
+                                BlockTypes.Paragraph,
+                                delta: TextDelta.FromPlainText("Columns hold normal blocks.")),
+                            new Node(
+                                BlockTypes.BulletedList,
+                                delta: TextDelta.FromPlainText("Write in the left cell")),
+                        ]),
+                    new Node(
+                        BlockTypes.Column,
+                        children:
+                        [
+                            new Node(
+                                BlockTypes.Paragraph,
+                                delta: TextDelta.FromPlainText("Each column is its own stack.")),
+                            new Node(
+                                BlockTypes.BulletedList,
+                                delta: TextDelta.FromPlainText("Continue in the right cell")),
+                        ]),
+                ]),
             new Node(BlockTypes.Divider),
             Heading(3, "Keep writing"),
             new Node(
