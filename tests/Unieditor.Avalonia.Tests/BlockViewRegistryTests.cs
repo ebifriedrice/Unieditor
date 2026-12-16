@@ -11,9 +11,9 @@ namespace Unieditor.Avalonia.Tests;
 
 public sealed class BlockViewRegistryTests
 {
-    private sealed class CalloutBlockViewModel : BlockViewModel
+    private sealed class CustomCustomCalloutViewModel : BlockViewModel
     {
-        public CalloutBlockViewModel(EditorViewModel editor, Node node, NodePath path, int depth)
+        public CustomCustomCalloutViewModel(EditorViewModel editor, Node node, NodePath path, int depth)
             : base(editor, node, path, depth)
         {
         }
@@ -35,7 +35,7 @@ public sealed class BlockViewRegistryTests
         }
     }
 
-    private sealed class CalloutBlockView : UserControl
+    private sealed class CustomCalloutView : UserControl
     {
     }
 
@@ -45,7 +45,7 @@ public sealed class BlockViewRegistryTests
         var editor = new EditorViewModel(BlockTestSupport.CreateComplexDocument());
         var registry = BlockViewRegistry.CreateDefault();
 
-        Assert.True(registry.Count >= 8);
+        Assert.Equal(12, registry.Count);
         var expected = new Dictionary<Type, Type>
         {
             [typeof(ParagraphBlockViewModel)] = typeof(ParagraphBlockView),
@@ -71,13 +71,49 @@ public sealed class BlockViewRegistryTests
     }
 
     [AvaloniaFact]
+    public void CreateDefaultMapsExtensionBlockViewModelsToTheirViews()
+    {
+        var editor = new EditorViewModel(BlockTestSupport.CreateComplexDocument());
+        var registry = BlockViewRegistry.CreateDefault();
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Code, "var x = 1;", BlockTestSupport.Attrs((AttributeKeys.Language, "csharp"))),
+            BlockTestSupport.TextBlock(BlockTypes.Callout, "Note"),
+            BlockTestSupport.NonTextBlock(
+                BlockTypes.ColumnList,
+                children:
+                [
+                    BlockTestSupport.NonTextBlock(
+                        BlockTypes.Column,
+                        children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "left")]),
+                    BlockTestSupport.NonTextBlock(
+                        BlockTypes.Column,
+                        children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "right")]),
+                ]));
+        var extensionEditor = new EditorViewModel(document);
+        try
+        {
+            Assert.IsType<CodeBlockView>(registry.CreateView(extensionEditor.Blocks[0]));
+            Assert.IsType<CalloutBlockView>(registry.CreateView(extensionEditor.Blocks[1]));
+            Assert.IsType<ColumnListBlockView>(registry.CreateView(extensionEditor.Blocks[2]));
+            var list = Assert.IsType<ColumnListBlockViewModel>(extensionEditor.Blocks[2]);
+            Assert.IsType<ColumnBlockView>(registry.CreateView(list.Columns[0]));
+            Assert.IsType<ColumnBlockView>(registry.CreateView(list.Columns[1]));
+        }
+        finally
+        {
+            extensionEditor.Dispose();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void CreateViewFallsBackToUnsupportedForUnknownBlockViewModelTypes()
     {
         var editor = new EditorViewModel(BlockTestSupport.Page(BlockTestSupport.TextBlock(BlockTypes.Paragraph, "seed")));
         var registry = BlockViewRegistry.CreateDefault();
-        var vm = new CalloutBlockViewModel(
+        var vm = new CustomCustomCalloutViewModel(
             editor,
-            BlockTestSupport.NonTextBlock("callout"),
+            BlockTestSupport.NonTextBlock("card"),
             new NodePath(0),
             0);
 
@@ -91,16 +127,16 @@ public sealed class BlockViewRegistryTests
     public void RegisterSupportsCustomViewTypesFactoryOverloadsAndBaseTypeLookup()
     {
         var editor = new EditorViewModel(BlockTestSupport.Page(BlockTestSupport.TextBlock(BlockTypes.Paragraph, "seed")));
-        var node = BlockTestSupport.NonTextBlock("callout");
-        var vm = new CalloutBlockViewModel(editor, node, new NodePath(0), 0);
+        var node = BlockTestSupport.NonTextBlock("card");
+        var vm = new CustomCustomCalloutViewModel(editor, node, new NodePath(0), 0);
         var registry = BlockViewRegistry.CreateDefault();
 
-        registry.Register<CalloutBlockViewModel, CalloutBlockView>();
-        Assert.IsType<CalloutBlockView>(registry.CreateView(vm));
+        registry.Register<CustomCustomCalloutViewModel, CustomCalloutView>();
+        Assert.IsType<CustomCalloutView>(registry.CreateView(vm));
 
-        CalloutBlockViewModel? seen = null;
+        CustomCustomCalloutViewModel? seen = null;
         var factoryRegistry = new BlockViewRegistry();
-        factoryRegistry.Register<CalloutBlockViewModel>(block =>
+        factoryRegistry.Register<CustomCustomCalloutViewModel>(block =>
         {
             seen = block;
             return new Border();
@@ -109,13 +145,13 @@ public sealed class BlockViewRegistryTests
         Assert.Same(vm, seen);
 
         var baseRegistry = new BlockViewRegistry();
-        baseRegistry.Register<CustomBlockViewModel, CalloutBlockView>();
+        baseRegistry.Register<CustomBlockViewModel, CustomCalloutView>();
         var derived = new DerivedCustomBlockViewModel(
             editor,
             BlockTestSupport.NonTextBlock("callout_derived"),
             new NodePath(0),
             0);
-        Assert.IsType<CalloutBlockView>(baseRegistry.CreateView(derived));
+        Assert.IsType<CustomCalloutView>(baseRegistry.CreateView(derived));
         editor.Dispose();
     }
 }
