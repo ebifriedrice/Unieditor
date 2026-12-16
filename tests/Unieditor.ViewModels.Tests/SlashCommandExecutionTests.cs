@@ -563,4 +563,54 @@ public sealed class SlashCommandExecutionTests
                 editor.State.Selection);
         }
     }
+
+    [Fact]
+    public void ExecuteColumnsOnNonEmptyBlockInsertAfterPreservingTextAndSelectFirstCell()
+    {
+        (BlockInsertKind Kind, int Columns)[] cases =
+        [
+            (BlockInsertKind.Columns2, 2),
+            (BlockInsertKind.Columns3, 3),
+        ];
+
+        foreach (var (kind, columnCount) in cases)
+        {
+            var path = new NodePath(0);
+            var editor = SlashTestHelpers.EditorAt("left /col right", 9);
+            Assert.True(editor.TryOpenAt(path, 5));
+            Assert.Equal("col", editor.Slash.Query);
+            var undoBefore = editor.State.History.UndoCount;
+
+            Assert.True(editor.Slash.Execute(SlashTestHelpers.CatalogItem(kind)));
+
+            Assert.False(editor.Slash.IsOpen);
+            Assert.Equal(undoBefore + 1, editor.State.History.UndoCount);
+            Assert.Equal(2, editor.State.Document.Root.Children.Count);
+            var current = editor.State.Document.Root.Children[0];
+            Assert.Equal(BlockTypes.Paragraph, current.Type);
+            Assert.Equal("left  right", current.Delta!.PlainText);
+            var list = editor.State.Document.Root.Children[1];
+            Assert.Equal(BlockTypes.ColumnList, list.Type);
+            Assert.Equal(columnCount, list.Children.Count);
+            Assert.All(list.Children, column =>
+            {
+                Assert.Equal(BlockTypes.Column, column.Type);
+                var cell = Assert.Single(column.Children);
+                Assert.Equal(BlockTypes.Paragraph, cell.Type);
+                Assert.Equal(string.Empty, cell.Delta!.PlainText);
+            });
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1, 0, 0), 0)),
+                editor.State.Selection);
+
+            editor.UndoCommand.Execute(null);
+
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+            var restored = Assert.Single(editor.State.Document.Root.Children);
+            Assert.Equal("left /col right", restored.Delta!.PlainText);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(path, 9)),
+                editor.State.Selection);
+        }
+    }
 }
