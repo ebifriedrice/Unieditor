@@ -23,4 +23,66 @@ public sealed class BlockInsertMenuViewModelTests
         Assert.Same(catalog[0], menu.SelectCurrent());
         Assert.True(menu.HasItems);
     }
+
+    [Fact]
+    public void FilteringMatchesKeywordTitleDescriptionAndGroupInStableCatalogOrder()
+    {
+        var menu = new BlockInsertMenuViewModel();
+        var all = menu.AllItems;
+
+        menu.SetQuery("head");
+        Assert.Equal(
+            [BlockInsertKind.Heading1, BlockInsertKind.Heading2, BlockInsertKind.Heading3],
+            menu.Items.Select(item => item.Kind));
+        Assert.All(menu.Items, item => Assert.Contains(item, all));
+
+        menu.SetQuery("bullet");
+        Assert.Equal([BlockInsertKind.BulletedList], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("todo");
+        Assert.Equal([BlockInsertKind.TodoList], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("task");
+        Assert.Equal([BlockInsertKind.TodoList], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("columns");
+        Assert.Equal(
+            [BlockInsertKind.Columns2, BlockInsertKind.Columns3],
+            menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("column");
+        Assert.Equal(
+            [BlockInsertKind.Columns2, BlockInsertKind.Columns3],
+            menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("code");
+        Assert.Equal([BlockInsertKind.CodeBlock], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("snippet");
+        Assert.Equal([BlockInsertKind.CodeBlock], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("equation");
+        Assert.Equal([BlockInsertKind.MathBlock], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("latex");
+        Assert.Equal([BlockInsertKind.MathBlock], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("hr");
+        Assert.Equal([BlockInsertKind.Divider], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("note");
+        Assert.Equal([BlockInsertKind.Callout], menu.Items.Select(item => item.Kind));
+
+        menu.SetQuery("layout");
+        Assert.Equal(
+            [
+                BlockInsertKind.Callout,
+                BlockInsertKind.CodeBlock,
+                BlockInsertKind.MathBlock,
+                BlockInsertKind.Columns2,
+                BlockInsertKind.Columns3,
+            ],
+            menu.Items.Select(item => item.Kind));
+        Assert.All(menu.Items, item => Assert.Contains(item, all));
+    }
 }
