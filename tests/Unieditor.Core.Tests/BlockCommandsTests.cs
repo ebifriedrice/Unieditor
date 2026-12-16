@@ -723,9 +723,9 @@ public sealed class BlockCommandsTests
     [Fact]
     public void CanIndentAndCanOutdentRejectRunsContainingNonIndentableOrCustomBlocksCorrectly()
     {
-        var callout = TextDefinition("callout", allowsChildren: true, isIndentable: true);
+        var card = TextDefinition("card", allowsChildren: true, isIndentable: true);
         var special = TextDefinition("special", allowsChildren: true, isIndentable: false);
-        var registry = RegistryWith(callout, special);
+        var registry = RegistryWith(card, special);
 
         var heading = TextBlock(BlockTypes.Heading, "H", Attrs((AttributeKeys.Level, 1)));
         var first = Paragraph("P", id: "p-id");
@@ -754,14 +754,14 @@ public sealed class BlockCommandsTests
         Assert.False(BlockCommands.CanIndent(specialState));
         Assert.False(BlockCommands.Indent(specialState));
 
-        var customDocument = Doc(Paragraph("A"), TextBlock("callout", "C", id: "callout-id"));
+        var customDocument = Doc(Paragraph("A"), TextBlock("card", "C", id: "card-id"));
         var customState = new EditorState(
             customDocument,
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 1)),
             registry);
         Assert.True(BlockCommands.CanIndent(customState));
         Assert.True(BlockCommands.Indent(customState));
-        Assert.Equal("callout-id", customState.Document.GetNode(new NodePath(0, 0)).Id);
+        Assert.Equal("card-id", customState.Document.GetNode(new NodePath(0, 0)).Id);
         Assert.Equal(
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0), 1)),
             customState.Selection);
@@ -778,7 +778,7 @@ public sealed class BlockCommandsTests
         var nonIndentableCustomPrevious = Doc(
             Paragraph("A"),
             TextBlock("special", "S"),
-            TextBlock("callout", "C"));
+            TextBlock("card", "C"));
         var mixedCustomState = new EditorState(
             nonIndentableCustomPrevious,
             new DocumentSelection(
@@ -789,7 +789,7 @@ public sealed class BlockCommandsTests
         Assert.False(BlockCommands.Indent(mixedCustomState));
 
         Assert.True(BlockCommands.CanOutdent(new EditorState(
-            Doc(new Node(BlockTypes.Table, children: [TextBlock("callout", "C")])),
+            Doc(new Node(BlockTypes.Table, children: [TextBlock("card", "C")])),
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0), 0)),
             registry)));
         Assert.False(BlockCommands.CanOutdent(new EditorState(

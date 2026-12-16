@@ -224,38 +224,38 @@ public sealed class ClipboardPasteBlockTests
         var registry = BlockRegistry.CreateDefault();
         registry.Register(new BlockDefinition
         {
-            Type = "columns",
+            Type = "panel",
             IsContainer = true,
             AllowsChildren = true,
             EnterMode = EnterMode.InsertParagraphAfter,
         });
         registry.Register(new BlockDefinition
         {
-            Type = "callout",
+            Type = "card",
             IsTextBlock = true,
             AllowsChildren = true,
             EnterMode = EnterMode.SplitTextBlock,
-            ContinuationType = "callout",
+            ContinuationType = "card",
         });
         const string json = """
-            {"document":{"type":"page","children":[{"type":"columns","data":{"gap":8},"children":[{"type":"callout","data":{"tone":"info"}},{"type":"callout","data":{"delta":[{"insert":"Second"}]}}]}]}}
+            {"document":{"type":"page","children":[{"type":"panel","data":{"gap":8},"children":[{"type":"card","data":{"tone":"info"}},{"type":"card","data":{"delta":[{"insert":"Second"}]}}]}]}}
             """;
         var document = ClipboardTestHelpers.Page(new Node(BlockTypes.Paragraph, delta: TextDelta.Empty));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 0, registry);
 
         Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Second", json)));
 
-        var columns = Assert.Single(state.Document.Root.Children);
-        Assert.Equal("columns", columns.Type);
-        Assert.Equal(8, columns.Attributes.GetInt("gap"));
-        Assert.Null(columns.Delta);
-        Assert.Equal(2, columns.Children.Count);
-        var emptyCallout = columns.Children[0];
-        Assert.Equal("callout", emptyCallout.Type);
-        Assert.True(emptyCallout.IsTextBlock);
-        Assert.Equal(TextDelta.Empty, emptyCallout.Delta);
-        Assert.Equal("info", emptyCallout.Attributes.GetString("tone"));
-        Assert.Equal("Second", columns.Children[1].Delta!.PlainText);
+        var panel = Assert.Single(state.Document.Root.Children);
+        Assert.Equal("panel", panel.Type);
+        Assert.Equal(8, panel.Attributes.GetInt("gap"));
+        Assert.Null(panel.Delta);
+        Assert.Equal(2, panel.Children.Count);
+        var emptyCard = panel.Children[0];
+        Assert.Equal("card", emptyCard.Type);
+        Assert.True(emptyCard.IsTextBlock);
+        Assert.Equal(TextDelta.Empty, emptyCard.Delta);
+        Assert.Equal("info", emptyCard.Attributes.GetString("tone"));
+        Assert.Equal("Second", panel.Children[1].Delta!.PlainText);
         Assert.Equal(
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1), 6)),
             state.Selection);

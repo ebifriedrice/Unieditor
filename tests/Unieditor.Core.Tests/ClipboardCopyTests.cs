@@ -223,15 +223,15 @@ public sealed class ClipboardCopyTests
         var registry = BlockRegistry.CreateDefault();
         registry.Register(new BlockDefinition
         {
-            Type = "callout",
+            Type = "card",
             IsTextBlock = true,
             AllowsChildren = true,
             EnterMode = EnterMode.SplitTextBlock,
-            ContinuationType = "callout",
+            ContinuationType = "card",
         });
         var document = ClipboardTestHelpers.Page(
             ClipboardTestHelpers.TextNode(
-                "callout",
+                "card",
                 ("Hello ", null),
                 ("World", ClipboardTestHelpers.Attrs((InlineKeys.Italic, true)))));
         var state = ClipboardTestHelpers.State(
@@ -248,7 +248,7 @@ public sealed class ClipboardCopyTests
         Assert.Equal("llo Wo", payload.PlainText);
         var rich = ClipboardTestHelpers.ParseRich(payload, registry);
         var copied = Assert.Single(rich.Root.Children);
-        Assert.Equal("callout", copied.Type);
+        Assert.Equal("card", copied.Type);
         Assert.Equal("llo Wo", copied.Delta!.PlainText);
         Assert.True(copied.Delta.Runs[1].Attributes.GetBool(InlineKeys.Italic));
         Assert.True(copied.IsTextBlock);

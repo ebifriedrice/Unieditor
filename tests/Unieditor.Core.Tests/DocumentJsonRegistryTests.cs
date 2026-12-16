@@ -13,15 +13,15 @@ public sealed class DocumentJsonRegistryTests
         var registry = BlockRegistry.CreateDefault();
         registry.Register(new BlockDefinition
         {
-            Type = "callout",
+            Type = "card",
             IsTextBlock = true,
             AllowsChildren = true,
             EnterMode = EnterMode.SplitTextBlock,
-            ContinuationType = "callout",
+            ContinuationType = "card",
         });
         registry.Register(new BlockDefinition
         {
-            Type = "columns",
+            Type = "panel",
             IsContainer = true,
             AllowsChildren = true,
             EnterMode = EnterMode.InsertParagraphAfter,
@@ -34,13 +34,13 @@ public sealed class DocumentJsonRegistryTests
     {
         var registry = CreateCustomRegistry();
         const string json = """
-            {"document":{"type":"page","children":[{"type":"callout","data":{"color":"amber","custom":{"nested":true}}}]}}
+            {"document":{"type":"page","children":[{"type":"card","data":{"color":"amber","custom":{"nested":true}}}]}}
             """;
 
         var document = DocumentJson.Deserialize(json, registry);
 
         var callout = document.Root.Children[0];
-        Assert.Equal("callout", callout.Type);
+        Assert.Equal("card", callout.Type);
         Assert.True(callout.IsTextBlock);
         Assert.Equal(TextDelta.Empty, callout.Delta);
         Assert.Equal("amber", callout.Attributes.GetString("color"));
@@ -48,7 +48,7 @@ public sealed class DocumentJsonRegistryTests
 
         var serialized = DocumentJson.Serialize(document, registry);
         var node = JsonNode.Parse(serialized)!["document"]!["children"]![0]!;
-        Assert.Equal("callout", node["type"]!.GetValue<string>());
+        Assert.Equal("card", node["type"]!.GetValue<string>());
         Assert.False(node["data"]!.AsObject().ContainsKey(AttributeKeys.Delta));
 
         var reloaded = DocumentJson.Deserialize(serialized, registry);
@@ -62,7 +62,7 @@ public sealed class DocumentJsonRegistryTests
     {
         var registry = CreateCustomRegistry();
         const string json = """
-            {"document":{"type":"page","children":[{"type":"callout","data":{"delta":[{"insert":"Note "},{"insert":"bold","attributes":{"bold":true}}],"emoji":"note"}}]}}
+            {"document":{"type":"page","children":[{"type":"card","data":{"delta":[{"insert":"Note "},{"insert":"bold","attributes":{"bold":true}}],"emoji":"note"}}]}}
             """;
 
         var document = DocumentJson.Deserialize(json, registry);
@@ -87,13 +87,13 @@ public sealed class DocumentJsonRegistryTests
     {
         var registry = CreateCustomRegistry();
         const string json = """
-            {"document":{"type":"page","children":[{"type":"columns","data":{"gap":12},"children":[{"type":"callout"},{"type":"mystery","data":{"payload":{"a":1}},"extraTop":"kept"}]}]}}
+            {"document":{"type":"page","children":[{"type":"panel","data":{"gap":12},"children":[{"type":"card"},{"type":"mystery","data":{"payload":{"a":1}},"extraTop":"kept"}]}]}}
             """;
 
         var document = DocumentJson.Deserialize(json, registry);
 
         var columns = document.Root.Children[0];
-        Assert.Equal("columns", columns.Type);
+        Assert.Equal("panel", columns.Type);
         Assert.Null(columns.Delta);
         Assert.Equal(12, columns.Attributes.GetInt("gap"));
         Assert.Equal(2, columns.Children.Count);
@@ -118,7 +118,7 @@ public sealed class DocumentJsonRegistryTests
     public void NodeOverloadsUseRegistryAndRejectNullRegistry()
     {
         var registry = CreateCustomRegistry();
-        var calloutObject = JsonNode.Parse("""{"type":"callout","data":{"delta":[{"insert":"hi"}]}}""")!.AsObject();
+        var calloutObject = JsonNode.Parse("""{"type":"card","data":{"delta":[{"insert":"hi"}]}}""")!.AsObject();
 
         var node = DocumentJson.DeserializeNode(calloutObject, registry);
         Assert.Equal("hi", node.Delta!.PlainText);

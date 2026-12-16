@@ -492,16 +492,16 @@ public sealed class TextEditingCommandsTests
     {
         var registry = RegistryWith(new BlockDefinition
         {
-            Type = "callout",
+            Type = "card",
             IsTextBlock = true,
             EnterMode = EnterMode.SplitTextBlock,
-            ContinuationType = "callout",
+            ContinuationType = "card",
             EmptyEnterFallbackType = BlockTypes.Paragraph,
         });
         var attrs = Attrs((AttributeKeys.Level, 1), (AttributeKeys.Align, "left"));
         var document = new Document(new Node(
             BlockTypes.Page,
-            children: [new Node("callout", attrs, TextDelta.Empty)]));
+            children: [new Node("card", attrs, TextDelta.Empty)]));
         var state = new EditorState(
             document,
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
