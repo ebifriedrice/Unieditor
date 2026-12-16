@@ -613,4 +613,45 @@ public sealed class SlashCommandExecutionTests
                 editor.State.Selection);
         }
     }
+
+    [Fact]
+    public void ExecuteDividerInsideColumnKeepsColumnNonEmptyAndSelectsFollowingParagraph()
+    {
+        var cellPath = new NodePath(0, 0, 0);
+        var column = TestHelpers.NonTextBlock(
+            BlockTypes.Column,
+            children: [TestHelpers.Paragraph("/div")]);
+        var list = TestHelpers.NonTextBlock(BlockTypes.ColumnList, children: [column]);
+        var editor = SlashTestHelpers.EditorAt(cellPath, 4, list);
+        Assert.True(editor.TryOpenAt(cellPath, 0));
+
+        Assert.True(editor.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.Divider)));
+
+        Assert.False(editor.Slash.IsOpen);
+        var rootList = Assert.Single(editor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.ColumnList, rootList.Type);
+        var updatedColumn = Assert.Single(rootList.Children);
+        Assert.Equal(BlockTypes.Column, updatedColumn.Type);
+        Assert.Equal(2, updatedColumn.Children.Count);
+        Assert.Equal(BlockTypes.Divider, updatedColumn.Children[0].Type);
+        Assert.Equal(BlockTypes.Paragraph, updatedColumn.Children[1].Type);
+        Assert.Equal(string.Empty, updatedColumn.Children[1].Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0, 1), 0)),
+            editor.State.Selection);
+        Assert.True(editor.TryFindBlock(new NodePath(0, 0, 1), out var home));
+        var paragraph = Assert.IsType<ParagraphBlockViewModel>(home);
+        Assert.True(paragraph.HasCaret);
+        Assert.Equal(0, paragraph.CaretOffset);
+
+        editor.UndoCommand.Execute(null);
+
+        Assert.Single(editor.State.Document.Root.Children);
+        var restoredCell = editor.State.Document.GetNode(cellPath);
+        Assert.Equal(BlockTypes.Paragraph, restoredCell.Type);
+        Assert.Equal("/div", restoredCell.Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(cellPath, 4)),
+            editor.State.Selection);
+    }
 }
