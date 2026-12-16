@@ -25,6 +25,7 @@ public partial class EditorSurface
         None,
         PendingTap,
         Scrolling,
+        HorizontalScrolling,
         Suppressed,
         LongPressArmed,
         BlockDragging,
@@ -45,6 +46,8 @@ public partial class EditorSurface
     private TouchGestureState _touchGestureState;
     private Point _touchStartPoint;
     private Vector _touchStartOffset;
+    private ScrollViewer? _touchHorizontalScroller;
+    private Vector _touchHorizontalStartOffset;
     private DateTime _lastClickTime = DateTime.MinValue;
     private Point _lastClickPoint;
     private int _clickCount;
@@ -195,6 +198,8 @@ public partial class EditorSurface
 
             e.PreventGestureRecognition();
             BeginTouchGesture(e.Pointer, point, e.Timestamp);
+            _touchHorizontalScroller = FindHorizontalTouchScroller(e.Source as Visual);
+            _touchHorizontalStartOffset = _touchHorizontalScroller?.Offset ?? default;
             if (editor.IsEditable)
             {
                 StartLongPressTimer();
@@ -421,6 +426,8 @@ public partial class EditorSurface
         _touchStartPoint = point;
         TouchStartTimestamp = timestamp;
         _touchStartOffset = ScrollViewer?.Offset ?? default;
+        _touchHorizontalScroller = null;
+        _touchHorizontalStartOffset = default;
         _pointerInteractionActive = false;
     }
 
@@ -461,9 +468,8 @@ public partial class EditorSurface
             return;
         }
 
-        var block = HitTestBlock(_touchStartPoint);
+        var block = HitTestTouchBlock(_touchStartPoint);
         if (block is null ||
-            !IsHandleEligible(block) ||
             !editor.TryFindBlock(block.Path, out var live) ||
             !ReferenceEquals(live, block))
         {
@@ -504,6 +510,12 @@ public partial class EditorSurface
             return;
         }
 
+        if (_touchGestureState == TouchGestureState.HorizontalScrolling)
+        {
+            ScrollHorizontallyForTouch(point);
+            return;
+        }
+
         if (_touchGestureState != TouchGestureState.PendingTap)
         {
             return;
@@ -522,7 +534,15 @@ public partial class EditorSurface
         else if (absX > TouchScrollSlop && absX > absY)
         {
             CancelLongPressTimer();
-            _touchGestureState = TouchGestureState.Suppressed;
+            if (_touchHorizontalScroller is not null)
+            {
+                _touchGestureState = TouchGestureState.HorizontalScrolling;
+                ScrollHorizontallyForTouch(point);
+            }
+            else
+            {
+                _touchGestureState = TouchGestureState.Suppressed;
+            }
         }
     }
 
@@ -686,6 +706,40 @@ public partial class EditorSurface
         SetScrollOffsetY(scrollViewer, _touchStartOffset.Y - deltaY);
     }
 
+    private ScrollViewer? FindHorizontalTouchScroller(Visual? source)
+    {
+        for (var current = source; current is not null; current = current.GetVisualParent())
+        {
+            if (current is ScrollViewer scroller &&
+                !ReferenceEquals(scroller, ScrollViewer) &&
+                scroller.HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled &&
+                scroller.Extent.Width > scroller.Viewport.Width + 0.5d)
+            {
+                return scroller;
+            }
+        }
+
+        return null;
+    }
+
+    private void ScrollHorizontallyForTouch(Point point)
+    {
+        var scroller = _touchHorizontalScroller;
+        if (scroller is null)
+        {
+            return;
+        }
+
+        double deltaX = point.X - _touchStartPoint.X;
+        double maxX = Math.Max(0d, scroller.Extent.Width - scroller.Viewport.Width);
+        double newX = Math.Clamp(_touchHorizontalStartOffset.X - deltaX, 0d, maxX);
+        var current = scroller.Offset;
+        if (Math.Abs(newX - current.X) > 0.01d)
+        {
+            scroller.Offset = new Vector(newX, current.Y);
+        }
+    }
+
     private static double ClampScrollOffsetY(ScrollViewer scrollViewer, double offsetY)
     {
         double maxY = Math.Max(0d, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
@@ -785,6 +839,8 @@ public partial class EditorSurface
         _isDragging = false;
         _isTouchPointer = false;
         _touchGestureState = TouchGestureState.None;
+        _touchHorizontalScroller = null;
+        _touchHorizontalStartOffset = default;
         _pointerInteractionActive = false;
         ClearLinkPress();
         if (releaseCapture && pointer is not null && ReferenceEquals(pointer.Captured, this))
