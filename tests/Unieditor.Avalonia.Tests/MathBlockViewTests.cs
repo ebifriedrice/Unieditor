@@ -739,6 +739,80 @@ public sealed class MathBlockViewTests
     }
 
     [AvaloniaFact]
+    public void WheelOverMathBlockScrollsOuterSurfaceWhileFormulaStaysFixedInCard()
+    {
+        var (editor, block) = CreateScrollableMathEditor("\\frac{1}{2} + x^2");
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            var card = FindCard(view);
+            var mathView = FindMathView(view);
+            var scrollViewer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            Assert.Empty(view.GetVisualDescendants().OfType<ScrollViewer>());
+            window.UpdateLayout();
+
+            double cardTopInWindow = OriginInWindow(card, window).Y;
+            double targetOffset = Math.Round(
+                Math.Max(0d, scrollViewer.Offset.Y + cardTopInWindow - 160d));
+            scrollViewer.Offset = new Vector(0, targetOffset);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.Equal(targetOffset, scrollViewer.Offset.Y, 3);
+            var cardAtStart = OriginInWindow(card, window);
+            Assert.True(cardAtStart.Y >= 0d, $"card starts above viewport: {cardAtStart.Y}");
+            Assert.True(
+                cardAtStart.Y + card.Bounds.Height <= window.ClientSize.Height + 0.01d,
+                $"card starts below viewport: {cardAtStart.Y}+{card.Bounds.Height}");
+
+            var beforeOffset = scrollViewer.Offset;
+            var beforeCardOrigin = cardAtStart;
+            var beforeMathOrigin = OriginInWindow(mathView, window);
+            var beforeCardBounds = card.Bounds;
+            var beforeMathBounds = mathView.Bounds;
+            var beforeRelative = OriginRelativeTo(mathView, card);
+            var beforePixels = CapturePixels(
+                window,
+                new Rect(beforeMathOrigin, beforeMathBounds.Size));
+
+            window.MouseWheel(
+                CenterInWindow(mathView, window),
+                new Vector(0, -1),
+                RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.Equal(beforeOffset.X, scrollViewer.Offset.X, 3);
+            Assert.Equal(beforeOffset.Y + 50d, scrollViewer.Offset.Y, 3);
+            Assert.Equal(beforeCardBounds, card.Bounds);
+            Assert.Equal(beforeMathBounds, mathView.Bounds);
+            Assert.Equal(beforeRelative, OriginRelativeTo(mathView, card));
+            Assert.Equal(
+                beforeCardOrigin.Y - 50d,
+                OriginInWindow(card, window).Y,
+                3);
+            Assert.Equal(
+                beforeMathOrigin.Y - 50d,
+                OriginInWindow(mathView, window).Y,
+                3);
+            Assert.Equal(0f, mathView.DisplacementX);
+            Assert.Equal(0f, mathView.DisplacementY);
+            Assert.Empty(view.GetVisualDescendants().OfType<ScrollViewer>());
+            var afterPixels = CapturePixels(
+                window,
+                new Rect(OriginInWindow(mathView, window), mathView.Bounds.Size));
+            Assert.Equal(beforePixels, afterPixels);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void MathBlockViewCapturesRenderedFrameWithDisplayFormula()
     {
         var (editor, block) = CreateMathEditor("x^2");
