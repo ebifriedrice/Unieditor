@@ -6,13 +6,16 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Themes;
 using Unieditor.Avalonia.Views;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Demo;
 using Unieditor.Demo.Themes;
+using Unieditor.ViewModels.Blocks;
 using Xunit;
 
 namespace Unieditor.Avalonia.Tests;
@@ -73,12 +76,13 @@ public sealed class DemoIntegrationTests
             Assert.Equal(0, model.Editor.Selection.Start.Offset);
 
             var blocks = model.Editor.Blocks;
-            Assert.Equal(13, blocks.Count);
-            Assert.Equal(14, model.Editor.EnumerateBlocks().Count());
+            Assert.Equal(16, blocks.Count);
+            Assert.Equal(23, model.Editor.EnumerateBlocks().Count());
             Assert.Equal(
                 [
                     BlockTypes.Heading,
                     BlockTypes.Paragraph,
+                    BlockTypes.Code,
                     BlockTypes.Heading,
                     BlockTypes.BulletedList,
                     BlockTypes.NumberedList,
@@ -86,13 +90,46 @@ public sealed class DemoIntegrationTests
                     BlockTypes.TodoList,
                     BlockTypes.TodoList,
                     BlockTypes.Quote,
+                    BlockTypes.Callout,
+                    BlockTypes.ColumnList,
                     BlockTypes.Divider,
                     BlockTypes.Heading,
                     BlockTypes.Paragraph,
                     BlockTypes.Paragraph,
                 ],
                 blocks.Select(block => block.Type));
-            Assert.Single(blocks[3].Children);
+            Assert.Single(blocks[4].Children);
+
+            var surface = editorView.Surface;
+            var codeBlock = Assert.IsType<CodeBlockViewModel>(blocks[2]);
+            Assert.Equal("csharp", codeBlock.Language);
+            var codeView = Assert.IsType<CodeBlockView>(surface.FindBlockView(codeBlock));
+            Assert.Single(
+                codeView.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("code-block"));
+            var codeLine = Assert.IsType<RichTextLine>(surface.FindLine(codeBlock));
+            Assert.Contains("code-line", codeLine.Classes);
+            Assert.Contains("Console.WriteLine", codeLine.Content!.Text);
+
+            var calloutBlock = Assert.IsType<CalloutBlockViewModel>(blocks[10]);
+            Assert.Equal("💡", calloutBlock.Icon);
+            Assert.IsType<CalloutBlockView>(surface.FindBlockView(calloutBlock));
+            var calloutIcon = Assert.Single(
+                surface.FindBlockView(calloutBlock)!.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.Classes.Contains("callout-icon"));
+            Assert.Equal("💡", calloutIcon.Text);
+
+            var columnList = Assert.IsType<ColumnListBlockViewModel>(blocks[11]);
+            Assert.Equal(2, columnList.Columns.Count);
+            Assert.IsType<ColumnListBlockView>(surface.FindBlockView(columnList));
+            Assert.Equal(2, surface.GetVisualDescendants().OfType<ColumnBlockView>().Count());
+            foreach (var column in columnList.Columns)
+            {
+                var columnBlock = Assert.IsType<ColumnBlockViewModel>(column);
+                Assert.Equal(2, columnBlock.Blocks.Count);
+                Assert.NotNull(surface.FindLine(Assert.IsType<ParagraphBlockViewModel>(columnBlock.Blocks[0])));
+                Assert.NotNull(surface.FindLine(Assert.IsType<BulletedListBlockViewModel>(columnBlock.Blocks[1])));
+            }
 
             Assert.True(editorView.Surface.IsFocused);
             InputTestSupport.TypeText(window, "Hello ");
@@ -139,22 +176,61 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
+    public void MainViewInsertMenuInvokesEditorInsertCommands()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var insertButton = view.GetVisualDescendants().OfType<Button>()
+                .Single(button => string.Equals(button.Content?.ToString(), "Insert", StringComparison.Ordinal));
+            var flyout = Assert.IsType<MenuFlyout>(insertButton.Flyout);
+            var items = flyout.Items.OfType<MenuItem>().ToList();
+            Assert.Equal(
+                ["Code block", "Callout", "2 columns"],
+                items.Select(item => item.Header?.ToString()));
+
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            model.Editor.SetSelection(DocumentSelection.Collapsed(
+                new DocumentPosition(new NodePath(15), 0)));
+
+            items[0].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Equal(16, model.Editor.Blocks.Count);
+            var insertedCode = Assert.IsType<CodeBlockViewModel>(model.Editor.Blocks[15]);
+            Assert.Equal(new NodePath(15), insertedCode.Path);
+            Assert.True(editorView.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void DemoViewModelResetsNewSavesAndLoadsDocuments()
     {
         var model = new DemoViewModel();
         try
         {
-            Assert.Equal(13, model.Editor.Blocks.Count);
+            Assert.Equal(16, model.Editor.Blocks.Count);
             var json = model.SaveJson();
             Assert.Contains("\"document\"", json);
             Assert.Contains("Unieditor Demo", json);
+            Assert.Contains("\"type\": \"code\"", json);
+            Assert.Contains("\"type\": \"callout\"", json);
+            Assert.Contains("\"type\": \"column_list\"", json);
 
             model.NewDocument();
             Assert.Single(model.Editor.Blocks);
             Assert.Contains("New", model.Status);
 
             model.ResetSample();
-            Assert.Equal(13, model.Editor.Blocks.Count);
+            Assert.Equal(16, model.Editor.Blocks.Count);
             Assert.Contains("restored", model.Status);
 
             Assert.False(model.LoadJson("not json"));
@@ -163,7 +239,7 @@ public sealed class DemoIntegrationTests
             var loaded = model.LoadJson(json);
             Assert.True(loaded);
             Assert.Contains("Opened", model.Status);
-            Assert.Equal(13, model.Editor.Blocks.Count);
+            Assert.Equal(16, model.Editor.Blocks.Count);
             Assert.Equal("Unieditor Demo", InputTestSupport.TextOf(model.Editor, 0));
         }
         finally
