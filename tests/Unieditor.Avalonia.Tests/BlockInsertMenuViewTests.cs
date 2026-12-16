@@ -131,7 +131,7 @@ public sealed class BlockInsertMenuViewTests
                 var item = Assert.IsType<BlockMenuItem>(row.Tag);
                 Assert.Equal(item.IconKey, icon.IconKey);
                 Assert.Equal(20d, icon.Size);
-                Assert.True(icon.ResolvedGeometry is not null || icon.ResolvedGlyph is not null);
+                Assert.True(icon.ResolvedGeometry is not null);
                 Assert.Contains(
                     row.GetVisualDescendants().OfType<TextBlock>(),
                     text => text.Classes.Contains("menu-label") && text.Text == item.Title);
