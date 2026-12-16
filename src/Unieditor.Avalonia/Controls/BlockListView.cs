@@ -11,7 +11,7 @@ namespace Unieditor.Avalonia.Controls;
 /// Renders a flat collection of <see cref="BlockViewModel"/> instances, choosing a view for
 /// each item through a <see cref="BlockViewRegistry"/>. The default items panel is a vertical
 /// StackPanel; child collections bind their own nested BlockListView and inherit the registry
-/// from the nearest ancestor list, falling back to
+/// from the nearest ancestor list or EditorSurface, falling back to
 /// <see cref="BlockViewRegistry.Default"/> when no explicit registry is available.
 /// </summary>
 public class BlockListView : ItemsControl
@@ -57,6 +57,11 @@ public class BlockListView : ItemsControl
                 if (ancestor is BlockListView list && list.Registry is not null)
                 {
                     return list.Registry;
+                }
+
+                if (ancestor is EditorSurface surface && surface.ViewRegistry is not null)
+                {
+                    return surface.ViewRegistry;
                 }
             }
 
