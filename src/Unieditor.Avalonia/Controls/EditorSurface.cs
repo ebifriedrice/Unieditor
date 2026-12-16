@@ -50,6 +50,10 @@ public partial class EditorSurface : TemplatedControl
 
     public ScrollViewer? ScrollViewer => _scrollViewer;
 
+    partial void OnApplyTemplateCursorPartial();
+
+    partial void OnEditorChangedCursorPartial();
+
     public BlockListView? RootBlockList => _blockList;
 
     public PageHeaderView? PageHeader => _pageHeader;
@@ -72,6 +76,7 @@ public partial class EditorSurface : TemplatedControl
         }
 
         OnApplyTemplateImePartial();
+        OnApplyTemplateCursorPartial();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -92,6 +97,7 @@ public partial class EditorSurface : TemplatedControl
             OnEditorChanged(
                 change.OldValue as EditorViewModel,
                 change.NewValue as EditorViewModel);
+            OnEditorChangedCursorPartial();
         }
         else if (change.Property == ViewRegistryProperty)
         {
