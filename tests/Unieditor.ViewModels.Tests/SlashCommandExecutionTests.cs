@@ -131,4 +131,73 @@ public sealed class SlashCommandExecutionTests
             Assert.True(textBlock.Content.IsEmpty);
         }
     }
+
+    [Fact]
+    public void ExecuteOnNonEmptyBlockPreservesRemainingTextChildrenAndUnrelatedAttributes()
+    {
+        var path = new NodePath(0);
+        var child = TestHelpers.TextBlock(BlockTypes.Paragraph, "child", id: "child-id");
+        var attributes = TestHelpers.Attrs(
+            (AttributeKeys.Align, "center"),
+            (AttributeKeys.TextDirection, "rtl"),
+            ("custom", "keep"),
+            (AttributeKeys.Language, "csharp"),
+            (AttributeKeys.Icon, "🔥"),
+            (AttributeKeys.BackgroundColor, "#fff"));
+        var block = TestHelpers.TextBlock(
+            BlockTypes.Paragraph,
+            "Prefix /head rest",
+            attributes,
+            [child],
+            "block-id");
+        var editor = SlashTestHelpers.EditorAt(path, 12, block);
+        Assert.True(editor.TryOpenAt(path, 7));
+        Assert.Equal("head", editor.Slash.Query);
+        var undoBefore = editor.State.History.UndoCount;
+
+        Assert.True(editor.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.Heading2)));
+
+        Assert.False(editor.Slash.IsOpen);
+        Assert.Equal(undoBefore + 1, editor.State.History.UndoCount);
+        var converted = Assert.Single(editor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.Heading, converted.Type);
+        Assert.Equal("block-id", converted.Id);
+        Assert.Equal("Prefix  rest", converted.Delta!.PlainText);
+        Assert.Same(child, Assert.Single(converted.Children));
+        Assert.Equal(2, converted.Attributes.GetInt(AttributeKeys.Level));
+        Assert.Equal("center", converted.Attributes.GetString(AttributeKeys.Align));
+        Assert.Equal("rtl", converted.Attributes.GetString(AttributeKeys.TextDirection));
+        Assert.Equal("keep", converted.Attributes.GetString("custom"));
+        Assert.False(converted.Attributes.ContainsKey(AttributeKeys.Language));
+        Assert.False(converted.Attributes.ContainsKey(AttributeKeys.Icon));
+        Assert.False(converted.Attributes.ContainsKey(AttributeKeys.BackgroundColor));
+        Assert.False(converted.Attributes.ContainsKey(AttributeKeys.Checked));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 7)),
+            editor.State.Selection);
+
+        editor.UndoCommand.Execute(null);
+
+        Assert.False(editor.Slash.IsOpen);
+        var restored = Assert.Single(editor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.Paragraph, restored.Type);
+        Assert.Equal("block-id", restored.Id);
+        Assert.Equal("Prefix /head rest", restored.Delta!.PlainText);
+        Assert.Same(child, Assert.Single(restored.Children));
+        Assert.Equal("center", restored.Attributes.GetString(AttributeKeys.Align));
+        Assert.Equal("csharp", restored.Attributes.GetString(AttributeKeys.Language));
+        Assert.Equal("🔥", restored.Attributes.GetString(AttributeKeys.Icon));
+        Assert.Equal("#fff", restored.Attributes.GetString(AttributeKeys.BackgroundColor));
+        Assert.False(restored.Attributes.ContainsKey(AttributeKeys.Level));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 12)),
+            editor.State.Selection);
+
+        editor.RedoCommand.Execute(null);
+
+        var redone = Assert.Single(editor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.Heading, redone.Type);
+        Assert.Equal("Prefix  rest", redone.Delta!.PlainText);
+        Assert.Same(child, Assert.Single(redone.Children));
+    }
 }
