@@ -122,7 +122,9 @@ public sealed class MobileToolbarViewModelTests
         var turnIntoItems = toolbar.GetTurnIntoSheetItems();
         var turnIntoCatalog = BlockMenuCatalog.CreateTurnInto();
         Assert.Equal(turnIntoCatalog.Count, turnIntoItems.Count);
-        Assert.All(turnIntoItems, item => Assert.Equal(string.Empty, item.Group));
+        Assert.Equal(
+            turnIntoCatalog.Select(item => item.Group),
+            turnIntoItems.Select(item => item.Group));
         var textRow = turnIntoItems.Single(item => item.Key == "text");
         Assert.True(textRow.IsActive);
         Assert.True(textRow.IsEnabled);

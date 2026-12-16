@@ -189,7 +189,9 @@ public sealed class MobileSheetsTests
             Assert.Equal("Turn into", view.MobileSheetView.TitleBlock.Text);
             Assert.True(view.MobileSheetView.CancelButton.IsVisible);
             Assert.False(view.MobileSheetView.CloseButton.IsVisible);
-            Assert.Empty(MobileTestSupport.SheetSectionHeaders(view));
+            Assert.Equal(
+                ["Basic blocks", "Media & layout"],
+                MobileTestSupport.SheetSectionHeaders(view));
             Assert.Equal(
                 BlockMenuCatalog.CreateTurnInto().Select(item => item.Title),
                 RowNames(view));

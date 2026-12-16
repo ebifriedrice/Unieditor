@@ -273,7 +273,7 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Projects the shared turn-into catalog into a flat list where the current type is
+    /// Projects the shared turn-into catalog into grouped rows where the current type is
     /// marked active and unavailable conversions are disabled.
     /// </summary>
     public IReadOnlyList<MobileSheetItem> GetTurnIntoSheetItems()
@@ -286,7 +286,7 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
                 BlockMenuRules.IsConversionCurrent(Editor, path, item);
             var isAvailable = hasTarget &&
                 BlockMenuRules.IsConversionAvailable(Editor, path, item);
-            items.Add(new MobileSheetItem(item.Key, item.Title, item.IconKey)
+            items.Add(new MobileSheetItem(item.Key, item.Title, item.IconKey, item.Group)
             {
                 IsActive = isCurrent,
                 IsEnabled = Editor.IsEditable && (isCurrent || isAvailable),
