@@ -1,0 +1,203 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:toolbar="using:Unieditor.ViewModels.Toolbar"
+             x:Class="Unieditor.Avalonia.Views.MobileToolbarView"
+             x:DataType="toolbar:MobileToolbarViewModel"
+             x:Name="Root"
+             Classes="mobile-toolbar-view"
+             Focusable="False">
+  <Border Classes="mobile-toolbar" Focusable="False">
+    <Grid Classes="mobile-toolbar-layout" ColumnDefinitions="*,Auto">
+      <ScrollViewer x:Name="PART_Scroller"
+                    Grid.Column="0"
+                    Classes="mobile-toolbar-scroll"
+                    HorizontalScrollBarVisibility="Hidden"
+                    VerticalScrollBarVisibility="Disabled"
+                    HorizontalContentAlignment="Left"
+                    VerticalContentAlignment="Center"
+                    Focusable="False">
+        <StackPanel x:Name="PART_Actions"
+                    Classes="mobile-toolbar-actions">
+          <Button x:Name="PART_InsertButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-icon-button"
+                  Focusable="False"
+                  IsEnabled="{Binding CanInsertBlock}"
+                  ToolTip.Tip="Insert block"
+                  AutomationProperties.Name="Insert block"
+                  Click="OnInsertClick">
+            <controls:Icon Classes="mobile-toolbar-icon" IconKey="plus" />
+          </Button>
+          <Button x:Name="PART_TurnIntoButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-text-button"
+                  Focusable="False"
+                  IsEnabled="{Binding CanTurnInto}"
+                  ToolTip.Tip="Turn into"
+                  AutomationProperties.Name="Turn into"
+                  Click="OnTurnIntoClick">
+            <StackPanel Classes="mobile-toolbar-text-content">
+              <TextBlock Classes="mobile-toolbar-label" Text="Turn into" />
+              <controls:Icon Classes="mobile-toolbar-chevron" IconKey="chevron-down" />
+            </StackPanel>
+          </Button>
+
+          <Border Classes="mobile-toolbar-divider" />
+
+          <ItemsControl Classes="mobile-toolbar-format-items"
+                        ItemsSource="{Binding FormatItems}"
+                        Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Classes="mobile-toolbar-format-panel" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="toolbar:ToolbarItemViewModel">
+                <Button Classes="mobile-toolbar-button mobile-toolbar-icon-button mobile-toolbar-format-button"
+                        Classes.active="{Binding IsActive}"
+                        IsEnabled="{Binding IsEnabled}"
+                        Command="{Binding Command}"
+                        CommandParameter="{Binding CommandParameter}"
+                        Focusable="False"
+                        ToolTip.Tip="{Binding ToolTip}"
+                        AutomationProperties.Name="{Binding Label}">
+                  <controls:Icon Classes="mobile-toolbar-icon" IconKey="{Binding IconKey}" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Border Classes="mobile-toolbar-divider" />
+
+          <Button x:Name="PART_LinkButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-icon-button"
+                  Classes.active="{Binding IsLinkEditorOpen}"
+                  Focusable="False"
+                  Command="{Binding OpenLinkEditorCommand}"
+                  ToolTip.Tip="Link"
+                  AutomationProperties.Name="Link">
+            <controls:Icon Classes="mobile-toolbar-icon" IconKey="link" />
+          </Button>
+
+          <Border Classes="mobile-toolbar-divider" />
+
+          <Button x:Name="PART_DuplicateButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-icon-button"
+                  Focusable="False"
+                  Command="{Binding DuplicateCommand}"
+                  IsEnabled="{Binding CanDuplicate}"
+                  ToolTip.Tip="Duplicate"
+                  AutomationProperties.Name="Duplicate">
+            <controls:Icon Classes="mobile-toolbar-icon" IconKey="duplicate" />
+          </Button>
+          <Button x:Name="PART_DeleteButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-icon-button"
+                  Focusable="False"
+                  Command="{Binding DeleteCommand}"
+                  IsEnabled="{Binding CanDelete}"
+                  ToolTip.Tip="Delete"
+                  AutomationProperties.Name="Delete">
+            <controls:Icon Classes="mobile-toolbar-icon" IconKey="trash" />
+          </Button>
+
+          <Border Classes="mobile-toolbar-divider" />
+
+          <Button x:Name="PART_IndentButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-icon-button"
+                  Focusable="False"
+                  Command="{Binding IndentCommand}"
+                  IsEnabled="{Binding CanIndent}"
+                  ToolTip.Tip="Indent"
+                  AutomationProperties.Name="Indent">
+            <controls:Icon Classes="mobile-toolbar-icon" IconKey="indent-increase" />
+          </Button>
+          <Button x:Name="PART_OutdentButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-icon-button"
+                  Focusable="False"
+                  Command="{Binding OutdentCommand}"
+                  IsEnabled="{Binding CanOutdent}"
+                  ToolTip.Tip="Outdent"
+                  AutomationProperties.Name="Outdent">
+            <controls:Icon Classes="mobile-toolbar-icon" IconKey="indent-decrease" />
+          </Button>
+          <Button x:Name="PART_MoveUpButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-icon-button"
+                  Focusable="False"
+                  Command="{Binding MoveUpCommand}"
+                  IsEnabled="{Binding CanMoveUp}"
+                  ToolTip.Tip="Move up"
+                  AutomationProperties.Name="Move up">
+            <controls:Icon Classes="mobile-toolbar-icon" IconKey="move-up" />
+          </Button>
+          <Button x:Name="PART_MoveDownButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-icon-button"
+                  Focusable="False"
+                  Command="{Binding MoveDownCommand}"
+                  IsEnabled="{Binding CanMoveDown}"
+                  ToolTip.Tip="Move down"
+                  AutomationProperties.Name="Move down">
+            <controls:Icon Classes="mobile-toolbar-icon" IconKey="move-down" />
+          </Button>
+
+          <Border Classes="mobile-toolbar-divider" />
+
+          <Button x:Name="PART_UndoButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-icon-button"
+                  Focusable="False"
+                  Command="{Binding UndoCommand}"
+                  IsEnabled="{Binding CanUndo}"
+                  ToolTip.Tip="Undo"
+                  AutomationProperties.Name="Undo">
+            <controls:Icon Classes="mobile-toolbar-icon" IconKey="undo" />
+          </Button>
+          <Button x:Name="PART_RedoButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-icon-button"
+                  Focusable="False"
+                  Command="{Binding RedoCommand}"
+                  IsEnabled="{Binding CanRedo}"
+                  ToolTip.Tip="Redo"
+                  AutomationProperties.Name="Redo">
+            <controls:Icon Classes="mobile-toolbar-icon" IconKey="redo" />
+          </Button>
+
+          <Border Classes="mobile-toolbar-divider" />
+
+          <Button x:Name="PART_ColorButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-text-button"
+                  Focusable="False"
+                  ToolTip.Tip="Color"
+                  AutomationProperties.Name="Color"
+                  Click="OnColorClick">
+            <StackPanel Classes="mobile-toolbar-text-content">
+              <TextBlock Classes="mobile-toolbar-label" Text="Color" />
+              <controls:Icon Classes="mobile-toolbar-chevron" IconKey="chevron-down" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="PART_MoreButton"
+                  Classes="mobile-toolbar-button mobile-toolbar-text-button"
+                  Focusable="False"
+                  ToolTip.Tip="More"
+                  AutomationProperties.Name="More"
+                  Click="OnMoreClick">
+            <StackPanel Classes="mobile-toolbar-text-content">
+              <TextBlock Classes="mobile-toolbar-label" Text="More" />
+              <controls:Icon Classes="mobile-toolbar-chevron" IconKey="chevron-down" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </ScrollViewer>
+      <Border Grid.Column="1"
+              Classes="mobile-toolbar-pinned"
+              Focusable="False">
+        <Button x:Name="PART_HideKeyboardButton"
+                Classes="mobile-toolbar-button mobile-toolbar-icon-button mobile-toolbar-hide-keyboard"
+                Focusable="False"
+                ToolTip.Tip="Hide keyboard"
+                AutomationProperties.Name="Hide keyboard"
+                Click="OnHideKeyboardClick">
+          <controls:Icon Classes="mobile-toolbar-icon" IconKey="keyboard" />
+        </Button>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

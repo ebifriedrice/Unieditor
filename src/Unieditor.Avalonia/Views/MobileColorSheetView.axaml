@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:toolbar="using:Unieditor.ViewModels.Toolbar"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             x:Class="Unieditor.Avalonia.Views.MobileColorSheetView"
+             x:DataType="toolbar:SelectionToolbarViewModel"
+             x:Name="Root"
+             Classes="mobile-color-sheet-view"
+             Focusable="False">
+  <Border Classes="mobile-popover-card mobile-color-sheet"
+          Focusable="False">
+    <StackPanel Classes="mobile-popover-layout">
+      <Grid Classes="mobile-popover-header"
+            ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0"
+                   Classes="mobile-popover-title"
+                   Text="Color" />
+        <Button Grid.Column="1"
+                x:Name="PART_CloseButton"
+                Classes="mobile-popover-close-button"
+                Focusable="False"
+                ToolTip.Tip="Close"
+                AutomationProperties.Name="Close color picker"
+                Click="OnCloseClick">
+          <controls:Icon Classes="mobile-popover-close-icon" IconKey="close" />
+        </Button>
+      </Grid>
+      <Grid Classes="mobile-color-tabs"
+            ColumnDefinitions="*,*">
+        <Button Grid.Column="0"
+                x:Name="PART_TextColorTab"
+                Classes="mobile-color-tab"
+                Classes.active="{Binding IsTextColorTarget}"
+                Content="Text color"
+                Focusable="False"
+                AutomationProperties.Name="Text color"
+                Click="OnTextColorTabClick" />
+        <Button Grid.Column="1"
+                x:Name="PART_BackgroundColorTab"
+                Classes="mobile-color-tab"
+                Classes.active="{Binding IsBackgroundColorTarget}"
+                Content="Background"
+                Focusable="False"
+                AutomationProperties.Name="Background color"
+                Click="OnBackgroundColorTabClick" />
+      </Grid>
+      <ItemsControl Classes="mobile-color-swatches"
+                    ItemsSource="{Binding ColorSwatches}"
+                    Focusable="False">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel Classes="mobile-color-swatch-panel" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="toolbar:ColorSwatchViewModel">
+            <Button Classes="mobile-color-swatch"
+                    Classes.active="{Binding IsActive}"
+                    Focusable="False"
+                    ToolTip.Tip="{Binding Label}"
+                    AutomationProperties.Name="{Binding AccessibleName}"
+                    Click="OnSwatchClick">
+              <Grid>
+                <Border Classes="mobile-color-swatch-chip"
+                        Background="{Binding SwatchColor, Converter={x:Static views:ColorStringToBrushConverter.Instance}}" />
+                <Border Classes="mobile-color-swatch-check"
+                        IsVisible="{Binding IsActive}">
+                  <controls:Icon Classes="mobile-color-swatch-check-icon" IconKey="check" />
+                </Border>
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button x:Name="PART_DefaultButton"
+              Classes="mobile-color-default-row"
+              Classes.active="{Binding IsDefaultColorActive}"
+              Focusable="False"
+              ToolTip.Tip="Default"
+              AutomationProperties.Name="Default color"
+              Click="OnDefaultClick">
+        <Grid Classes="mobile-color-default-grid"
+              ColumnDefinitions="Auto,*,Auto">
+          <controls:Icon Grid.Column="0"
+                         Classes="mobile-color-default-icon"
+                         IconKey="reset" />
+          <TextBlock Grid.Column="1"
+                     Classes="mobile-color-default-label"
+                     Text="Default" />
+          <controls:Icon Grid.Column="2"
+                         Classes="mobile-color-default-check"
+                         IconKey="check"
+                         IsVisible="{Binding IsDefaultColorActive}" />
+        </Grid>
+      </Button>
+    </StackPanel>
+  </Border>
+</UserControl>
