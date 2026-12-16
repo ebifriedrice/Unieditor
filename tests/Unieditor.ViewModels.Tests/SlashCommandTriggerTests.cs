@@ -87,4 +87,36 @@ public sealed class SlashCommandTriggerTests
         Assert.False(url.Slash.IsOpen);
         Assert.Equal(string.Empty, url.Slash.Query);
     }
+
+    [Fact]
+    public void TypingSlashWithRangeSelectionOrNoTextBlockDoesNotOpenSession()
+    {
+        var rangedState = TestHelpers.Ranged(
+            TestHelpers.Page(TestHelpers.Paragraph("ab")),
+            new NodePath(0),
+            0,
+            new NodePath(0),
+            1);
+        var rangedEditor = new EditorViewModel(rangedState);
+
+        rangedEditor.InsertText("/");
+
+        Assert.Equal("/b", SlashTestHelpers.BlockText(rangedState.Document, new NodePath(0)));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 1)),
+            rangedState.Selection);
+        Assert.False(rangedEditor.Slash.IsOpen);
+
+        var noTextEditor = new EditorViewModel(
+            TestHelpers.Page(TestHelpers.NonTextBlock(BlockTypes.Divider)));
+        Assert.Null(noTextEditor.State.Selection);
+
+        noTextEditor.InsertText("/");
+
+        var divider = Assert.Single(noTextEditor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.Divider, divider.Type);
+        Assert.Null(divider.Delta);
+        Assert.False(noTextEditor.Slash.IsOpen);
+        Assert.Equal(0, noTextEditor.State.History.UndoCount);
+    }
 }
