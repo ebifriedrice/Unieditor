@@ -187,4 +187,134 @@ public sealed class EditorLinkCardTests
             new LinkCardData("https://example.com/video")));
         Assert.Equal(0, noSelection.State.History.UndoCount);
     }
+
+    [Fact]
+    public void UpdateLinkCardPatchesAndClearsMetadataPreservingNodeIdentityAndChildren()
+    {
+        var original = TestHelpers.NonTextBlock(
+            BlockTypes.Bookmark,
+            TestHelpers.Attrs(
+                (AttributeKeys.Url, "https://old.example"),
+                (AttributeKeys.Title, "Old title"),
+                (AttributeKeys.Description, "Old description"),
+                (AttributeKeys.SiteName, "Old site"),
+                (AttributeKeys.ThumbnailUrl, "https://old.example/thumb.png"),
+                (AttributeKeys.Provider, "Old provider"),
+                (AttributeKeys.FileName, "old.pdf"),
+                ("custom", "keep")),
+            children: [TestHelpers.Paragraph("child")],
+            id: "card-id");
+        var editor = new EditorViewModel(
+            new EditorState(
+                TestHelpers.Page(original, TestHelpers.Paragraph("tail")),
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 2))));
+        var selectionBefore = editor.Selection;
+
+        Assert.True(editor.UpdateLinkCard(
+            new NodePath(0),
+            new LinkCardData(
+                "  https://new.example/page  ",
+                Title: "  New title  ",
+                Description: null,
+                SiteName: "New Site",
+                ThumbnailUrl: "   ",
+                Provider: string.Empty,
+                FileName: "new.pdf")));
+
+        var node = editor.State.Document.Root.Children[0];
+        Assert.Equal("card-id", node.Id);
+        Assert.Equal(BlockTypes.Bookmark, node.Type);
+        Assert.Single(node.Children);
+        Assert.Equal("child", node.Children[0].Delta!.PlainText);
+        Assert.Equal("https://new.example/page", node.Attributes.GetString(AttributeKeys.Url));
+        Assert.Equal("New title", node.Attributes.GetString(AttributeKeys.Title));
+        Assert.Equal("New Site", node.Attributes.GetString(AttributeKeys.SiteName));
+        Assert.Equal("new.pdf", node.Attributes.GetString(AttributeKeys.FileName));
+        Assert.Equal("keep", node.Attributes.GetString("custom"));
+        Assert.False(node.Attributes.ContainsKey(AttributeKeys.Description));
+        Assert.False(node.Attributes.ContainsKey(AttributeKeys.ThumbnailUrl));
+        Assert.False(node.Attributes.ContainsKey(AttributeKeys.Provider));
+        Assert.Equal(selectionBefore, editor.Selection);
+        Assert.Equal(1, editor.State.History.UndoCount);
+        Assert.Equal(HistoryKind.Structural, editor.State.History.UndoEntries[^1].Kind);
+
+        var block = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[0]);
+        Assert.Equal("New title", block.DisplayTitle);
+        Assert.Equal("new.example", block.DisplayDomain);
+        Assert.Equal(string.Empty, block.ThumbnailUrl);
+
+        Assert.False(editor.UpdateLinkCard(
+            new NodePath(0),
+            new LinkCardData(
+                "https://new.example/page",
+                Title: "New title",
+                SiteName: "New Site",
+                FileName: "new.pdf")));
+        Assert.Equal(1, editor.State.History.UndoCount);
+
+        editor.UndoCommand.Execute(null);
+        var restored = editor.State.Document.Root.Children[0];
+        Assert.Equal("card-id", restored.Id);
+        Assert.Equal("https://old.example", restored.Attributes.GetString(AttributeKeys.Url));
+        Assert.Equal("Old title", restored.Attributes.GetString(AttributeKeys.Title));
+        Assert.Equal("Old description", restored.Attributes.GetString(AttributeKeys.Description));
+        Assert.Equal("Old site", restored.Attributes.GetString(AttributeKeys.SiteName));
+        Assert.Equal("https://old.example/thumb.png", restored.Attributes.GetString(AttributeKeys.ThumbnailUrl));
+        Assert.Equal("Old provider", restored.Attributes.GetString(AttributeKeys.Provider));
+        Assert.Equal("old.pdf", restored.Attributes.GetString(AttributeKeys.FileName));
+        Assert.Equal("child", Assert.Single(restored.Children).Delta!.PlainText);
+        Assert.Equal(0, editor.State.History.UndoCount);
+        Assert.True(editor.State.Redo());
+        Assert.Equal("https://new.example/page", editor.State.Document.Root.Children[0].Attributes.GetString(AttributeKeys.Url));
+    }
+
+    [Theory]
+    [InlineData(BlockTypes.Bookmark)]
+    [InlineData(BlockTypes.Video)]
+    [InlineData(BlockTypes.Pdf)]
+    public void UpdateLinkCardAcceptsEveryLinkCardType(string type)
+    {
+        var editor = new EditorViewModel(TestHelpers.Page(
+            TestHelpers.NonTextBlock(type, TestHelpers.Attrs((AttributeKeys.Url, "https://example.com")))));
+
+        Assert.True(editor.UpdateLinkCard(
+            new NodePath(0),
+            new LinkCardData("https://example.com/updated", Title: "Updated")));
+        var node = Assert.Single(editor.State.Document.Root.Children);
+        Assert.Equal(type, node.Type);
+        Assert.Equal("https://example.com/updated", node.Attributes.GetString(AttributeKeys.Url));
+        Assert.Equal("Updated", node.Attributes.GetString(AttributeKeys.Title));
+    }
+
+    [Fact]
+    public void UpdateLinkCardRejectsNonCardMissingPathInvalidUrlAndReadOnly()
+    {
+        var paragraph = TestHelpers.Paragraph("text");
+        var card = TestHelpers.NonTextBlock(
+            BlockTypes.Bookmark,
+            TestHelpers.Attrs((AttributeKeys.Url, "https://example.com")));
+        var editor = new EditorViewModel(
+            new EditorState(
+                TestHelpers.Page(paragraph, card),
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0))));
+        var documentBefore = editor.State.Document;
+
+        Assert.False(editor.UpdateLinkCard(new NodePath(0), new LinkCardData("https://example.com")));
+        Assert.False(editor.UpdateLinkCard(new NodePath(9), new LinkCardData("https://example.com")));
+        Assert.False(editor.UpdateLinkCard(NodePath.Root, new LinkCardData("https://example.com")));
+        Assert.False(editor.UpdateLinkCard(new NodePath(1), new LinkCardData("ftp://example.com")));
+        Assert.False(editor.UpdateLinkCard(new NodePath(1), new LinkCardData("javascript:alert(1)")));
+        Assert.False(editor.UpdateLinkCard(new NodePath(1), new LinkCardData("")));
+        Assert.False(editor.UpdateLinkCard(new NodePath(1), null!));
+        Assert.Same(documentBefore, editor.State.Document);
+        Assert.Equal(0, editor.State.History.UndoCount);
+
+        editor.IsEditable = false;
+        Assert.False(editor.UpdateLinkCard(
+            new NodePath(1),
+            new LinkCardData("https://example.com/updated", Title: "Blocked")));
+        Assert.Same(documentBefore, editor.State.Document);
+        Assert.Equal(0, editor.State.History.UndoCount);
+        Assert.Equal("https://example.com", card.Attributes.GetString(AttributeKeys.Url));
+    }
 }
