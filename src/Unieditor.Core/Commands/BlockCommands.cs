@@ -294,6 +294,95 @@ public static class BlockCommands
         return state.Apply(transaction) ? newPath : null;
     }
 
+    /// <summary>
+    /// Inserts a block at the current caret block, replacing an empty plain paragraph in place
+    /// when the target is not itself a paragraph and inserting after the caret block otherwise.
+    /// Text targets select the start of the new block; non-text targets ensure a following empty
+    /// paragraph and place the caret in it so typing continues outside the container. Returns the
+    /// inserted block's path, or null when there is no usable caret block.
+    /// </summary>
+    public static NodePath? InsertBlockAtSelection(
+        EditorState state,
+        string type,
+        Attributes? attributes = null,
+        TextDelta? delta = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return null;
+        }
+
+        var caretPath = selection.Start.Path;
+        if (caretPath.IsRoot ||
+            !state.Document.TryGetNode(caretPath, out var current) ||
+            current is null)
+        {
+            return null;
+        }
+
+        var definition = state.BlockRegistry.Get(type);
+        var transaction = state.CreateTransaction();
+        NodePath blockPath;
+        if (IsEmptyPlainParagraph(current) &&
+            !string.Equals(type, BlockTypes.Paragraph, StringComparison.Ordinal))
+        {
+            transaction.SetNode(caretPath, CreateBlock(definition, attributes, delta));
+            blockPath = caretPath;
+        }
+        else
+        {
+            var parentPath = caretPath.Parent!.Value;
+            var index = caretPath.Segments[^1];
+            transaction.InsertChildren(parentPath, index + 1, CreateBlock(definition, attributes, delta));
+            blockPath = parentPath.Append(index + 1);
+        }
+
+        DocumentPosition caret;
+        if (definition.IsTextBlock)
+        {
+            caret = new DocumentPosition(blockPath, 0);
+        }
+        else
+        {
+            caret = new DocumentPosition(EnsureFollowingParagraph(transaction, blockPath), 0);
+        }
+
+        transaction.SetSelection(DocumentSelection.Collapsed(caret));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction) ? blockPath : null;
+    }
+
+    private static NodePath EnsureFollowingParagraph(Transaction transaction, NodePath blockPath)
+    {
+        var parentPath = blockPath.Parent!.Value;
+        var index = blockPath.Segments[^1];
+        var parent = transaction.Document.GetNode(parentPath);
+        if (index + 1 < parent.Children.Count && IsEmptyParagraph(parent.Children[index + 1]))
+        {
+            return parentPath.Append(index + 1);
+        }
+
+        var paragraph = new Node(BlockTypes.Paragraph, delta: TextDelta.Empty);
+        transaction.InsertChildren(parentPath, index + 1, paragraph);
+        return parentPath.Append(index + 1);
+    }
+
+    private static bool IsEmptyPlainParagraph(Node node)
+    {
+        return IsEmptyParagraph(node) && node.Attributes.IsEmpty;
+    }
+
+    private static bool IsEmptyParagraph(Node node)
+    {
+        return string.Equals(node.Type, BlockTypes.Paragraph, StringComparison.Ordinal) &&
+            node.Delta is not null &&
+            node.Delta.Length == 0 &&
+            node.Children.Count == 0;
+    }
+
     private static Node CreateBlock(BlockDefinition definition, Attributes? attributes, TextDelta? delta)
     {
         if (definition.IsTextBlock)
