@@ -20,6 +20,15 @@
           <Button Classes="host-action" Content="New" Click="OnNewClick" />
           <Button Classes="host-action" Content="Open JSON" Click="OnOpenClick" />
           <Button Classes="host-action" Content="Save JSON" Click="OnSaveClick" />
+          <Button Classes="host-action" Content="Insert">
+            <Button.Flyout>
+              <MenuFlyout>
+                <MenuItem Header="Code block" Click="OnInsertCodeClick" />
+                <MenuItem Header="Callout" Click="OnInsertCalloutClick" />
+                <MenuItem Header="2 columns" Click="OnInsertColumnsClick" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
           <Button Classes="host-action" Content="Reset sample" Click="OnResetClick" />
         </WrapPanel>
         <TextBlock Classes="host-status" Text="{Binding Status}" />

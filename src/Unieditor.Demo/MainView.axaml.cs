@@ -180,6 +180,39 @@ public partial class MainView : UserControl, IDisposable
         }
     }
 
+    private void OnInsertCodeClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _viewModel.Editor.InsertCodeBlock();
+        FocusEditor();
+    }
+
+    private void OnInsertCalloutClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _viewModel.Editor.InsertCallout();
+        FocusEditor();
+    }
+
+    private void OnInsertColumnsClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _viewModel.Editor.InsertColumns(2);
+        FocusEditor();
+    }
+
     private void FocusEditor()
     {
         Dispatcher.UIThread.Post(
