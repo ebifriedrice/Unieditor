@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="CSharpMath.Avalonia" Version="1.0.0-pre.2" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Unieditor.ViewModels\Unieditor.ViewModels.csproj" />
