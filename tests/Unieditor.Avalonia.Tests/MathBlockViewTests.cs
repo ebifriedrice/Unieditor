@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -102,6 +103,59 @@ public sealed class MathBlockViewTests
         var point = visual.TranslatePoint(default, ancestor);
         Assert.True(point.HasValue);
         return point!.Value;
+    }
+
+    private static byte[] CapturePixels(Window window, Rect region)
+    {
+        window.UpdateLayout();
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        try
+        {
+            int width = frame.PixelSize.Width;
+            int height = frame.PixelSize.Height;
+            Assert.True(width > 0);
+            Assert.True(height > 0);
+            var pixels = new byte[width * height * 4];
+            var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+            try
+            {
+                frame.CopyPixels(
+                    new PixelRect(0, 0, width, height),
+                    handle.AddrOfPinnedObject(),
+                    pixels.Length,
+                    width * 4);
+            }
+            finally
+            {
+                handle.Free();
+            }
+
+            int left = Math.Clamp((int)Math.Floor(region.X), 0, width);
+            int top = Math.Clamp((int)Math.Floor(region.Y), 0, height);
+            int right = Math.Clamp((int)Math.Ceiling(region.Right), 0, width);
+            int bottom = Math.Clamp((int)Math.Ceiling(region.Bottom), 0, height);
+            Assert.True(right > left, $"empty capture width for {region}");
+            Assert.True(bottom > top, $"empty capture height for {region}");
+
+            int rowBytes = (right - left) * 4;
+            var cropped = new byte[rowBytes * (bottom - top)];
+            for (int y = top; y < bottom; y++)
+            {
+                Array.Copy(
+                    pixels,
+                    (y * width + left) * 4,
+                    cropped,
+                    (y - top) * rowBytes,
+                    rowBytes);
+            }
+
+            return cropped;
+        }
+        finally
+        {
+            frame.Dispose();
+        }
     }
 
     private static void CaptureFrame(Window window)
