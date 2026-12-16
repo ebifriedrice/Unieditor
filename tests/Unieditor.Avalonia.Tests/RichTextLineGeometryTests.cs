@@ -31,4 +31,41 @@ public sealed class RichTextLineGeometryTests
         Assert.Equal(line.GetCaretX(0), line.GetCaretX(-100));
         Assert.Equal(line.GetCaretX(length), line.GetCaretX(length + 100));
     }
+
+    [AvaloniaFact]
+    public void SelectionRectsBoundsAndCompositionState()
+    {
+        var content = RichTextLineTestSupport.MixedContent();
+        var line = RichTextLineTestSupport.CreateMeasured(content);
+        int length = content.Length;
+        var rects = line.GetSelectionRects(2, 9);
+        Assert.NotEmpty(rects);
+        Assert.All(rects, r => Assert.True(r.Width > 0 && r.Height > 0));
+        var bounds = line.GetRangeBounds(2, 9);
+        Assert.True(bounds.Width > 0);
+        Assert.True(bounds.Height > 0);
+
+        Assert.Empty(line.GetSelectionRects(5, 0));
+        Assert.Equal(line.GetCaretRect(5), line.GetRangeBounds(5, 0));
+        Assert.Empty(line.GetSelectionRects(length + 50, 10));
+        Assert.Empty(line.GetSelectionRects(0, -3));
+        Assert.NotEmpty(line.GetSelectionRects(length - 2, 100));
+        Assert.NotEmpty(line.GetSelectionRects(-5, 10));
+        Assert.True(line.GetRangeBounds(-5, 10).Width > 0);
+
+        line.SelectionStart = 2;
+        line.SelectionEnd = 11;
+        line.CompositionStart = 4;
+        line.CompositionLength = 3;
+        line.SelectionBrush = Brushes.LightBlue;
+        line.CompositionBrush = Brushes.LightGreen;
+        line.HasCaret = true;
+        line.CaretOffset = 5;
+        line.CaretBrush = Brushes.Black;
+        Assert.Equal(2, line.SelectionStart);
+        Assert.Equal(11, line.SelectionEnd);
+        Assert.Equal(4, line.CompositionStart);
+        Assert.Equal(3, line.CompositionLength);
+        Assert.True(line.GetRangeBounds(2, 9).Width > 0);
+    }
 }
