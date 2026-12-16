@@ -116,6 +116,34 @@ public sealed class BlockRegistry
             AllowsChildren = true,
             EnterMode = EnterMode.InsertParagraphAfter,
         });
+        registry.Register(new BlockDefinition
+        {
+            Type = BlockTypes.Code,
+            IsTextBlock = true,
+            EnterMode = EnterMode.SoftLineBreak,
+        });
+        registry.Register(new BlockDefinition
+        {
+            Type = BlockTypes.Callout,
+            IsTextBlock = true,
+            EnterMode = EnterMode.SplitTextBlock,
+            ContinuationType = BlockTypes.Paragraph,
+            EmptyEnterFallbackType = BlockTypes.Paragraph,
+        });
+        registry.Register(new BlockDefinition
+        {
+            Type = BlockTypes.ColumnList,
+            IsContainer = true,
+            AllowsChildren = true,
+            EnterMode = EnterMode.InsertParagraphAfter,
+        });
+        registry.Register(new BlockDefinition
+        {
+            Type = BlockTypes.Column,
+            IsContainer = true,
+            AllowsChildren = true,
+            EnterMode = EnterMode.InsertParagraphAfter,
+        });
         return registry;
     }
 
