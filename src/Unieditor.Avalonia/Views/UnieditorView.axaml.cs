@@ -1150,6 +1150,12 @@ public partial class UnieditorView : UserControl
             RefreshGutterFromLastPointer();
             return;
         }
+
+        if (_menuOpen)
+        {
+            e.Handled = true;
+            DismissActiveBlockInsertMenu();
+        }
     }
 
     private void OnViewPointerExited(object? sender, PointerEventArgs e)
