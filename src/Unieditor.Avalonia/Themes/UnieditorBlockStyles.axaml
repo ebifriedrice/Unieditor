@@ -19,6 +19,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Unieditor.Avalonia.Controls"
+        xmlns:csharp="using:CSharpMath.Avalonia"
         xmlns:views="using:Unieditor.Avalonia.Views">
   <Style Selector=".block-view" x:SetterTargetType="Control">
     <Setter Property="Margin" Value="{DynamicResource UnieditorBlockPadding}" />
@@ -137,5 +138,98 @@
   <Style Selector="controls|ColumnListPanel.column-list-panel">
     <Setter Property="Gap" Value="{DynamicResource UnieditorColumnGap}" />
     <Setter Property="Breakpoint" Value="{DynamicResource UnieditorColumnBreakpoint}" />
+  </Style>
+
+  <Style Selector="Border.math-block">
+    <Setter Property="Background" Value="{DynamicResource UnieditorMathBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMathBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorMathBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorBlockCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMathBlockPadding}" />
+  </Style>
+
+  <Style Selector="Border.math-block.math-display">
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Border.math-block.math-display:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+
+  <Style Selector="StackPanel.math-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorBlockSpacing}" />
+  </Style>
+
+  <!-- MathView.FontSize is Single while theme font size tokens are Double, so the view
+       resolves UnieditorMathFontSize in code-behind; the color properties bind directly. -->
+  <Style Selector="csharp|MathView.math-view">
+    <Setter Property="TextColor" Value="{DynamicResource UnieditorMathTextColor}" />
+    <Setter Property="ErrorColor" Value="{DynamicResource UnieditorMathErrorColor}" />
+  </Style>
+
+  <Style Selector="TextBox.math-input">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorCodeFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorCodeFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorBorderBrush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource UnieditorCaretBrush}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorMathInputPadding}" />
+    <Setter Property="MinLines" Value="2" />
+  </Style>
+
+  <Style Selector="WrapPanel.math-editor-actions">
+    <Setter Property="ItemSpacing" Value="{DynamicResource UnieditorBlockSpacing}" />
+    <Setter Property="LineSpacing" Value="{DynamicResource UnieditorBlockSpacing}" />
+  </Style>
+
+  <Style Selector="Button.math-button">
+    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarButtonBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarForegroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorToolbarButtonBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorToolbarButtonBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorToolbarButtonPadding}" />
+    <Setter Property="MinHeight" Value="{DynamicResource UnieditorToolbarButtonMinHeight}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorToolbarFontSize}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.math-button:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarHoverBrush}" />
+  </Style>
+
+  <Style Selector="Button.math-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorToolbarActiveBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarActiveForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.math-button:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorToolbarDisabledForegroundBrush}" />
+    <Setter Property="Opacity" Value="0.6" />
+  </Style>
+
+  <Style Selector="Button.math-placeholder">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMutedTextBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
 </Styles>
