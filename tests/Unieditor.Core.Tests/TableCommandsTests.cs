@@ -998,6 +998,48 @@ public sealed class TableCommandsTests
     }
 
     [Fact]
+    public void CrossCellSelectionDeletionIsRejectedWithoutCorruptingTable()
+    {
+        var table = Table(
+            2,
+            2,
+            cells:
+            [
+                Cell(0, 0, "Alpha", "c0"),
+                Cell(0, 1, "Beta", "c1"),
+                Cell(1, 0, "Gamma", "c2"),
+                Cell(1, 1, "Delta", "c3"),
+            ]);
+        var document = Page(table);
+        var state = new EditorState(
+            document,
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0, 0, 0), 1),
+                new DocumentPosition(new NodePath(0, 3, 0), 2)));
+
+        Assert.False(TextEditingCommands.DeleteBackward(state));
+        Assert.False(TextEditingCommands.DeleteForward(state));
+        Assert.False(TextEditingCommands.DeleteSelection(state));
+        Assert.False(TextEditingCommands.InsertText(state, "x"));
+        Assert.Same(document, state.Document);
+        Assert.Equal(0, state.History.UndoCount);
+        Assert.Equal(4, state.Document.Root.Children[0].Children.Count);
+        Assert.Equal(["Alpha", "Beta", "Gamma", "Delta"], state.Document.Root.Children[0].Children.Select(cell =>
+            cell.Children[0].Delta!.PlainText).ToArray());
+        var layout = TableLayout.Resolve(state.Document.Root.Children[0]);
+        Assert.True(layout.IsCanonical);
+        Assert.Equal(2, layout.RowCount);
+        Assert.Equal(2, layout.ColumnCount);
+
+        state.SetSelection(DocumentSelection.Create(new NodePath(0, 0, 0), 0, 1));
+        Assert.True(TextEditingCommands.DeleteSelection(state));
+        Assert.Equal("lpha", state.Document.Root.Children[0].Children[0].Children[0].Delta!.PlainText);
+        Assert.Equal(4, state.Document.Root.Children[0].Children.Count);
+        Assert.True(state.Undo());
+        Assert.Equal("Alpha", state.Document.Root.Children[0].Children[0].Children[0].Delta!.PlainText);
+    }
+
+    [Fact]
     public void LegacyTableIsNormalizedByStructuralCommandsWhilePreservingCells()
     {
         var legacy = new Node(
