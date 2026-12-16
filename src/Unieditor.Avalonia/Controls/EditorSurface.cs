@@ -121,4 +121,76 @@ public class EditorSurface : TemplatedControl
     {
         return Editor is not null && Editor.TryFindBlock(path, out var block) ? block : null;
     }
+
+    public bool TryGetCaretRect(TextBlockViewModel block, int offset, out Rect rectInSurface)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        EnsureLayoutPass();
+        var line = FindLine(block);
+        if (line is null)
+        {
+            rectInSurface = default;
+            return false;
+        }
+
+        return TryTransformRect(line.GetCaretRect(offset), line, out rectInSurface);
+    }
+
+    public bool TryGetSelectionBounds(out Rect bounds)
+    {
+        EnsureLayoutPass();
+        bounds = default;
+        var hasBounds = false;
+        foreach (var (line, block) in EnumerateRealizedLines())
+        {
+            int start = block.SelectionStart;
+            int end = block.SelectionEnd;
+            if (start < 0 || end <= start)
+            {
+                continue;
+            }
+
+            var local = line.GetRangeBounds(start, end - start);
+            if (!TryTransformRect(local, line, out var rect))
+            {
+                continue;
+            }
+
+            bounds = hasBounds ? bounds.Union(rect) : rect;
+            hasBounds = true;
+        }
+
+        return hasBounds;
+    }
+
+    private bool TryTransformRect(Rect localRect, Visual source, out Rect surfaceRect)
+    {
+        var topLeft = source.TranslatePoint(localRect.TopLeft, this);
+        var bottomRight = source.TranslatePoint(localRect.BottomRight, this);
+        if (topLeft is null || bottomRight is null)
+        {
+            surfaceRect = default;
+            return false;
+        }
+
+        surfaceRect = NormalizeRect(topLeft.Value, bottomRight.Value);
+        return true;
+    }
+
+    private static Rect NormalizeRect(Point first, Point second)
+    {
+        double x = Math.Min(first.X, second.X);
+        double y = Math.Min(first.Y, second.Y);
+        double width = Math.Abs(second.X - first.X);
+        double height = Math.Abs(second.Y - first.Y);
+        return new Rect(x, y, width, height);
+    }
+
+    private void EnsureLayoutPass()
+    {
+        if (this.IsAttachedToVisualTree())
+        {
+            UpdateLayout();
+        }
+    }
 }
