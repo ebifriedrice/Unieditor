@@ -1,0 +1,203 @@
+using Unieditor.Core.Commands;
+using Unieditor.Core.Input;
+
+namespace Unieditor.ViewModels;
+
+public partial class EditorViewModel
+{
+    public void InsertText(string text)
+    {
+        if (!IsEditable || string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        TextEditingCommands.InsertText(State, text, Shortcuts);
+    }
+
+    public bool InsertNewline()
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        return TextEditingCommands.InsertNewline(State, Shortcuts);
+    }
+
+    public bool HandleKey(KeyGesture gesture)
+    {
+        if (!Keymap.TryResolve(gesture, out var commandId))
+        {
+            return false;
+        }
+
+        switch (commandId)
+        {
+            case EditorCommandIds.Undo:
+                Undo();
+                return true;
+
+            case EditorCommandIds.Redo:
+                Redo();
+                return true;
+
+            case EditorCommandIds.SelectAll:
+                SelectAll();
+                return true;
+
+            case EditorCommandIds.Copy:
+                _ = CopyAsync();
+                return true;
+
+            case EditorCommandIds.Cut:
+                if (!IsEditable)
+                {
+                    return false;
+                }
+
+                _ = CutAsync();
+                return true;
+
+            case EditorCommandIds.Paste:
+                if (!IsEditable)
+                {
+                    return false;
+                }
+
+                _ = PasteAsync();
+                return true;
+
+            case EditorCommandIds.ToggleBold:
+                return ExecuteEditable(ToggleBold);
+
+            case EditorCommandIds.ToggleItalic:
+                return ExecuteEditable(ToggleItalic);
+
+            case EditorCommandIds.ToggleUnderline:
+                return ExecuteEditable(ToggleUnderline);
+
+            case EditorCommandIds.ToggleStrikethrough:
+                return ExecuteEditable(ToggleStrikethrough);
+
+            case EditorCommandIds.ToggleInlineCode:
+                return ExecuteEditable(ToggleInlineCode);
+
+            case EditorCommandIds.InsertNewline:
+                return ExecuteEditable(() => TextEditingCommands.InsertNewline(State, Shortcuts));
+
+            case EditorCommandIds.InsertSoftLineBreak:
+                return ExecuteEditable(() => TextEditingCommands.InsertSoftLineBreak(State));
+
+            case EditorCommandIds.DeleteBackward:
+                return ExecuteEditable(() => TextEditingCommands.DeleteBackward(State));
+
+            case EditorCommandIds.DeleteForward:
+                return ExecuteEditable(() => TextEditingCommands.DeleteForward(State));
+
+            case EditorCommandIds.DeleteBackwardWord:
+                return ExecuteEditable(() => TextEditingCommands.DeleteBackwardWord(State));
+
+            case EditorCommandIds.DeleteForwardWord:
+                return ExecuteEditable(() => TextEditingCommands.DeleteForwardWord(State));
+
+            case EditorCommandIds.Indent:
+                return ExecuteEditable(() => BlockCommands.Indent(State));
+
+            case EditorCommandIds.Outdent:
+                return ExecuteEditable(() => BlockCommands.Outdent(State));
+
+            case EditorCommandIds.MoveLeft:
+                SelectionCommands.MoveLeft(State);
+                return true;
+
+            case EditorCommandIds.MoveRight:
+                SelectionCommands.MoveRight(State);
+                return true;
+
+            case EditorCommandIds.MoveWordLeft:
+                SelectionCommands.MoveWordLeft(State);
+                return true;
+
+            case EditorCommandIds.MoveWordRight:
+                SelectionCommands.MoveWordRight(State);
+                return true;
+
+            case EditorCommandIds.MoveLineStart:
+                SelectionCommands.MoveLineStart(State);
+                return true;
+
+            case EditorCommandIds.MoveLineEnd:
+                SelectionCommands.MoveLineEnd(State);
+                return true;
+
+            case EditorCommandIds.MoveDocumentStart:
+                SelectionCommands.MoveDocumentStart(State);
+                return true;
+
+            case EditorCommandIds.MoveDocumentEnd:
+                SelectionCommands.MoveDocumentEnd(State);
+                return true;
+
+            case EditorCommandIds.ExtendLeft:
+                SelectionCommands.MoveLeft(State, extend: true);
+                return true;
+
+            case EditorCommandIds.ExtendRight:
+                SelectionCommands.MoveRight(State, extend: true);
+                return true;
+
+            case EditorCommandIds.ExtendWordLeft:
+                SelectionCommands.MoveWordLeft(State, extend: true);
+                return true;
+
+            case EditorCommandIds.ExtendWordRight:
+                SelectionCommands.MoveWordRight(State, extend: true);
+                return true;
+
+            case EditorCommandIds.ExtendLineStart:
+                SelectionCommands.MoveLineStart(State, extend: true);
+                return true;
+
+            case EditorCommandIds.ExtendLineEnd:
+                SelectionCommands.MoveLineEnd(State, extend: true);
+                return true;
+
+            case EditorCommandIds.ExtendDocumentStart:
+                SelectionCommands.MoveDocumentStart(State, extend: true);
+                return true;
+
+            case EditorCommandIds.ExtendDocumentEnd:
+                SelectionCommands.MoveDocumentEnd(State, extend: true);
+                return true;
+
+            case EditorCommandIds.MoveUp:
+            case EditorCommandIds.MoveDown:
+            case EditorCommandIds.MovePageUp:
+            case EditorCommandIds.MovePageDown:
+            case EditorCommandIds.ExtendUp:
+            case EditorCommandIds.ExtendDown:
+            case EditorCommandIds.ExtendPageUp:
+            case EditorCommandIds.ExtendPageDown:
+                return false;
+
+            case EditorCommandIds.ClearSelection:
+                State.SetSelection(null);
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    private bool ExecuteEditable(Action action)
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        action();
+        return true;
+    }
+}
