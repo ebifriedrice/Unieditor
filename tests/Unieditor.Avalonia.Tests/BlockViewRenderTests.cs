@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Views;
@@ -63,7 +64,8 @@ public sealed class BlockViewRenderTests
             var math = paragraphLine.Content.Runs.Single(run => run.Text == "\uFFFC");
             Assert.Equal("x^2", math.InlineMath);
 
-            var expectedSizes = new[] { 32d, 24d, 20d, 18d, 16d, 14d };
+            var expectedSizes = new[] { 30d, 24d, 20d, 18d, 16d, 14d };
+            var expectedLineHeights = new[] { 39d, 31.2d, 26d, 24d, 24d, 21d };
             for (var level = 1; level <= 6; level++)
             {
                 var heading = editor.EnumerateBlocks()
@@ -73,6 +75,8 @@ public sealed class BlockViewRenderTests
                 Assert.Contains($"heading-{level}", headingView.Classes);
                 var headingLine = Assert.IsType<RichTextLine>(surface.FindLine(heading));
                 Assert.Equal(expectedSizes[level - 1], headingLine.FontSize);
+                Assert.Equal(expectedLineHeights[level - 1], headingLine.LineHeight, precision: 1);
+                Assert.Equal(FontWeight.SemiBold, headingLine.FontWeight);
             }
 
             var bulletMarkers = surface.GetVisualDescendants()
@@ -84,7 +88,7 @@ public sealed class BlockViewRenderTests
             {
                 Assert.Equal("•", marker.Text);
                 Assert.IsType<BulletedListBlockViewModel>(marker.DataContext);
-                Assert.Equal(14d, marker.FontSize);
+                Assert.Equal(16d, marker.FontSize);
             });
 
             var numberedMarkers = surface.GetVisualDescendants()
@@ -160,7 +164,7 @@ public sealed class BlockViewRenderTests
 
             var parentParagraphView = Assert.IsType<ParagraphBlockView>(surface.FindBlockView(paragraph));
             var childList = Assert.Single(parentParagraphView.GetVisualDescendants().OfType<BlockListView>(), list => ReferenceEquals(list.DataContext, paragraph));
-            Assert.Equal(new Thickness(24, 2, 0, 0), childList.Margin);
+            Assert.Equal(new Thickness(32, 0, 0, 0), childList.Margin);
         }
         finally
         {

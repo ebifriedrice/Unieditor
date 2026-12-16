@@ -62,13 +62,14 @@ public sealed class ExtensionBlockViewTests
             Assert.Equal("var x = 1;", line.Content!.Text);
             Assert.True(line.HasCaret);
             Assert.Equal(2, line.CaretOffset);
-            Assert.Equal(14d, line.FontSize);
+            Assert.Equal(13.6d, line.FontSize);
+            Assert.Equal(20.4d, line.LineHeight);
             Assert.Contains("JetBrains Mono", line.FontFamily.Name);
 
             var background = Assert.IsAssignableFrom<ISolidColorBrush>(container.Background);
-            Assert.Equal(Color.Parse("#FFF3F4F6"), background.Color);
-            Assert.Equal(new Thickness(12, 10), container.Padding);
-            Assert.Equal(new CornerRadius(8), container.CornerRadius);
+            Assert.Equal(Color.Parse("#FFF7F7F5"), background.Color);
+            Assert.Equal(new Thickness(22, 24), container.Padding);
+            Assert.Equal(new CornerRadius(10), container.CornerRadius);
 
             var label = Assert.Single(
                 view.GetVisualDescendants().OfType<TextBlock>(),
@@ -125,11 +126,11 @@ public sealed class ExtensionBlockViewTests
             Assert.Equal(3, line.CaretOffset);
 
             var background = Assert.IsAssignableFrom<ISolidColorBrush>(container.Background);
-            Assert.Equal(Color.Parse("#FFFFF7E6"), background.Color);
+            Assert.Equal(Color.Parse("#FFF7F6F3"), background.Color);
             var border = Assert.IsAssignableFrom<ISolidColorBrush>(container.BorderBrush);
-            Assert.Equal(Color.Parse("#FFF0D58A"), border.Color);
+            Assert.Equal(Color.Parse("#FFEDECE9"), border.Color);
             Assert.Equal(new Thickness(1), container.BorderThickness);
-            Assert.Equal(new Thickness(12, 8), container.Padding);
+            Assert.Equal(new Thickness(14, 12), container.Padding);
             Assert.Equal(new CornerRadius(8), container.CornerRadius);
 
             var defaultCallout = Assert.IsType<CalloutBlockViewModel>(editor.Blocks[1]);
@@ -175,7 +176,7 @@ public sealed class ExtensionBlockViewTests
             ["UnieditorCalloutBackgroundBrush"] = new SolidColorBrush(Color.Parse("#FF112233")),
             ["UnieditorCalloutBorderBrush"] = new SolidColorBrush(Color.Parse("#FF445566")),
             ["UnieditorCalloutPadding"] = new Thickness(5, 6),
-            ["UnieditorCodeBackgroundBrush"] = new SolidColorBrush(Color.Parse("#FF778899")),
+            ["UnieditorCodeBlockBackgroundBrush"] = new SolidColorBrush(Color.Parse("#FF778899")),
             ["UnieditorCodeBlockPadding"] = new Thickness(7, 8),
             ["UnieditorColumnGap"] = 24d,
             ["UnieditorColumnBreakpoint"] = 400d,

@@ -1,36 +1,29 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     x:Class="Unieditor.Demo.Themes.DemoBrand">
+  <!-- The demo keeps a single intentional brand touch: a lavender-blue page cover
+       gradient. Everything else stays on the library's warm-neutral Notion palette. -->
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
-      <SolidColorBrush x:Key="UnieditorAccentBrush" Color="#FF7C3AED" />
-      <SolidColorBrush x:Key="UnieditorSelectionBrush" Color="#667C3AED" />
-      <SolidColorBrush x:Key="UnieditorLinkBrush" Color="#FF6D28D9" />
-      <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FF7C3AED" />
-      <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF7C3AED" />
-      <SolidColorBrush x:Key="UnieditorToolbarActiveBackgroundBrush" Color="#FFEDE9FE" />
-      <SolidColorBrush x:Key="UnieditorToolbarActiveForegroundBrush" Color="#FF5B21B6" />
+      <LinearGradientBrush x:Key="UnieditorPageCoverBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Offset="0" Color="#FFE6E8FF" />
+        <GradientStop Offset="0.5" Color="#FFD9E7FF" />
+        <GradientStop Offset="1" Color="#FFD2F0F4" />
+      </LinearGradientBrush>
     </ResourceDictionary>
     <ResourceDictionary x:Key="Light">
-      <SolidColorBrush x:Key="UnieditorAccentBrush" Color="#FF7C3AED" />
-      <SolidColorBrush x:Key="UnieditorSelectionBrush" Color="#667C3AED" />
-      <SolidColorBrush x:Key="UnieditorLinkBrush" Color="#FF6D28D9" />
-      <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FF7C3AED" />
-      <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF7C3AED" />
-      <SolidColorBrush x:Key="UnieditorToolbarActiveBackgroundBrush" Color="#FFEDE9FE" />
-      <SolidColorBrush x:Key="UnieditorToolbarActiveForegroundBrush" Color="#FF5B21B6" />
+      <LinearGradientBrush x:Key="UnieditorPageCoverBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Offset="0" Color="#FFE6E8FF" />
+        <GradientStop Offset="0.5" Color="#FFD9E7FF" />
+        <GradientStop Offset="1" Color="#FFD2F0F4" />
+      </LinearGradientBrush>
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
-      <SolidColorBrush x:Key="UnieditorAccentBrush" Color="#FFA78BFA" />
-      <SolidColorBrush x:Key="UnieditorSelectionBrush" Color="#667C3AED" />
-      <SolidColorBrush x:Key="UnieditorLinkBrush" Color="#FFC4B5FD" />
-      <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FFA78BFA" />
-      <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FFA78BFA" />
-      <SolidColorBrush x:Key="UnieditorToolbarActiveBackgroundBrush" Color="#FF2E1065" />
-      <SolidColorBrush x:Key="UnieditorToolbarActiveForegroundBrush" Color="#FFDDD6FE" />
+      <LinearGradientBrush x:Key="UnieditorPageCoverBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Offset="0" Color="#FF2D3355" />
+        <GradientStop Offset="0.5" Color="#FF243A4F" />
+        <GradientStop Offset="1" Color="#FF1E4347" />
+      </LinearGradientBrush>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
-
-  <x:Double x:Key="UnieditorHeading1FontSize">34</x:Double>
-  <x:Double x:Key="UnieditorHeading2FontSize">26</x:Double>
 </ResourceDictionary>

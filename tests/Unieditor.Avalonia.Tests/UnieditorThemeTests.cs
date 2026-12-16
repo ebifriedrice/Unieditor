@@ -14,222 +14,228 @@ namespace Unieditor.Avalonia.Tests;
 public sealed class UnieditorThemeTests
 {
     [AvaloniaFact]
-    public void ThemeProvidesSemanticTokensForLightAndDark()
+    public void ThemeProvidesNotionPaletteForLightAndDark()
     {
         var theme = new UnieditorTheme();
 
-        Assert.True(theme.TryGetResource("UnieditorAccentBrush", ThemeVariant.Light, out var lightAccent));
-        Assert.True(theme.TryGetResource("UnieditorAccentBrush", ThemeVariant.Dark, out var darkAccent));
-        var lightBrush = Assert.IsAssignableFrom<ISolidColorBrush>(lightAccent);
-        var darkBrush = Assert.IsAssignableFrom<ISolidColorBrush>(darkAccent);
-        Assert.NotEqual(lightBrush.Color, darkBrush.Color);
+        AssertBrush(theme, "UnieditorBackgroundBrush", "#FFFFFFFF", "#FF191919");
+        AssertBrush(theme, "UnieditorSurfaceBrush", "#FFF9F8F7", "#FF202020");
+        AssertBrush(theme, "UnieditorSurfaceTertiaryBrush", "#FFF0EFED", "#FF252525");
+        AssertBrush(theme, "UnieditorTextBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorMutedTextBrush", "#FF7D7A75", "#FF7D7A75");
+        AssertBrush(theme, "UnieditorSecondaryTextBrush", "#FF7D7A75", "#FFBCBAB6");
+        AssertBrush(theme, "UnieditorTertiaryTextBrush", "#FFA19E99", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorDisabledTextBrush", "#FFBCBAB6", "#FF7D7A75");
+        AssertBrush(theme, "UnieditorPlaceholderBrush", "#FFA19E99", "#4FF0EFED");
+        AssertBrush(theme, "UnieditorBorderBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorBorderSecondaryBrush", "#FFF0EFED", "#FF2E2E2D");
+        AssertBrush(theme, "UnieditorBorderStrongBrush", "#FFD4D3CF", "#FF4A4947");
+        AssertBrush(theme, "UnieditorHoverBrush", "#0F37352F", "#0EFFFFFF");
+        AssertBrush(theme, "UnieditorSubtleSurfaceBrush", "#0837352F", "#08FCFCFC");
+        AssertBrush(theme, "UnieditorPressedBrush", "#2937352F", "#1AFFFFFF");
+        AssertBrush(theme, "UnieditorAccentBrush", "#FF2383E2", "#FF2383E2");
+        AssertBrush(theme, "UnieditorSelectionBrush", "#332383E2", "#388AB4F8");
+        AssertBrush(theme, "UnieditorCaretBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorCompositionBrush", "#332383E2", "#388AB4F8");
+        AssertBrush(theme, "UnieditorLinkBrush", "#FF2383E2", "#FF5C9EE6");
+        AssertBrush(theme, "UnieditorCodeForegroundBrush", "#FFEB5757", "#FF66A2CC");
+        AssertBrush(theme, "UnieditorCodeBackgroundBrush", "#FFF1F1EF", "#08FCFCFC");
+        AssertBrush(theme, "UnieditorCodeBlockBackgroundBrush", "#FFF7F7F5", "#08FCFCFC");
 
-        Assert.True(theme.TryGetResource("UnieditorBackgroundBrush", ThemeVariant.Light, out _));
-        Assert.True(theme.TryGetResource("UnieditorSurfaceBrush", ThemeVariant.Light, out _));
-        Assert.True(theme.TryGetResource("UnieditorTextBrush", ThemeVariant.Light, out _));
-        Assert.True(theme.TryGetResource("UnieditorMutedTextBrush", ThemeVariant.Light, out _));
-        Assert.True(theme.TryGetResource("UnieditorBorderBrush", ThemeVariant.Light, out _));
-        Assert.True(theme.TryGetResource("UnieditorSelectionBrush", ThemeVariant.Light, out _));
-        Assert.True(theme.TryGetResource("UnieditorCaretBrush", ThemeVariant.Light, out _));
-        Assert.True(theme.TryGetResource("UnieditorCompositionBrush", ThemeVariant.Light, out _));
-        Assert.True(theme.TryGetResource("UnieditorLinkBrush", ThemeVariant.Light, out _));
-        Assert.True(theme.TryGetResource("UnieditorCodeForegroundBrush", ThemeVariant.Light, out _));
-        Assert.True(theme.TryGetResource("UnieditorCodeBackgroundBrush", ThemeVariant.Light, out _));
+        AssertBrush(theme, "UnieditorMathBackgroundBrush", "#FFF9F8F7", "#FF202020");
+        AssertBrush(theme, "UnieditorMathBorderBrush", "#FFE6E5E3", "#FF383836");
+        AssertThemeColor(theme, "UnieditorMathTextColor", "#FF2C2C2B", "#FFF0EFED");
+        AssertThemeColor(theme, "UnieditorMathErrorColor", "#FFEB5757", "#FFFF7369");
+
+        AssertBrush(theme, "UnieditorBlockMarkerBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorQuoteBorderBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorQuoteBackgroundBrush", "#00000000", "#00000000");
+        AssertBrush(theme, "UnieditorCalloutBackgroundBrush", "#FFF7F6F3", "#FF202020");
+        AssertBrush(theme, "UnieditorCalloutBorderBrush", "#FFEDECE9", "#FF2E2E2D");
+        AssertBrush(theme, "UnieditorDividerBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorCheckBoxAccentBrush", "#FF2383E2", "#FF2383E2");
+
+        AssertBrush(theme, "UnieditorLinkCardBackgroundBrush", "#FFFFFFFF", "#FF202020");
+        AssertBrush(theme, "UnieditorLinkCardBorderBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorLinkCardHoverBackgroundBrush", "#FFF9F8F7", "#FF252525");
+        AssertBrush(theme, "UnieditorLinkCardHoverBorderBrush", "#FFD4D3CF", "#FF4A4947");
+        AssertBrush(theme, "UnieditorLinkCardTitleBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorLinkCardDescriptionBrush", "#FF7D7A75", "#FFBCBAB6");
+        AssertBrush(theme, "UnieditorLinkCardOverlineBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorLinkCardFooterBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorLinkCardThumbnailBackgroundBrush", "#FFF0EFED", "#FF2E2E2D");
+        AssertBrush(theme, "UnieditorLinkCardThumbnailForegroundBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorLinkCardBadgeBackgroundBrush", "#FFE6F0FB", "#332383E2");
+        AssertBrush(theme, "UnieditorLinkCardBadgeForegroundBrush", "#FF2383E2", "#FF8AB4F8");
+
+        AssertCoverBrush(theme);
+    }
+
+    [AvaloniaFact]
+    public void ThemeProvidesNotionPageGutterAndOverlayTokens()
+    {
+        var theme = new UnieditorTheme();
+
+        AssertBrush(theme, "UnieditorPageControlsForegroundBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorPageControlHoverBackgroundBrush", "#0F37352F", "#0EFFFFFF");
+        AssertBrush(theme, "UnieditorGutterForegroundBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorGutterHoverBackgroundBrush", "#0F37352F", "#0EFFFFFF");
+        AssertBrush(theme, "UnieditorDropIndicatorBrush", "#FF2383E2", "#FF2383E2");
+
+        AssertBrush(theme, "UnieditorOverlaySurfaceBrush", "#FFFFFFFF", "#FF252525");
+        AssertBrush(theme, "UnieditorOverlayBorderBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorOverlayTextBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorOverlayMutedTextBrush", "#FF7D7A75", "#FF7D7A75");
+        AssertBrush(theme, "UnieditorOverlayHoverBrush", "#0F37352F", "#0EFFFFFF");
+        AssertBrush(theme, "UnieditorOverlaySelectedBrush", "#1A37352F", "#1AFFFFFF");
+        AssertBrush(theme, "UnieditorOverlayIconBackgroundBrush", "#FFF0EFED", "#FF2E2E2D");
+        AssertBrush(theme, "UnieditorOverlayFooterTextBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorOverlaySectionHeaderBrush", "#FFA19E99", "#FFADA9A3");
+
+        AssertShadow(theme, "UnieditorOverlayShadow");
+        AssertShadow(theme, "UnieditorToolbarShadow");
+    }
+
+    [AvaloniaFact]
+    public void ThemeProvidesNotionTypographyAndLayoutTokens()
+    {
+        var theme = new UnieditorTheme();
 
         Assert.True(theme.TryGetResource("UnieditorFontFamily", null, out var fontFamily));
         var family = Assert.IsType<FontFamily>(fontFamily);
         Assert.Contains("Inter", family.Name);
-        Assert.True(theme.TryGetResource("UnieditorCodeFontFamily", null, out _));
-        Assert.True(theme.TryGetResource("UnieditorBodyFontSize", null, out var bodySize));
-        Assert.Equal(16d, Assert.IsType<double>(bodySize));
-        Assert.True(theme.TryGetResource("UnieditorCodeFontSize", null, out _));
-        Assert.True(theme.TryGetResource("UnieditorMathFontSize", null, out var mathFontSize));
-        Assert.Equal(24d, Assert.IsType<double>(mathFontSize));
+        Assert.True(theme.TryGetResource("UnieditorCodeFontFamily", null, out var codeFamily));
+        Assert.Contains("JetBrains Mono", Assert.IsType<FontFamily>(codeFamily).Name);
 
+        AssertDouble(theme, "UnieditorBodyFontSize", 16d);
+        AssertDouble(theme, "UnieditorBodyLineHeight", 24d);
+        AssertDouble(theme, "UnieditorSmallFontSize", 12d);
+        AssertDouble(theme, "UnieditorSmallLineHeight", 14d);
+        AssertDouble(theme, "UnieditorCodeFontSize", 13.6d);
+        AssertDouble(theme, "UnieditorCodeLineHeight", 20.4d);
+        AssertDouble(theme, "UnieditorMathFontSize", 24d);
+        AssertDouble(theme, "UnieditorPageTitleFontSize", 40d);
+        AssertDouble(theme, "UnieditorPageTitleLineHeight", 48d);
+        AssertWeight(theme, "UnieditorPageTitleFontWeight", FontWeight.Bold);
+
+        double[] headingSizes = [30d, 24d, 20d, 18d, 16d, 14d];
+        double[] headingLineHeights = [39d, 31.2d, 26d, 24d, 24d, 21d];
         for (int level = 1; level <= 6; level++)
         {
-            Assert.True(theme.TryGetResource($"UnieditorHeading{level}FontSize", null, out var headingSize));
-            Assert.IsType<double>(headingSize);
-            Assert.True(theme.TryGetResource($"UnieditorHeading{level}FontWeight", null, out var headingWeight));
-            Assert.IsType<FontWeight>(headingWeight);
+            AssertDouble(theme, $"UnieditorHeading{level}FontSize", headingSizes[level - 1]);
+            AssertDouble(theme, $"UnieditorHeading{level}LineHeight", headingLineHeights[level - 1]);
+            AssertWeight(theme, $"UnieditorHeading{level}FontWeight", FontWeight.SemiBold);
         }
 
-        Assert.True(theme.TryGetResource("UnieditorBlockSpacing", null, out _));
-        Assert.True(theme.TryGetResource("UnieditorBlockIndent", null, out _));
-        Assert.True(theme.TryGetResource("UnieditorCardRadius", null, out _));
-        Assert.True(theme.TryGetResource("UnieditorBlockCornerRadius", null, out var blockCornerRadius));
-        Assert.Equal(new CornerRadius(8), Assert.IsType<CornerRadius>(blockCornerRadius));
-        Assert.True(theme.TryGetResource("UnieditorCodeBlockPadding", null, out var codeBlockPadding));
-        Assert.Equal(new Thickness(12, 10), Assert.IsType<Thickness>(codeBlockPadding));
-        Assert.True(theme.TryGetResource("UnieditorCalloutPadding", null, out var calloutPadding));
-        Assert.Equal(new Thickness(12, 8), Assert.IsType<Thickness>(calloutPadding));
-        Assert.True(theme.TryGetResource("UnieditorCalloutBorderThickness", null, out var calloutBorderThickness));
-        Assert.Equal(new Thickness(1), Assert.IsType<Thickness>(calloutBorderThickness));
-        Assert.True(theme.TryGetResource("UnieditorColumnGap", null, out var columnGap));
-        Assert.Equal(16d, Assert.IsType<double>(columnGap));
-        Assert.True(theme.TryGetResource("UnieditorColumnBreakpoint", null, out var columnBreakpoint));
-        Assert.Equal(520d, Assert.IsType<double>(columnBreakpoint));
+        AssertWeight(theme, "UnieditorBoldFontWeight", FontWeight.Bold);
+        AssertWeight(theme, "UnieditorLinkCardTitleFontWeight", FontWeight.SemiBold);
+        AssertWeight(theme, "UnieditorLinkCardBadgeFontWeight", FontWeight.SemiBold);
 
-        Assert.True(theme.TryGetResource("UnieditorDividerThickness", null, out var dividerThickness));
-        Assert.Equal(1d, Assert.IsType<double>(dividerThickness));
-        Assert.True(theme.TryGetResource("UnieditorPageMaxWidth", null, out var pageMaxWidth));
-        Assert.Equal(760d, Assert.IsType<double>(pageMaxWidth));
-        Assert.True(theme.TryGetResource("UnieditorBlockPadding", null, out var blockPadding));
-        Assert.Equal(new Thickness(0, 2), Assert.IsType<Thickness>(blockPadding));
-        Assert.True(theme.TryGetResource("UnieditorListIndent", null, out var listIndent));
-        Assert.Equal(new Thickness(24, 2, 0, 0), Assert.IsType<Thickness>(listIndent));
-        Assert.True(theme.TryGetResource("UnieditorMarkerMargin", null, out var markerMargin));
-        Assert.Equal(new Thickness(0, 2, 8, 0), Assert.IsType<Thickness>(markerMargin));
-        Assert.True(theme.TryGetResource("UnieditorQuoteBorderThickness", null, out var quoteBorderThickness));
-        Assert.Equal(new Thickness(3, 0, 0, 0), Assert.IsType<Thickness>(quoteBorderThickness));
-        Assert.True(theme.TryGetResource("UnieditorQuotePadding", null, out var quotePadding));
-        Assert.Equal(new Thickness(12, 6, 12, 6), Assert.IsType<Thickness>(quotePadding));
-        Assert.True(theme.TryGetResource("UnieditorMathBlockPadding", null, out var mathBlockPadding));
-        Assert.Equal(new Thickness(16, 12), Assert.IsType<Thickness>(mathBlockPadding));
-        Assert.True(theme.TryGetResource("UnieditorMathBorderThickness", null, out var mathBorderThickness));
-        Assert.Equal(new Thickness(1), Assert.IsType<Thickness>(mathBorderThickness));
-        Assert.True(theme.TryGetResource("UnieditorMathInputPadding", null, out var mathInputPadding));
-        Assert.Equal(new Thickness(8, 6), Assert.IsType<Thickness>(mathInputPadding));
-        Assert.True(theme.TryGetResource("UnieditorDividerMargin", null, out var dividerMargin));
-        Assert.Equal(new Thickness(0, 8), Assert.IsType<Thickness>(dividerMargin));
-        Assert.True(theme.TryGetResource("UnieditorEditorPadding", null, out var editorPadding));
-        Assert.Equal(new Thickness(48, 32), Assert.IsType<Thickness>(editorPadding));
+        AssertDouble(theme, "UnieditorLinkCardTitleFontSize", 16d);
+        AssertDouble(theme, "UnieditorLinkCardDescriptionFontSize", 14d);
+        AssertDouble(theme, "UnieditorLinkCardOverlineFontSize", 12d);
+        AssertDouble(theme, "UnieditorLinkCardBadgeFontSize", 11d);
+        AssertDouble(theme, "UnieditorLinkCardGlyphFontSize", 22d);
 
-        AssertThemeBrush(theme, "UnieditorBlockMarkerBrush");
-        AssertThemeBrush(theme, "UnieditorQuoteBorderBrush");
-        AssertThemeBrush(theme, "UnieditorQuoteBackgroundBrush");
-        AssertThemeBrush(theme, "UnieditorDividerBrush");
-        AssertThemeBrush(theme, "UnieditorCheckBoxAccentBrush");
-        AssertThemeBrush(theme, "UnieditorCalloutBackgroundBrush");
-        AssertThemeBrush(theme, "UnieditorCalloutBorderBrush");
-        AssertThemeBrush(theme, "UnieditorMathBackgroundBrush");
-        AssertThemeBrush(theme, "UnieditorMathBorderBrush");
-        AssertThemeColor(theme, "UnieditorMathTextColor");
-        AssertThemeColor(theme, "UnieditorMathErrorColor");
+        AssertDouble(theme, "UnieditorBlockSpacing", 2d);
+        AssertDouble(theme, "UnieditorBlockIndent", 32d);
+        AssertDouble(theme, "UnieditorCardRadius", 8d);
+        AssertCornerRadius(theme, "UnieditorCardCornerRadius", new CornerRadius(8));
+        AssertCornerRadius(theme, "UnieditorBlockCornerRadius", new CornerRadius(6));
+        AssertDouble(theme, "UnieditorCaretWidth", 1.5d);
+        AssertDouble(theme, "UnieditorDividerThickness", 1d);
+        AssertDouble(theme, "UnieditorPageMaxWidth", 720d);
+        AssertThickness(theme, "UnieditorBlockPadding", new Thickness(6));
+        AssertThickness(theme, "UnieditorListIndent", new Thickness(32, 0, 0, 0));
+        AssertThickness(theme, "UnieditorMarkerMargin", new Thickness(2, 0, 0, 0));
+        AssertDouble(theme, "UnieditorMarkerWidth", 24d);
+        AssertThickness(theme, "UnieditorQuoteBorderThickness", new Thickness(3, 0, 0, 0));
+        AssertThickness(theme, "UnieditorQuotePadding", new Thickness(14, 6, 14, 6));
+        AssertThickness(theme, "UnieditorCodeBlockPadding", new Thickness(22, 24));
+        AssertCornerRadius(theme, "UnieditorCodeBlockCornerRadius", new CornerRadius(10));
+        AssertThickness(theme, "UnieditorMathBlockPadding", new Thickness(16, 16));
+        AssertThickness(theme, "UnieditorMathBorderThickness", new Thickness(1));
+        AssertThickness(theme, "UnieditorMathInputPadding", new Thickness(8, 6));
+        AssertThickness(theme, "UnieditorCalloutPadding", new Thickness(14, 12));
+        AssertThickness(theme, "UnieditorCalloutBorderThickness", new Thickness(1));
+        AssertDouble(theme, "UnieditorColumnGap", 16d);
+        AssertDouble(theme, "UnieditorColumnBreakpoint", 520d);
+        AssertThickness(theme, "UnieditorDividerMargin", new Thickness(0, 4));
+        AssertThickness(theme, "UnieditorEditorPadding", new Thickness(24, 32, 24, 80));
 
-        string[] linkCardBrushes =
-        [
-            "UnieditorLinkCardBackgroundBrush",
-            "UnieditorLinkCardBorderBrush",
-            "UnieditorLinkCardHoverBackgroundBrush",
-            "UnieditorLinkCardHoverBorderBrush",
-            "UnieditorLinkCardTitleBrush",
-            "UnieditorLinkCardDescriptionBrush",
-            "UnieditorLinkCardOverlineBrush",
-            "UnieditorLinkCardFooterBrush",
-            "UnieditorLinkCardThumbnailBackgroundBrush",
-            "UnieditorLinkCardThumbnailForegroundBrush",
-            "UnieditorLinkCardBadgeBackgroundBrush",
-            "UnieditorLinkCardBadgeForegroundBrush",
-        ];
-        foreach (var key in linkCardBrushes)
-        {
-            AssertThemeBrush(theme, key);
-        }
+        AssertThickness(theme, "UnieditorLinkCardPadding", new Thickness(12));
+        AssertThickness(theme, "UnieditorLinkCardBorderThickness", new Thickness(1));
+        AssertCornerRadius(theme, "UnieditorLinkCardCornerRadius", new CornerRadius(8));
+        AssertCornerRadius(theme, "UnieditorLinkCardThumbnailCornerRadius", new CornerRadius(6));
+        AssertCornerRadius(theme, "UnieditorLinkCardBadgeCornerRadius", new CornerRadius(4));
+        AssertThickness(theme, "UnieditorLinkCardBadgePadding", new Thickness(6, 2));
+        AssertThickness(theme, "UnieditorLinkCardBadgeMargin", new Thickness(0, 0, 8, 0));
+        AssertThickness(theme, "UnieditorLinkCardTextMargin", new Thickness(12, 0, 0, 0));
+        AssertDouble(theme, "UnieditorLinkCardTextSpacing", 4d);
+        AssertDouble(theme, "UnieditorLinkCardThumbnailWidth", 120d);
+        AssertDouble(theme, "UnieditorLinkCardThumbnailHeight", 68d);
 
-        Assert.True(theme.TryGetResource("UnieditorLinkCardTitleFontSize", null, out var linkCardTitleFontSize));
-        Assert.Equal(16d, Assert.IsType<double>(linkCardTitleFontSize));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardDescriptionFontSize", null, out var linkCardDescriptionFontSize));
-        Assert.Equal(14d, Assert.IsType<double>(linkCardDescriptionFontSize));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardOverlineFontSize", null, out var linkCardOverlineFontSize));
-        Assert.Equal(12d, Assert.IsType<double>(linkCardOverlineFontSize));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardBadgeFontSize", null, out var linkCardBadgeFontSize));
-        Assert.Equal(11d, Assert.IsType<double>(linkCardBadgeFontSize));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardGlyphFontSize", null, out var linkCardGlyphFontSize));
-        Assert.Equal(22d, Assert.IsType<double>(linkCardGlyphFontSize));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardTitleFontWeight", null, out var linkCardTitleFontWeight));
-        Assert.Equal(FontWeight.SemiBold, Assert.IsType<FontWeight>(linkCardTitleFontWeight));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardBadgeFontWeight", null, out var linkCardBadgeFontWeight));
-        Assert.Equal(FontWeight.SemiBold, Assert.IsType<FontWeight>(linkCardBadgeFontWeight));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardPadding", null, out var linkCardPadding));
-        Assert.Equal(new Thickness(12), Assert.IsType<Thickness>(linkCardPadding));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardBorderThickness", null, out var linkCardBorderThickness));
-        Assert.Equal(new Thickness(1), Assert.IsType<Thickness>(linkCardBorderThickness));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardCornerRadius", null, out var linkCardCornerRadius));
-        Assert.Equal(new CornerRadius(8), Assert.IsType<CornerRadius>(linkCardCornerRadius));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardThumbnailCornerRadius", null, out var linkCardThumbnailCornerRadius));
-        Assert.Equal(new CornerRadius(6), Assert.IsType<CornerRadius>(linkCardThumbnailCornerRadius));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardBadgeCornerRadius", null, out var linkCardBadgeCornerRadius));
-        Assert.Equal(new CornerRadius(4), Assert.IsType<CornerRadius>(linkCardBadgeCornerRadius));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardBadgePadding", null, out var linkCardBadgePadding));
-        Assert.Equal(new Thickness(6, 2), Assert.IsType<Thickness>(linkCardBadgePadding));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardBadgeMargin", null, out var linkCardBadgeMargin));
-        Assert.Equal(new Thickness(0, 0, 8, 0), Assert.IsType<Thickness>(linkCardBadgeMargin));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardTextMargin", null, out var linkCardTextMargin));
-        Assert.Equal(new Thickness(12, 0, 0, 0), Assert.IsType<Thickness>(linkCardTextMargin));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardTextSpacing", null, out var linkCardTextSpacing));
-        Assert.Equal(4d, Assert.IsType<double>(linkCardTextSpacing));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardThumbnailWidth", null, out var linkCardThumbnailWidth));
-        Assert.Equal(120d, Assert.IsType<double>(linkCardThumbnailWidth));
-        Assert.True(theme.TryGetResource("UnieditorLinkCardThumbnailHeight", null, out var linkCardThumbnailHeight));
-        Assert.Equal(68d, Assert.IsType<double>(linkCardThumbnailHeight));
+        AssertDouble(theme, "UnieditorPageCoverHeight", 180d);
+        AssertDouble(theme, "UnieditorPageIconSize", 64d);
+        AssertThickness(theme, "UnieditorPageHeaderPadding", new Thickness(0, 0, 0, 16));
+        AssertDouble(theme, "UnieditorPageControlHeight", 28d);
+        AssertCornerRadius(theme, "UnieditorPageControlRadius", new CornerRadius(6));
+        AssertDouble(theme, "UnieditorGutterButtonSize", 24d);
+        AssertDouble(theme, "UnieditorGutterIconSize", 16d);
+        AssertDouble(theme, "UnieditorDropIndicatorThickness", 2d);
+        AssertDouble(theme, "UnieditorOverlayIconSize", 20d);
+        AssertDouble(theme, "UnieditorOverlayRowHeight", 32d);
+        AssertCornerRadius(theme, "UnieditorOverlayRadius", new CornerRadius(10));
+        AssertDouble(theme, "UnieditorToolbarHeight", 36d);
+        AssertDouble(theme, "UnieditorToolbarIconSize", 18d);
+        AssertDouble(theme, "UnieditorToolbarButtonSize", 30d);
     }
 
     [AvaloniaFact]
-    public void ThemeProvidesToolbarTokensForLightAndDark()
+    public void ThemeProvidesDarkNotionToolbarTokensForLightAndDark()
     {
         var theme = new UnieditorTheme();
 
-        string[] toolbarBrushes =
-        [
-            "UnieditorToolbarSurfaceBrush",
-            "UnieditorToolbarBackgroundBrush",
-            "UnieditorToolbarBorderBrush",
-            "UnieditorToolbarForegroundBrush",
-            "UnieditorToolbarMutedForegroundBrush",
-            "UnieditorToolbarHoverBrush",
-            "UnieditorToolbarHoverBackgroundBrush",
-            "UnieditorToolbarActiveBackgroundBrush",
-            "UnieditorToolbarActiveForegroundBrush",
-            "UnieditorToolbarErrorBrush",
-            "UnieditorToolbarDisabledForegroundBrush",
-            "UnieditorToolbarInputBackgroundBrush",
-            "UnieditorToolbarLinkEditorBackgroundBrush",
-        ];
-        foreach (var key in toolbarBrushes)
-        {
-            AssertThemeBrush(theme, key);
-        }
+        AssertBrush(theme, "UnieditorToolbarSurfaceBrush", "#FF2C2C2B", "#FF2C2C2B");
+        AssertBrush(theme, "UnieditorToolbarBackgroundBrush", "#FF2C2C2B", "#FF2C2C2B");
+        AssertBrush(theme, "UnieditorToolbarBorderBrush", "#00000000", "#FF383836");
+        AssertBrush(theme, "UnieditorToolbarForegroundBrush", "#FFF0EFED", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorToolbarMutedForegroundBrush", "#FFADA9A3", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorToolbarHoverBrush", "#14FFFFFF", "#14FFFFFF");
+        AssertBrush(theme, "UnieditorToolbarHoverBackgroundBrush", "#14FFFFFF", "#14FFFFFF");
+        AssertBrush(theme, "UnieditorToolbarActiveBackgroundBrush", "#332383E2", "#408AB4F8");
+        AssertBrush(theme, "UnieditorToolbarActiveForegroundBrush", "#FF8AB4F8", "#FF8AB4F8");
+        AssertBrush(theme, "UnieditorToolbarSeparatorBrush", "#FF3D3C3A", "#FF383836");
+        AssertBrush(theme, "UnieditorToolbarErrorBrush", "#FFFF8A80", "#FFFF8A80");
+        AssertBrush(theme, "UnieditorToolbarDisabledForegroundBrush", "#FF7D7A75", "#FF7D7A75");
+        AssertBrush(theme, "UnieditorToolbarButtonBackgroundBrush", "#00000000", "#00000000");
+        AssertBrush(theme, "UnieditorToolbarButtonBorderBrush", "#00000000", "#00000000");
+        AssertBrush(theme, "UnieditorToolbarInputBackgroundBrush", "#FF1F1F1E", "#FF1E1E1D");
+        AssertBrush(theme, "UnieditorToolbarLinkEditorBackgroundBrush", "#FF252524", "#FF232322");
 
-        Assert.True(theme.TryGetResource("UnieditorToolbarCornerRadius", null, out var cornerRadius));
-        Assert.Equal(new CornerRadius(8), Assert.IsType<CornerRadius>(cornerRadius));
-        Assert.True(theme.TryGetResource("UnieditorToolbarButtonCornerRadius", null, out var buttonRadius));
-        Assert.Equal(new CornerRadius(6), Assert.IsType<CornerRadius>(buttonRadius));
-        Assert.True(theme.TryGetResource("UnieditorToolbarBorderThickness", null, out var borderThickness));
-        Assert.Equal(new Thickness(1), Assert.IsType<Thickness>(borderThickness));
-        Assert.True(theme.TryGetResource("UnieditorToolbarPadding", null, out var padding));
-        Assert.Equal(new Thickness(6), Assert.IsType<Thickness>(padding));
-        Assert.True(theme.TryGetResource("UnieditorToolbarFontSize", null, out var fontSize));
-        Assert.Equal(14d, Assert.IsType<double>(fontSize));
+        AssertCornerRadius(theme, "UnieditorToolbarCornerRadius", new CornerRadius(8));
+        AssertCornerRadius(theme, "UnieditorToolbarButtonCornerRadius", new CornerRadius(6));
+        AssertThickness(theme, "UnieditorToolbarBorderThickness", new Thickness(1));
+        AssertThickness(theme, "UnieditorToolbarButtonBorderThickness", new Thickness(1));
+        AssertThickness(theme, "UnieditorToolbarPadding", new Thickness(4, 2));
+        AssertThickness(theme, "UnieditorToolbarButtonPadding", new Thickness(8, 4));
+        AssertThickness(theme, "UnieditorToolbarInputPadding", new Thickness(6, 4));
+        AssertThickness(theme, "UnieditorToolbarPickerPadding", new Thickness(4));
+        AssertThickness(theme, "UnieditorToolbarLinkEditorPadding", new Thickness(4));
+        AssertDouble(theme, "UnieditorToolbarFontSize", 14d);
+        AssertDouble(theme, "UnieditorToolbarButtonMinWidth", 30d);
+        AssertDouble(theme, "UnieditorToolbarButtonMinHeight", 30d);
+        AssertDouble(theme, "UnieditorToolbarItemSpacing", 4d);
+        AssertDouble(theme, "UnieditorToolbarLineSpacing", 4d);
+        AssertDouble(theme, "UnieditorToolbarLayoutSpacing", 4d);
+        AssertDouble(theme, "UnieditorToolbarBlockPickerMinWidth", 160d);
+        AssertDouble(theme, "UnieditorToolbarLinkInputMinWidth", 220d);
+
         Assert.True(theme.TryGetResource("UnieditorToolbarShadow", ThemeVariant.Light, out var lightShadow));
         Assert.True(theme.TryGetResource("UnieditorToolbarShadow", ThemeVariant.Dark, out var darkShadow));
         Assert.IsType<BoxShadows>(lightShadow);
         Assert.IsType<BoxShadows>(darkShadow);
         Assert.NotEqual(lightShadow, darkShadow);
-    }
-
-    private static void AssertThemeColor(UnieditorTheme theme, string key)
-    {
-        Assert.True(theme.TryGetResource(key, ThemeVariant.Light, out var light));
-        Assert.True(theme.TryGetResource(key, ThemeVariant.Dark, out var dark));
-        Assert.True(theme.TryGetResource(key, ThemeVariant.Default, out var fallback));
-        var lightColor = Assert.IsType<Color>(light);
-        var darkColor = Assert.IsType<Color>(dark);
-        var fallbackColor = Assert.IsType<Color>(fallback);
-        Assert.NotEqual(lightColor, darkColor);
-        Assert.Equal(lightColor, fallbackColor);
-    }
-
-    private static void AssertThemeBrush(UnieditorTheme theme, string key)
-    {
-        Assert.True(theme.TryGetResource(key, ThemeVariant.Light, out var light));
-        Assert.True(theme.TryGetResource(key, ThemeVariant.Dark, out var dark));
-        Assert.True(theme.TryGetResource(key, ThemeVariant.Default, out var fallback));
-        var lightBrush = Assert.IsAssignableFrom<ISolidColorBrush>(light);
-        var darkBrush = Assert.IsAssignableFrom<ISolidColorBrush>(dark);
-        var fallbackBrush = Assert.IsAssignableFrom<ISolidColorBrush>(fallback);
-        Assert.NotEqual(lightBrush.Color, darkBrush.Color);
-        Assert.Equal(lightBrush.Color, fallbackBrush.Color);
     }
 
     [AvaloniaFact]
@@ -252,15 +258,17 @@ public sealed class UnieditorThemeTests
         try
         {
             Assert.Equal(16d, line.FontSize);
+            Assert.Equal(24d, line.LineHeight);
+            Assert.Equal(FontWeight.Normal, line.FontWeight);
             var foreground = Assert.IsAssignableFrom<ISolidColorBrush>(line.Foreground);
-            Assert.Equal(Color.Parse("#FF1F2937"), foreground.Color);
+            Assert.Equal(Color.Parse("#FF2C2C2B"), foreground.Color);
             Assert.NotNull(line.SelectionBrush);
             Assert.NotNull(line.CaretBrush);
             Assert.NotNull(line.CompositionBrush);
             Assert.NotNull(line.LinkBrush);
             Assert.NotNull(line.CodeBackgroundBrush);
             Assert.NotNull(line.CodeForegroundBrush);
-            Assert.Equal(14d, line.CodeFontSize);
+            Assert.Equal(13.6d, line.CodeFontSize);
             Assert.Equal(1.5d, line.CaretWidth);
             Assert.True(line.DesiredSize.Width > 0);
             Assert.True(line.DesiredSize.Height > 0);
@@ -278,6 +286,7 @@ public sealed class UnieditorThemeTests
         var theme = new UnieditorTheme();
         var overrides = new ResourceDictionary();
         overrides.Add("UnieditorBodyFontSize", 28d);
+        overrides.Add("UnieditorBodyLineHeight", 32d);
         overrides.Add("UnieditorTextBrush", new SolidColorBrush(Color.Parse("#FF00AA00")));
         window.Resources.MergedDictionaries.Add(theme);
         window.Resources.MergedDictionaries.Add(overrides);
@@ -292,6 +301,7 @@ public sealed class UnieditorThemeTests
         try
         {
             Assert.Equal(28d, line.FontSize);
+            Assert.Equal(32d, line.LineHeight);
             var foreground = Assert.IsAssignableFrom<ISolidColorBrush>(line.Foreground);
             Assert.Equal(Color.Parse("#FF00AA00"), foreground.Color);
             Assert.True(line.GetCaretRect(0).Height > 20);
@@ -301,5 +311,77 @@ public sealed class UnieditorThemeTests
         {
             window.Close();
         }
+    }
+
+    private static object Require(UnieditorTheme theme, string key, ThemeVariant variant)
+    {
+        Assert.True(theme.TryGetResource(key, variant, out var value), $"Missing theme resource '{key}' for {variant}.");
+        Assert.NotNull(value);
+        return value;
+    }
+
+    private static void AssertBrush(UnieditorTheme theme, string key, string expectedLight, string expectedDark)
+    {
+        var lightBrush = Assert.IsAssignableFrom<ISolidColorBrush>(Require(theme, key, ThemeVariant.Light));
+        var darkBrush = Assert.IsAssignableFrom<ISolidColorBrush>(Require(theme, key, ThemeVariant.Dark));
+        var defaultBrush = Assert.IsAssignableFrom<ISolidColorBrush>(Require(theme, key, ThemeVariant.Default));
+        Assert.Equal(Color.Parse(expectedLight), lightBrush.Color);
+        Assert.Equal(Color.Parse(expectedDark), darkBrush.Color);
+        Assert.Equal(lightBrush.Color, defaultBrush.Color);
+    }
+
+    private static void AssertThemeColor(UnieditorTheme theme, string key, string expectedLight, string expectedDark)
+    {
+        var light = Assert.IsType<Color>(Require(theme, key, ThemeVariant.Light));
+        var dark = Assert.IsType<Color>(Require(theme, key, ThemeVariant.Dark));
+        var fallback = Assert.IsType<Color>(Require(theme, key, ThemeVariant.Default));
+        Assert.Equal(Color.Parse(expectedLight), light);
+        Assert.Equal(Color.Parse(expectedDark), dark);
+        Assert.Equal(light, fallback);
+    }
+
+    private static void AssertCoverBrush(UnieditorTheme theme)
+    {
+        var light = Assert.IsType<LinearGradientBrush>(Require(theme, "UnieditorPageCoverBrush", ThemeVariant.Light));
+        var dark = Assert.IsType<LinearGradientBrush>(Require(theme, "UnieditorPageCoverBrush", ThemeVariant.Dark));
+        var fallback = Assert.IsType<LinearGradientBrush>(Require(theme, "UnieditorPageCoverBrush", ThemeVariant.Default));
+        Assert.Equal(
+            new[] { Color.Parse("#FFE8E3FF"), Color.Parse("#FFD7E2FF"), Color.Parse("#FFC9E8F5") },
+            light.GradientStops.Select(stop => stop.Color).ToArray());
+        Assert.Equal(light.GradientStops.Select(stop => stop.Color), fallback.GradientStops.Select(stop => stop.Color));
+        Assert.Equal(
+            new[] { Color.Parse("#FF322E52"), Color.Parse("#FF25324D"), Color.Parse("#FF1F3B44") },
+            dark.GradientStops.Select(stop => stop.Color).ToArray());
+    }
+
+    private static void AssertShadow(UnieditorTheme theme, string key)
+    {
+        var light = Assert.IsType<BoxShadows>(Require(theme, key, ThemeVariant.Light));
+        var dark = Assert.IsType<BoxShadows>(Require(theme, key, ThemeVariant.Dark));
+        var fallback = Assert.IsType<BoxShadows>(Require(theme, key, ThemeVariant.Default));
+        Assert.NotEqual(light, dark);
+        Assert.Equal(light, fallback);
+        Assert.True(light.Count > 0);
+        Assert.True(dark.Count > 0);
+    }
+
+    private static void AssertDouble(UnieditorTheme theme, string key, double expected)
+    {
+        Assert.Equal(expected, Assert.IsType<double>(Require(theme, key, ThemeVariant.Default)));
+    }
+
+    private static void AssertWeight(UnieditorTheme theme, string key, FontWeight expected)
+    {
+        Assert.Equal(expected, Assert.IsType<FontWeight>(Require(theme, key, ThemeVariant.Default)));
+    }
+
+    private static void AssertThickness(UnieditorTheme theme, string key, Thickness expected)
+    {
+        Assert.Equal(expected, Assert.IsType<Thickness>(Require(theme, key, ThemeVariant.Default)));
+    }
+
+    private static void AssertCornerRadius(UnieditorTheme theme, string key, CornerRadius expected)
+    {
+        Assert.Equal(expected, Assert.IsType<CornerRadius>(Require(theme, key, ThemeVariant.Default)));
     }
 }

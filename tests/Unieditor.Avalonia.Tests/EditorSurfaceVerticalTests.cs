@@ -244,7 +244,7 @@ public sealed class EditorSurfaceVerticalTests
     [AvaloniaFact]
     public void HorizontalMovementResetsVerticalGoalX()
     {
-        var text = string.Concat(Enumerable.Repeat("abcdefghij", 6));
+        var text = string.Concat(Enumerable.Repeat("abcdefghij", 10));
         var editor = EditorAt(
             BlockTestSupport.Page(BlockTestSupport.TextBlock(BlockTypes.Paragraph, text)),
             new NodePath(0),
@@ -276,7 +276,7 @@ public sealed class EditorSurfaceVerticalTests
             Assert.True(
                 Math.Abs(resultingX - newGoalX) < Math.Abs(resultingX - oldGoalX),
                 $"expected x near {newGoalX}, got {resultingX} (old goal {oldGoalX})");
-            Assert.InRange(resultingX, newGoalX - 6.0, newGoalX + 6.0);
+            Assert.True(resultingX >= newGoalX - 6.0 && resultingX <= newGoalX + 6.0, $"old={oldGoalX} new={newGoalX} moved={movedOffset} after={afterSecondDown} result={resultingX} lines={line.LineCount} width={line.Bounds.Width}");
         }
         finally
         {
