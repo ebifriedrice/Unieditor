@@ -1,11 +1,12 @@
 <!--
   Block view styles and typography mapping for Unieditor. Merge the semantic tokens first and
-  include this sheet after the control themes:
+  include this sheet after the control themes (and after a base theme such as FluentTheme):
 
       <Application.Resources>
         <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
       </Application.Resources>
       <Application.Styles>
+        <FluentTheme />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml" />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml" />
       </Application.Styles>
