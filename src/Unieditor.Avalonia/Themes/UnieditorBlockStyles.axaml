@@ -100,7 +100,7 @@
 
   <Style Selector="Border.code-block">
     <Setter Property="Background" Value="{DynamicResource UnieditorCodeBackgroundBrush}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCardRadius}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorBlockCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorCodeBlockPadding}" />
   </Style>
 
@@ -123,7 +123,7 @@
     <Setter Property="Background" Value="{DynamicResource UnieditorCalloutBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorCalloutBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorCalloutBorderThickness}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCardRadius}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorBlockCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorCalloutPadding}" />
   </Style>
 
