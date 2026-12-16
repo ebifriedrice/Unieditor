@@ -9,6 +9,7 @@ public static class AttributeKeys
     public const string Level = "level";
     public const string Checked = "checked";
     public const string Align = "align";
+    public const string ColumnWidth = "width";
     public const string TextDirection = "textDirection";
     public const string BgColor = "bgColor";
     public const string Language = "language";
