@@ -25,10 +25,10 @@ public partial class EditorSurface
     public bool IsCaretBlinkVisible => _isCaretBlinkVisible;
 
     /// <summary>
-    /// True when hosted lines are allowed to draw their caret: the surface is attached,
-    /// focused, editable, hosted by an active window and in the visible blink phase. Lines
-    /// still need their own <c>HasCaret</c> flag, which covers collapsed selection and caret
-    /// availability.
+    /// True when hosted lines are allowed to draw their caret: the surface is attached and
+    /// visible, focused, editable, hosted by an active window and in the visible blink
+    /// phase. Lines still need their own <c>HasCaret</c> flag, which covers collapsed
+    /// selection and caret availability.
     /// </summary>
     public bool IsCaretVisible => _isCaretVisible;
 
@@ -36,6 +36,7 @@ public partial class EditorSurface
 
     private bool IsCaretBlinkActive =>
         _isAttached &&
+        IsEffectivelyVisible &&
         IsFocused &&
         Editor is { IsEditable: true } &&
         IsCaretWindowActive;
