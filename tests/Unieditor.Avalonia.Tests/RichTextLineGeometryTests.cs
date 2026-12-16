@@ -110,4 +110,19 @@ public sealed class RichTextLineGeometryTests
         var bounds = line.GetRangeBounds(0, content.Length);
         Assert.True(bounds.Width > 0);
     }
+
+    [AvaloniaFact]
+    public void SelectionSpansWrappedLines()
+    {
+        var content = new RichTextContent(new[] { new InlineRun("one two three four five six seven") });
+        var line = RichTextLineTestSupport.CreateMeasured(content, width: 90);
+        Assert.True(line.LineCount > 1);
+
+        var rects = line.GetSelectionRects(0, line.LogicalLength);
+        Assert.True(rects.Count > 1);
+        Assert.True(rects[^1].Y > rects[0].Y);
+        var bounds = line.GetRangeBounds(0, line.LogicalLength);
+        Assert.True(bounds.Height > rects[0].Height);
+        Assert.True(bounds.Bottom >= rects[^1].Bottom);
+    }
 }
