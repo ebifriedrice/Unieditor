@@ -30,6 +30,8 @@
       <SolidColorBrush x:Key="UnieditorBlockMarkerBrush" Color="#FF6B7280" />
       <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FF2563EB" />
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#FFF5F7FF" />
+      <SolidColorBrush x:Key="UnieditorCalloutBackgroundBrush" Color="#FFFFF7E6" />
+      <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FFF0D58A" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFD1D5DB" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2563EB" />
       <SolidColorBrush x:Key="UnieditorToolbarSurfaceBrush" Color="#FFFFFFFF" />
@@ -65,6 +67,8 @@
       <SolidColorBrush x:Key="UnieditorBlockMarkerBrush" Color="#FF6B7280" />
       <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FF2563EB" />
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#FFF5F7FF" />
+      <SolidColorBrush x:Key="UnieditorCalloutBackgroundBrush" Color="#FFFFF7E6" />
+      <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FFF0D58A" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FFD1D5DB" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2563EB" />
       <SolidColorBrush x:Key="UnieditorToolbarSurfaceBrush" Color="#FFFFFFFF" />
@@ -100,6 +104,8 @@
       <SolidColorBrush x:Key="UnieditorBlockMarkerBrush" Color="#FF9CA3AF" />
       <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FF60A5FA" />
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#FF252526" />
+      <SolidColorBrush x:Key="UnieditorCalloutBackgroundBrush" Color="#FF3B3422" />
+      <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FF6E5A29" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FF3F3F46" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF60A5FA" />
       <SolidColorBrush x:Key="UnieditorToolbarSurfaceBrush" Color="#FF2D2D30" />
@@ -153,6 +159,11 @@
   <Thickness x:Key="UnieditorMarkerMargin">0,2,8,0</Thickness>
   <Thickness x:Key="UnieditorQuoteBorderThickness">3,0,0,0</Thickness>
   <Thickness x:Key="UnieditorQuotePadding">12,6,12,6</Thickness>
+  <Thickness x:Key="UnieditorCodeBlockPadding">12,10</Thickness>
+  <Thickness x:Key="UnieditorCalloutPadding">12,8</Thickness>
+  <Thickness x:Key="UnieditorCalloutBorderThickness">1</Thickness>
+  <x:Double x:Key="UnieditorColumnGap">16</x:Double>
+  <x:Double x:Key="UnieditorColumnBreakpoint">520</x:Double>
   <Thickness x:Key="UnieditorDividerMargin">0,8</Thickness>
   <Thickness x:Key="UnieditorEditorPadding">48,32</Thickness>
 
