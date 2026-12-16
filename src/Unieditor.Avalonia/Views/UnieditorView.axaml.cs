@@ -182,8 +182,8 @@ public partial class UnieditorView : UserControl
     /// coordinates using the shared overlay placement rules (below with a small gap, flipping
     /// above near the bottom edge and clamping inside the viewport). Choosing a row hides the
     /// menu, invokes <paramref name="onChosen"/> and refocuses the editor unless
-    /// <paramref name="onRefocus"/> overrides it. An outside click or the footer Close button
-    /// hides the menu and invokes <paramref name="onDismiss"/> without calling
+    /// <paramref name="onRefocus"/> overrides it. An outside click, the footer Close button or
+    /// Escape hides the menu and invokes <paramref name="onDismiss"/> without calling
     /// <paramref name="onChosen"/>.
     /// </summary>
     public bool ShowBlockInsertMenu(
