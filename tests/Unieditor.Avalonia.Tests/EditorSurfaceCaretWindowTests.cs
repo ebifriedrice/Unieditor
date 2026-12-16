@@ -144,4 +144,51 @@ public sealed class EditorSurfaceCaretWindowTests
         }
     }
 
+    [AvaloniaFact]
+    public void ReactivatingWindowWithoutSurfaceFocusKeepsCaretHidden()
+    {
+        var (window, surface, scheduler, editor) = ShowCaretEditor();
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            Assert.True(surface.IsCaretVisible);
+            DeactivateWindow(window);
+
+            var focusManager = TopLevel.GetTopLevel(surface)!.FocusManager!;
+            focusManager.Focus(null, NavigationMethod.Unspecified, KeyModifiers.None);
+            Assert.False(surface.IsFocused);
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(LineFor(surface, editor).IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+
+            var titleBox = surface.GetVisualDescendants()
+                .OfType<TextBox>()
+                .First(box => box.Classes.Contains("page-title"));
+            Assert.True(titleBox.Focus());
+            Assert.False(surface.IsFocused);
+            Assert.True(surface.IsKeyboardFocusWithin);
+
+            ActivateWindow(window);
+
+            Assert.False(surface.IsFocused);
+            Assert.False(surface.IsCaretVisible);
+            Assert.False(LineFor(surface, editor).IsCaretVisible);
+            Assert.False(scheduler.IsRunning);
+            Assert.False(scheduler.FireTick());
+            Assert.False(surface.IsCaretVisible);
+
+            InputTestSupport.FocusSurface(surface);
+
+            Assert.True(surface.IsCaretVisible);
+            Assert.True(surface.IsCaretBlinkVisible);
+            Assert.True(LineFor(surface, editor).IsCaretVisible);
+            Assert.True(scheduler.IsRunning);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
 }
