@@ -191,6 +191,11 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorPageControlIconSize", 16d);
         AssertCornerRadius(theme, "UnieditorPageControlRadius", new CornerRadius(6));
         AssertDouble(theme, "UnieditorGutterButtonSize", 24d);
+        AssertDouble(theme, "UnieditorEmojiPickerListMaxHeight", 236d);
+        AssertDouble(theme, "UnieditorEmojiSearchHeight", 32d);
+        AssertThickness(theme, "UnieditorEmojiSearchPadding", new Thickness(8, 0));
+        AssertCornerRadius(theme, "UnieditorEmojiSearchCornerRadius", new CornerRadius(6));
+        AssertDouble(theme, "UnieditorEmojiSearchFontSize", 14d);
         AssertDouble(theme, "UnieditorCoverPickerWidth", 272d);
         AssertThickness(theme, "UnieditorCoverOptionPadding", new Thickness(2));
         AssertDouble(theme, "UnieditorCoverSwatchWidth", 58d);
