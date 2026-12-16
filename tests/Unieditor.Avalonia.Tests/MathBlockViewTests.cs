@@ -813,6 +813,59 @@ public sealed class MathBlockViewTests
     }
 
     [AvaloniaFact]
+    public void WideFormulaStaysCenteredAndClippedInsideCard()
+    {
+        var latex = string.Join(" + ", Enumerable.Repeat("x^2", 40));
+        var (editor, block) = CreateMathEditor(latex);
+        var window = TestThemeSupport.ShowEditor(editor, width: 400);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            var card = FindCard(view);
+            var host = FindFormulaHost(view);
+            var mathView = FindMathView(view);
+            window.UpdateLayout();
+
+            Assert.True(host.ClipToBounds);
+            Assert.Equal(
+                card.BorderThickness.Left + card.Padding.Left,
+                OriginRelativeTo(host, card).X,
+                3);
+            double cardContentWidth = card.Bounds.Width
+                - card.BorderThickness.Left
+                - card.BorderThickness.Right
+                - card.Padding.Left
+                - card.Padding.Right;
+            Assert.True(
+                host.Bounds.Width <= cardContentWidth + 0.01d,
+                $"host {host.Bounds.Width} wider than card content {cardContentWidth}");
+            Assert.True(
+                host.Bounds.Width <= surface.Bounds.Width,
+                $"host {host.Bounds.Width} wider than surface {surface.Bounds.Width}");
+            var cardOrigin = OriginInWindow(card, window);
+            Assert.True(cardOrigin.X >= -0.01d, $"card starts left of window: {cardOrigin.X}");
+            Assert.True(
+                cardOrigin.X + card.Bounds.Width <= window.ClientSize.Width + 0.01d,
+                $"card right {cardOrigin.X + card.Bounds.Width} exceeds window {window.ClientSize.Width}");
+            float naturalWidth = mathView.Painter.Measure().Width;
+            Assert.True(
+                naturalWidth > host.Bounds.Width,
+                $"formula natural width {naturalWidth} not wider than host {host.Bounds.Width}");
+            Assert.Equal(
+                host.Bounds.Width / 2d,
+                OriginRelativeTo(mathView, host).X + mathView.Bounds.Width / 2d,
+                3);
+            Assert.Empty(view.GetVisualDescendants().OfType<ScrollViewer>());
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void MathBlockViewCapturesRenderedFrameWithDisplayFormula()
     {
         var (editor, block) = CreateMathEditor("x^2");
