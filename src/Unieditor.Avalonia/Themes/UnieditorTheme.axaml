@@ -53,6 +53,7 @@
       <SolidColorBrush x:Key="UnieditorPressedBrush" Color="#2937352F" />
       <SolidColorBrush x:Key="UnieditorAccentBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorSelectionBrush" Color="#332383E2" />
+      <SolidColorBrush x:Key="UnieditorSelectionHandleBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCaretBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorCompositionBrush" Color="#332383E2" />
       <SolidColorBrush x:Key="UnieditorLinkBrush" Color="#FF2383E2" />
@@ -140,6 +141,7 @@
       <SolidColorBrush x:Key="UnieditorPressedBrush" Color="#2937352F" />
       <SolidColorBrush x:Key="UnieditorAccentBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorSelectionBrush" Color="#332383E2" />
+      <SolidColorBrush x:Key="UnieditorSelectionHandleBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCaretBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorCompositionBrush" Color="#332383E2" />
       <SolidColorBrush x:Key="UnieditorLinkBrush" Color="#FF2383E2" />
@@ -227,6 +229,7 @@
       <SolidColorBrush x:Key="UnieditorPressedBrush" Color="#1AFFFFFF" />
       <SolidColorBrush x:Key="UnieditorAccentBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorSelectionBrush" Color="#388AB4F8" />
+      <SolidColorBrush x:Key="UnieditorSelectionHandleBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCaretBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorCompositionBrush" Color="#388AB4F8" />
       <SolidColorBrush x:Key="UnieditorLinkBrush" Color="#FF5C9EE6" />

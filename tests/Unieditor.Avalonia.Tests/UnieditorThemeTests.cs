@@ -35,6 +35,7 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorPressedBrush", "#2937352F", "#1AFFFFFF");
         AssertBrush(theme, "UnieditorAccentBrush", "#FF2383E2", "#FF2383E2");
         AssertBrush(theme, "UnieditorSelectionBrush", "#332383E2", "#388AB4F8");
+        AssertBrush(theme, "UnieditorSelectionHandleBrush", "#FF2383E2", "#FF2383E2");
         AssertBrush(theme, "UnieditorCaretBrush", "#FF2C2C2B", "#FFF0EFED");
         AssertBrush(theme, "UnieditorCompositionBrush", "#332383E2", "#388AB4F8");
         AssertBrush(theme, "UnieditorLinkBrush", "#FF2383E2", "#FF5C9EE6");
