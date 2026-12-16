@@ -7,6 +7,31 @@ namespace Unieditor.ViewModels;
 public partial class EditorViewModel
 {
     /// <summary>
+    /// Inserts a new block of <paramref name="type"/> immediately before
+    /// <paramref name="anchorPath"/> in the same parent. Heading insertions apply a validated
+    /// heading level (default 1) and other types follow the Core sibling insertion semantics
+    /// for text and non-text blocks. Column-list insertions are rejected here because there is
+    /// no before-anchor column command. Returns false when the editor is read-only, the type
+    /// is blank or a column list, or the anchor is unusable.
+    /// </summary>
+    public bool InsertBlockBefore(NodePath anchorPath, string type, int? headingLevel = null)
+    {
+        if (!IsEditable ||
+            string.IsNullOrWhiteSpace(type) ||
+            string.Equals(type, BlockTypes.ColumnList, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (!TryBuildInsertAttributes(type, headingLevel, out var attributes))
+        {
+            return false;
+        }
+
+        return BlockCommands.InsertBlockBefore(State, anchorPath, type, attributes).HasValue;
+    }
+
+    /// <summary>
     /// Inserts a new block of <paramref name="type"/> immediately after
     /// <paramref name="anchorPath"/>. Heading insertions apply a validated heading level
     /// (default 1), column-list insertions create a two-column layout, and other types follow

@@ -1,10 +1,13 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
+using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Blocks;
@@ -74,6 +77,7 @@ public partial class UnieditorView : UserControl
     private BlockViewModel? _dragSource;
     private Point _dragPressPoint;
     private bool _dragActive;
+    private KeyModifiers _gutterPlusPressedModifiers = KeyModifiers.None;
     private BlockViewModel? _dragTarget;
     private bool _dragTargetBefore;
     private Point _lastPointerPoint;
@@ -83,6 +87,8 @@ public partial class UnieditorView : UserControl
     public UnieditorView()
     {
         InitializeComponent();
+        ConfigureGutterHints();
+        ApplyDragCursorState();
         PART_InsertMenu.ItemChosen += OnInsertMenuItemChosen;
         PART_InsertMenu.DismissRequested += OnInsertMenuDismissRequested;
         PART_ActionsMenu.ActionApplied += OnActionsMenuActionApplied;
@@ -93,6 +99,11 @@ public partial class UnieditorView : UserControl
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
         PART_GutterDragHandle.PointerCaptureLost += OnDragPointerCaptureLost;
+        PART_GutterPlusButton.AddHandler(
+            PointerPressedEvent,
+            OnGutterPlusPointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
         PART_Surface.AddHandler(
             PointerPressedEvent,
             OnSurfacePointerPressed,
@@ -114,6 +125,41 @@ public partial class UnieditorView : UserControl
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
         PointerExited += OnViewPointerExited;
+    }
+
+    private void ConfigureGutterHints()
+    {
+        var plusHint = TooltipHint.CreateGutterPlus();
+        var dragHint = TooltipHint.CreateGutterDragHandle();
+        ToolTip.SetTip(PART_GutterPlusButton, plusHint);
+        ToolTip.SetTip(PART_GutterDragHandle, dragHint);
+        AutomationProperties.SetName(PART_GutterPlusButton, TooltipHint.AccessibleNameOf(plusHint));
+        AutomationProperties.SetName(PART_GutterDragHandle, TooltipHint.AccessibleNameOf(dragHint));
+    }
+
+    private void ApplyDragCursorState()
+    {
+        bool grabbing = _dragActive && _dragPointer is not null;
+        var dragHandleCursor = grabbing ? EditorCursors.Grabbing : EditorCursors.Grab;
+        if (dragHandleCursor is not null)
+        {
+            PART_GutterDragHandle.Cursor = dragHandleCursor;
+        }
+
+        if (grabbing)
+        {
+            var grabbingCursor = EditorCursors.Grabbing;
+            if (grabbingCursor is not null)
+            {
+                Cursor = grabbingCursor;
+            }
+        }
+        else
+        {
+            ClearValue(CursorProperty);
+        }
+
+        PART_Surface.SetBlockDragCursor(grabbing);
     }
 
     public EditorViewModel? Editor
@@ -156,6 +202,12 @@ public partial class UnieditorView : UserControl
 
     /// <summary>True while the gutter controls are visible for the hovered block.</summary>
     public bool IsGutterVisible => _gutterVisible && PART_GutterOverlay.IsVisible;
+
+    /// <summary>True while a gutter block drag has crossed its movement threshold.</summary>
+    public bool IsBlockDragActive => _dragActive && _dragPointer is not null;
+
+    /// <summary>Semantic cursor state currently applied to the editor surface.</summary>
+    public EditorCursorKind SurfaceCursorKind => PART_Surface.CurrentCursorKind;
 
     /// <summary>The block currently owning the gutter handles, or null when hidden.</summary>
     public BlockViewModel? GutterBlock => _hoveredBlock;
@@ -985,13 +1037,34 @@ public partial class UnieditorView : UserControl
         return true;
     }
 
+    private void OnGutterPlusPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        var current = e.GetCurrentPoint(PART_GutterPlusButton);
+        if (current.Properties.IsLeftButtonPressed && e.Pointer.IsPrimary)
+        {
+            _gutterPlusPressedModifiers = e.KeyModifiers;
+        }
+        else
+        {
+            _gutterPlusPressedModifiers = KeyModifiers.None;
+        }
+    }
+
     private void OnGutterPlusClick(object? sender, RoutedEventArgs e)
     {
         e.Handled = true;
+        var modifiers = _gutterPlusPressedModifiers;
+        _gutterPlusPressedModifiers = KeyModifiers.None;
         var editor = Editor;
         var block = _hoveredBlock;
         if (editor is null || block is null || !editor.IsEditable || editor.Slash.IsOpen)
         {
+            return;
+        }
+
+        if ((modifiers & KeyModifiers.Alt) != 0)
+        {
+            InsertParagraphAbove(editor, block);
             return;
         }
 
@@ -1001,6 +1074,19 @@ public partial class UnieditorView : UserControl
         }
 
         OpenGutterInsertMenu(editor, block, blockRectInView);
+    }
+
+    private void InsertParagraphAbove(EditorViewModel editor, BlockViewModel block)
+    {
+        if (!IsBlockStillPresent(block, editor) ||
+            !editor.InsertBlockBefore(block.Path, BlockTypes.Paragraph))
+        {
+            return;
+        }
+
+        HideGutterCore();
+        FocusEditor();
+        PART_Surface.BringCaretIntoView();
     }
 
     private void OpenGutterInsertMenu(EditorViewModel editor, BlockViewModel block, Rect blockRectInView)
@@ -1097,6 +1183,11 @@ public partial class UnieditorView : UserControl
         _lastPointerType = e.Pointer.Type;
         _hasPointerPoint = true;
 
+        if (!IsPointerOverSurface(e.Source))
+        {
+            PART_Surface.ClearHoverCursor();
+        }
+
         if (_dragPointer is not null && ReferenceEquals(e.Pointer, _dragPointer))
         {
             HandleDragPointerMoved(e, pointInView);
@@ -1121,6 +1212,12 @@ public partial class UnieditorView : UserControl
 
     private void OnRootKeyDown(object? sender, KeyEventArgs e)
     {
+        if (IsActionsMenuShortcut(e.Key, e.KeyModifiers))
+        {
+            TryOpenActionsMenuFromShortcut(e);
+            return;
+        }
+
         if (e.Key != Key.Escape)
         {
             return;
@@ -1158,8 +1255,73 @@ public partial class UnieditorView : UserControl
         }
     }
 
+    private static bool IsActionsMenuShortcut(Key key, KeyModifiers modifiers)
+    {
+        return IsActionsMenuShortcut(key, modifiers, OperatingSystem.IsMacOS());
+    }
+
+    internal static bool IsActionsMenuShortcut(Key key, KeyModifiers modifiers, bool isMacOS)
+    {
+        // Key.OemQuestion is an alias of Key.Oem2 (same numeric value) on standard
+        // keyboards, so Oem2 covers both names; Oem5 is accepted for layouts that report
+        // the slash key there.
+        if (key is not (Key.Oem2 or Key.Oem5))
+        {
+            return false;
+        }
+
+        var primary = isMacOS ? KeyModifiers.Meta : KeyModifiers.Control;
+        return (modifiers & primary) != 0;
+    }
+
+    private void TryOpenActionsMenuFromShortcut(KeyEventArgs e)
+    {
+        var editor = Editor;
+        if (editor is null ||
+            !editor.IsEditable ||
+            editor.Slash.IsOpen ||
+            _actionsMenuOpen)
+        {
+            return;
+        }
+
+        var block = ResolveShortcutActionsBlock(editor);
+        if (block is null)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        OpenActionsMenu(block);
+    }
+
+    private BlockViewModel? ResolveShortcutActionsBlock(EditorViewModel editor)
+    {
+        if (_gutterVisible &&
+            _hoveredBlock is not null &&
+            IsBlockStillPresent(_hoveredBlock, editor) &&
+            EditorSurface.IsHandleEligible(_hoveredBlock))
+        {
+            return _hoveredBlock;
+        }
+
+        var selection = editor.Selection;
+        if (selection is null)
+        {
+            return null;
+        }
+
+        if (!editor.TryFindBlock(selection.Start.Path, out var block) || block is null)
+        {
+            return null;
+        }
+
+        return EditorSurface.IsHandleEligible(block) ? block : null;
+    }
+
     private void OnViewPointerExited(object? sender, PointerEventArgs e)
     {
+        PART_Surface.ClearHoverCursor();
         if (_dragPointer is not null ||
             _actionsMenuOpen ||
             (_menuOpen && _insertMenuGutterBlock is not null))
@@ -1168,6 +1330,24 @@ public partial class UnieditorView : UserControl
         }
 
         HideGutterCore();
+    }
+
+    private bool IsPointerOverSurface(object? source)
+    {
+        if (source is not Visual visual)
+        {
+            return false;
+        }
+
+        for (Visual? current = visual; current is not null; current = current.GetVisualParent())
+        {
+            if (ReferenceEquals(current, PART_Surface))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void UpdateGutterHover(Point pointInView, PointerType pointerType, bool allowPinnedMenus)
@@ -1801,6 +1981,7 @@ public partial class UnieditorView : UserControl
 
             _dragActive = true;
             BeginDragVisuals();
+            ApplyDragCursorState();
             if (_dragPointer is null)
             {
                 return;
@@ -2049,6 +2230,8 @@ public partial class UnieditorView : UserControl
         {
             pointer.Capture(null);
         }
+
+        ApplyDragCursorState();
     }
 
     private void OnDragPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)

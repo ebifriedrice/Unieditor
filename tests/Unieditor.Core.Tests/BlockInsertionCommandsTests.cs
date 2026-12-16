@@ -122,6 +122,82 @@ public sealed class BlockInsertionCommandsTests
     }
 
     [Fact]
+    public void InsertBlockBeforeCreatesSiblingAboveAnchorWithCaretAndSingleUndo()
+    {
+        var anchorId = "anchor-id";
+        var secondId = "second-id";
+        var state = StateAt(Page(Paragraph("one", anchorId), Paragraph("two", secondId)), new NodePath(1), 2);
+
+        var path = BlockCommands.InsertBlockBefore(state, new NodePath(1), BlockTypes.Paragraph);
+
+        Assert.Equal(new NodePath(1), path);
+        var root = state.Document.Root;
+        Assert.Equal(3, root.Children.Count);
+        Assert.Equal(anchorId, root.Children[0].Id);
+        Assert.Equal("one", root.Children[0].Delta!.PlainText);
+        var inserted = root.Children[1];
+        Assert.Equal(BlockTypes.Paragraph, inserted.Type);
+        Assert.Equal("", inserted.Delta!.PlainText);
+        Assert.NotEqual(anchorId, inserted.Id);
+        Assert.NotEqual(secondId, inserted.Id);
+        Assert.Equal(secondId, root.Children[2].Id);
+        Assert.Equal("two", root.Children[2].Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            state.Selection);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+        Assert.Equal(1, state.History.UndoCount);
+
+        Assert.True(state.Undo());
+        Assert.Equal(2, state.Document.Root.Children.Count);
+        Assert.Equal(anchorId, state.Document.Root.Children[0].Id);
+        Assert.Equal(secondId, state.Document.Root.Children[1].Id);
+        Assert.True(state.Redo());
+        Assert.Equal(3, state.Document.Root.Children.Count);
+        Assert.Equal(BlockTypes.Paragraph, state.Document.Root.Children[1].Type);
+    }
+
+    [Fact]
+    public void InsertBlockBeforeNestedColumnAnchorKeepsSameColumnParent()
+    {
+        var first = Paragraph("first", "first-id");
+        var anchor = Paragraph("anchor", "anchor-id");
+        var column = new Node(BlockTypes.Column, children: [first, anchor]);
+        var columnList = new Node(BlockTypes.ColumnList, children: [column]);
+        var state = StateAt(Page(columnList), new NodePath(0, 0, 1), 3);
+
+        var path = BlockCommands.InsertBlockBefore(state, new NodePath(0, 0, 1), BlockTypes.Paragraph);
+
+        Assert.Equal(new NodePath(0, 0, 1), path);
+        var root = state.Document.Root;
+        var list = Assert.Single(root.Children);
+        Assert.Equal(BlockTypes.ColumnList, list.Type);
+        var columnAfter = Assert.Single(list.Children);
+        Assert.Equal(3, columnAfter.Children.Count);
+        Assert.Equal("first-id", columnAfter.Children[0].Id);
+        Assert.Equal("", columnAfter.Children[1].Delta!.PlainText);
+        Assert.Equal("anchor-id", columnAfter.Children[2].Id);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0, 1), 0)),
+            state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+    }
+
+    [Fact]
+    public void InsertBlockBeforeRejectsRootMissingAnchorAndEmptyTypeWithoutHistory()
+    {
+        var state = StateAt(Page(Paragraph("one")), new NodePath(0), 0);
+        var document = state.Document;
+
+        Assert.Null(BlockCommands.InsertBlockBefore(state, NodePath.Root, BlockTypes.Paragraph));
+        Assert.Null(BlockCommands.InsertBlockBefore(state, new NodePath(4), BlockTypes.Paragraph));
+        Assert.Throws<ArgumentException>(() =>
+            BlockCommands.InsertBlockBefore(state, new NodePath(0), " "));
+        Assert.Same(document, state.Document);
+        Assert.Equal(0, state.History.UndoCount);
+    }
+
+    [Fact]
     public void InsertBlockAtSelectionReplacesEmptyParagraphOrInsertsAfterContent()
     {
         var blankState = StateAt(Page(Paragraph()), new NodePath(0), 0);

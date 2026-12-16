@@ -122,14 +122,26 @@ public sealed class GutterTests
             Assert.Equal(blockRect.Top + 8d, plusRect.Top, precision: 1);
             Assert.InRange(Math.Abs(plusRect.Top - dragRect.Top), 0d, 0.5d);
 
+            var plusHint = Assert.IsType<TooltipHint>(ToolTip.GetTip(view.GutterPlusButton));
+            Assert.Equal("Click to add below", plusHint.Primary);
+            Assert.Equal("Alt-click to add a block above", plusHint.Secondary);
+            var dragHint = Assert.IsType<TooltipHint>(ToolTip.GetTip(view.GutterDragHandle));
+            Assert.Equal("Drag to move", dragHint.Primary);
             Assert.Equal(
-                "Add block below",
+                $"Click or {(OperatingSystem.IsMacOS() ? "Cmd+/" : "Ctrl+/")} to open menu",
+                dragHint.Secondary);
+            if (!OperatingSystem.IsMacOS())
+            {
+                Assert.Contains("Ctrl+/", dragHint.Secondary);
+            }
+
+            Assert.Equal(
+                "Click to add below. Alt-click to add a block above",
                 AutomationProperties.GetName(view.GutterPlusButton));
             Assert.Equal(
-                "Drag to move, click to open menu",
+                "Drag to move. Click or " +
+                    $"{(OperatingSystem.IsMacOS() ? "Cmd+/" : "Ctrl+/")} to open menu",
                 AutomationProperties.GetName(view.GutterDragHandle));
-            Assert.Equal("Add block below", ToolTip.GetTip(view.GutterPlusButton));
-            Assert.Equal("Drag to move, click to open menu", ToolTip.GetTip(view.GutterDragHandle));
 
             var plusIcon = Assert.IsType<Icon>(
                 Assert.Single(view.GutterPlusButton.GetVisualDescendants().OfType<Icon>()));

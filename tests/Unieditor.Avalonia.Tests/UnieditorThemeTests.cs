@@ -85,6 +85,9 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorGutterForegroundBrush", "#FF7D7A75", "#FFADA9A3");
         AssertBrush(theme, "UnieditorGutterHoverBackgroundBrush", "#0F37352F", "#0EFFFFFF");
         AssertBrush(theme, "UnieditorDropIndicatorBrush", "#FF2383E2", "#FF2383E2");
+        AssertBrush(theme, "UnieditorTooltipBackgroundBrush", "#FF2C2C2B", "#FF2C2C2B");
+        AssertBrush(theme, "UnieditorTooltipBorderBrush", "#FF363636", "#FF363636");
+        AssertBrush(theme, "UnieditorTooltipForegroundBrush", "#FFF0EFED", "#FFF0EFED");
 
         AssertBrush(theme, "UnieditorOverlaySurfaceBrush", "#FFFFFFFF", "#FF252525");
         AssertBrush(theme, "UnieditorOverlayBorderBrush", "#FFE6E5E3", "#FF383836");
@@ -98,6 +101,8 @@ public sealed class UnieditorThemeTests
 
         AssertShadow(theme, "UnieditorOverlayShadow");
         AssertShadow(theme, "UnieditorToolbarShadow");
+        Assert.True(Assert.IsType<BoxShadows>(
+            Require(theme, "UnieditorTooltipShadow", ThemeVariant.Default)).Count > 0);
     }
 
     [AvaloniaFact]
@@ -123,6 +128,13 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorPageTitleFontSize", 40d);
         AssertDouble(theme, "UnieditorPageTitleLineHeight", 48d);
         AssertWeight(theme, "UnieditorPageTitleFontWeight", FontWeight.Bold);
+        AssertCornerRadius(theme, "UnieditorTooltipCornerRadius", new CornerRadius(6));
+        AssertThickness(theme, "UnieditorTooltipBorderThickness", new Thickness(1));
+        AssertThickness(theme, "UnieditorTooltipPadding", new Thickness(10, 8));
+        AssertDouble(theme, "UnieditorTooltipFontSize", 12d);
+        AssertDouble(theme, "UnieditorTooltipLineHeight", 16d);
+        AssertDouble(theme, "UnieditorTooltipLineGap", 2d);
+        AssertDouble(theme, "UnieditorTooltipOffset", 6d);
 
         double[] headingSizes = [30d, 24d, 20d, 18d, 16d, 14d];
         double[] headingLineHeights = [39d, 31.2d, 26d, 24d, 24d, 21d];
