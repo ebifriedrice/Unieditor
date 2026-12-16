@@ -17,6 +17,18 @@ namespace Unieditor.Core.Commands;
 /// </summary>
 public static class FormattingCommands
 {
+    private static readonly string[] ClearFormattingKeys =
+    [
+        InlineKeys.Bold,
+        InlineKeys.Italic,
+        InlineKeys.Underline,
+        InlineKeys.Strikethrough,
+        InlineKeys.Code,
+        InlineKeys.Href,
+        InlineKeys.FontColor,
+        InlineKeys.BgColor,
+    ];
+
     /// <summary>
     /// Toggles a boolean inline mark. A null <paramref name="value"/> toggles: a selection
     /// where every selected non-empty character already carries a truthy mark has the mark
@@ -172,6 +184,45 @@ public static class FormattingCommands
         }
 
         return ApplyBlockAttribute(state, AttributeKeys.TextDirection, normalized);
+    }
+
+    /// <summary>
+    /// Removes bold, italic, underline, strikethrough, inline code, link, font color and
+    /// background color from every non-empty selected slice, preserving unrelated attributes
+    /// and recording one structural undo step. At a collapsed caret only pending overrides
+    /// are cleared, without editing the document or recording history. Returns false when
+    /// nothing changed.
+    /// </summary>
+    public static bool ClearFormatting(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var selection = state.Selection;
+        if (selection is null)
+        {
+            return false;
+        }
+
+        if (selection.IsCollapsed)
+        {
+            if (state.PendingMarks.IsEmpty)
+            {
+                return false;
+            }
+
+            var pendingTransaction = state.CreateTransaction();
+            pendingTransaction.HistoryKind = HistoryKind.None;
+            pendingTransaction.SetPendingMarks(Attributes.Empty);
+            return state.Apply(pendingTransaction);
+        }
+
+        var entries = new List<KeyValuePair<string, JsonNode?>>(ClearFormattingKeys.Length);
+        foreach (var key in ClearFormattingKeys)
+        {
+            entries.Add(new KeyValuePair<string, JsonNode?>(key, null));
+        }
+
+        var patch = Attributes.From(entries, includeNulls: true);
+        return ApplyRangePatch(state, DocumentText.GetSelectionSlices(state.Document, selection), patch);
     }
 
     /// <summary>
