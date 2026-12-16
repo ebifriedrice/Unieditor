@@ -24,6 +24,30 @@
           </ControlTemplate>
         </Setter>
       </ControlTheme>
+      <ControlTheme x:Key="{x:Type controls:EditorSurface}" TargetType="controls:EditorSurface">
+        <Setter Property="Background" Value="{DynamicResource UnieditorBackgroundBrush}" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}">
+              <ScrollViewer x:Name="PART_ScrollViewer"
+                            HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Top">
+                <Border x:Name="PART_Page"
+                        MaxWidth="{DynamicResource UnieditorPageMaxWidth}"
+                        Padding="{DynamicResource UnieditorEditorPadding}"
+                        HorizontalAlignment="Stretch">
+                  <controls:BlockListView x:Name="PART_BlockList" />
+                </Border>
+              </ScrollViewer>
+            </Border>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
       <ControlTheme x:Key="{x:Type controls:RichTextLine}" TargetType="controls:RichTextLine">
         <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource UnieditorBodyFontSize}" />
