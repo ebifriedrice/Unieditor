@@ -229,4 +229,38 @@ public sealed class BlockInsertMenuViewModelTests
         Assert.Same(first, menu.SelectedItem);
         Assert.True(menu.HasItems);
     }
+
+    [Fact]
+    public void SetQueryResetsSelectionOnChangeAndPropertySetterRoutesThroughFiltering()
+    {
+        var menu = new BlockInsertMenuViewModel();
+        menu.Open("head");
+        menu.MoveSelection(1);
+        Assert.Equal(BlockInsertKind.Heading2, menu.SelectedItem?.Kind);
+
+        menu.SetQuery("head");
+        Assert.Equal(1, menu.SelectedIndex);
+        Assert.Equal(BlockInsertKind.Heading2, menu.SelectedItem?.Kind);
+
+        menu.Query = "bullet";
+        Assert.Equal("bullet", menu.Query);
+        Assert.Equal([BlockInsertKind.BulletedList], menu.Items.Select(item => item.Kind));
+        Assert.Equal(0, menu.SelectedIndex);
+
+        menu.Query = "columns";
+        menu.MoveSelection(1);
+        Assert.Equal(BlockInsertKind.Columns3, menu.SelectedItem?.Kind);
+        menu.Query = "columns";
+        Assert.Equal(1, menu.SelectedIndex);
+
+        menu.Query = "zzzz";
+        Assert.Empty(menu.Items);
+        Assert.Equal(-1, menu.SelectedIndex);
+        Assert.Null(menu.SelectedItem);
+
+        menu.SetQuery(null);
+        Assert.Equal(string.Empty, menu.Query);
+        Assert.Equal(menu.AllItems, menu.Items);
+        Assert.Equal(0, menu.SelectedIndex);
+    }
 }
