@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Themes;
 using Unieditor.ViewModels;
@@ -20,6 +21,7 @@ internal static class TestThemeSupport
             window.Resources.MergedDictionaries.Add(overrides);
         }
 
+        window.Styles.Add(new FluentTheme());
         window.Styles.Add(new StyleInclude(BaseUri)
         {
             Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml"),
@@ -45,6 +47,7 @@ internal static class TestThemeSupport
         ApplyTheme(window, overrides);
         window.Content = surface;
         window.Show();
+        surface.UpdateLayout();
         return window;
     }
 
