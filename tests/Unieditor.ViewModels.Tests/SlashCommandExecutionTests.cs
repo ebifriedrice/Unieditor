@@ -236,4 +236,76 @@ public sealed class SlashCommandExecutionTests
                 editor.State.Selection);
         }
     }
+
+    [Fact]
+    public void ExecuteTodoAndHeadingsFollowSetBlockTypeAttributeRules()
+    {
+        var path = new NodePath(0);
+        var todoEditor = SlashTestHelpers.EditorAt("/todo", 5);
+        Assert.True(todoEditor.TryOpenAt(path, 0));
+
+        Assert.True(todoEditor.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.TodoList)));
+
+        var todo = Assert.Single(todoEditor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.TodoList, todo.Type);
+        Assert.True(todo.Attributes.ContainsKey(AttributeKeys.Checked));
+        Assert.False(todo.Attributes.GetBool(AttributeKeys.Checked, true));
+
+        var checkedTodo = TestHelpers.TextBlock(
+            BlockTypes.TodoList,
+            "/head",
+            TestHelpers.Attrs(
+                (AttributeKeys.Checked, true),
+                (AttributeKeys.Level, 2),
+                (AttributeKeys.Align, "center"),
+                ("custom", "keep")),
+            id: "todo-id");
+        var checkedEditor = SlashTestHelpers.EditorAt(path, 5, checkedTodo);
+        Assert.True(checkedEditor.TryOpenAt(path, 0));
+
+        Assert.True(checkedEditor.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.Heading1)));
+
+        var heading = Assert.Single(checkedEditor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.Heading, heading.Type);
+        Assert.Equal("todo-id", heading.Id);
+        Assert.Equal(1, heading.Attributes.GetInt(AttributeKeys.Level));
+        Assert.False(heading.Attributes.ContainsKey(AttributeKeys.Checked));
+        Assert.Equal("center", heading.Attributes.GetString(AttributeKeys.Align));
+        Assert.Equal("keep", heading.Attributes.GetString("custom"));
+
+        var alreadyCheckedTodo = TestHelpers.TextBlock(
+            BlockTypes.TodoList,
+            "/todo",
+            TestHelpers.Attrs((AttributeKeys.Checked, true), (AttributeKeys.Align, "left")),
+            id: "checked-id");
+        var alreadyCheckedEditor = SlashTestHelpers.EditorAt(path, 5, alreadyCheckedTodo);
+        Assert.True(alreadyCheckedEditor.TryOpenAt(path, 0));
+
+        Assert.True(alreadyCheckedEditor.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.TodoList)));
+
+        var sameTypeTodo = Assert.Single(alreadyCheckedEditor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.TodoList, sameTypeTodo.Type);
+        Assert.True(sameTypeTodo.Attributes.GetBool(AttributeKeys.Checked));
+        Assert.Equal("left", sameTypeTodo.Attributes.GetString(AttributeKeys.Align));
+
+        var headingToParagraph = TestHelpers.TextBlock(
+            BlockTypes.Heading,
+            "/text",
+            TestHelpers.Attrs(
+                (AttributeKeys.Level, 3),
+                (AttributeKeys.Checked, true),
+                (AttributeKeys.Align, "right")),
+            id: "heading-id");
+        var paragraphEditor = SlashTestHelpers.EditorAt(path, 5, headingToParagraph);
+        Assert.True(paragraphEditor.TryOpenAt(path, 0));
+
+        Assert.True(paragraphEditor.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.Paragraph)));
+
+        var paragraph = Assert.Single(paragraphEditor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.Paragraph, paragraph.Type);
+        Assert.Equal("heading-id", paragraph.Id);
+        Assert.False(paragraph.Attributes.ContainsKey(AttributeKeys.Level));
+        Assert.False(paragraph.Attributes.ContainsKey(AttributeKeys.Checked));
+        Assert.Equal("right", paragraph.Attributes.GetString(AttributeKeys.Align));
+    }
 }
