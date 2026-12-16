@@ -1,8 +1,11 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
@@ -217,6 +220,95 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
+    public void MainViewHostStripUsesSlimGhostActions()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            Assert.Equal(string.Empty, model.Status);
+
+            var hostBar = view.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Classes.Contains("host-bar"));
+            var hostBarRow = view.GetVisualDescendants().OfType<WrapPanel>()
+                .Single(panel => panel.Classes.Contains("host-bar-row"));
+            var title = view.GetVisualDescendants().OfType<TextBlock>()
+                .Single(text => text.Classes.Contains("host-title"));
+            var status = view.GetVisualDescendants().OfType<TextBlock>()
+                .Single(text => text.Classes.Contains("host-status"));
+
+            Assert.InRange(hostBar.Bounds.Height, 44d, 48d);
+            Assert.Equal(Color.Parse("#FFFFFFFF"), ColorOf(hostBar.Background));
+            Assert.Equal(Color.Parse("#FFF0EFED"), ColorOf(hostBar.BorderBrush));
+            Assert.Equal(new Thickness(0, 0, 0, 1), hostBar.BorderThickness);
+
+            Assert.Equal("Unieditor", title.Text);
+            Assert.Equal(15d, title.FontSize);
+            Assert.Equal(FontWeight.SemiBold, title.FontWeight);
+            Assert.Equal(Color.Parse("#FF2C2C2B"), ColorOf(title.Foreground));
+            Assert.True(title.Bounds.Width > 0d);
+            Assert.True(hostBarRow.Bounds.Height <= 30d);
+
+            var hostButtons = hostBarRow.Children.OfType<Button>().ToList();
+            Assert.Equal(
+                ["New", "Open JSON", "Save JSON", "Insert", "Add link", "Reset sample"],
+                hostButtons.Select(button => button.Content?.ToString()));
+            Assert.All(hostButtons, button =>
+            {
+                Assert.Contains("host-action", button.Classes);
+                Assert.Equal(Colors.Transparent, ColorOf(button.Background));
+                Assert.Equal(Color.Parse("#FF7D7A75"), ColorOf(button.Foreground));
+                Assert.Equal(14d, button.FontSize);
+                Assert.Equal(28d, button.Height);
+                Assert.Equal(28d, button.MinHeight);
+                Assert.Equal(new CornerRadius(6), button.CornerRadius);
+                Assert.Equal(28d, button.Bounds.Height, precision: 1);
+                Assert.True(button.Bounds.Width > 0d);
+                Assert.True(button.Bounds.Right <= hostBarRow.Bounds.Width + 0.5d);
+                Assert.True(button.Focusable);
+                Assert.Equal(button.Content?.ToString(), AutomationProperties.GetName(button));
+            });
+
+            Assert.False(status.IsVisible);
+            Assert.Equal(string.Empty, status.Text);
+
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            Assert.True(editorView.Bounds.Width <= 1100.5d);
+            Assert.True(editorView.Bounds.Height > 700d);
+            var editorOrigin = editorView.TranslatePoint(default, view);
+            Assert.NotNull(editorOrigin);
+            Assert.True(editorOrigin.Value.Y >= hostBar.Bounds.Bottom - 0.5d);
+            var mainRoot = view.GetVisualDescendants().OfType<Grid>()
+                .Single(grid => grid.Classes.Contains("main-view"));
+            Assert.Equal(Color.Parse("#FFFFFFFF"), ColorOf(mainRoot.Background));
+            Assert.Equal(Color.Parse("#FF2C2C2B"), ColorOf(view.Foreground));
+            Assert.Equal(Color.Parse("#FFFFFFFF"), ColorOf(editorView.Surface.Background));
+
+            var newButton = hostButtons[0];
+            var hoverPoint = newButton.TranslatePoint(
+                new Point(newButton.Bounds.Width / 2d, newButton.Bounds.Height / 2d),
+                window);
+            Assert.NotNull(hoverPoint);
+            window.MouseMove(hoverPoint.Value, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Equal(Color.Parse("#0F37352F"), ColorOf(newButton.Background));
+
+            window.MouseMove(new Point(1, 1), RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Equal(Colors.Transparent, ColorOf(newButton.Background));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void MainViewHostBarWrapsInsideNarrowPhoneWidth()
     {
         var view = new MainView();
@@ -348,6 +440,11 @@ public sealed class DemoIntegrationTests
         {
             window.Close();
         }
+    }
+
+    private static Color ColorOf(IBrush? brush)
+    {
+        return Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
     }
 
     private static TextBlock FindLinkCardText(LinkCardBlockView view, string className)
