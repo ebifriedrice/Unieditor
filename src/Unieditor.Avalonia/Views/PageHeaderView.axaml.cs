@@ -335,14 +335,20 @@ public partial class PageHeaderView : UserControl
 
     private void OnCoverPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        _coverPointerDown = null;
         if (ActiveEditor?.HasPageCover != true)
+        {
+            _coverPointerDown = null;
+            return;
+        }
+
+        if (!e.Pointer.IsPrimary ||
+            e.Pointer.Type is not (PointerType.Mouse or PointerType.Touch or PointerType.Pen))
         {
             return;
         }
 
         var point = e.GetCurrentPoint(this);
-        if (e.Pointer.Type != PointerType.Mouse || !point.Properties.IsLeftButtonPressed)
+        if (!point.Properties.IsLeftButtonPressed)
         {
             return;
         }
@@ -369,8 +375,8 @@ public partial class PageHeaderView : UserControl
             return;
         }
 
-        OpenCoverPicker(ChangeCoverButton, Cover);
         e.Handled = true;
+        OpenCoverPicker(ChangeCoverButton, Cover);
     }
 
     private void OpenCoverPicker(Button button, Control? anchor = null)
