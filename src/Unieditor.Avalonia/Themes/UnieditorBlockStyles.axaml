@@ -228,6 +228,7 @@
   </Style>
 
   <Style Selector="TextBlock.callout-icon">
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorEmojiFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorBodyFontSize}" />
     <Setter Property="LineHeight" Value="{DynamicResource UnieditorBodyLineHeight}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
@@ -529,7 +530,7 @@
   </Style>
 
   <Style Selector="TextBlock.page-icon">
-    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorEmojiFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorPageIconSize}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlsForegroundBrush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
@@ -657,7 +658,7 @@
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorEmojiButtonCornerRadius}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
-    <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UnieditorEmojiFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorEmojiFontSize}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />

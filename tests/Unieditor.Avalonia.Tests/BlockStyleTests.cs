@@ -241,4 +241,45 @@ public sealed class BlockStyleTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void EmojiSurfacesUseColorEmojiFontFamilyToken()
+    {
+        var document = new Document(new Node(
+            BlockTypes.Page,
+            BlockTestSupport.Attrs(
+                (AttributeKeys.PageTitle, "Emoji"),
+                (AttributeKeys.PageIcon, "📔")),
+            children:
+            [
+                BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body"),
+                BlockTestSupport.TextBlock(
+                    BlockTypes.Callout,
+                    "tip",
+                    BlockTestSupport.Attrs((AttributeKeys.Icon, "🔥"))),
+            ]));
+        var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 0);
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var callout = Assert.IsType<CalloutBlockViewModel>(editor.Blocks[1]);
+            var calloutView = Assert.IsType<CalloutBlockView>(surface.FindBlockView(callout));
+            var calloutIcon = Assert.Single(
+                calloutView.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.Classes.Contains("callout-icon"));
+            Assert.Contains("Noto Color Emoji", calloutIcon.FontFamily.Name);
+
+            var pageIcon = Assert.Single(
+                surface.PageHeader!.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.Classes.Contains("page-icon"));
+            Assert.Contains("Noto Color Emoji", pageIcon.FontFamily.Name);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
 }
