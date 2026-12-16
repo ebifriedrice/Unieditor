@@ -738,6 +738,11 @@ public static class TextEditingCommands
 
         var parent = state.Document.GetNode(parentPath);
         var previous = parent.Children[index - 1];
+        if (state.BlockRegistry.Get(previous.Type).IsContainer)
+        {
+            return false;
+        }
+
         var previousDelta = previous.Delta;
         if (previousDelta is not null)
         {
