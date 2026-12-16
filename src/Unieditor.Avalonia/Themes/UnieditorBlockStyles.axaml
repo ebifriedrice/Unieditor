@@ -1,0 +1,97 @@
+<!--
+  Block view styles and typography mapping for Unieditor. Merge the semantic tokens first and
+  include this sheet after the control themes:
+
+      <Application.Resources>
+        <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
+      </Application.Resources>
+      <Application.Styles>
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml" />
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml" />
+      </Application.Styles>
+
+  All selectors target semantic classes or block view types, and every brush, font size and
+  spacing value comes from a dynamic theme token so consumer overrides propagate at runtime.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Unieditor.Avalonia.Controls"
+        xmlns:views="using:Unieditor.Avalonia.Views">
+  <Style Selector="UserControl.block-view">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorBlockPadding}" />
+  </Style>
+
+  <Style Selector="StackPanel.block-layout">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorBlockSpacing}" />
+  </Style>
+
+  <Style Selector="controls|BlockListView.block-children">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorListIndent}" />
+  </Style>
+
+  <Style Selector="controls|RichTextLine.block-line">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+  </Style>
+
+  <Style Selector="views|HeadingBlockView.heading-1 controls|RichTextLine.block-line">
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorHeading1FontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorHeading1FontWeight}" />
+  </Style>
+  <Style Selector="views|HeadingBlockView.heading-2 controls|RichTextLine.block-line">
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorHeading2FontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorHeading2FontWeight}" />
+  </Style>
+  <Style Selector="views|HeadingBlockView.heading-3 controls|RichTextLine.block-line">
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorHeading3FontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorHeading3FontWeight}" />
+  </Style>
+  <Style Selector="views|HeadingBlockView.heading-4 controls|RichTextLine.block-line">
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorHeading4FontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorHeading4FontWeight}" />
+  </Style>
+  <Style Selector="views|HeadingBlockView.heading-5 controls|RichTextLine.block-line">
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorHeading5FontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorHeading5FontWeight}" />
+  </Style>
+  <Style Selector="views|HeadingBlockView.heading-6 controls|RichTextLine.block-line">
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorHeading6FontSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource UnieditorHeading6FontWeight}" />
+  </Style>
+
+  <Style Selector="TextBlock.block-marker">
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorBlockMarkerBrush}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorMarkerMargin}" />
+  </Style>
+  <Style Selector="TextBlock.bullet-marker">
+    <Setter Property="Text" Value="•" />
+  </Style>
+
+  <Style Selector="CheckBox.todo-checkbox">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorMarkerMargin}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorCheckBoxAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorCheckBoxAccentBrush}" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+
+  <Style Selector="Border.quote-chrome">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorQuoteBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorQuoteBorderThickness}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorQuoteBackgroundBrush}" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorQuotePadding}" />
+  </Style>
+
+  <Style Selector="Border.divider-rule">
+    <Setter Property="Height" Value="{DynamicResource UnieditorDividerThickness}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorDividerBrush}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorDividerMargin}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+
+  <Style Selector="TextBlock.unsupported-label">
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorSmallFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorMutedTextBrush}" />
+    <Setter Property="FontStyle" Value="Italic" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+</Styles>
