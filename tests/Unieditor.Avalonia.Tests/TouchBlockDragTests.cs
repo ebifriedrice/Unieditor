@@ -4,10 +4,12 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Views;
 using Unieditor.Core.Documents;
+using Unieditor.Core.Editing;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Blocks;
 using Xunit;
@@ -28,12 +30,13 @@ public sealed class TouchBlockDragTests
         return BlockOverlayTestSupport.WindowPoint(view, window, pointInView);
     }
 
-    private static void TouchTap(Window window, UnieditorView view, Point pointInView)
+    private static void Pump(Window window)
     {
-        var point = WindowPoint(view, window, pointInView);
-        using var touch = window.TouchBegin(point, RawInputModifiers.None);
-        window.TouchEnd(touch, point, RawInputModifiers.None);
-        window.UpdateLayout();
+        for (var i = 0; i < 3; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
     }
 
     private static void TouchMove(
@@ -46,12 +49,10 @@ public sealed class TouchBlockDragTests
         window.UpdateLayout();
     }
 
-    private static Point TapBlockWithTouch(Window window, UnieditorView view, BlockViewModel block)
+    private static Point CharLocalPoint(RichTextLine line, int offset)
     {
-        TouchTap(window, view, BlockOverlayTestSupport.BlockCenterInView(view, block));
-        Assert.True(view.IsTouchDragHandleVisible);
-        Assert.Same(block, view.TouchDragHandleBlock);
-        return BlockOverlayTestSupport.ControlRectInView(view, view.TouchDragHandle).Center;
+        var bounds = line.GetRangeBounds(offset, 1);
+        return new Point(bounds.Left + bounds.Width * 0.25, bounds.Top + bounds.Height * 0.5);
     }
 
     private static Rect RequireInsideView(UnieditorView view, Control control)
@@ -64,53 +65,76 @@ public sealed class TouchBlockDragTests
         return rect;
     }
 
-    [AvaloniaFact]
-    public void TouchDragHandleMovesBlockBeforeTargetWithGhostAndSingleUndo()
+    private static void RequireInsideSurface(UnieditorView view, Control control)
     {
+        var rect = BlockOverlayTestSupport.ControlRectInView(view, control);
+        var surfaceRect = BlockOverlayTestSupport.ControlRectInView(view, view.Surface);
+        Assert.True(rect.Left >= surfaceRect.Left - 0.5d, $"left {rect.Left} < {surfaceRect.Left}");
+        Assert.True(rect.Top >= surfaceRect.Top - 0.5d, $"top {rect.Top} < {surfaceRect.Top}");
+        Assert.True(rect.Right <= surfaceRect.Right + 0.5d, $"right {rect.Right} > {surfaceRect.Right}");
+        Assert.True(rect.Bottom <= surfaceRect.Bottom + 0.5d, $"bottom {rect.Bottom} > {surfaceRect.Bottom}");
+    }
+
+    private static void AssertDragStartedForSource(UnieditorView view, BlockViewModel source)
+    {
+        var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
+        Assert.Contains("drag-source", sourceView.Classes);
+        Assert.InRange(sourceView.Opacity, 0.5d, 0.7d);
+        Assert.True(view.IsBlockDragActive);
+        Assert.True(view.IsDragGhostVisible);
+        Assert.True(view.DragGhostOverlay.IsVisible);
+        Assert.True(view.DragGhost.IsVisible);
+        Assert.False(view.DragGhostOverlay.IsHitTestVisible);
+        Assert.False(view.DragGhost.IsHitTestVisible);
+        Assert.False(view.IsGutterVisible);
+    }
+
+    [AvaloniaFact]
+    public void LongPressDragMovesBlockBeforeTargetWithGhostAndSingleUndo()
+    {
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(
             ["alpha", "bravo", "charlie"],
             width: 411,
-            height: 740);
+            height: 740,
+            longPressScheduler: scheduler);
         try
         {
-            Assert.False(view.IsTouchDragHandleVisible);
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
-            var handleCenter = TapBlockWithTouch(window, view, source);
-
-            var handleRect = BlockOverlayTestSupport.ControlRectInView(view, view.TouchDragHandle);
-            Assert.InRange(handleRect.Width, 32d, 36d);
-            Assert.Equal("Drag to move", AutomationProperties.GetName(view.TouchDragHandle));
-            var sourceRect = BlockOverlayTestSupport.BlockRectInView(view, source);
-            Assert.True(handleRect.Left < sourceRect.Left);
-            Assert.True(view.TouchDragHandleOverlay.IsVisible);
-
+            var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
-            var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
-            var start = WindowPoint(view, window, handleCenter);
+            var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
+
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            Assert.True(scheduler.HasPending);
+            Assert.Equal(TimeSpan.FromMilliseconds(500), scheduler.LastDelay);
             Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.IsBlockDragActive);
+
+            scheduler.Fire();
+            Assert.False(scheduler.HasPending);
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.Surface.TryGetSelectionHandleCenters(out _, out _));
+            Assert.Equal(["alpha", "bravo", "charlie"], BlockTexts(editor));
+
             window.TouchMove(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
 
-            Assert.Contains("drag-source", sourceView.Classes);
-            Assert.InRange(sourceView.Opacity, 0.5d, 0.7d);
-            Assert.True(view.IsDragGhostVisible);
-            Assert.True(view.DragGhostOverlay.IsVisible);
-            Assert.True(view.DragGhost.IsVisible);
+            AssertDragStartedForSource(view, source);
             Assert.Equal("alpha", view.DragGhostText.Text);
             Assert.True(view.DropOverlay.IsVisible);
             Assert.True(view.DropIndicator.IsVisible);
-            Assert.False(view.IsTouchDragHandleVisible);
-            Assert.False(view.IsGutterVisible);
             var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, view.DropIndicator);
             Assert.Equal(targetRect.Left, indicatorRect.Left, precision: 1);
             Assert.Equal(targetRect.Width, indicatorRect.Width, precision: 1);
             Assert.Equal(targetRect.Top, indicatorRect.Top, precision: 1);
             Assert.Equal(2d, indicatorRect.Height, precision: 1);
             RequireInsideView(view, view.DragGhost);
+            RequireInsideSurface(view, view.DragGhost);
             Assert.Equal(["alpha", "bravo", "charlie"], BlockTexts(editor));
             Assert.Equal(0, editor.State.History.UndoCount);
 
@@ -119,6 +143,7 @@ public sealed class TouchBlockDragTests
 
             Assert.DoesNotContain("drag-source", sourceView.Classes);
             Assert.Equal(1d, sourceView.Opacity, precision: 2);
+            Assert.False(view.IsBlockDragActive);
             Assert.False(view.IsDragGhostVisible);
             Assert.False(view.DropOverlay.IsVisible);
             Assert.False(view.DropIndicator.IsVisible);
@@ -128,7 +153,6 @@ public sealed class TouchBlockDragTests
             Assert.Equal(new NodePath(1), editor.Selection!.Start.Path);
             Assert.Equal(0, editor.Selection.Start.Offset);
             Assert.Equal(1, editor.State.History.UndoCount);
-            Assert.True(view.IsTouchDragHandleVisible);
 
             editor.UndoCommand.Execute(null);
             window.UpdateLayout();
@@ -146,22 +170,25 @@ public sealed class TouchBlockDragTests
     }
 
     [AvaloniaFact]
-    public void TouchDragBelowMidpointDropsAfterTarget()
+    public void LongPressDragBelowMidpointDropsAfterTarget()
     {
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(
             ["alpha", "bravo", "charlie"],
             width: 411,
-            height: 740);
+            height: 740,
+            longPressScheduler: scheduler);
         try
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
-            var handleCenter = TapBlockWithTouch(window, view, source);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 6d);
-            var start = WindowPoint(view, window, handleCenter);
+            var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            scheduler.Fire();
             window.TouchMove(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
 
@@ -180,6 +207,7 @@ public sealed class TouchBlockDragTests
             Assert.False(view.IsDragGhostVisible);
             Assert.False(view.DropOverlay.IsVisible);
             Assert.False(view.DropIndicator.IsVisible);
+            Assert.Equal(1, editor.State.History.UndoCount);
         }
         finally
         {
@@ -189,41 +217,7 @@ public sealed class TouchBlockDragTests
     }
 
     [AvaloniaFact]
-    public void GhostFollowsFingerAndStaysWithinViewportWithoutInterceptingHitTesting()
-    {
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
-            ["alpha", "bravo", "charlie", "delta", "echo"],
-            width: 411,
-            height: 600);
-        try
-        {
-            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
-            var handleCenter = TapBlockWithTouch(window, view, source);
-            var start = WindowPoint(view, window, handleCenter);
-            using var touch = window.TouchBegin(start, RawInputModifiers.None);
-
-            TouchMove(window, view, touch, new Point(view.Bounds.Width - 2d, view.Bounds.Height - 2d));
-            Assert.True(view.IsDragGhostVisible);
-            var bottomRightGhost = RequireInsideView(view, view.DragGhost);
-            Assert.False(view.DragGhostOverlay.IsHitTestVisible);
-            Assert.False(view.DragGhost.IsHitTestVisible);
-
-            TouchMove(window, view, touch, new Point(2d, 2d));
-            Assert.True(view.IsDragGhostVisible);
-            var topLeftGhost = RequireInsideView(view, view.DragGhost);
-            Assert.True(topLeftGhost.Center.Y < bottomRightGhost.Center.Y - 10d);
-            Assert.True(topLeftGhost.Center.X < bottomRightGhost.Center.X - 10d);
-            Assert.Equal(["alpha", "bravo", "charlie", "delta", "echo"], BlockTexts(editor));
-        }
-        finally
-        {
-            window.Close();
-            editor.Dispose();
-        }
-    }
-
-    [AvaloniaFact]
-    public void TouchDragAutoScrollsNearViewportEdges()
+    public void MovingBeforeLongPressScrollsAndDoesNotDragOrSelect()
     {
         var lines = new string[60];
         for (var i = 0; i < lines.Length; i++)
@@ -231,41 +225,43 @@ public sealed class TouchBlockDragTests
             lines[i] = $"row {i}";
         }
 
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(
             lines,
             width: 411,
-            height: 320);
+            height: 320,
+            longPressScheduler: scheduler);
         try
         {
-            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
-            var handleCenter = TapBlockWithTouch(window, view, source);
             var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
-            Assert.Equal(0d, scrollViewer.Offset.Y);
-            var start = WindowPoint(view, window, handleCenter);
+            Assert.True(scrollViewer.Extent.Height > scrollViewer.Viewport.Height);
+            var selection = editor.Selection;
+            Assert.NotNull(selection);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, editor.Blocks[1]);
+            var start = WindowPoint(view, window, startInView);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            Assert.True(scheduler.HasPending);
 
-            var viewportTopInView = view.Surface.TranslatePoint(default, view)!.Value.Y;
-            var viewportBottomInView = view.Surface.TranslatePoint(
-                new Point(0d, view.Surface.Bounds.Height),
-                view)!.Value.Y;
-            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d, viewportBottomInView - 6d));
-            Assert.True(scrollViewer.Offset.Y > 0d, $"offset {scrollViewer.Offset.Y}");
-            Assert.True(view.IsDragGhostVisible);
-            var afterDown = scrollViewer.Offset.Y;
+            var movedInView = new Point(startInView.X + 4d, startInView.Y - 70d);
+            TouchMove(window, view, touch, movedInView);
 
-            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d + 4d, viewportBottomInView - 10d));
-            Assert.True(scrollViewer.Offset.Y > afterDown, $"{scrollViewer.Offset.Y} vs {afterDown}");
-            var afterSecond = scrollViewer.Offset.Y;
-
-            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d, viewportTopInView + 6d));
-            Assert.True(scrollViewer.Offset.Y < afterSecond, $"{scrollViewer.Offset.Y} vs {afterSecond}");
-            RequireInsideView(view, view.DragGhost);
-
-            InputTestSupport.PressKey(window, Key.Escape);
-            window.UpdateLayout();
+            Assert.False(scheduler.HasPending);
+            Assert.InRange(scrollViewer.Offset.Y, 69d, 71d);
+            Assert.Equal(selection, editor.Selection);
             Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.IsBlockDragActive);
             Assert.False(view.DropOverlay.IsVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.Surface.TryGetSelectionHandleCenters(out _, out _));
+            scheduler.Fire();
+            Assert.Equal(selection, editor.Selection);
+            Assert.False(view.IsDragGhostVisible);
+
+            var end = WindowPoint(view, window, movedInView);
+            window.TouchEnd(touch, end, RawInputModifiers.None);
+            window.UpdateLayout();
+            Assert.InRange(scrollViewer.Offset.Y, 69d, 71d);
+            Assert.Equal(selection, editor.Selection);
+            Assert.False(view.IsDragGhostVisible);
             Assert.Equal("row 0", BlockTexts(editor)[0]);
         }
         finally
@@ -276,23 +272,186 @@ public sealed class TouchBlockDragTests
     }
 
     [AvaloniaFact]
-    public void CaptureLossCancelsTouchDragWithoutMutation()
+    public void LongPressReleaseWithoutMoveSelectsWordWithHandlesAndToolbar()
     {
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            ["hello world", "second line"],
+            width: 411,
+            height: 740,
+            longPressScheduler: scheduler);
+        try
+        {
+            view.Surface.UpdateLayout();
+            var line = Assert.IsType<RichTextLine>(
+                view.Surface.FindLine(InputTestSupport.BlockAt(editor, 0)));
+            var surfacePoint = InputTestSupport.SurfacePoint(view.Surface, line, CharLocalPoint(line, 7));
+            var viewPoint = view.Surface.TranslatePoint(surfacePoint, view);
+            Assert.NotNull(viewPoint);
+            var windowPoint = WindowPoint(view, window, viewPoint!.Value);
+            var initialSelection = editor.Selection;
+
+            using var touch = window.TouchBegin(windowPoint, RawInputModifiers.None);
+            Assert.True(scheduler.HasPending);
+            scheduler.Fire();
+            Assert.False(scheduler.HasPending);
+            Assert.Equal(initialSelection, editor.Selection);
+            Assert.False(view.Surface.TryGetSelectionHandleCenters(out _, out _));
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.IsBlockDragActive);
+
+            window.TouchEnd(touch, windowPoint, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.Equal(new DocumentSelection(new NodePath(0), 6, 11), editor.Selection);
+            Assert.True(view.Surface.TryGetSelectionHandleCenters(out _, out _));
+            Assert.True(editor.Toolbar.IsVisible);
+            Assert.True(view.ToolbarView.IsVisible);
+            Assert.True(view.ToolbarOverlay.IsVisible);
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.IsBlockDragActive);
+            Assert.Equal(0, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void GhostFollowsFingerAndStaysWithinSurfaceViewportWithoutInterceptingHitTesting()
+    {
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            ["alpha", "bravo", "charlie", "delta", "echo"],
+            width: 411,
+            height: 600,
+            longPressScheduler: scheduler);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
+            var start = WindowPoint(view, window, startInView);
+            using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            scheduler.Fire();
+            window.UpdateLayout();
+            Assert.True(view.IsMobileToolbarVisible);
+
+            TouchMove(window, view, touch, new Point(view.Bounds.Width - 2d, view.Bounds.Height - 2d));
+            Assert.True(view.IsDragGhostVisible);
+            var bottomRightGhost = RequireInsideView(view, view.DragGhost);
+            RequireInsideSurface(view, view.DragGhost);
+            Assert.False(view.DragGhostOverlay.IsHitTestVisible);
+            Assert.False(view.DragGhost.IsHitTestVisible);
+
+            TouchMove(window, view, touch, new Point(2d, 2d));
+            Assert.True(view.IsDragGhostVisible);
+            var topLeftGhost = RequireInsideView(view, view.DragGhost);
+            RequireInsideSurface(view, view.DragGhost);
+            Assert.True(topLeftGhost.Center.Y < bottomRightGhost.Center.Y - 10d);
+            Assert.True(topLeftGhost.Center.X < bottomRightGhost.Center.X - 10d);
+            Assert.Equal(["alpha", "bravo", "charlie", "delta", "echo"], BlockTexts(editor));
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsBlockDragActive);
+            window.TouchEnd(touch, WindowPoint(view, window, new Point(2d, 2d)), RawInputModifiers.None);
+            window.UpdateLayout();
+            Assert.Equal(["alpha", "bravo", "charlie", "delta", "echo"], BlockTexts(editor));
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void LongPressDragAutoScrollsNearViewportEdges()
+    {
+        var lines = new string[60];
+        for (var i = 0; i < lines.Length; i++)
+        {
+            lines[i] = $"row {i}";
+        }
+
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            lines,
+            width: 411,
+            height: 320,
+            longPressScheduler: scheduler);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
+            var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
+            Assert.Equal(0d, scrollViewer.Offset.Y);
+            var start = WindowPoint(view, window, startInView);
+            using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            scheduler.Fire();
+            window.UpdateLayout();
+
+            var viewportTopInView = view.Surface.TranslatePoint(default, view)!.Value.Y;
+            var viewportBottomInView = view.Surface.TranslatePoint(
+                new Point(0d, view.Surface.Bounds.Height),
+                view)!.Value.Y;
+            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d, viewportBottomInView - 6d));
+            Assert.True(scrollViewer.Offset.Y > 0d, $"offset {scrollViewer.Offset.Y}");
+            Assert.True(view.IsDragGhostVisible);
+            RequireInsideSurface(view, view.DragGhost);
+            var afterDown = scrollViewer.Offset.Y;
+
+            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d + 4d, viewportBottomInView - 10d));
+            Assert.True(scrollViewer.Offset.Y > afterDown, $"{scrollViewer.Offset.Y} vs {afterDown}");
+            var afterSecond = scrollViewer.Offset.Y;
+
+            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d, viewportTopInView + 6d));
+            Assert.True(scrollViewer.Offset.Y < afterSecond, $"{scrollViewer.Offset.Y} vs {afterSecond}");
+            RequireInsideView(view, view.DragGhost);
+            RequireInsideSurface(view, view.DragGhost);
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsBlockDragActive);
+            Assert.Equal("row 0", BlockTexts(editor)[0]);
+            Assert.Equal(0, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void CaptureLossCancelsLongPressDragWithoutMutation()
+    {
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(
             ["alpha", "bravo", "charlie"],
             width: 411,
-            height: 740);
+            height: 740,
+            longPressScheduler: scheduler);
         try
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
-            var handleCenter = TapBlockWithTouch(window, view, source);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
-            var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
-            var start = WindowPoint(view, window, handleCenter);
+            var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
+            var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
             var touch = window.TouchBegin(start, RawInputModifiers.None);
+            scheduler.Fire();
             window.TouchMove(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
             Assert.True(view.IsDragGhostVisible);
@@ -304,10 +463,11 @@ public sealed class TouchBlockDragTests
             Assert.False(view.IsDragGhostVisible);
             Assert.False(view.DropOverlay.IsVisible);
             Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsBlockDragActive);
             Assert.DoesNotContain("drag-source", sourceView.Classes);
+            Assert.Equal(1d, sourceView.Opacity, precision: 2);
             Assert.Equal(["alpha", "bravo", "charlie"], BlockTexts(editor));
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.True(view.IsTouchDragHandleVisible);
         }
         finally
         {
@@ -317,38 +477,85 @@ public sealed class TouchBlockDragTests
     }
 
     [AvaloniaFact]
-    public void ReadOnlyEditorHidesTouchDragHandleAndBlocksDrag()
+    public void ReadOnlyEditorDoesNotArmLongPressDrag()
     {
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(
             ["alpha", "bravo", "charlie"],
             width: 411,
-            height: 740);
+            height: 740,
+            longPressScheduler: scheduler);
         try
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
-            var handleCenter = TapBlockWithTouch(window, view, source);
+            editor.IsEditable = false;
+            window.UpdateLayout();
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+            using var touch = window.TouchBegin(
+                WindowPoint(view, window, startInView),
+                RawInputModifiers.None);
+            Assert.Equal(0, scheduler.ScheduleCount);
+            Assert.False(scheduler.HasPending);
+            scheduler.Fire();
+            window.TouchMove(
+                touch,
+                WindowPoint(view, window, dropPoint),
+                RawInputModifiers.None);
+            window.UpdateLayout();
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.IsBlockDragActive);
+            window.TouchEnd(
+                touch,
+                WindowPoint(view, window, dropPoint),
+                RawInputModifiers.None);
+            window.UpdateLayout();
+            Assert.Equal(["alpha", "bravo", "charlie"], BlockTexts(editor));
+            Assert.Equal(0, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ReadOnlyWhileDraggingCancelsLongPressDragWithoutMutation()
+    {
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            ["alpha", "bravo", "charlie"],
+            width: 411,
+            height: 740,
+            longPressScheduler: scheduler);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+            var start = WindowPoint(view, window, startInView);
+            var drop = WindowPoint(view, window, dropPoint);
+            var touch = window.TouchBegin(start, RawInputModifiers.None);
+            scheduler.Fire();
+            window.TouchMove(touch, drop, RawInputModifiers.None);
+            window.UpdateLayout();
+            Assert.True(view.IsDragGhostVisible);
 
             editor.IsEditable = false;
             window.UpdateLayout();
 
-            Assert.False(view.IsTouchDragHandleVisible);
-            Assert.False(view.TouchDragHandleOverlay.IsVisible);
-
-            var start = WindowPoint(view, window, handleCenter);
-            var drop = WindowPoint(view, window, dropPoint);
-            using var touch = window.TouchBegin(start, RawInputModifiers.None);
-            window.TouchMove(touch, drop, RawInputModifiers.None);
-            window.UpdateLayout();
+            Assert.False(view.IsBlockDragActive);
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.TouchDragHandleOverlay.IsVisible);
-            window.TouchEnd(touch, drop, RawInputModifiers.None);
-            window.UpdateLayout();
-
+            Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.DropIndicator.IsVisible);
             Assert.Equal(["alpha", "bravo", "charlie"], BlockTexts(editor));
             Assert.Equal(0, editor.State.History.UndoCount);
+            touch.Dispose();
         }
         finally
         {
@@ -364,22 +571,25 @@ public sealed class TouchBlockDragTests
             BlockTestSupport.TextBlock(BlockTypes.Paragraph, "alpha"),
             BlockTestSupport.NonTextBlock(BlockTypes.Divider),
             BlockTestSupport.TextBlock(BlockTypes.Paragraph, "bravo"));
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(
             document,
             new NodePath(0),
             0,
             width: 411,
-            height: 600);
+            height: 600,
+            longPressScheduler: scheduler);
         try
         {
             var divider = Assert.IsType<DividerBlockViewModel>(editor.Blocks[1]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
-            var handleCenter = TapBlockWithTouch(window, view, divider);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, divider);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 6d);
-            var start = WindowPoint(view, window, handleCenter);
+            var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            scheduler.Fire();
             window.TouchMove(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
 
@@ -403,12 +613,100 @@ public sealed class TouchBlockDragTests
     }
 
     [AvaloniaFact]
-    public void EditorSwapMidDragCancelsDragWithoutMutation()
+    public void LongPressReleaseOnDividerFallsBackWithoutSelectionOrDrag()
     {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "alpha"),
+            BlockTestSupport.NonTextBlock(BlockTypes.Divider),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "bravo"));
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(
+            document,
+            new NodePath(0),
+            0,
+            width: 411,
+            height: 600,
+            longPressScheduler: scheduler);
+        try
+        {
+            var divider = Assert.IsType<DividerBlockViewModel>(editor.Blocks[1]);
+            var selection = editor.Selection;
+            Assert.NotNull(selection);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, divider);
+            var start = WindowPoint(view, window, startInView);
+            using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            Assert.True(scheduler.HasPending);
+            scheduler.Fire();
+            window.TouchEnd(touch, start, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.Equal(selection, editor.Selection);
+            Assert.False(view.Surface.TryGetSelectionHandleCenters(out _, out _));
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.IsBlockDragActive);
+            Assert.Equal(0, editor.State.History.UndoCount);
+            Assert.Equal(BlockTypes.Divider, editor.State.Document.Root.Children[1].Type);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void EmptyParagraphLongPressDragShowsEmptyBlockGhostAndMoves()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "alpha"),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, string.Empty),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "bravo"));
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(
+            document,
+            new NodePath(0),
+            0,
+            width: 411,
+            height: 600,
+            longPressScheduler: scheduler);
+        try
+        {
+            var empty = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, empty);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 6d);
+            var start = WindowPoint(view, window, startInView);
+            var drop = WindowPoint(view, window, dropPoint);
+            using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            scheduler.Fire();
+            window.TouchMove(touch, drop, RawInputModifiers.None);
+            window.UpdateLayout();
+
+            Assert.True(view.IsDragGhostVisible);
+            Assert.Equal("Empty block", view.DragGhostText.Text);
+
+            window.TouchEnd(touch, drop, RawInputModifiers.None);
+            window.UpdateLayout();
+            Assert.Equal(["alpha", "bravo", string.Empty], BlockTexts(editor));
+            Assert.Equal(new NodePath(2), editor.Selection!.Start.Path);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void EditorSwapMidLongPressDragCancelsDragWithoutMutation()
+    {
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, firstEditor) = BlockOverlayTestSupport.ShowView(
             ["alpha", "bravo", "charlie"],
             width: 411,
-            height: 740);
+            height: 740,
+            longPressScheduler: scheduler);
         var secondEditor = BlockTestSupport.EditorAt(
             BlockTestSupport.Page(BlockTestSupport.TextBlock(BlockTypes.Paragraph, "other")),
             new NodePath(0),
@@ -417,12 +715,13 @@ public sealed class TouchBlockDragTests
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(firstEditor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(firstEditor.Blocks[2]);
-            var handleCenter = TapBlockWithTouch(window, view, source);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
-            var start = WindowPoint(view, window, handleCenter);
+            var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             var touch = window.TouchBegin(start, RawInputModifiers.None);
+            scheduler.Fire();
             window.TouchMove(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
             Assert.True(view.IsDragGhostVisible);
@@ -432,7 +731,8 @@ public sealed class TouchBlockDragTests
 
             Assert.False(view.IsDragGhostVisible);
             Assert.False(view.DropOverlay.IsVisible);
-            Assert.False(view.IsTouchDragHandleVisible);
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsBlockDragActive);
             Assert.Equal(["alpha", "bravo", "charlie"], BlockTexts(firstEditor));
             Assert.Equal(["other"], BlockTexts(secondEditor));
             Assert.Equal(0, firstEditor.State.History.UndoCount);
@@ -447,22 +747,25 @@ public sealed class TouchBlockDragTests
     }
 
     [AvaloniaFact]
-    public void DeletingSourceBlockMidDragCancelsDragAndHidesGhost()
+    public void DeletingSourceBlockMidLongPressDragCancelsDragAndHidesGhost()
     {
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(
             ["alpha", "bravo", "charlie"],
             width: 411,
-            height: 740);
+            height: 740,
+            longPressScheduler: scheduler);
         try
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
-            var handleCenter = TapBlockWithTouch(window, view, source);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
-            var start = WindowPoint(view, window, handleCenter);
+            var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             var touch = window.TouchBegin(start, RawInputModifiers.None);
+            scheduler.Fire();
             window.TouchMove(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
             Assert.True(view.IsDragGhostVisible);
@@ -473,8 +776,9 @@ public sealed class TouchBlockDragTests
             Assert.False(view.IsDragGhostVisible);
             Assert.False(view.DropOverlay.IsVisible);
             Assert.False(view.DropIndicator.IsVisible);
-            Assert.False(view.IsTouchDragHandleVisible);
+            Assert.False(view.IsBlockDragActive);
             Assert.Equal(["bravo", "charlie"], BlockTexts(editor));
+            Assert.Equal(1, editor.State.History.UndoCount);
             touch.Dispose();
         }
         finally
@@ -485,41 +789,65 @@ public sealed class TouchBlockDragTests
     }
 
     [AvaloniaFact]
-    public void TouchDragHandleIsTouchOnlyAndHidesDuringTextSelection()
+    public void NestedColumnChildLongPressDragMovesChildWithinColumn()
     {
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
-            ["hello world", "second line", "third line"],
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "before"),
+            new Node(
+                BlockTypes.ColumnList,
+                children:
+                [
+                    new Node(
+                        BlockTypes.Column,
+                        children:
+                        [
+                            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "left one"),
+                            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "left two"),
+                        ]),
+                    new Node(
+                        BlockTypes.Column,
+                        children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "right")]),
+                ]));
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(
+            document,
+            new NodePath(1, 0, 0),
+            0,
             width: 411,
-            height: 740);
+            height: 800,
+            longPressScheduler: scheduler);
         try
         {
-            var first = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
-            Assert.False(view.IsTouchDragHandleVisible);
-            BlockOverlayTestSupport.MoveMouse(
-                window,
-                view,
-                BlockOverlayTestSupport.BlockCenterInView(view, first));
-            Assert.False(view.IsTouchDragHandleVisible);
+            var columnList = Assert.IsType<ColumnListBlockViewModel>(editor.Blocks[1]);
+            var leftColumn = Assert.IsType<ColumnBlockViewModel>(columnList.Children[0]);
+            var first = Assert.IsType<ParagraphBlockViewModel>(leftColumn.Children[0]);
+            var second = Assert.IsType<ParagraphBlockViewModel>(leftColumn.Children[1]);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, second);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, first);
+            var dropPoint = new Point(targetRect.Left + 20d, targetRect.Bottom - 4d);
+            var start = WindowPoint(view, window, startInView);
+            var drop = WindowPoint(view, window, dropPoint);
+            using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            Assert.True(scheduler.HasPending);
+            scheduler.Fire();
+            window.TouchMove(touch, drop, RawInputModifiers.None);
+            window.UpdateLayout();
 
-            var tapPoint = BlockOverlayTestSupport.BlockCenterInView(view, first);
-            TouchTap(window, view, tapPoint);
-            Assert.True(view.IsTouchDragHandleVisible);
-            Assert.Same(first, view.TouchDragHandleBlock);
+            Assert.True(view.IsDragGhostVisible);
+            Assert.Equal("left one", view.DragGhostText.Text);
+            Assert.True(view.DropIndicator.IsVisible);
 
-            BlockOverlayTestSupport.MoveMouse(window, view, tapPoint);
-            Assert.False(view.IsTouchDragHandleVisible);
+            window.TouchEnd(touch, drop, RawInputModifiers.None);
+            window.UpdateLayout();
 
-            var second = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
-            var secondTapPoint = BlockOverlayTestSupport.BlockCenterInView(view, second);
-            TouchTap(window, view, secondTapPoint);
-            Assert.True(view.IsTouchDragHandleVisible);
-            Assert.Same(second, view.TouchDragHandleBlock);
-
-            TouchTap(window, view, secondTapPoint);
-            Assert.NotNull(editor.Selection);
-            Assert.False(editor.Selection!.IsCollapsed);
-            Assert.True(view.Surface.TryGetSelectionHandleCenters(out _, out _));
-            Assert.False(view.IsTouchDragHandleVisible);
+            var movedList = Assert.IsType<ColumnListBlockViewModel>(editor.Blocks[1]);
+            var movedColumn = Assert.IsType<ColumnBlockViewModel>(movedList.Children[0]);
+            Assert.Equal(
+                ["left two", "left one"],
+                movedColumn.Children.Select(block => Assert.IsAssignableFrom<TextBlockViewModel>(block).Content.Text));
+            Assert.Equal(new NodePath(1, 0, 1), editor.Selection!.Start.Path);
+            Assert.Equal(0, editor.Selection.Start.Offset);
+            Assert.Equal(1, editor.State.History.UndoCount);
         }
         finally
         {
@@ -529,32 +857,148 @@ public sealed class TouchBlockDragTests
     }
 
     [AvaloniaFact]
-    public void OpeningBlockInsertMenuHidesTouchDragHandleAndClosingRestoresIt()
+    public void LongPressOnColumnContainerGapDoesNothing()
     {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "before"),
+            new Node(
+                BlockTypes.ColumnList,
+                children:
+                [
+                    new Node(
+                        BlockTypes.Column,
+                        children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "left")]),
+                    new Node(
+                        BlockTypes.Column,
+                        children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "right")]),
+                ]));
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(
+            document,
+            new NodePath(1, 0, 0),
+            0,
+            width: 411,
+            height: 800,
+            longPressScheduler: scheduler);
+        try
+        {
+            var panel = Assert.Single(view.Surface.GetVisualDescendants().OfType<ColumnListPanel>());
+            var panelRect = BlockOverlayTestSupport.ControlRectInView(view, panel);
+            var gapPointInView = new Point(panelRect.Center.X, panelRect.Top + panelRect.Height / 2d);
+            Assert.Null(view.Surface.HitTestBlock(
+                view.TranslatePoint(gapPointInView, view.Surface)!.Value));
+            var selection = editor.Selection;
+            Assert.NotNull(selection);
+            int requests = 0;
+            view.Surface.TouchBlockDragRequested += (_, _) => requests++;
+
+            var gapWindow = WindowPoint(view, window, gapPointInView);
+            using var touch = window.TouchBegin(gapWindow, RawInputModifiers.None);
+            Assert.True(scheduler.HasPending);
+            scheduler.Fire();
+            window.TouchMove(
+                touch,
+                WindowPoint(view, window, new Point(gapPointInView.X, gapPointInView.Y - 60d)),
+                RawInputModifiers.None);
+            window.TouchEnd(
+                touch,
+                WindowPoint(view, window, new Point(gapPointInView.X, gapPointInView.Y - 60d)),
+                RawInputModifiers.None);
+            Pump(window);
+
+            Assert.Equal(0, requests);
+            Assert.Equal(selection, editor.Selection);
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.IsBlockDragActive);
+            Assert.False(view.Surface.TryGetSelectionHandleCenters(out _, out _));
+            Assert.Equal(0, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void InteractiveTodoCheckBoxStillWorksAndDoesNotLiftBlock()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "hello"),
+            BlockTestSupport.TextBlock(
+                BlockTypes.TodoList,
+                "task",
+                BlockTestSupport.Attrs((AttributeKeys.Checked, false))));
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(
+            document,
+            new NodePath(0),
+            2,
+            width: 411,
+            height: 740,
+            longPressScheduler: scheduler);
+        try
+        {
+            var checkBox = Assert.Single(view.Surface.GetVisualDescendants().OfType<CheckBox>());
+            var center = new Point(checkBox.Bounds.Width / 2d, checkBox.Bounds.Height / 2d);
+            var checkInWindow = checkBox.TranslatePoint(center, window);
+            Assert.NotNull(checkInWindow);
+            var selection = editor.Selection;
+            using var touch = window.TouchBegin(checkInWindow!.Value, RawInputModifiers.None);
+            Assert.Equal(0, scheduler.ScheduleCount);
+            Assert.False(scheduler.HasPending);
+            scheduler.Fire();
+            window.TouchEnd(touch, checkInWindow.Value, RawInputModifiers.None);
+            Pump(window);
+
+            var todo = Assert.IsType<TodoBlockViewModel>(editor.Blocks[1]);
+            Assert.True(todo.IsChecked);
+            Assert.Equal(selection, editor.Selection);
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.IsBlockDragActive);
+            Assert.False(view.Surface.TryGetSelectionHandleCenters(out _, out _));
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.Equal(BlockTypes.TodoList, editor.State.Document.Root.Children[1].Type);
+            Assert.Equal("task", editor.State.Document.Root.Children[1].Delta!.PlainText);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TouchTapDoesNotCreateAnyDragGrip()
+    {
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(
             ["alpha", "bravo"],
             width: 411,
-            height: 740);
+            height: 740,
+            longPressScheduler: scheduler);
         try
         {
             var first = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
-            TapBlockWithTouch(window, view, first);
-            Assert.True(view.IsTouchDragHandleVisible);
+            var tapPoint = BlockCenterInView(view, first);
+            var windowPoint = WindowPoint(view, window, tapPoint);
+            using var touch = window.TouchBegin(windowPoint, RawInputModifiers.None);
+            window.TouchEnd(touch, windowPoint, RawInputModifiers.None);
+            Pump(window);
 
-            var menu = new Unieditor.ViewModels.Menus.BlockInsertMenuViewModel(
-                Unieditor.ViewModels.Menus.BlockMenuCatalog.CreateDefault());
-            Assert.True(view.ShowBlockInsertMenu(
-                menu,
-                new Rect(10d, 10d, 1d, 1d),
-                _ => { }));
-            window.UpdateLayout();
-            Assert.True(view.IsBlockInsertMenuOpen);
-            Assert.False(view.IsTouchDragHandleVisible);
-
-            view.HideBlockInsertMenu();
-            window.UpdateLayout();
-            Assert.False(view.IsBlockInsertMenuOpen);
-            Assert.True(view.IsTouchDragHandleVisible);
+            Assert.False(scheduler.HasPending);
+            Assert.False(view.IsGutterVisible);
+            Assert.False(view.IsDragGhostVisible);
+            Assert.DoesNotContain(
+                view.GetVisualDescendants().OfType<Control>(),
+                control => control.Classes.Contains("touch-drag-handle")
+                    || control.Classes.Contains("touch-drag-overlay"));
+            Assert.DoesNotContain(
+                view.GetVisualDescendants().OfType<Button>(),
+                button => AutomationProperties.GetName(button) == "Drag to move");
+            Assert.NotNull(editor.Selection);
+            Assert.True(editor.Selection!.IsCollapsed);
+            Assert.False(view.Surface.TryGetSelectionHandleCenters(out _, out _));
         }
         finally
         {
@@ -564,7 +1008,7 @@ public sealed class TouchBlockDragTests
     }
 
     [AvaloniaFact]
-    public void NormalTouchScrollStillWorksAfterShowingTouchDragHandle()
+    public void NormalTouchScrollStillWorksWithoutDragGrip()
     {
         var lines = new string[60];
         for (var i = 0; i < lines.Length; i++)
@@ -572,14 +1016,23 @@ public sealed class TouchBlockDragTests
             lines[i] = $"row {i}";
         }
 
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(
             lines,
             width: 411,
-            height: 300);
+            height: 300,
+            longPressScheduler: scheduler);
         try
         {
             var first = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
-            TapBlockWithTouch(window, view, first);
+            var tapInView = BlockCenterInView(view, first);
+            var tapWindow = WindowPoint(view, window, tapInView);
+            using (var tap = window.TouchBegin(tapWindow, RawInputModifiers.None))
+            {
+                window.TouchEnd(tap, tapWindow, RawInputModifiers.None);
+            }
+
+            Pump(window);
             var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
             var selection = editor.Selection;
             var startView = BlockOverlayTestSupport.BlockCenterInView(view, editor.Blocks[1]);
@@ -595,6 +1048,7 @@ public sealed class TouchBlockDragTests
             Assert.Equal(selection, editor.Selection);
             Assert.False(view.IsDragGhostVisible);
             Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.IsBlockDragActive);
             Assert.Equal(["row 0", "row 1", "row 2"], BlockTexts(editor).Take(3).ToArray());
         }
         finally
@@ -602,5 +1056,10 @@ public sealed class TouchBlockDragTests
             window.Close();
             editor.Dispose();
         }
+    }
+
+    private static Point BlockCenterInView(UnieditorView view, BlockViewModel block)
+    {
+        return BlockOverlayTestSupport.BlockCenterInView(view, block);
     }
 }

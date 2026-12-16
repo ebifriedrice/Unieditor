@@ -223,8 +223,6 @@ public sealed class UnieditorThemeTests
         AssertCornerRadius(theme, "UnieditorCoverCheckCornerRadius", new CornerRadius(9));
         AssertDouble(theme, "UnieditorGutterIconSize", 16d);
         AssertDouble(theme, "UnieditorDropIndicatorThickness", 2d);
-        AssertDouble(theme, "UnieditorTouchDragHandleSize", 34d);
-        AssertDouble(theme, "UnieditorTouchDragHandleIconSize", 18d);
         AssertDouble(theme, "UnieditorDragGhostIconSize", 16d);
         AssertDouble(theme, "UnieditorDragGhostSpacing", 8d);
         AssertThickness(theme, "UnieditorDragGhostPadding", new Thickness(10, 8));
