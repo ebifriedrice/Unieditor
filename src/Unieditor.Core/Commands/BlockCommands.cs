@@ -726,6 +726,47 @@ public static class BlockCommands
         return state.Apply(transaction);
     }
 
+    /// <summary>
+    /// Removes the stored <c>width</c> attribute from every <c>column</c> child of the
+    /// <c>column_list</c> at <paramref name="columnListPath"/> so the columns return to equal
+    /// shares. Missing paths, non-column-list nodes, lists with fewer than two columns and
+    /// column lists where no child carries a width return false without recording history.
+    /// Node ids, children, unrelated attributes and selection are preserved, and a reset is a
+    /// single structural undo step.
+    /// </summary>
+    public static bool ResetColumnWidths(EditorState state, NodePath columnListPath)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetColumnList(state, columnListPath, out var columnList))
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        var changed = false;
+        for (var i = 0; i < columnList.Children.Count; i++)
+        {
+            var child = columnList.Children[i];
+            if (!child.Attributes.ContainsKey(AttributeKeys.ColumnWidth))
+            {
+                continue;
+            }
+
+            transaction.SetNode(
+                columnListPath.Append(i),
+                child.WithAttributes(child.Attributes.Remove(AttributeKeys.ColumnWidth)));
+            changed = true;
+        }
+
+        if (!changed)
+        {
+            return false;
+        }
+
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
     private static bool TryGetColumnList(
         EditorState state,
         NodePath path,
