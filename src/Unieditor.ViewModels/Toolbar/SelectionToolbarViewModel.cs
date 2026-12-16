@@ -225,7 +225,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         return new BlockTypeItemViewModel(key, label, type, headingLevel, command);
     }
 
-    private void OpenLinkEditor()
+    public void OpenLinkEditor()
     {
         if (!Editor.IsEditable)
         {
@@ -239,7 +239,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         IsLinkEditorOpen = true;
     }
 
-    private void ApplyLink()
+    public void ApplyLink()
     {
         if (!Editor.IsEditable)
         {
@@ -270,7 +270,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         IsLinkEditorOpen = false;
     }
 
-    private void RemoveLink()
+    public void RemoveLink()
     {
         if (!Editor.IsEditable)
         {
@@ -283,7 +283,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         IsLinkEditorOpen = false;
     }
 
-    private void CancelLinkEditor()
+    public void CancelLinkEditor()
     {
         IsLinkEditorOpen = false;
         LinkError = null;
