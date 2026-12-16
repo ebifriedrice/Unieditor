@@ -24,6 +24,8 @@
                            Grid.Column="1"
                            Classes="block-line"
                            Content="{Binding Content}"
+                           ShowPlaceholder="{Binding HasCaret}"
+                           PlaceholderText="To-do"
                            SelectionStart="{Binding SelectionStart}"
                            SelectionEnd="{Binding SelectionEnd}"
                            HasCaret="{Binding HasCaret}"
