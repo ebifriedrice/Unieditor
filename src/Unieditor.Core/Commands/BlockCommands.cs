@@ -535,6 +535,35 @@ public static class BlockCommands
     }
 
     /// <summary>
+    /// Inserts a deep copy of the subtree at <paramref name="path"/> immediately after the
+    /// source block. Every node in the clone receives a fresh runtime id while attributes,
+    /// deltas, children and unknown fields are preserved. Missing paths and the page root are
+    /// rejected. Selection collapses at the start of the first text block in the clone, then
+    /// the first following text block, then any text block, or clears when none exists.
+    /// Records one structural undo step.
+    /// </summary>
+    public static bool DuplicateBlock(EditorState state, NodePath path)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (path.IsRoot ||
+            !state.Document.TryGetNode(path, out var source) ||
+            source is null)
+        {
+            return false;
+        }
+
+        var parentPath = path.Parent!.Value;
+        var index = path.Segments[^1];
+        var clone = source.CloneWithNewIds();
+        var transaction = state.CreateTransaction();
+        transaction.InsertChildren(parentPath, index + 1, clone);
+        var clonePath = parentPath.Append(index + 1);
+        SetSelectionToTextHome(transaction, clonePath);
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
     /// Updates block-level attributes at <paramref name="path"/> while preserving the node's
     /// id, delta and children. By default <paramref name="attributes"/> is merged as a patch:
     /// existing keys survive, patch keys override, and null patch values remove keys. With
