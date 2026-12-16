@@ -626,4 +626,43 @@ public sealed class EditorSurfaceImeTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void ReplacingEditorRebindsImeClientAndStopsOldStateNotifications()
+    {
+        var first = TextEditor("first", 0);
+        var second = TextEditor("second", 0);
+        var (window, surface) = InputTestSupport.ShowEditor(first);
+        try
+        {
+            var client = FocusAndGetClient(surface);
+            int selectionEvents = 0;
+            client.SelectionChanged += (_, _) => selectionEvents++;
+
+            first.SetSelection(new DocumentSelection(new NodePath(0), 0, 2));
+            int afterFirstEdit = selectionEvents;
+            Assert.True(afterFirstEdit > 0);
+
+            surface.Editor = second;
+
+            Assert.Same(client, surface.ImeClient);
+            Assert.Equal("second", client.SurroundingText);
+            Assert.Equal(new TextSelection(0, 0), client.Selection);
+            int afterSwitch = selectionEvents;
+
+            first.SetSelection(new DocumentSelection(new NodePath(0), 0, 1));
+            Assert.Equal(afterSwitch, selectionEvents);
+            Assert.Equal("second", client.SurroundingText);
+
+            second.SetSelection(new DocumentSelection(new NodePath(0), 0, 3));
+            Assert.True(selectionEvents > afterSwitch);
+            Assert.Equal(new TextSelection(0, 3), client.Selection);
+        }
+        finally
+        {
+            window.Close();
+            first.Dispose();
+            second.Dispose();
+        }
+    }
 }
