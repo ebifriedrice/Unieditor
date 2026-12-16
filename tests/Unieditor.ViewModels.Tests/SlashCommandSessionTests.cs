@@ -79,4 +79,49 @@ public sealed class SlashCommandSessionTests
         Assert.Equal(string.Empty, editor.Slash.Menu.Query);
         Assert.Equal(editor.Slash.Menu.AllItems, editor.Slash.Menu.Items);
     }
+
+    [Fact]
+    public void HandleKeyRoutesNavigationEnterAndEscapeWhileSessionIsOpen()
+    {
+        var navEditor = SlashTestHelpers.EditorAt();
+        navEditor.InsertText("/");
+        navEditor.InsertText("head");
+        Assert.Equal(BlockInsertKind.Heading1, navEditor.Slash.Menu.SelectedItem?.Kind);
+
+        Assert.True(navEditor.HandleKey(new KeyGesture(EditorKey.Down)));
+        Assert.Equal(BlockInsertKind.Heading2, navEditor.Slash.Menu.SelectedItem?.Kind);
+        Assert.True(navEditor.HandleKey(new KeyGesture(EditorKey.Down)));
+        Assert.Equal(BlockInsertKind.Heading3, navEditor.Slash.Menu.SelectedItem?.Kind);
+        Assert.True(navEditor.HandleKey(new KeyGesture(EditorKey.Down)));
+        Assert.Equal(BlockInsertKind.Heading1, navEditor.Slash.Menu.SelectedItem?.Kind);
+        Assert.True(navEditor.HandleKey(new KeyGesture(EditorKey.Up)));
+        Assert.Equal(BlockInsertKind.Heading3, navEditor.Slash.Menu.SelectedItem?.Kind);
+
+        Assert.True(navEditor.HandleKey(new KeyGesture(EditorKey.Escape)));
+
+        Assert.False(navEditor.Slash.IsOpen);
+        Assert.Equal("/head", SlashTestHelpers.BlockText(navEditor.State.Document, new NodePath(0)));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 5)),
+            navEditor.State.Selection);
+
+        Assert.True(navEditor.HandleKey(new KeyGesture(EditorKey.Escape)));
+        Assert.Null(navEditor.State.Selection);
+
+        var enterEditor = SlashTestHelpers.EditorAt();
+        enterEditor.InsertText("/");
+        enterEditor.InsertText("h2");
+        Assert.Equal(BlockInsertKind.Heading2, enterEditor.Slash.Menu.SelectedItem?.Kind);
+
+        Assert.True(enterEditor.HandleKey(new KeyGesture(EditorKey.Enter)));
+
+        Assert.False(enterEditor.Slash.IsOpen);
+        var heading = Assert.Single(enterEditor.State.Document.Root.Children);
+        Assert.Equal(BlockTypes.Heading, heading.Type);
+        Assert.Equal(2, heading.Attributes.GetInt(AttributeKeys.Level));
+        Assert.Equal(string.Empty, heading.Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
+            enterEditor.State.Selection);
+    }
 }
