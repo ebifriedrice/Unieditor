@@ -274,9 +274,9 @@ public sealed class UnieditorThemeTests
         var theme = new UnieditorTheme();
 
         AssertDouble(theme, "UnieditorColumnMinWidth", 96d);
-        AssertDouble(theme, "UneditorColumnSplitterThickness", 2d);
-        AssertBrush(theme, "UneditorColumnSplitterBrush", "#FFD4D3CF", "#FF4A4947");
-        AssertBrush(theme, "UneditorColumnSplitterActiveBrush", "#FF2383E2", "#FF2383E2");
+        AssertDouble(theme, "UnieditorColumnSplitterThickness", 2d);
+        AssertBrush(theme, "UnieditorColumnSplitterBrush", "#FFD4D3CF", "#FF4A4947");
+        AssertBrush(theme, "UnieditorColumnSplitterActiveBrush", "#FF2383E2", "#FF2383E2");
     }
 
     [AvaloniaFact]
