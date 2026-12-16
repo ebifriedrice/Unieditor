@@ -142,6 +142,26 @@ public partial class EditorViewModel
         return SetBlockType(BlockTypes.Quote);
     }
 
+    public bool InsertCodeBlock()
+    {
+        return InsertExtensionBlock(BlockTypes.Code);
+    }
+
+    public bool InsertCallout()
+    {
+        return InsertExtensionBlock(BlockTypes.Callout);
+    }
+
+    private bool InsertExtensionBlock(string type)
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        return BlockCommands.InsertBlockAtSelection(State, type).HasValue;
+    }
+
     public bool ToggleTodo(TodoBlockViewModel? block)
     {
         if (!IsEditable || block is null)
