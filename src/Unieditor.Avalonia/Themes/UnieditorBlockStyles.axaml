@@ -279,6 +279,10 @@
   <Style Selector="controls|ColumnListPanel.column-list-panel">
     <Setter Property="Gap" Value="{DynamicResource UnieditorColumnGap}" />
     <Setter Property="Breakpoint" Value="{DynamicResource UnieditorColumnBreakpoint}" />
+    <Setter Property="MinColumnWidth" Value="{DynamicResource UnieditorColumnMinWidth}" />
+    <Setter Property="SplitterBrush" Value="{DynamicResource UnieditorColumnSplitterBrush}" />
+    <Setter Property="SplitterActiveBrush" Value="{DynamicResource UnieditorColumnSplitterActiveBrush}" />
+    <Setter Property="SplitterThickness" Value="{DynamicResource UnieditorColumnSplitterThickness}" />
   </Style>
 
   <Style Selector="Button.link-card">

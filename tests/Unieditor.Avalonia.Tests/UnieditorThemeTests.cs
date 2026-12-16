@@ -269,6 +269,17 @@ public sealed class UnieditorThemeTests
     }
 
     [AvaloniaFact]
+    public void ThemeProvidesColumnResizeTokens()
+    {
+        var theme = new UnieditorTheme();
+
+        AssertDouble(theme, "UnieditorColumnMinWidth", 96d);
+        AssertDouble(theme, "UneditorColumnSplitterThickness", 2d);
+        AssertBrush(theme, "UneditorColumnSplitterBrush", "#FFD4D3CF", "#FF4A4947");
+        AssertBrush(theme, "UneditorColumnSplitterActiveBrush", "#FF2383E2", "#FF2383E2");
+    }
+
+    [AvaloniaFact]
     public void EmojiFontTokenUsesBundledNotoFamilyWithDefaultFallback()
     {
         var theme = new UnieditorTheme();

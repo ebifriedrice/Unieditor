@@ -6,7 +6,8 @@
              x:Class="Unieditor.Avalonia.Views.ColumnListBlockView"
              x:DataType="blocks:ColumnListBlockViewModel"
              Classes="block-view column-list-block">
-  <ItemsControl Classes="column-list-items"
+  <ItemsControl x:Name="ColumnItems"
+                Classes="column-list-items"
                 ItemsSource="{Binding Columns}">
     <ItemsControl.ItemsPanel>
       <ItemsPanelTemplate>

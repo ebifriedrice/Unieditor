@@ -91,6 +91,37 @@ public partial class EditorViewModel
         return BlockCommands.SetBlockTypeAt(State, path, type, headingLevel);
     }
 
+    /// <summary>
+    /// Stores normalized width shares for the columns of the column list at
+    /// <paramref name="columnListPath"/>. Returns false when the editor is read-only or the
+    /// Core command rejects the path, shape or widths, or when the requested layout is
+    /// already in effect.
+    /// </summary>
+    public bool ResizeColumns(NodePath columnListPath, IReadOnlyList<double> widths)
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        return BlockCommands.ResizeColumns(State, columnListPath, widths);
+    }
+
+    /// <summary>
+    /// Removes stored widths from the columns of the column list at
+    /// <paramref name="columnListPath"/>, returning them to equal shares. Returns false when
+    /// the editor is read-only, the path is invalid, or no column carries a width attribute.
+    /// </summary>
+    public bool ResetColumnWidths(NodePath columnListPath)
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        return BlockCommands.ResetColumnWidths(State, columnListPath);
+    }
+
     private bool TryGetSiblingPath(NodePath path, int offset, out NodePath siblingPath)
     {
         siblingPath = default;
