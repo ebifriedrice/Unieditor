@@ -389,29 +389,27 @@ public sealed class MobileBackTests
     [AvaloniaFact]
     public void BackCancelsTouchDragWithoutMutationAndThenHidesToolbar()
     {
+        var scheduler = new FakeLongPressScheduler();
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(
             ["alpha", "bravo", "charlie"],
             width: 411,
-            height: 740);
+            height: 740,
+            longPressScheduler: scheduler);
         try
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
-            MobileTestSupport.TouchTapPoint(
-                window,
-                view,
-                BlockOverlayTestSupport.BlockCenterInView(view, source));
-            Assert.True(view.IsTouchDragHandleVisible);
-            Assert.True(view.IsMobileToolbarVisible);
-
-            var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, view.TouchDragHandle).Center;
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
             var textsBefore = BlockTexts(editor);
             var undoBefore = editor.State.History.UndoCount;
-            var start = BlockOverlayTestSupport.WindowPoint(view, window, handleCenter);
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
+            var start = BlockOverlayTestSupport.WindowPoint(view, window, startInView);
             var drop = BlockOverlayTestSupport.WindowPoint(view, window, dropPoint);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            Assert.True(view.IsMobileToolbarVisible);
+            Assert.True(scheduler.HasPending);
+            scheduler.Fire();
             window.TouchMove(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
             Assert.True(view.IsBlockDragActive);
@@ -433,7 +431,6 @@ public sealed class MobileBackTests
             Assert.True(view.IsMobileToolbarVisible);
 
             Assert.True(view.HandleBackRequest());
-            Assert.False(view.IsTouchDragHandleVisible);
             Assert.False(view.IsMobileToolbarVisible);
             Assert.False(view.HandleBackRequest());
         }

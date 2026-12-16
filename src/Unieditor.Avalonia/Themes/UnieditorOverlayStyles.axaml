@@ -666,21 +666,6 @@
     <Setter Property="TextWrapping" Value="NoWrap" />
   </Style>
 
-  <Style Selector="Button.touch-drag-handle">
-    <Setter Property="Width" Value="{DynamicResource UnieditorTouchDragHandleSize}" />
-    <Setter Property="Height" Value="{DynamicResource UnieditorTouchDragHandleSize}" />
-    <Setter Property="MinWidth" Value="{DynamicResource UnieditorTouchDragHandleSize}" />
-    <Setter Property="MinHeight" Value="{DynamicResource UnieditorTouchDragHandleSize}" />
-    <Setter Property="Padding" Value="4,0,0,0" />
-    <Setter Property="HorizontalContentAlignment" Value="Left" />
-    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayRowBackgroundBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorGutterForegroundBrush}" />
-  </Style>
-  <Style Selector="Button.touch-drag-handle controls|Icon">
-    <Setter Property="Size" Value="{DynamicResource UnieditorTouchDragHandleIconSize}" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorGutterForegroundBrush}" />
-  </Style>
-
   <Style Selector="Border.drag-ghost">
     <Setter Property="Background" Value="{DynamicResource UnieditorDragGhostBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorDragGhostBorderBrush}" />

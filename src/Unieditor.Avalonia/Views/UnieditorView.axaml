@@ -48,18 +48,6 @@
       <views:SelectionToolbarView x:Name="PART_Toolbar"
                                   Classes="unieditor-toolbar" />
     </Canvas>
-    <Canvas x:Name="PART_TouchDragOverlay"
-            Classes="touch-drag-overlay"
-            IsVisible="False">
-      <Button x:Name="PART_TouchDragHandle"
-              Classes="gutter-button touch-drag-handle"
-              Focusable="False"
-              ToolTip.Tip="Drag to move"
-              AutomationProperties.Name="Drag to move">
-        <controls:Icon Classes="gutter-icon touch-drag-handle-icon"
-                       IconKey="drag-handle" />
-      </Button>
-    </Canvas>
     <Canvas x:Name="PART_DragGhostOverlay"
             Classes="drag-ghost-overlay"
             IsVisible="False"

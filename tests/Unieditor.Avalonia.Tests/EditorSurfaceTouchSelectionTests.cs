@@ -119,66 +119,8 @@ public sealed class EditorSurfaceTouchSelectionTests
         return Assert.Single(surface.GetVisualDescendants().OfType<SelectionHandleOverlay>());
     }
 
-    private sealed class FakeLongPressScheduler : ILongPressScheduler
-    {
-        private Action? _callback;
-
-        public int ScheduleCount { get; private set; }
-
-        public TimeSpan? LastDelay { get; private set; }
-
-        public bool HasPending => _callback is not null;
-
-        public IDisposable Schedule(TimeSpan delay, Action callback)
-        {
-            ScheduleCount++;
-            LastDelay = delay;
-            _callback = callback;
-            return new Subscription(this, callback);
-        }
-
-        public void Fire()
-        {
-            var callback = _callback;
-            _callback = null;
-            callback?.Invoke();
-        }
-
-        private void Cancel(Action callback)
-        {
-            if (ReferenceEquals(_callback, callback))
-            {
-                _callback = null;
-            }
-        }
-
-        private sealed class Subscription : IDisposable
-        {
-            private readonly FakeLongPressScheduler _owner;
-            private readonly Action _callback;
-            private bool _disposed;
-
-            public Subscription(FakeLongPressScheduler owner, Action callback)
-            {
-                _owner = owner;
-                _callback = callback;
-            }
-
-            public void Dispose()
-            {
-                if (_disposed)
-                {
-                    return;
-                }
-
-                _disposed = true;
-                _owner.Cancel(_callback);
-            }
-        }
-    }
-
     [AvaloniaFact]
-    public void LongPressSelectsWordAndShowsHandlesUntilRelease()
+    public void LongPressArmsWithoutSelectionAndSelectsWordOnRelease()
     {
         var scheduler = new FakeLongPressScheduler();
         var editor = TextEditor("hello world");
@@ -192,14 +134,21 @@ public sealed class EditorSurfaceTouchSelectionTests
             Assert.InRange(pressOffset, 6, 10);
             var surfacePoint = InputTestSupport.SurfacePoint(surface, line, local);
             var windowPoint = ToWindow(window, surface, surfacePoint);
+            var initialSelection = editor.Selection;
 
             using var touch = window.TouchBegin(windowPoint, RawInputModifiers.None);
             Assert.True(scheduler.HasPending);
             Assert.Equal(TimeSpan.FromMilliseconds(500), scheduler.LastDelay);
 
             scheduler.Fire();
-            Assert.Equal(new DocumentSelection(new NodePath(0), 6, 11), editor.Selection);
             Assert.False(scheduler.HasPending);
+            Assert.Equal(initialSelection, editor.Selection);
+            Assert.False(surface.TryGetSelectionHandleCenters(out _, out _));
+            Assert.False(OverlayOf(surface).IsVisible);
+
+            window.TouchEnd(touch, windowPoint, RawInputModifiers.None);
+            surface.UpdateLayout();
+            Assert.Equal(new DocumentSelection(new NodePath(0), 6, 11), editor.Selection);
             Assert.True(surface.TryGetSelectionHandleCenters(out var start, out var end));
 
             var caretStart = line.GetCaretRect(6);
@@ -215,11 +164,6 @@ public sealed class EditorSurfaceTouchSelectionTests
 
             var overlay = OverlayOf(surface);
             Assert.True(overlay.IsVisible);
-
-            window.TouchEnd(touch, windowPoint, RawInputModifiers.None);
-            surface.UpdateLayout();
-            Assert.Equal(new DocumentSelection(new NodePath(0), 6, 11), editor.Selection);
-            Assert.True(surface.TryGetSelectionHandleCenters(out _, out _));
             var block = InputTestSupport.BlockAt(editor, 0);
             Assert.Equal(6, block.SelectionStart);
             Assert.Equal(11, block.SelectionEnd);
@@ -233,7 +177,7 @@ public sealed class EditorSurfaceTouchSelectionTests
     }
 
     [AvaloniaFact]
-    public void LongPressDragExtendsAndShrinksFromPressedWord()
+    public void LongPressMoveRequestsBlockDragInsteadOfExtendingSelection()
     {
         var scheduler = new FakeLongPressScheduler();
         var editor = TextEditor("hello world again");
@@ -241,40 +185,46 @@ public sealed class EditorSurfaceTouchSelectionTests
         try
         {
             surface.UpdateLayout();
+            TouchBlockDragRequestedEventArgs? request = null;
+            int requestCount = 0;
+            surface.TouchBlockDragRequested += (_, args) =>
+            {
+                requestCount++;
+                request = args;
+            };
             var line = LineFor(surface, editor, 0);
             var pressLocal = CharLocalPoint(line, 7);
-            var pressPoint = ToWindow(
-                window,
-                surface,
-                InputTestSupport.SurfacePoint(surface, line, pressLocal));
+            var pressSurface = InputTestSupport.SurfacePoint(surface, line, pressLocal);
+            var pressPoint = ToWindow(window, surface, pressSurface);
             using var touch = window.TouchBegin(pressPoint, RawInputModifiers.None);
+            var initialSelection = editor.Selection;
+            Assert.NotNull(initialSelection);
             scheduler.Fire();
-            Assert.Equal(new DocumentSelection(new NodePath(0), 6, 11), editor.Selection);
+            Assert.Equal(initialSelection, editor.Selection);
+            Assert.False(surface.TryGetSelectionHandleCenters(out _, out _));
 
             var leftLocal = CharLocalPoint(line, 2);
-            int leftOffset = line.GetOffsetFromPoint(leftLocal);
-            Assert.True(leftOffset < 6);
             var leftSurface = InputTestSupport.SurfacePoint(surface, line, leftLocal);
             var leftWindow = ToWindow(window, surface, leftSurface);
             window.TouchMove(touch, leftWindow, RawInputModifiers.None);
             surface.UpdateLayout();
-            Assert.Equal(
-                new DocumentSelection(new NodePath(0), leftOffset, 11),
-                editor.Selection);
-            Assert.True(surface.TryGetSelectionHandleCenters(out _, out _));
 
-            var rightLocal = CharLocalPoint(line, 15);
-            int rightOffset = line.GetOffsetFromPoint(rightLocal);
-            Assert.True(rightOffset > 11);
-            var rightSurface = InputTestSupport.SurfacePoint(surface, line, rightLocal);
-            var rightWindow = ToWindow(window, surface, rightSurface);
-            window.TouchMove(touch, rightWindow, RawInputModifiers.None);
-            window.TouchEnd(touch, rightWindow, RawInputModifiers.None);
+            Assert.Equal(1, requestCount);
+            Assert.NotNull(request);
+            Assert.Same(InputTestSupport.BlockAt(editor, 0), request!.Block);
+            Assert.Equal(pressSurface.X, request.PressPointInSurface.X, 2);
+            Assert.Equal(pressSurface.Y, request.PressPointInSurface.Y, 2);
+            Assert.Equal(leftSurface.X, request.CurrentPointInSurface.X, 2);
+            Assert.Equal(leftSurface.Y, request.CurrentPointInSurface.Y, 2);
+            Assert.False(request.Handled);
+            Assert.Equal(initialSelection, editor.Selection);
+            Assert.False(surface.TryGetSelectionHandleCenters(out _, out _));
+
+            window.TouchEnd(touch, leftWindow, RawInputModifiers.None);
             surface.UpdateLayout();
-            Assert.Equal(
-                new DocumentSelection(new NodePath(0), 6, rightOffset),
-                editor.Selection);
-            Assert.True(surface.TryGetSelectionHandleCenters(out _, out _));
+            Assert.Equal(initialSelection, editor.Selection);
+            Assert.False(surface.TryGetSelectionHandleCenters(out _, out _));
+            Assert.Equal(1, requestCount);
         }
         finally
         {
@@ -284,7 +234,7 @@ public sealed class EditorSurfaceTouchSelectionTests
     }
 
     [AvaloniaFact]
-    public void LongPressDragExtendsSelectionAcrossBlocks()
+    public void LongPressMoveAcrossBlocksDoesNotExtendSelection()
     {
         var scheduler = new FakeLongPressScheduler();
         var document = BlockTestSupport.Page(
@@ -295,6 +245,8 @@ public sealed class EditorSurfaceTouchSelectionTests
         try
         {
             surface.UpdateLayout();
+            TouchBlockDragRequestedEventArgs? request = null;
+            surface.TouchBlockDragRequested += (_, args) => request = args;
             var firstLine = LineFor(surface, editor, 0);
             var secondLine = LineFor(surface, editor, 1);
             var pressPoint = ToWindow(
@@ -302,30 +254,32 @@ public sealed class EditorSurfaceTouchSelectionTests
                 surface,
                 InputTestSupport.SurfacePoint(surface, firstLine, CharLocalPoint(firstLine, 2)));
             using var touch = window.TouchBegin(pressPoint, RawInputModifiers.None);
+            var initialSelection = editor.Selection;
+            var firstBlock = InputTestSupport.BlockAt(editor, 0);
+            var secondBlock = InputTestSupport.BlockAt(editor, 1);
+            var firstStart = firstBlock.SelectionStart;
+            var firstEnd = firstBlock.SelectionEnd;
+            var secondStart = secondBlock.SelectionStart;
+            var secondEnd = secondBlock.SelectionEnd;
             scheduler.Fire();
-            Assert.Equal(new DocumentSelection(new NodePath(0), 0, 5), editor.Selection);
+            Assert.Equal(initialSelection, editor.Selection);
 
             var secondLocal = CharLocalPoint(secondLine, 3);
-            int secondOffset = secondLine.GetOffsetFromPoint(secondLocal);
-            Assert.True(secondOffset > 0);
             var secondSurface = InputTestSupport.SurfacePoint(surface, secondLine, secondLocal);
             var secondWindow = ToWindow(window, surface, secondSurface);
             window.TouchMove(touch, secondWindow, RawInputModifiers.None);
             window.TouchEnd(touch, secondWindow, RawInputModifiers.None);
             surface.UpdateLayout();
 
-            Assert.NotNull(editor.Selection);
-            Assert.Equal(new DocumentPosition(new NodePath(0), 0), editor.Selection!.Start);
-            Assert.Equal(new DocumentPosition(new NodePath(1), secondOffset), editor.Selection.End);
-            Assert.False(editor.Selection.IsCollapsed);
-            Assert.True(surface.TryGetSelectionHandleCenters(out _, out _));
-
-            var first = InputTestSupport.BlockAt(editor, 0);
-            var second = InputTestSupport.BlockAt(editor, 1);
-            Assert.Equal(0, first.SelectionStart);
-            Assert.Equal(11, first.SelectionEnd);
-            Assert.Equal(0, second.SelectionStart);
-            Assert.Equal(secondOffset, second.SelectionEnd);
+            Assert.NotNull(request);
+            Assert.Same(firstBlock, request!.Block);
+            Assert.Equal(initialSelection, editor.Selection);
+            Assert.True(editor.Selection!.IsCollapsed);
+            Assert.False(surface.TryGetSelectionHandleCenters(out _, out _));
+            Assert.Equal(firstStart, InputTestSupport.BlockAt(editor, 0).SelectionStart);
+            Assert.Equal(firstEnd, InputTestSupport.BlockAt(editor, 0).SelectionEnd);
+            Assert.Equal(secondStart, InputTestSupport.BlockAt(editor, 1).SelectionStart);
+            Assert.Equal(secondEnd, InputTestSupport.BlockAt(editor, 1).SelectionEnd);
         }
         finally
         {

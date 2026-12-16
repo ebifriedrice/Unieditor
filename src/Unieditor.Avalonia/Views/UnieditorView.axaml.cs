@@ -50,7 +50,6 @@ public partial class UnieditorView : UserControl
     private const double GutterDragThreshold = 4d;
     private const double DragAutoScrollEdge = 28d;
     private const double DragAutoScrollStep = 24d;
-    private const double TouchDragHandleInset = 2d;
     private const double DragGhostViewportInset = 8d;
     private const double ActionsMenuGap = 4d;
     private const double ActionsMenuViewportInset = 8d;
@@ -95,10 +94,7 @@ public partial class UnieditorView : UserControl
     private BlockViewModel? _dragTarget;
     private bool _dragTargetBefore;
     private bool _dragIsTouch;
-    private BlockViewModel? _touchDragBlock;
-    private bool _touchInputActive;
-    private bool _touchDragHandleVisible;
-    private bool _isUpdatingTouchDragHandle;
+    private bool _acquiringDragCapture;
     private Point _lastPointerPoint;
     private PointerType _lastPointerType = PointerType.Mouse;
     private bool _hasPointerPoint;
@@ -132,12 +128,7 @@ public partial class UnieditorView : UserControl
             OnGutterPlusPointerPressed,
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
-        PART_TouchDragHandle.AddHandler(
-            PointerPressedEvent,
-            OnTouchDragHandlePointerPressed,
-            RoutingStrategies.Tunnel,
-            handledEventsToo: true);
-        PART_TouchDragHandle.PointerCaptureLost += OnDragPointerCaptureLost;
+        PART_Surface.TouchBlockDragRequested += OnSurfaceTouchBlockDragRequested;
         PART_Surface.AddHandler(
             PointerPressedEvent,
             OnSurfacePointerPressed,
@@ -245,20 +236,11 @@ public partial class UnieditorView : UserControl
 
     public Border DropIndicator => PART_DropIndicator;
 
-    public Canvas TouchDragHandleOverlay => PART_TouchDragOverlay;
-
-    public Button TouchDragHandle => PART_TouchDragHandle;
-
     public Canvas DragGhostOverlay => PART_DragGhostOverlay;
 
     public Border DragGhost => PART_DragGhost;
 
     public TextBlock DragGhostText => PART_DragGhostText;
-
-    public bool IsTouchDragHandleVisible =>
-        _touchDragHandleVisible && PART_TouchDragOverlay.IsVisible;
-
-    public BlockViewModel? TouchDragHandleBlock => _touchDragBlock;
 
     public bool IsDragGhostVisible => PART_DragGhostOverlay.IsVisible;
 
@@ -364,9 +346,6 @@ public partial class UnieditorView : UserControl
             return false;
         }
 
-        _touchInputActive = false;
-        HideTouchDragHandleCore();
-
         if (_mobileSheetOpen)
         {
             HideMobileSheetCore(focusEditor: true);
@@ -471,9 +450,6 @@ public partial class UnieditorView : UserControl
             var oldEditor = change.GetOldValue<EditorViewModel?>();
             var editor = change.GetNewValue<EditorViewModel?>();
             var wasSlashMenu = _menuFromSlash;
-            _touchDragBlock = null;
-            _touchInputActive = false;
-            HideTouchDragHandleCore();
             CancelDrag(releaseCapture: true, hideGutter: false);
             HideActionsMenuCore();
             HideGutterCore();
@@ -501,7 +477,6 @@ public partial class UnieditorView : UserControl
             RequestBlockInsertMenuPositionUpdate();
             RequestGutterPositionUpdate();
             RequestActionsMenuPositionUpdate();
-            RequestTouchDragHandleUpdate();
         }
         else if (change.Property == ViewRegistryProperty)
         {
@@ -528,7 +503,6 @@ public partial class UnieditorView : UserControl
         RequestBlockInsertMenuPositionUpdate();
         RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
-        RequestTouchDragHandleUpdate();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -542,9 +516,6 @@ public partial class UnieditorView : UserControl
         PART_InsertMenu.SizeChanged -= OnInsertMenuSizeChanged;
         PART_InsertMenu.LayoutUpdated -= OnInsertMenuLayoutUpdated;
         SizeChanged -= OnViewSizeChanged;
-        _touchInputActive = false;
-        _touchDragBlock = null;
-        HideTouchDragHandleCore();
         CancelDrag(releaseCapture: true, hideGutter: false);
         HideActionsMenuCore();
         HideGutterCore();
@@ -653,7 +624,6 @@ public partial class UnieditorView : UserControl
         HandleEditorStateChangedForGutterAndActions();
         RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
-        RequestTouchDragHandleUpdate();
         HandleMobileEditorStateChanged();
     }
 
@@ -676,15 +646,9 @@ public partial class UnieditorView : UserControl
                 HideActionsMenuCore();
             }
 
-            _touchDragBlock = null;
             CancelDrag(releaseCapture: true, hideGutter: false);
             HideGutterCore();
-            HideTouchDragHandleCore();
             CloseMobileOverlaysForReadOnly();
-        }
-        else
-        {
-            RequestTouchDragHandleUpdate();
         }
 
         UpdateMobileToolbarVisibility();
@@ -734,8 +698,6 @@ public partial class UnieditorView : UserControl
                     HideBlockInsertMenuCore();
                     RefreshGutterFromLastPointer();
                 }
-
-                RequestTouchDragHandleUpdate();
             }
 
             return;
@@ -770,7 +732,6 @@ public partial class UnieditorView : UserControl
         RequestBlockInsertMenuPositionUpdate();
         RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
-        RequestTouchDragHandleUpdate();
     }
 
     private void OnSurfaceSizeChanged(object? sender, SizeChangedEventArgs e)
@@ -779,7 +740,6 @@ public partial class UnieditorView : UserControl
         RequestBlockInsertMenuPositionUpdate();
         RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
-        RequestTouchDragHandleUpdate();
     }
 
     private void OnViewSizeChanged(object? sender, SizeChangedEventArgs e)
@@ -787,7 +747,6 @@ public partial class UnieditorView : UserControl
         RequestBlockInsertMenuPositionUpdate();
         RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
-        RequestTouchDragHandleUpdate();
     }
 
     private void OnToolbarSizeChanged(object? sender, SizeChangedEventArgs e)
@@ -816,7 +775,6 @@ public partial class UnieditorView : UserControl
         RequestBlockInsertMenuPositionUpdate();
         RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
-        RequestTouchDragHandleUpdate();
         if (_dragIsTouch && _dragActive && _hasPointerPoint)
         {
             UpdateDragGhost(_lastPointerPoint);
@@ -906,7 +864,6 @@ public partial class UnieditorView : UserControl
         }
 
         HideGutterCore();
-        HideTouchDragHandleCore();
         if (_menuOpen && _menuFromSlash && ReferenceEquals(_activeMenu, slash.Menu))
         {
             _menuOnChosen = item => ExecuteSlashItem(editor, item);
@@ -971,7 +928,6 @@ public partial class UnieditorView : UserControl
         _menuOpen = true;
         PART_InsertMenu.Menu = menu;
         PART_MenuOverlay.IsVisible = true;
-        HideTouchDragHandleCore();
         RequestBlockInsertMenuPositionUpdate();
     }
 
@@ -988,7 +944,6 @@ public partial class UnieditorView : UserControl
         PART_MenuOverlay.IsVisible = false;
         PART_InsertMenu.Menu = null;
         ClearMenuSizeConstraints();
-        RequestTouchDragHandleUpdate();
     }
 
     private void UnsubscribeActiveMenu()
@@ -1411,7 +1366,6 @@ public partial class UnieditorView : UserControl
 
         e.Handled = true;
         PART_Surface.Focus();
-        HideTouchDragHandleCore();
         _dragPointer = e.Pointer;
         _dragSource = block;
         _dragPressPoint = current.Position;
@@ -1422,7 +1376,7 @@ public partial class UnieditorView : UserControl
         e.Pointer.Capture(PART_GutterDragHandle);
     }
 
-    private void OnTouchDragHandlePointerPressed(object? sender, PointerPressedEventArgs e)
+    private void OnSurfaceTouchBlockDragRequested(object? sender, TouchBlockDragRequestedEventArgs e)
     {
         if (_dragPointer is not null)
         {
@@ -1430,47 +1384,57 @@ public partial class UnieditorView : UserControl
         }
 
         var editor = Editor;
-        var block = _touchDragBlock;
         if (editor is null ||
-            block is null ||
             !editor.IsEditable ||
             editor.Slash.IsOpen ||
             _menuOpen ||
-            _actionsMenuOpen)
+            _actionsMenuOpen ||
+            !IsBlockStillPresent(e.Block, editor) ||
+            !EditorSurface.IsHandleEligible(e.Block))
         {
             return;
         }
 
-        var current = e.GetCurrentPoint(this);
-        if (e.Pointer.Type != PointerType.Touch ||
-            !current.Properties.IsLeftButtonPressed ||
-            !e.Pointer.IsPrimary)
-        {
-            return;
-        }
-
-        if (!IsBlockStillPresent(block, editor) || !EditorSurface.IsHandleEligible(block))
+        var pressInView = PART_Surface.TranslatePoint(e.PressPointInSurface, this);
+        var currentInView = PART_Surface.TranslatePoint(e.CurrentPointInSurface, this);
+        if (pressInView is null || currentInView is null)
         {
             return;
         }
 
         e.Handled = true;
-        e.PreventGestureRecognition();
-        PART_Surface.Focus();
         HideGutterCore();
-        HideTouchDragHandleCore();
-        _touchInputActive = true;
-        _lastPointerPoint = current.Position;
+        PART_Surface.Focus();
+        _lastPointerPoint = currentInView.Value;
         _lastPointerType = PointerType.Touch;
         _hasPointerPoint = true;
         _dragPointer = e.Pointer;
-        _dragSource = block;
-        _dragPressPoint = current.Position;
-        _dragActive = false;
+        _dragSource = e.Block;
+        _dragPressPoint = pressInView.Value;
+        _dragActive = true;
         _dragTarget = null;
         _dragTargetBefore = false;
         _dragIsTouch = true;
-        e.Pointer.Capture(PART_TouchDragHandle);
+        _acquiringDragCapture = true;
+        try
+        {
+            e.Pointer.Capture(this);
+        }
+        finally
+        {
+            _acquiringDragCapture = false;
+        }
+
+        BeginDragVisuals();
+        if (_dragPointer is null)
+        {
+            return;
+        }
+
+        ApplyDragCursorState();
+        PerformDragAutoScroll(currentInView.Value);
+        UpdateDragTarget(currentInView.Value);
+        UpdateDragGhost(currentInView.Value);
     }
 
     private void OnSurfacePointerPressed(object? sender, PointerPressedEventArgs e)
@@ -1525,49 +1489,21 @@ public partial class UnieditorView : UserControl
 
         if (e.Pointer.Type != PointerType.Touch)
         {
-            _touchInputActive = false;
             PART_Surface.NotifyNonTouchInput();
-            HideTouchDragHandleCore();
             return;
         }
 
-        if (IsTouchDragHandleSource(e.Source))
+        if (_dragPointer is not null)
         {
             return;
         }
-
-        _touchInputActive = true;
-        if (_dragPointer is not null || !IsSurfaceSource(e.Source))
-        {
-            return;
-        }
-
-        if (TryTranslatePointToSurface(pointInView, out var pointInSurface) &&
-            PART_Surface.HitTestBlock(pointInSurface) is { } hit &&
-            IsBlockStillPresent(hit, Editor) &&
-            EditorSurface.IsHandleEligible(hit))
-        {
-            _touchDragBlock = hit;
-        }
-        else
-        {
-            _touchDragBlock = null;
-        }
-
-        RequestTouchDragHandleUpdate();
     }
 
     private void OnRootPointerMoved(object? sender, PointerEventArgs e)
     {
         if (e.Pointer.Type != PointerType.Touch)
         {
-            _touchInputActive = false;
             PART_Surface.NotifyNonTouchInput();
-            HideTouchDragHandleCore();
-        }
-        else
-        {
-            _touchInputActive = true;
         }
 
         var pointInView = e.GetPosition(this);
@@ -1582,6 +1518,11 @@ public partial class UnieditorView : UserControl
 
         if (_dragPointer is not null && ReferenceEquals(e.Pointer, _dragPointer))
         {
+            if (_dragIsTouch)
+            {
+                e.PreventGestureRecognition();
+            }
+
             HandleDragPointerMoved(e, pointInView);
             return;
         }
@@ -1598,6 +1539,11 @@ public partial class UnieditorView : UserControl
     {
         if (_dragPointer is not null && ReferenceEquals(e.Pointer, _dragPointer))
         {
+            if (_dragIsTouch)
+            {
+                e.PreventGestureRecognition();
+            }
+
             HandleDragPointerReleased(e);
         }
     }
@@ -1613,8 +1559,6 @@ public partial class UnieditorView : UserControl
         PART_Surface.NotifyNonTouchInput();
         if (e.Key != Key.Escape)
         {
-            _touchInputActive = false;
-            HideTouchDragHandleCore();
             return;
         }
 
@@ -1630,8 +1574,6 @@ public partial class UnieditorView : UserControl
             return;
         }
 
-        _touchInputActive = false;
-        HideTouchDragHandleCore();
         if (_mobileSheetOpen)
         {
             e.Handled = true;
@@ -2498,11 +2440,6 @@ public partial class UnieditorView : UserControl
             CancelDrag(releaseCapture: true, hideGutter: true);
         }
 
-        if (_touchDragBlock is not null && !IsBlockStillPresent(_touchDragBlock, editor))
-        {
-            _touchDragBlock = null;
-        }
-
         if (_hoveredBlock is not null && !IsBlockStillPresent(_hoveredBlock, editor))
         {
             HideGutterCore();
@@ -2551,7 +2488,6 @@ public partial class UnieditorView : UserControl
         _actionsAnchorOverride = pointerAnchorInView;
         _actionsMenuOpen = true;
         PART_ActionsMenuOverlay.IsVisible = true;
-        HideTouchDragHandleCore();
         PART_ActionsMenu.Open(editor, block);
         RequestActionsMenuPositionUpdate();
         PART_ActionsMenu.SearchBox.Focus();
@@ -2577,7 +2513,6 @@ public partial class UnieditorView : UserControl
         }
 
         PART_ActionsMenu?.Close();
-        RequestTouchDragHandleUpdate();
     }
 
     private bool TryGetActionsMenuAnchor(out Rect anchor)
@@ -2863,7 +2798,6 @@ public partial class UnieditorView : UserControl
 
         ClearDropIndicator();
         HideGutterCore();
-        HideTouchDragHandleCore();
         if (_dragIsTouch)
         {
             PrepareDragGhost(source);
@@ -3018,13 +2952,7 @@ public partial class UnieditorView : UserControl
         ClearDragState(releaseCapture: true);
         if (!wasActive)
         {
-            if (wasTouch)
-            {
-                RequestTouchDragHandleUpdate();
-                return;
-            }
-
-            if (source is not null && Editor is not null)
+            if (!wasTouch && source is not null && Editor is not null)
             {
                 OpenActionsMenu(source);
             }
@@ -3043,19 +2971,9 @@ public partial class UnieditorView : UserControl
             editor.MoveBlock(source.Path, target.Path, before);
         }
 
-        if (wasTouch && editor is not null)
-        {
-            _touchDragBlock = ResolveTouchBlockAfterDrop(source, editor);
-        }
-
         if (editor is not null)
         {
             FocusEditor();
-        }
-
-        if (wasTouch)
-        {
-            RequestTouchDragHandleUpdate();
         }
     }
 
@@ -3071,16 +2989,10 @@ public partial class UnieditorView : UserControl
             return;
         }
 
-        var hadTouch = _dragIsTouch;
         ClearDragState(releaseCapture);
         if (hideGutter)
         {
             HideGutterCore();
-        }
-
-        if (hadTouch)
-        {
-            RequestTouchDragHandleUpdate();
         }
     }
 
@@ -3106,195 +3018,12 @@ public partial class UnieditorView : UserControl
         if (releaseCapture &&
             pointer is not null &&
             (ReferenceEquals(pointer.Captured, PART_GutterDragHandle) ||
-             ReferenceEquals(pointer.Captured, PART_TouchDragHandle)))
+             ReferenceEquals(pointer.Captured, this)))
         {
             pointer.Capture(null);
         }
 
         ApplyDragCursorState();
-    }
-
-
-    private bool IsTouchDragHandleSource(object? source)
-    {
-        if (source is not Visual visual)
-        {
-            return false;
-        }
-
-        for (Visual? current = visual;
-             current is not null && !ReferenceEquals(current, this);
-             current = current.GetVisualParent())
-        {
-            if (ReferenceEquals(current, PART_TouchDragHandle))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private bool IsSurfaceSource(object? source)
-    {
-        if (source is not Visual visual)
-        {
-            return false;
-        }
-
-        for (Visual? current = visual;
-             current is not null && !ReferenceEquals(current, this);
-             current = current.GetVisualParent())
-        {
-            if (ReferenceEquals(current, PART_Surface))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void RequestTouchDragHandleUpdate()
-    {
-        if (!_isAttached || _isUpdatingTouchDragHandle)
-        {
-            return;
-        }
-
-        _isUpdatingTouchDragHandle = true;
-        try
-        {
-            UpdateTouchDragHandle();
-        }
-        finally
-        {
-            _isUpdatingTouchDragHandle = false;
-        }
-    }
-
-    private void UpdateTouchDragHandle()
-    {
-        var editor = Editor;
-        var block = _touchDragBlock;
-        if (block is not null && !IsBlockStillPresent(block, editor))
-        {
-            _touchDragBlock = null;
-            block = null;
-        }
-
-        if (editor is null ||
-            block is null ||
-            !_isAttached ||
-            !_touchInputActive ||
-            !editor.IsEditable ||
-            editor.Slash.IsOpen ||
-            _menuOpen ||
-            _actionsMenuOpen ||
-            _dragPointer is not null ||
-            _dragActive ||
-            HasActiveTouchTextSelection() ||
-            !EditorSurface.IsHandleEligible(block) ||
-            !TryGetTouchDragHandleGeometry(block, out var rect))
-        {
-            HideTouchDragHandleCore();
-            return;
-        }
-
-        if (double.IsNaN(Canvas.GetLeft(PART_TouchDragHandle)) ||
-            Math.Abs(Canvas.GetLeft(PART_TouchDragHandle) - rect.Left) > PositionEpsilon)
-        {
-            Canvas.SetLeft(PART_TouchDragHandle, rect.Left);
-        }
-
-        if (double.IsNaN(Canvas.GetTop(PART_TouchDragHandle)) ||
-            Math.Abs(Canvas.GetTop(PART_TouchDragHandle) - rect.Top) > PositionEpsilon)
-        {
-            Canvas.SetTop(PART_TouchDragHandle, rect.Top);
-        }
-
-        if (!PART_TouchDragOverlay.IsVisible)
-        {
-            PART_TouchDragOverlay.IsVisible = true;
-        }
-
-        _touchDragHandleVisible = true;
-    }
-
-    private void HideTouchDragHandleCore()
-    {
-        _touchDragHandleVisible = false;
-        if (PART_TouchDragOverlay is not null && PART_TouchDragOverlay.IsVisible)
-        {
-            PART_TouchDragOverlay.IsVisible = false;
-        }
-    }
-
-    private bool HasActiveTouchTextSelection()
-    {
-        return PART_Surface.IsTouchSelectionActive &&
-            PART_Surface.Editor?.Selection is { IsCollapsed: false };
-    }
-
-    private bool TryGetTouchDragHandleGeometry(BlockViewModel block, out Rect rectInView)
-    {
-        rectInView = default;
-        if (!TryGetBlockRectInView(block, out var blockRect))
-        {
-            return false;
-        }
-
-        if (!TryGetSurfaceViewportInView(out var viewport))
-        {
-            viewport = new Rect(0d, 0d, Bounds.Width, Bounds.Height);
-        }
-
-        if (viewport.Width <= 0d || viewport.Height <= 0d)
-        {
-            return false;
-        }
-
-        if (blockRect.Bottom <= viewport.Top || blockRect.Top >= viewport.Bottom)
-        {
-            return false;
-        }
-
-        PART_TouchDragHandle.Measure(Size.Infinity);
-        double width = PART_TouchDragHandle.DesiredSize.Width > 0d
-            ? PART_TouchDragHandle.DesiredSize.Width
-            : 34d;
-        double height = PART_TouchDragHandle.DesiredSize.Height > 0d
-            ? PART_TouchDragHandle.DesiredSize.Height
-            : 34d;
-        double minLeft = Math.Max(0d, viewport.Left + TouchDragHandleInset);
-        double maxLeft = Math.Max(minLeft, viewport.Right - width - TouchDragHandleInset);
-        double left = Math.Clamp(
-            Math.Max(minLeft, blockRect.Left - width),
-            minLeft,
-            maxLeft);
-        double minTop = Math.Max(0d, viewport.Top + TouchDragHandleInset);
-        double maxTop = Math.Max(minTop, viewport.Bottom - height - TouchDragHandleInset);
-        double top = Math.Clamp(blockRect.Top + TouchDragHandleInset, minTop, maxTop);
-        rectInView = new Rect(left, top, width, height);
-        return true;
-    }
-
-    private BlockViewModel? ResolveTouchBlockAfterDrop(BlockViewModel? source, EditorViewModel editor)
-    {
-        if (source is not null && IsBlockStillPresent(source, editor))
-        {
-            return source;
-        }
-
-        var selection = editor.Selection;
-        if (selection is not null &&
-            editor.TryFindBlock(selection.Start.Path, out var selected) &&
-            EditorSurface.IsHandleEligible(selected))
-        {
-            return selected;
-        }
-
-        return null;
     }
 
     private void PrepareDragGhost(BlockViewModel block)
@@ -3411,8 +3140,32 @@ public partial class UnieditorView : UserControl
             return;
         }
 
-        double maxWidth = Math.Max(0d, Bounds.Width - DragGhostViewportInset * 2d);
-        double maxHeight = Math.Max(0d, Bounds.Height - DragGhostViewportInset * 2d);
+        double areaWidth = overlay.Bounds.Width;
+        double areaHeight = overlay.Bounds.Height;
+        if (areaWidth <= 0d || areaHeight <= 0d)
+        {
+            areaWidth = PART_Surface.Bounds.Width;
+            areaHeight = PART_Surface.Bounds.Height;
+        }
+
+        if (areaWidth <= 0d || areaHeight <= 0d)
+        {
+            areaWidth = Bounds.Width;
+            areaHeight = Bounds.Height;
+        }
+
+        if (areaWidth <= 0d || areaHeight <= 0d)
+        {
+            HideDragGhost();
+            return;
+        }
+
+        var origin = overlay.TranslatePoint(default, this)
+            ?? PART_Surface.TranslatePoint(default, this)
+            ?? default;
+        var pointInOverlay = new Point(pointInView.X - origin.X, pointInView.Y - origin.Y);
+        double maxWidth = Math.Max(0d, areaWidth - DragGhostViewportInset * 2d);
+        double maxHeight = Math.Max(0d, areaHeight - DragGhostViewportInset * 2d);
         if (Math.Abs(ghost.MaxWidth - maxWidth) > PositionEpsilon)
         {
             ghost.MaxWidth = maxWidth;
@@ -3443,10 +3196,10 @@ public partial class UnieditorView : UserControl
 
         double minX = DragGhostViewportInset;
         double minY = DragGhostViewportInset;
-        double maxX = Math.Max(minX, Bounds.Width - DragGhostViewportInset - width);
-        double maxY = Math.Max(minY, Bounds.Height - DragGhostViewportInset - height);
-        double x = Math.Clamp(pointInView.X - width / 2d, minX, maxX);
-        double y = Math.Clamp(pointInView.Y - height / 2d, minY, maxY);
+        double maxX = Math.Max(minX, areaWidth - DragGhostViewportInset - width);
+        double maxY = Math.Max(minY, areaHeight - DragGhostViewportInset - height);
+        double x = Math.Clamp(pointInOverlay.X - width / 2d, minX, maxX);
+        double y = Math.Clamp(pointInOverlay.Y - height / 2d, minY, maxY);
         if (double.IsNaN(Canvas.GetLeft(ghost)) ||
             Math.Abs(Canvas.GetLeft(ghost) - x) > PositionEpsilon)
         {
@@ -3471,6 +3224,24 @@ public partial class UnieditorView : UserControl
     private void OnDragPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
         if (_dragPointer is null || !ReferenceEquals(e.Pointer, _dragPointer))
+        {
+            return;
+        }
+
+        CancelDrag(releaseCapture: false, hideGutter: true);
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (_acquiringDragCapture ||
+            _dragPointer is null ||
+            !ReferenceEquals(e.Pointer, _dragPointer))
+        {
+            return;
+        }
+
+        if (e.Source is Visual source && !ReferenceEquals(source, this))
         {
             return;
         }

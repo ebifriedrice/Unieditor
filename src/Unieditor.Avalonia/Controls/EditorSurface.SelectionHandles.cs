@@ -318,7 +318,7 @@ public partial class EditorSurface
     private void ResetTouchSelectionState()
     {
         CancelLongPressTimer();
-        _longPressBaseSelection = null;
+        _longPressBlock = null;
         _touchSelectionActive = false;
         HideSelectionHandles();
     }

@@ -24,7 +24,8 @@ internal static class BlockOverlayTestSupport
         string[] lines,
         double width = 800,
         double height = 600,
-        ResourceDictionary? overrides = null)
+        ResourceDictionary? overrides = null,
+        ILongPressScheduler? longPressScheduler = null)
     {
         var nodes = new Node[lines.Length];
         for (var i = 0; i < lines.Length; i++)
@@ -34,7 +35,7 @@ internal static class BlockOverlayTestSupport
 
         var document = BlockTestSupport.Page(nodes);
         var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 0);
-        var view = new UnieditorView { Editor = editor };
+        var view = CreateView(editor, longPressScheduler);
         var window = TestThemeSupport.ShowView(view, width, height, overrides);
         window.UpdateLayout();
         InputTestSupport.FocusSurface(view.Surface);
@@ -47,14 +48,26 @@ internal static class BlockOverlayTestSupport
         int offset = 0,
         double width = 800,
         double height = 600,
-        ResourceDictionary? overrides = null)
+        ResourceDictionary? overrides = null,
+        ILongPressScheduler? longPressScheduler = null)
     {
         var editor = BlockTestSupport.EditorAt(document, selectionPath, offset);
-        var view = new UnieditorView { Editor = editor };
+        var view = CreateView(editor, longPressScheduler);
         var window = TestThemeSupport.ShowView(view, width, height, overrides);
         window.UpdateLayout();
         InputTestSupport.FocusSurface(view.Surface);
         return (window, view, editor);
+    }
+
+    private static UnieditorView CreateView(EditorViewModel editor, ILongPressScheduler? longPressScheduler)
+    {
+        var view = new UnieditorView { Editor = editor };
+        if (longPressScheduler is not null)
+        {
+            view.Surface.SetLongPressScheduler(longPressScheduler);
+        }
+
+        return view;
     }
 
     public static Rect BlockRectInView(UnieditorView view, BlockViewModel block)
