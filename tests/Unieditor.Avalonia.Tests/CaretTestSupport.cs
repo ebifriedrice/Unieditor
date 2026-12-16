@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Core.Documents;
@@ -31,6 +32,7 @@ internal static class CaretTestSupport
         editor ??= TextEditor();
         var scheduler = new FakeCaretBlinkScheduler();
         var (window, surface) = InputTestSupport.ShowEditor(editor, caretBlinkScheduler: scheduler);
+        Dispatcher.UIThread.RunJobs();
         return (window, surface, scheduler, editor);
     }
 
