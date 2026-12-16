@@ -1,0 +1,36 @@
+<!--
+  Control themes for Unieditor controls. Include as a style after merging the token dictionary:
+
+      <Application.Resources>
+        <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
+      </Application.Resources>
+      <Application.Styles>
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml" />
+      </Application.Styles>
+
+  The token resources are referenced with DynamicResource so runtime theme changes and
+  consumer overrides propagate to existing controls.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Unieditor.Avalonia.Controls">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ControlTheme x:Key="{x:Type controls:RichTextLine}" TargetType="controls:RichTextLine">
+        <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource UnieditorBodyFontSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
+        <Setter Property="BoldFontWeight" Value="{DynamicResource UnieditorBoldFontWeight}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource UnieditorSelectionBrush}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource UnieditorCaretBrush}" />
+        <Setter Property="CompositionBrush" Value="{DynamicResource UnieditorCompositionBrush}" />
+        <Setter Property="CaretWidth" Value="{DynamicResource UnieditorCaretWidth}" />
+        <Setter Property="LinkBrush" Value="{DynamicResource UnieditorLinkBrush}" />
+        <Setter Property="CodeFontFamily" Value="{DynamicResource UnieditorCodeFontFamily}" />
+        <Setter Property="CodeFontSize" Value="{DynamicResource UnieditorCodeFontSize}" />
+        <Setter Property="CodeBackgroundBrush" Value="{DynamicResource UnieditorCodeBackgroundBrush}" />
+        <Setter Property="CodeForegroundBrush" Value="{DynamicResource UnieditorCodeForegroundBrush}" />
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>
