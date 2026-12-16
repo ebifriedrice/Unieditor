@@ -172,7 +172,7 @@ public sealed class SelectionToolbarViewTests
                 Assert.Contains(expected.Shortcut, ToolTip.GetTip(button) as string);
                 var icon = IconOf(button);
                 Assert.Equal(expected.IconKey, icon.IconKey);
-                Assert.True(icon.ResolvedGeometry is not null || icon.ResolvedGlyph is not null);
+                Assert.NotNull(icon.ResolvedGeometry);
                 Assert.True(icon.Bounds.Width > 0d && icon.Bounds.Height > 0d);
                 Assert.Equal(30d, button.Bounds.Width, 1);
                 Assert.Equal(30d, button.Bounds.Height, 1);
@@ -186,7 +186,7 @@ public sealed class SelectionToolbarViewTests
                          IconOf(colorButton),
                      })
             {
-                Assert.True(icon.ResolvedGeometry is not null || icon.ResolvedGlyph is not null);
+                Assert.NotNull(icon.ResolvedGeometry);
             }
 
             var boldButton = FormatButton(view, "bold");
@@ -312,7 +312,7 @@ public sealed class SelectionToolbarViewTests
                 Assert.Equal(item.Label, ToolTip.GetTip(button));
                 var icon = IconOf(button);
                 Assert.Equal(item.IconKey, icon.IconKey);
-                Assert.True(icon.ResolvedGeometry is not null || icon.ResolvedGlyph is not null);
+                Assert.NotNull(icon.ResolvedGeometry);
                 var check = button.GetVisualDescendants()
                     .OfType<Icon>()
                     .Single(candidate => candidate.Classes.Contains("menu-check"));
