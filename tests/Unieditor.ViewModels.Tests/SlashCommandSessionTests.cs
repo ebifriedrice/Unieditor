@@ -124,4 +124,42 @@ public sealed class SlashCommandSessionTests
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
             enterEditor.State.Selection);
     }
+
+    [Fact]
+    public void BackspaceDeletesQueryThenSlashAndClosesWhenSlashDisappears()
+    {
+        var editor = SlashTestHelpers.EditorAt();
+        editor.InsertText("/");
+        editor.InsertText("head");
+        var path = new NodePath(0);
+
+        string[] expectedTexts = ["/hea", "/he", "/h", "/"];
+        string[] expectedQueries = ["hea", "he", "h", string.Empty];
+        for (var i = 0; i < expectedTexts.Length; i++)
+        {
+            Assert.True(editor.HandleKey(new KeyGesture(EditorKey.Backspace)));
+
+            Assert.Equal(expectedTexts[i], SlashTestHelpers.BlockText(editor.State.Document, path));
+            Assert.Equal(
+                expectedTexts[i].Length,
+                editor.State.Selection!.Start.Offset);
+            Assert.True(editor.Slash.IsOpen);
+            Assert.Equal(expectedQueries[i], editor.Slash.Query);
+            Assert.Equal(expectedQueries[i], editor.Slash.Menu.Query);
+            Assert.True(editor.Slash.Menu.HasItems);
+            Assert.Equal(0, editor.Slash.Menu.SelectedIndex);
+        }
+
+        Assert.True(editor.HandleKey(new KeyGesture(EditorKey.Backspace)));
+
+        Assert.Equal(string.Empty, SlashTestHelpers.BlockText(editor.State.Document, path));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(path, 0)),
+            editor.State.Selection);
+        Assert.False(editor.Slash.IsOpen);
+        Assert.Equal(string.Empty, editor.Slash.Query);
+        Assert.Equal(string.Empty, editor.Slash.Menu.Query);
+        Assert.Equal(editor.Slash.Menu.AllItems, editor.Slash.Menu.Items);
+        Assert.Equal(0, editor.Slash.Menu.SelectedIndex);
+    }
 }
