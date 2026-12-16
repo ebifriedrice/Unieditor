@@ -124,6 +124,14 @@ public sealed class BlockRegistry
         });
         registry.Register(new BlockDefinition
         {
+            Type = BlockTypes.Math,
+            IsTextBlock = false,
+            AllowsChildren = false,
+            IsIndentable = false,
+            EnterMode = EnterMode.InsertParagraphAfter,
+        });
+        registry.Register(new BlockDefinition
+        {
             Type = BlockTypes.Callout,
             IsTextBlock = true,
             EnterMode = EnterMode.SplitTextBlock,

@@ -75,6 +75,13 @@ public sealed class BlockRegistryTests
         Assert.False(code.IsIndentable);
         Assert.Equal(EnterMode.SoftLineBreak, code.EnterMode);
 
+        var math = registry.Get(BlockTypes.Math);
+        Assert.False(math.IsTextBlock);
+        Assert.False(math.AllowsChildren);
+        Assert.False(math.IsContainer);
+        Assert.False(math.IsIndentable);
+        Assert.Equal(EnterMode.InsertParagraphAfter, math.EnterMode);
+
         var callout = registry.Get(BlockTypes.Callout);
         Assert.True(callout.IsTextBlock);
         Assert.False(callout.AllowsChildren);
@@ -97,7 +104,7 @@ public sealed class BlockRegistryTests
         Assert.False(column.IsIndentable);
         Assert.Equal(EnterMode.InsertParagraphAfter, column.EnterMode);
 
-        Assert.Equal(15, registry.Count);
+        Assert.Equal(16, registry.Count);
         Assert.True(registry.Definitions.Count == registry.Count);
     }
 
