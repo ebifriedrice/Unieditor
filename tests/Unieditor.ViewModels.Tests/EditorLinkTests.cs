@@ -32,4 +32,15 @@ public sealed class EditorLinkTests
 
         Assert.Null(FormattingCommands.GetLinkAtSelection(state));
     }
+
+    [Fact]
+    public void SetLinkWithEmptyUrlRemovesExistingLink()
+    {
+        var editor = CreateEditor("hello", 0, 5, out var state);
+        Assert.True(editor.SetLink("https://example.com"));
+
+        Assert.True(editor.SetLink("   "));
+
+        Assert.Null(FormattingCommands.GetLinkAtSelection(state));
+    }
 }
