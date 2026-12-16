@@ -109,6 +109,11 @@ public sealed class TouchBlockDragTests
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
 
+            editor.SelectWordAt(new DocumentPosition(new NodePath(0), 2));
+            window.UpdateLayout();
+            Assert.False(editor.Selection!.IsCollapsed);
+            Assert.True(editor.Toolbar.IsVisible);
+
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
             Assert.True(scheduler.HasPending);
             Assert.Equal(TimeSpan.FromMilliseconds(500), scheduler.LastDelay);
@@ -125,6 +130,7 @@ public sealed class TouchBlockDragTests
             window.UpdateLayout();
 
             AssertDragStartedForSource(view, source);
+            Assert.False(editor.Toolbar.IsVisible);
             Assert.Equal("alpha", view.DragGhostText.Text);
             Assert.True(view.DropOverlay.IsVisible);
             Assert.True(view.DropIndicator.IsVisible);

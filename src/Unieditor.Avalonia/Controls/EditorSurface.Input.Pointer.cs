@@ -484,6 +484,11 @@ public partial class EditorSurface
 
         _touchGestureState = TouchGestureState.BlockDragging;
         _touchSelectionActive = false;
+        if (editor.Selection is { IsCollapsed: false })
+        {
+            editor.BeginSelection(new DocumentPosition(block.Path, 0));
+        }
+
         RefreshSelectionHandles(ensureLayout: false);
         var args = new TouchBlockDragRequestedEventArgs(
             pointer,
