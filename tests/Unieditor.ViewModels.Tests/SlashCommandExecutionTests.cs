@@ -478,4 +478,26 @@ public sealed class SlashCommandExecutionTests
             DocumentSelection.Collapsed(new DocumentPosition(path, 9)),
             editor.State.Selection);
     }
+
+    [Fact]
+    public void ExecuteDividerReusesExistingFollowingEmptyParagraph()
+    {
+        var path = new NodePath(0);
+        var empty = TestHelpers.Paragraph();
+        var editor = SlashTestHelpers.EditorAt(
+            path,
+            4,
+            TestHelpers.Paragraph("/div"),
+            empty);
+        Assert.True(editor.TryOpenAt(path, 0));
+
+        Assert.True(editor.Slash.Execute(SlashTestHelpers.CatalogItem(BlockInsertKind.Divider)));
+
+        Assert.Equal(2, editor.State.Document.Root.Children.Count);
+        Assert.Equal(BlockTypes.Divider, editor.State.Document.Root.Children[0].Type);
+        Assert.Same(empty, editor.State.Document.Root.Children[1]);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            editor.State.Selection);
+    }
 }
