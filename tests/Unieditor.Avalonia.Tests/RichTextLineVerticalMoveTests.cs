@@ -87,4 +87,33 @@ public sealed class RichTextLineVerticalMoveTests
         Assert.Equal(savedGoal, goalX);
         Assert.Equal(line.GetCaretRect(8).X, line.GetCaretX(bottom), precision: 1);
     }
+
+    [AvaloniaFact]
+    public void MidWordWrappedLinesMoveWithoutSkippingLines()
+    {
+        var content = new RichTextContent(new[] { new InlineRun("abcdefghij") });
+        var line = RichTextLineTestSupport.CreateMeasured(content, width: 40);
+        Assert.Equal(3, line.LineCount);
+
+        double goalX = 1000;
+        int offset = 0;
+        Assert.True(line.TryMoveVertically(offset, +1, ref goalX, out int secondLine));
+        Assert.True(secondLine > 0);
+        Assert.True(line.GetCaretRect(secondLine).Y > line.GetCaretRect(offset).Y);
+        Assert.Equal(line.GetCaretRect(4).Y, line.GetCaretRect(secondLine).Y);
+        Assert.Equal(1000, goalX);
+
+        Assert.True(line.TryMoveVertically(secondLine, +1, ref goalX, out int thirdLine));
+        Assert.True(line.GetCaretRect(thirdLine).Y > line.GetCaretRect(secondLine).Y);
+        Assert.False(line.TryMoveVertically(thirdLine, +1, ref goalX, out int unchanged));
+        Assert.Equal(thirdLine, unchanged);
+        Assert.Equal(1000, goalX);
+
+        Assert.True(line.TryMoveVertically(thirdLine, -1, ref goalX, out int backToSecond));
+        Assert.Equal(line.GetCaretRect(secondLine).Y, line.GetCaretRect(backToSecond).Y);
+        Assert.True(line.TryMoveVertically(backToSecond, -1, ref goalX, out int backToFirst));
+        Assert.Equal(line.GetCaretRect(0).Y, line.GetCaretRect(backToFirst).Y);
+        Assert.False(line.TryMoveVertically(backToFirst, -1, ref goalX, out int atTop));
+        Assert.Equal(backToFirst, atTop);
+    }
 }
