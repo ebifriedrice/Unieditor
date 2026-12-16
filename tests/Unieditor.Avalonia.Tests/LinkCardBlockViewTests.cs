@@ -244,4 +244,63 @@ public sealed class LinkCardBlockViewTests
             editor.Dispose();
         }
     }
+
+
+    [AvaloniaFact]
+    public void ClickingCardLaunchesUrlWithoutMovingCaretOrSelection()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "before"),
+            BookmarkNode(url: "https://avaloniaui.net/docs"),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "after"));
+        var editor = new EditorViewModel(new EditorState(
+            document,
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0), 1),
+                new DocumentPosition(new NodePath(0), 4))));
+        var selectionBefore = editor.Selection;
+        var documentBefore = editor.State.Document;
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            InputTestSupport.FocusSurface(surface);
+            var card = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[1]);
+            var view = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(card));
+            var button = FindCardButton(view);
+            var launched = new List<Uri>();
+            view.LaunchUriAsyncOverride = uri =>
+            {
+                launched.Add(uri);
+                return Task.FromResult(true);
+            };
+
+            InputTestSupport.Click(window, CenterInWindow(button, window));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var uri = Assert.Single(launched);
+            Assert.Equal("https://avaloniaui.net/docs", uri.AbsoluteUri);
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.Same(documentBefore, editor.State.Document);
+            Assert.Equal(0, editor.State.History.UndoCount);
+            Assert.Same(card, editor.Blocks[1]);
+
+            launched.Clear();
+            button.Focus();
+            Assert.True(button.IsFocused);
+            InputTestSupport.PressKey(window, Key.Space);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("https://avaloniaui.net/docs", Assert.Single(launched).AbsoluteUri);
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.Same(documentBefore, editor.State.Document);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
