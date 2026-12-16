@@ -104,6 +104,16 @@ public partial class EditorSurface
         });
     }
 
+    private void RequestInputPaneActivation()
+    {
+        if (!_imeAttached || !IsFocused || Editor is not { IsEditable: true })
+        {
+            return;
+        }
+
+        _imeClient?.NotifyInputPaneActivationRequested();
+    }
+
     private bool TryConsumeDuplicateImeText(string text)
     {
         return _imeClient?.TryConsumeDuplicateText(text) ?? false;

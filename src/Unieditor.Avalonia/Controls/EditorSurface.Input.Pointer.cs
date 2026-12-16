@@ -77,6 +77,8 @@ public partial class EditorSurface
             return;
         }
 
+        RequestInputPaneActivation();
+
         if (!TryResolvePointerPosition(point, out var position))
         {
             base.OnPointerPressed(e);
