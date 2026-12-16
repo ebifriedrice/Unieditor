@@ -590,6 +590,9 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorVideoButtonHoverBackgroundBrush", "#33FFFFFF", "#33FFFFFF");
         AssertBrush(theme, "UnieditorVideoBigPlayBackgroundBrush", "#CC1F1F1E", "#CC1F1F1E");
         AssertBrush(theme, "UnieditorVideoBigPlayForegroundBrush", "#FFFFFFFF", "#FFFFFFFF");
+        AssertBrush(theme, "UnieditorVideoSliderTrackBrush", "#66FFFFFF", "#66FFFFFF");
+        AssertBrush(theme, "UnieditorVideoSliderFillBrush", "#FFFFFFFF", "#FFFFFFFF");
+        AssertBrush(theme, "UnieditorVideoSliderThumbBrush", "#FFFFFFFF", "#FFFFFFFF");
         AssertBrush(theme, "UnieditorFileSkeletonBackgroundBrush", "#FFEDECE9", "#FF262625");
         AssertBrush(theme, "UnieditorFileDropOverlayBackgroundBrush", "#F2FFFFFF", "#F2191919");
         AssertBrush(theme, "UnieditorFileDropOverlayBorderBrush", "#FF2383E2", "#FF8AB4F8");

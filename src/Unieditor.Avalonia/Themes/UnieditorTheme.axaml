@@ -250,6 +250,9 @@
       <SolidColorBrush x:Key="UnieditorVideoButtonHoverBackgroundBrush" Color="#33FFFFFF" />
       <SolidColorBrush x:Key="UnieditorVideoBigPlayBackgroundBrush" Color="#CC1F1F1E" />
       <SolidColorBrush x:Key="UnieditorVideoBigPlayForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderTrackBrush" Color="#66FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderFillBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderThumbBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorFileSkeletonBackgroundBrush" Color="#FFEDECE9" />
       <SolidColorBrush x:Key="UnieditorFileDropOverlayBackgroundBrush" Color="#F2FFFFFF" />
       <SolidColorBrush x:Key="UnieditorFileDropOverlayBorderBrush" Color="#FF2383E2" />
@@ -470,6 +473,9 @@
       <SolidColorBrush x:Key="UnieditorVideoButtonHoverBackgroundBrush" Color="#33FFFFFF" />
       <SolidColorBrush x:Key="UnieditorVideoBigPlayBackgroundBrush" Color="#CC1F1F1E" />
       <SolidColorBrush x:Key="UnieditorVideoBigPlayForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderTrackBrush" Color="#66FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderFillBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderThumbBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorFileSkeletonBackgroundBrush" Color="#FFEDECE9" />
       <SolidColorBrush x:Key="UnieditorFileDropOverlayBackgroundBrush" Color="#F2FFFFFF" />
       <SolidColorBrush x:Key="UnieditorFileDropOverlayBorderBrush" Color="#FF2383E2" />
@@ -688,6 +694,9 @@
       <SolidColorBrush x:Key="UnieditorVideoButtonHoverBackgroundBrush" Color="#33FFFFFF" />
       <SolidColorBrush x:Key="UnieditorVideoBigPlayBackgroundBrush" Color="#CC1F1F1E" />
       <SolidColorBrush x:Key="UnieditorVideoBigPlayForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderTrackBrush" Color="#66FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderFillBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorVideoSliderThumbBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorFileSkeletonBackgroundBrush" Color="#FF262625" />
       <SolidColorBrush x:Key="UnieditorFileDropOverlayBackgroundBrush" Color="#F2191919" />
       <SolidColorBrush x:Key="UnieditorFileDropOverlayBorderBrush" Color="#FF8AB4F8" />
@@ -1054,6 +1063,10 @@
   <x:Double x:Key="UnieditorVideoMessagePadding">16</x:Double>
   <x:Double x:Key="UnieditorVideoSliderHeight">20</x:Double>
   <x:Double x:Key="UnieditorVideoSliderTrackHeight">4</x:Double>
+  <x:Double x:Key="UnieditorVideoSliderThumbSize">12</x:Double>
+  <CornerRadius x:Key="UnieditorVideoSliderThumbRadius">6</CornerRadius>
+  <CornerRadius x:Key="UnieditorVideoSliderTrackRadius">2</CornerRadius>
+  <x:Double x:Key="UnieditorVideoSliderHitHeight">20</x:Double>
   <CornerRadius x:Key="UnieditorPdfCardCornerRadius">10</CornerRadius>
   <Thickness x:Key="UnieditorPdfCardBorderThickness">1</Thickness>
   <Thickness x:Key="UnieditorPdfPreviewPadding">14</Thickness>

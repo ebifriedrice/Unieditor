@@ -876,6 +876,65 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource UnieditorVideoButtonHoverBackgroundBrush}" />
     <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid Background="Transparent" VerticalAlignment="Center">
+          <Border Height="{DynamicResource UnieditorVideoSliderTrackHeight}"
+                  CornerRadius="{DynamicResource UnieditorVideoSliderTrackRadius}"
+                  Background="{DynamicResource UnieditorVideoSliderTrackBrush}"
+                  VerticalAlignment="Center" />
+          <Track Name="PART_Track"
+                 Minimum="{TemplateBinding Minimum}"
+                 Maximum="{TemplateBinding Maximum}"
+                 Value="{TemplateBinding Value}"
+                 Orientation="Horizontal"
+                 VerticalAlignment="Center">
+            <Track.DecreaseButton>
+              <RepeatButton Name="PART_DecreaseButton"
+                            Height="{DynamicResource UnieditorVideoSliderHitHeight}"
+                            MinHeight="0"
+                            Padding="0"
+                            Background="{DynamicResource UnieditorVideoSliderFillBrush}"
+                            BorderThickness="0"
+                            Focusable="False">
+                <RepeatButton.Template>
+                  <ControlTemplate>
+                    <Panel Background="Transparent"
+                           Height="{DynamicResource UnieditorVideoSliderHitHeight}">
+                      <Border Height="{DynamicResource UnieditorVideoSliderTrackHeight}"
+                              CornerRadius="{DynamicResource UnieditorVideoSliderTrackRadius}"
+                              Background="{TemplateBinding Background}"
+                              VerticalAlignment="Center" />
+                    </Panel>
+                  </ControlTemplate>
+                </RepeatButton.Template>
+              </RepeatButton>
+            </Track.DecreaseButton>
+            <Track.IncreaseButton>
+              <RepeatButton Name="PART_IncreaseButton"
+                            Height="{DynamicResource UnieditorVideoSliderHitHeight}"
+                            MinHeight="0"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Focusable="False" />
+            </Track.IncreaseButton>
+            <Thumb Name="PART_Thumb"
+                   Width="{DynamicResource UnieditorVideoSliderThumbSize}"
+                   Height="{DynamicResource UnieditorVideoSliderThumbSize}"
+                   Background="{DynamicResource UnieditorVideoSliderThumbBrush}">
+              <Thumb.Template>
+                <ControlTemplate>
+                  <Border Background="{TemplateBinding Background}"
+                          CornerRadius="{DynamicResource UnieditorVideoSliderThumbRadius}" />
+                </ControlTemplate>
+              </Thumb.Template>
+            </Thumb>
+          </Track>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
   </Style>
 
   <!-- PDF preview card. -->
