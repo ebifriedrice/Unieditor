@@ -89,6 +89,14 @@ public sealed class MathBlockViewTests
         return point!.Value;
     }
 
+    private static Point OriginInWindow(Visual visual, Window window)
+    {
+        window.UpdateLayout();
+        var point = visual.TranslatePoint(default, window);
+        Assert.True(point.HasValue);
+        return point!.Value;
+    }
+
     private static void CaptureFrame(Window window)
     {
         var frame = window.CaptureRenderedFrame();
