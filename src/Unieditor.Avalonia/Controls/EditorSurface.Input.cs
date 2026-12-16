@@ -22,6 +22,7 @@ public partial class EditorSurface
         OnEditorChangedPointerPartial(oldEditor, newEditor);
         OnEditorChangedClipboardPartial(oldEditor, newEditor);
         OnEditorChangedImePartial(oldEditor, newEditor);
+        OnEditorChangedCaretPartial(oldEditor, newEditor);
     }
 
     partial void ResetVerticalGoalPartial();
@@ -45,6 +46,12 @@ public partial class EditorSurface
     partial void OnDetachedImePartial();
 
     partial void OnApplyTemplateImePartial();
+
+    partial void OnAttachedCaretPartial();
+
+    partial void OnDetachedCaretPartial();
+
+    partial void OnEditorChangedCaretPartial(EditorViewModel? oldEditor, EditorViewModel? newEditor);
 
     private void UpdateStateSubscription()
     {
@@ -75,6 +82,7 @@ public partial class EditorSurface
 
         if (e.SelectionChanged || e.DocumentChanged)
         {
+            ResetCaretBlink();
             SyncTouchSelectionWithState();
             if (!_pointerInteractionActive)
             {
@@ -88,6 +96,7 @@ public partial class EditorSurface
         base.OnAttachedToVisualTree(e);
         _isAttached = true;
         UpdateStateSubscription();
+        OnAttachedCaretPartial();
         OnAttachedClipboardPartial();
         OnAttachedImePartial();
         HookSelectionHandlesViewport();
@@ -97,6 +106,7 @@ public partial class EditorSurface
     {
         _isAttached = false;
         UpdateStateSubscription();
+        OnDetachedCaretPartial();
         OnDetachedClipboardPartial();
         OnDetachedPointerPartial();
         OnDetachedImePartial();
@@ -114,6 +124,7 @@ public partial class EditorSurface
         }
 
         ClearTouchSelectionForNonTouchInput();
+        ResetCaretBlink();
 
         if (!AvaloniaKeyMapper.TryMapGesture(e.Key, e.KeyModifiers, out var gesture) ||
             !editor.Keymap.TryResolve(gesture, out var commandId))
@@ -171,6 +182,8 @@ public partial class EditorSurface
             base.OnTextInput(e);
             return;
         }
+
+        ResetCaretBlink();
 
         if (text is "\r" or "\n" or "\r\n")
         {

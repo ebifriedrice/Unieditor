@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -11,6 +12,92 @@ namespace Unieditor.Avalonia.Tests;
 
 public sealed class RichTextLineRenderTests
 {
+    private static byte[] CapturePixels(Window window)
+    {
+        window.UpdateLayout();
+        var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        try
+        {
+            int width = frame.PixelSize.Width;
+            int height = frame.PixelSize.Height;
+            var pixels = new byte[width * height * 4];
+            var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+            try
+            {
+                frame.CopyPixels(
+                    new PixelRect(0, 0, width, height),
+                    handle.AddrOfPinnedObject(),
+                    pixels.Length,
+                    width * 4);
+            }
+            finally
+            {
+                handle.Free();
+            }
+
+            return pixels;
+        }
+        finally
+        {
+            frame.Dispose();
+        }
+    }
+
+    private static int CountRedPixels(byte[] pixels)
+    {
+        int count = 0;
+        for (int i = 0; i + 3 < pixels.Length; i += 4)
+        {
+            if (pixels[i] > 180 && pixels[i + 1] < 90 && pixels[i + 2] < 90)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    [AvaloniaFact]
+    public void StandaloneCaretRendersByDefaultAndRespectsVisibilityProperty()
+    {
+        var line = new RichTextLine
+        {
+            Content = new RichTextContent(new[] { new InlineRun("abc") }),
+            FontSize = 20,
+            Foreground = Brushes.Black,
+            CaretBrush = Brushes.Red,
+            CaretWidth = 2,
+            HasCaret = true,
+            CaretOffset = 1,
+        };
+        Assert.True(line.IsCaretVisible);
+        var window = new Window
+        {
+            Width = 300,
+            Height = 100,
+            Content = new Border { Background = Brushes.White, Child = line },
+        };
+        window.Show();
+        try
+        {
+            var visiblePixels = CapturePixels(window);
+            Assert.True(CountRedPixels(visiblePixels) > 0);
+
+            line.IsCaretVisible = false;
+            var hiddenPixels = CapturePixels(window);
+            Assert.Equal(0, CountRedPixels(hiddenPixels));
+
+            line.IsCaretVisible = true;
+            var visibleAgainPixels = CapturePixels(window);
+            Assert.True(CountRedPixels(visibleAgainPixels) > 0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void RenderWithSelectionCompositionAndCaretDoesNotThrow()
     {
