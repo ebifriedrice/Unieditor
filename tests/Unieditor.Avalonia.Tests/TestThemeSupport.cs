@@ -5,6 +5,7 @@ using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Themes;
+using Unieditor.Avalonia.Views;
 using Unieditor.ViewModels;
 
 namespace Unieditor.Avalonia.Tests;
@@ -29,6 +30,10 @@ internal static class TestThemeSupport
         window.Styles.Add(new StyleInclude(BaseUri)
         {
             Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(BaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml"),
         });
     }
 
@@ -64,5 +69,39 @@ internal static class TestThemeSupport
             ViewRegistry = viewRegistry,
         };
         return ShowSurface(surface, width, height, overrides);
+    }
+
+    public static Window ShowView(
+        UnieditorView view,
+        double width = 800,
+        double height = 600,
+        ResourceDictionary? overrides = null)
+    {
+        var window = new Window
+        {
+            Width = width,
+            Height = height,
+            RequestedThemeVariant = ThemeVariant.Light,
+        };
+        ApplyTheme(window, overrides);
+        window.Content = view;
+        window.Show();
+        view.UpdateLayout();
+        return window;
+    }
+
+    public static Window ShowUnieditor(
+        EditorViewModel editor,
+        BlockViewRegistry? viewRegistry = null,
+        double width = 800,
+        double height = 600,
+        ResourceDictionary? overrides = null)
+    {
+        var view = new UnieditorView
+        {
+            Editor = editor,
+            ViewRegistry = viewRegistry,
+        };
+        return ShowView(view, width, height, overrides);
     }
 }
