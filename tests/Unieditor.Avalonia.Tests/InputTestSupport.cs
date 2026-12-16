@@ -18,9 +18,12 @@ internal static class InputTestSupport
         EditorViewModel editor,
         Func<DateTime>? clock = null,
         double width = 800,
-        double height = 600)
+        double height = 600,
+        ILongPressScheduler? longPressScheduler = null)
     {
-        var surface = clock is null ? new EditorSurface() : new EditorSurface(clock);
+        var surface = clock is null && longPressScheduler is null
+            ? new EditorSurface()
+            : new EditorSurface(clock ?? (() => DateTime.UtcNow), longPressScheduler);
         surface.Editor = editor;
         var window = TestThemeSupport.ShowSurface(surface, width, height);
         return (window, surface);

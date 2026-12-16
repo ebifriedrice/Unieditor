@@ -68,14 +68,18 @@ public partial class EditorSurface
 
     private void OnEditorStateChanged(object? sender, EditorStateChangedEventArgs e)
     {
-        if (!_isAttached || _pointerInteractionActive)
+        if (!_isAttached)
         {
             return;
         }
 
         if (e.SelectionChanged || e.DocumentChanged)
         {
-            BringCaretIntoView();
+            SyncTouchSelectionWithState();
+            if (!_pointerInteractionActive)
+            {
+                BringCaretIntoView();
+            }
         }
     }
 
@@ -86,6 +90,7 @@ public partial class EditorSurface
         UpdateStateSubscription();
         OnAttachedClipboardPartial();
         OnAttachedImePartial();
+        HookSelectionHandlesViewport();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -95,6 +100,7 @@ public partial class EditorSurface
         OnDetachedClipboardPartial();
         OnDetachedPointerPartial();
         OnDetachedImePartial();
+        UnhookSelectionHandlesViewport();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -106,6 +112,8 @@ public partial class EditorSurface
             base.OnKeyDown(e);
             return;
         }
+
+        ClearTouchSelectionForNonTouchInput();
 
         if (!AvaloniaKeyMapper.TryMapGesture(e.Key, e.KeyModifiers, out var gesture) ||
             !editor.Keymap.TryResolve(gesture, out var commandId))
@@ -156,6 +164,7 @@ public partial class EditorSurface
             return;
         }
 
+        ClearTouchSelectionForNonTouchInput();
         var text = e.Text;
         if (string.IsNullOrEmpty(text) || !editor.IsEditable)
         {

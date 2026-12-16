@@ -99,6 +99,11 @@ public partial class UnieditorView : UserControl
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
         AddHandler(
+            PointerPressedEvent,
+            OnRootPointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        AddHandler(
             PointerMovedEvent,
             OnRootPointerMoved,
             RoutingStrategies.Tunnel,
@@ -1090,8 +1095,21 @@ public partial class UnieditorView : UserControl
         OpenActionsMenu(block, new Rect(e.GetPosition(this), new Size(1d, 1d)));
     }
 
+    private void OnRootPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Pointer.Type != PointerType.Touch)
+        {
+            PART_Surface.NotifyNonTouchInput();
+        }
+    }
+
     private void OnRootPointerMoved(object? sender, PointerEventArgs e)
     {
+        if (e.Pointer.Type != PointerType.Touch)
+        {
+            PART_Surface.NotifyNonTouchInput();
+        }
+
         var pointInView = e.GetPosition(this);
         _lastPointerPoint = pointInView;
         _lastPointerType = e.Pointer.Type;
@@ -1121,6 +1139,7 @@ public partial class UnieditorView : UserControl
 
     private void OnRootKeyDown(object? sender, KeyEventArgs e)
     {
+        PART_Surface.NotifyNonTouchInput();
         if (e.Key != Key.Escape)
         {
             return;

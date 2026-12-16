@@ -18,6 +18,7 @@ public partial class EditorSurface
     private const double TouchScrollSlop = 8d;
 
     private static readonly TimeSpan MultiClickInterval = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan LongPressInterval = TimeSpan.FromMilliseconds(500);
 
     private enum TouchGestureState
     {
@@ -25,9 +26,12 @@ public partial class EditorSurface
         PendingTap,
         Scrolling,
         Suppressed,
+        LongPressDragging,
+        HandleDragging,
     }
 
     private readonly Func<DateTime> _clock;
+    private readonly ILongPressScheduler _longPressScheduler;
 
     private IPointer? _activePointer;
     private IPointer? _passiveTouchPointer;
@@ -43,6 +47,10 @@ public partial class EditorSurface
     private DateTime _lastClickTime = DateTime.MinValue;
     private Point _lastClickPoint;
     private int _clickCount;
+    private IDisposable? _longPressTimer;
+    private DocumentSelection? _longPressBaseSelection;
+    private bool _touchSelectionActive;
+    private DocumentPosition _handleDragAnchor;
 
     private ulong TouchStartTimestamp { get; set; }
 
@@ -52,8 +60,14 @@ public partial class EditorSurface
     }
 
     internal EditorSurface(Func<DateTime> clock)
+        : this(clock, longPressScheduler: null)
+    {
+    }
+
+    internal EditorSurface(Func<DateTime> clock, ILongPressScheduler? longPressScheduler)
     {
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _longPressScheduler = longPressScheduler ?? new DispatcherLongPressScheduler();
         AddHandler(
             PointerPressedEvent,
             OnPassiveTouchPressed,
@@ -75,21 +89,28 @@ public partial class EditorSurface
     {
         EndPointerDrag(releaseCapture: true);
         ClearPassiveTouch(releaseCapture: true);
+        ResetTouchSelectionState();
     }
 
     partial void OnDetachedPointerPartial()
     {
         EndPointerDrag(releaseCapture: true);
         ClearPassiveTouch(releaseCapture: true);
+        ResetTouchSelectionState();
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         var editor = Editor;
-        if (e.Handled || editor is null || IsFromInteractiveControl(e.Source))
+        if (e.Handled || editor is null)
         {
             base.OnPointerPressed(e);
             return;
+        }
+
+        if (e.Pointer.Type != PointerType.Touch)
+        {
+            ClearTouchSelectionForNonTouchInput();
         }
 
         var currentPoint = e.GetCurrentPoint(this);
@@ -101,6 +122,28 @@ public partial class EditorSurface
 
         var point = currentPoint.Position;
         if (!new Rect(Bounds.Size).Contains(point))
+        {
+            base.OnPointerPressed(e);
+            return;
+        }
+
+        if (e.Pointer.Type == PointerType.Touch &&
+            editor.IsEditable &&
+            TryHitSelectionHandle(point, out var isStartHandle))
+        {
+            Focus();
+            ResetVerticalGoalPartial();
+            if (TryBeginSelectionHandleDrag(e.Pointer, point, isStartHandle, e.Timestamp))
+            {
+                RequestInputPaneActivation();
+                e.PreventGestureRecognition();
+                e.Pointer.Capture(this);
+                e.Handled = true;
+                return;
+            }
+        }
+
+        if (IsFromInteractiveControl(e.Source))
         {
             base.OnPointerPressed(e);
             return;
@@ -118,6 +161,11 @@ public partial class EditorSurface
 
             e.PreventGestureRecognition();
             BeginTouchGesture(e.Pointer, point, e.Timestamp);
+            if (editor.IsEditable)
+            {
+                StartLongPressTimer();
+            }
+
             e.Pointer.Capture(this);
             e.Handled = true;
             return;
@@ -136,7 +184,6 @@ public partial class EditorSurface
             base.OnPointerPressed(e);
             return;
         }
-
         _pointerInteractionActive = true;
         bool shifted = (e.KeyModifiers & global::Avalonia.Input.KeyModifiers.Shift) != 0;
         int clickCount = UpdateClickCount(point);
@@ -182,6 +229,11 @@ public partial class EditorSurface
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
+        if (e.Pointer.Type != PointerType.Touch)
+        {
+            ClearTouchSelectionForNonTouchInput();
+        }
+
         var editor = Editor;
         if (!_isPointerDown ||
             _activePointer is null ||
@@ -247,10 +299,18 @@ public partial class EditorSurface
         if (_isTouchPointer)
         {
             var releasePoint = e.GetCurrentPoint(this).Position;
-            bool isTap = _touchGestureState == TouchGestureState.PendingTap &&
+            var state = _touchGestureState;
+            bool isTap = state == TouchGestureState.PendingTap &&
                 IsWithinTouchSlop(releasePoint);
+            bool keepSelection = state is TouchGestureState.LongPressDragging or TouchGestureState.HandleDragging;
             EndPointerDrag(releaseCapture: true);
-            if (isTap)
+            if (keepSelection)
+            {
+                var selection = Editor?.Selection;
+                _touchSelectionActive = selection is { IsCollapsed: false };
+                RefreshSelectionHandles(ensureLayout: false);
+            }
+            else if (isTap)
             {
                 ApplyTouchTap(releasePoint);
             }
@@ -267,6 +327,8 @@ public partial class EditorSurface
 
     private void BeginTouchGesture(IPointer pointer, Point point, ulong timestamp)
     {
+        CancelLongPressTimer();
+        _longPressBaseSelection = null;
         _activePointer = pointer;
         _isPointerDown = true;
         _isDragging = false;
@@ -278,8 +340,81 @@ public partial class EditorSurface
         _pointerInteractionActive = false;
     }
 
+    private void StartLongPressTimer()
+    {
+        CancelLongPressTimer();
+        _longPressTimer = _longPressScheduler.Schedule(LongPressInterval, OnLongPressElapsed);
+    }
+
+    private void CancelLongPressTimer()
+    {
+        var timer = _longPressTimer;
+        _longPressTimer = null;
+        timer?.Dispose();
+    }
+
+    private void OnLongPressElapsed()
+    {
+        var timer = _longPressTimer;
+        _longPressTimer = null;
+        timer?.Dispose();
+
+        if (!_isPointerDown ||
+            !_isTouchPointer ||
+            _touchGestureState != TouchGestureState.PendingTap)
+        {
+            return;
+        }
+
+        var editor = Editor;
+        if (editor is null || !editor.IsEditable)
+        {
+            return;
+        }
+
+        if (!new Rect(Bounds.Size).Contains(_touchStartPoint))
+        {
+            return;
+        }
+
+        if (!TryResolvePointerPosition(_touchStartPoint, out var position))
+        {
+            return;
+        }
+
+        Focus();
+        ResetVerticalGoalPartial();
+        _pointerInteractionActive = true;
+        _touchSelectionActive = true;
+        editor.SelectWordAt(position);
+        var selection = editor.Selection;
+        if (selection is null || selection.IsCollapsed)
+        {
+            _touchSelectionActive = false;
+            _pointerInteractionActive = false;
+            RefreshSelectionHandles(ensureLayout: false);
+            return;
+        }
+
+        _longPressBaseSelection = selection;
+        _touchGestureState = TouchGestureState.LongPressDragging;
+        RefreshSelectionHandles(ensureLayout: false);
+    }
+
     private void UpdateTouchGesture(Point point)
     {
+        if (_touchGestureState == TouchGestureState.LongPressDragging)
+        {
+            UpdateLongPressSelectionDrag(point);
+            return;
+        }
+
+        if (_touchGestureState == TouchGestureState.HandleDragging)
+        {
+            UpdateSelectionHandleDrag(point);
+            return;
+        }
+
         if (_touchGestureState == TouchGestureState.Scrolling)
         {
             ScrollForTouch(point);
@@ -297,13 +432,112 @@ public partial class EditorSurface
         double absY = Math.Abs(dy);
         if (absY > TouchScrollSlop && absY >= absX)
         {
+            CancelLongPressTimer();
             _touchGestureState = TouchGestureState.Scrolling;
             ScrollForTouch(point);
         }
         else if (absX > TouchScrollSlop && absX > absY)
         {
+            CancelLongPressTimer();
             _touchGestureState = TouchGestureState.Suppressed;
         }
+    }
+
+    private void UpdateLongPressSelectionDrag(Point point)
+    {
+        var editor = Editor;
+        if (editor is null ||
+            !editor.IsEditable ||
+            _longPressBaseSelection is not { } baseSelection ||
+            !new Rect(Bounds.Size).Contains(point))
+        {
+            return;
+        }
+
+        ResetVerticalGoalPartial();
+        if (!TryResolvePointerPosition(point, out var focus))
+        {
+            return;
+        }
+
+        DocumentSelection next;
+        if (focus >= baseSelection.Start && focus <= baseSelection.End)
+        {
+            next = baseSelection;
+        }
+        else
+        {
+            var anchor = focus < baseSelection.Start
+                ? baseSelection.End
+                : baseSelection.Start;
+            next = new DocumentSelection(anchor, focus);
+        }
+
+        _touchSelectionActive = true;
+        if (editor.Selection != next)
+        {
+            editor.SetSelection(next);
+        }
+
+        RefreshSelectionHandles(ensureLayout: false);
+    }
+
+    private bool TryBeginSelectionHandleDrag(
+        IPointer pointer,
+        Point point,
+        bool isStartHandle,
+        ulong timestamp)
+    {
+        var editor = Editor;
+        var selection = editor?.Selection;
+        if (editor is null || !editor.IsEditable || selection is null || selection.IsCollapsed)
+        {
+            return false;
+        }
+
+        CancelLongPressTimer();
+        _longPressBaseSelection = null;
+        _activePointer = pointer;
+        _isPointerDown = true;
+        _isDragging = false;
+        _isTouchPointer = true;
+        _touchGestureState = TouchGestureState.HandleDragging;
+        _touchStartPoint = point;
+        TouchStartTimestamp = timestamp;
+        _touchStartOffset = ScrollViewer?.Offset ?? default;
+        _pointerInteractionActive = true;
+        _touchSelectionActive = true;
+        _handleDragAnchor = isStartHandle ? selection.End : selection.Start;
+        return true;
+    }
+
+    private void UpdateSelectionHandleDrag(Point point)
+    {
+        var editor = Editor;
+        if (editor is null || !editor.IsEditable || !new Rect(Bounds.Size).Contains(point))
+        {
+            return;
+        }
+
+        ResetVerticalGoalPartial();
+        if (!TryResolvePointerPosition(point, out var focus))
+        {
+            return;
+        }
+
+        _touchSelectionActive = true;
+        var next = new DocumentSelection(_handleDragAnchor, focus);
+        if (editor.Selection != next)
+        {
+            editor.SetSelection(next);
+        }
+
+        RefreshSelectionHandles(ensureLayout: false);
+    }
+
+    private bool IsTouchSelectionDragInProgress()
+    {
+        return _touchGestureState is TouchGestureState.LongPressDragging or TouchGestureState.HandleDragging;
     }
 
     private void ScrollForTouch(Point point)
@@ -363,7 +597,9 @@ public partial class EditorSurface
         _pointerInteractionActive = true;
         try
         {
-            switch (UpdateClickCount(point))
+            int clickCount = UpdateClickCount(point);
+            _touchSelectionActive = clickCount >= 2;
+            switch (clickCount)
             {
                 case 2:
                     editor.SelectWordAt(position);
@@ -375,16 +611,25 @@ public partial class EditorSurface
                     editor.BeginSelection(position);
                     break;
             }
+
+            if (editor.Selection is null || editor.Selection.IsCollapsed)
+            {
+                _touchSelectionActive = false;
+            }
         }
         finally
         {
             _pointerInteractionActive = false;
         }
+
+        RefreshSelectionHandles(ensureLayout: false);
     }
 
     private void EndPointerDrag(bool releaseCapture)
     {
         var pointer = _activePointer;
+        CancelLongPressTimer();
+        _longPressBaseSelection = null;
         _activePointer = null;
         _isPointerDown = false;
         _isDragging = false;
@@ -425,9 +670,13 @@ public partial class EditorSurface
 
     private void OnPassiveTouchPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.Pointer.Type != PointerType.Touch ||
-            !e.Pointer.IsPrimary ||
-            !ShouldTrackPassiveTouch(e.Source))
+        if (e.Pointer.Type != PointerType.Touch)
+        {
+            ClearTouchSelectionForNonTouchInput();
+            return;
+        }
+
+        if (!e.Pointer.IsPrimary || !ShouldTrackPassiveTouch(e.Source))
         {
             return;
         }
