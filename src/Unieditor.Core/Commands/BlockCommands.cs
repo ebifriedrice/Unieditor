@@ -387,13 +387,17 @@ public static class BlockCommands
 
     /// <summary>
     /// Inserts an equal-width <c>column_list</c> containing <paramref name="columnCount"/>
-    /// <c>column</c> containers, each holding one empty paragraph, at or after the current
-    /// caret block. The column list replaces an empty plain paragraph in place and is otherwise
-    /// inserted after the caret block. Selection moves to the first cell paragraph. Column counts
-    /// outside 2..5 are rejected with <see cref="ArgumentOutOfRangeException"/>. Returns the
-    /// column list path, or null when there is no usable caret block.
+    /// <c>column</c> containers, each holding one empty paragraph. When <paramref name="anchorPath"/>
+    /// is supplied the column list is inserted immediately after that block; otherwise it is
+    /// placed at the current caret block, replacing an empty plain paragraph in place or
+    /// inserting after the caret block. Selection moves to the first cell paragraph. Column
+    /// counts outside 2..5 are rejected with <see cref="ArgumentOutOfRangeException"/>. Returns
+    /// the column list path, or null when the anchor or caret block is unusable.
     /// </summary>
-    public static NodePath? InsertColumns(EditorState state, int columnCount = 2)
+    public static NodePath? InsertColumns(
+        EditorState state,
+        int columnCount = 2,
+        NodePath? anchorPath = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         if (columnCount < 2 || columnCount > 5)
@@ -404,34 +408,52 @@ public static class BlockCommands
                 "Column count must be between 2 and 5.");
         }
 
-        var selection = state.Selection;
-        if (selection is null)
-        {
-            return null;
-        }
-
-        var caretPath = selection.Start.Path;
-        if (caretPath.IsRoot ||
-            !state.Document.TryGetNode(caretPath, out var current) ||
-            current is null)
-        {
-            return null;
-        }
-
         var columnList = CreateColumnList(columnCount);
         var transaction = state.CreateTransaction();
         NodePath listPath;
-        if (IsEmptyPlainParagraph(current))
+        if (anchorPath.HasValue)
         {
-            transaction.SetNode(caretPath, columnList);
-            listPath = caretPath;
+            var anchorPathValue = anchorPath.Value;
+            if (anchorPathValue.IsRoot ||
+                !state.Document.TryGetNode(anchorPathValue, out var anchor) ||
+                anchor is null)
+            {
+                return null;
+            }
+
+            var parentPath = anchorPathValue.Parent!.Value;
+            var anchorIndex = anchorPathValue.Segments[^1];
+            transaction.InsertChildren(parentPath, anchorIndex + 1, columnList);
+            listPath = parentPath.Append(anchorIndex + 1);
         }
         else
         {
-            var parentPath = caretPath.Parent!.Value;
-            var index = caretPath.Segments[^1];
-            transaction.InsertChildren(parentPath, index + 1, columnList);
-            listPath = parentPath.Append(index + 1);
+            var selection = state.Selection;
+            if (selection is null)
+            {
+                return null;
+            }
+
+            var caretPath = selection.Start.Path;
+            if (caretPath.IsRoot ||
+                !state.Document.TryGetNode(caretPath, out var current) ||
+                current is null)
+            {
+                return null;
+            }
+
+            if (IsEmptyPlainParagraph(current))
+            {
+                transaction.SetNode(caretPath, columnList);
+                listPath = caretPath;
+            }
+            else
+            {
+                var parentPath = caretPath.Parent!.Value;
+                var index = caretPath.Segments[^1];
+                transaction.InsertChildren(parentPath, index + 1, columnList);
+                listPath = parentPath.Append(index + 1);
+            }
         }
 
         var firstCellPath = listPath.Append(0).Append(0);
