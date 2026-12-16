@@ -19,11 +19,15 @@ internal static class InputTestSupport
         Func<DateTime>? clock = null,
         double width = 800,
         double height = 600,
-        ILongPressScheduler? longPressScheduler = null)
+        ILongPressScheduler? longPressScheduler = null,
+        ICaretBlinkScheduler? caretBlinkScheduler = null)
     {
-        var surface = clock is null && longPressScheduler is null
+        var surface = clock is null && longPressScheduler is null && caretBlinkScheduler is null
             ? new EditorSurface()
-            : new EditorSurface(clock ?? (() => DateTime.UtcNow), longPressScheduler);
+            : new EditorSurface(
+                clock ?? (() => DateTime.UtcNow),
+                longPressScheduler,
+                caretBlinkScheduler);
         surface.Editor = editor;
         var window = TestThemeSupport.ShowSurface(surface, width, height);
         return (window, surface);
