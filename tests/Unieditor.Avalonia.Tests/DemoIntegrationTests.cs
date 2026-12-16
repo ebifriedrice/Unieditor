@@ -394,6 +394,26 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
+    public void MainWindowSizesWidePageWorkspace()
+    {
+        var window = new MainWindow();
+        try
+        {
+            Assert.Equal("Unieditor", window.Title);
+            Assert.Equal(1100d, window.Width);
+            Assert.Equal(820d, window.Height);
+            Assert.Equal(360d, window.MinWidth);
+            Assert.Equal(480d, window.MinHeight);
+            Assert.IsType<MainView>(window.Content);
+        }
+        finally
+        {
+            (window.Content as MainView)?.Dispose();
+            window.Content = null;
+        }
+    }
+
+    [AvaloniaFact]
     public void MainViewInsertMenuInvokesEditorInsertCommands()
     {
         var view = new MainView();
