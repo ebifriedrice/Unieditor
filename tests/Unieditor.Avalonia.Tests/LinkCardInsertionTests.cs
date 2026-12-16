@@ -103,4 +103,40 @@ public sealed class LinkCardInsertionTests
         Assert.Equal(BlockTypes.Pdf, LinkCardInsertion.BlockTypeFor(LinkCardKind.Pdf));
         Assert.Equal(0, handler.RequestCount);
     }
+
+    [Fact]
+    public async Task CreateAsyncMapsFetchedBookmarkMetadata()
+    {
+        const string html = """
+            <html><head>
+              <title>Ignored title</title>
+              <meta property="og:title" content="Fetched title" />
+              <meta property="og:description" content="Fetched description" />
+              <meta property="og:site_name" content="Example Site" />
+              <meta property="og:image" content="/cover.png" />
+            </head></html>
+            """;
+        var handler = new FakeHttpMessageHandler(_ => TestHttpResponses.Html(html));
+        using var service = new LinkMetadataService(handler, PublicDns());
+
+        var result = await LinkCardInsertion.CreateAsync(
+            service,
+            LinkCardKind.Bookmark,
+            "https://example.com/article",
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Success);
+        Assert.False(result.IsFallback);
+        var data = Assert.IsType<LinkCardData>(result.Data);
+        Assert.Equal("https://example.com/article", data.Url);
+        Assert.Equal("Fetched title", data.Title);
+        Assert.Equal("Fetched description", data.Description);
+        Assert.Equal("Example Site", data.SiteName);
+        Assert.Equal("https://example.com/cover.png", data.ThumbnailUrl);
+        Assert.Null(data.Provider);
+        Assert.Null(data.FileName);
+        Assert.Equal("Inserted bookmark card.", result.StatusMessage);
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(new Uri("https://example.com/article"), request.Uri);
+    }
 }
