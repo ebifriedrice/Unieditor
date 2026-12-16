@@ -104,6 +104,36 @@ public sealed class InputCharacterShortcutPipelineTests
     }
 
     [Fact]
+    public void CustomRuleOrderingWorksWithInlineMathRule()
+    {
+        var calls = new List<string>();
+        var customFirst = new CharacterShortcutPipeline();
+        customFirst.Register(new RecordingRule("custom", true, calls));
+        customFirst.Register(new InlineMathShortcutRule());
+        var state = InputTestHelpers.StateAt(
+            InputTestHelpers.Page(InputTestHelpers.Paragraph("$x^2")),
+            4);
+
+        Assert.True(TextEditingCommands.InsertText(state, "$", customFirst));
+        Assert.Equal(["custom:$"], calls);
+        Assert.Equal("$x^2", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(0, state.History.UndoCount);
+
+        var mathFirst = new CharacterShortcutPipeline();
+        mathFirst.Register(new InlineMathShortcutRule());
+        mathFirst.Register(new RecordingRule("after", true, calls));
+        var second = InputTestHelpers.StateAt(
+            InputTestHelpers.Page(InputTestHelpers.Paragraph("$x^2")),
+            4);
+        calls.Clear();
+
+        Assert.True(TextEditingCommands.InsertText(second, "$", mathFirst));
+        Assert.Empty(calls);
+        Assert.Equal(InlineMathFormat.Placeholder, second.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal("x^2", second.Document.Root.Children[0].Delta!.Runs[0].Attributes.GetString(InlineKeys.InlineMath));
+    }
+
+    [Fact]
     public void EmptyPipelineDisablesShortcutsForInsertTextAndNewline()
     {
         var empty = new CharacterShortcutPipeline();
