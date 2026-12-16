@@ -17,12 +17,14 @@ public sealed class BlockTypeItemViewModelTests
             "Heading 2",
             BlockTypes.Heading,
             2,
-            command);
+            command,
+            "heading2");
         var changed = new List<string?>();
         item.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
 
         Assert.Equal("heading2", item.Key);
         Assert.Equal("Heading 2", item.Label);
+        Assert.Equal("heading2", item.IconKey);
         Assert.Equal(BlockTypes.Heading, item.Type);
         Assert.Equal(2, item.HeadingLevel);
         Assert.Same(command, item.Command);
@@ -40,5 +42,18 @@ public sealed class BlockTypeItemViewModelTests
         item.Command.Execute(null);
 
         Assert.Equal(1, executions);
+    }
+
+    [Fact]
+    public void DefaultsIconKeyToKeyWhenNotProvided()
+    {
+        var item = new BlockTypeItemViewModel(
+            "callout",
+            "Callout",
+            BlockTypes.Callout,
+            null,
+            new RelayCommand(() => { }));
+
+        Assert.Equal("callout", item.IconKey);
     }
 }

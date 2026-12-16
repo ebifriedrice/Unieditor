@@ -19,6 +19,7 @@ public sealed class ToolbarItemViewModelTests
         Assert.Equal("bold", item.Key);
         Assert.Equal("Bold", item.Label);
         Assert.Equal("Bold tooltip", item.ToolTip);
+        Assert.Equal("bold", item.IconKey);
         Assert.Same(command, item.Command);
         Assert.Same(parameter, item.CommandParameter);
         Assert.False(item.IsActive);
@@ -36,5 +37,20 @@ public sealed class ToolbarItemViewModelTests
         item.Command.Execute(item.CommandParameter);
 
         Assert.Equal(1, executions);
+    }
+
+    [Fact]
+    public void DerivesInlineCodeIconKeyAndAcceptsExplicitOverride()
+    {
+        var code = new ToolbarItemViewModel("code", "Inline code", "Inline code", new RelayCommand(() => { }));
+        var explicitIcon = new ToolbarItemViewModel(
+            "turn",
+            "Turn into",
+            "Turn into",
+            new RelayCommand(() => { }),
+            iconKey: "turn-into");
+
+        Assert.Equal("code-inline", code.IconKey);
+        Assert.Equal("turn-into", explicitIcon.IconKey);
     }
 }
