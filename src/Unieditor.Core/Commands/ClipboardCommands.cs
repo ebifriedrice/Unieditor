@@ -27,6 +27,22 @@ public static class ClipboardCommands
     }
 
     /// <summary>
+    /// Copies the current selection and then removes it with a single structural history step.
+    /// Returns null without changing the document when there is nothing to cut.
+    /// </summary>
+    public static ClipboardPayload? Cut(EditorState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var payload = ExtractSelection(state);
+        if (payload is null)
+        {
+            return null;
+        }
+
+        return TextEditingCommands.DeleteSelection(state) ? payload : null;
+    }
+
+    /// <summary>
     /// Extracts selected blocks into a clipboard payload. Text blocks in document order are
     /// trimmed to the selection range and joined with line feeds for the plain-text form;
     /// fully covered non-text blocks are preserved in the rich page document with their
