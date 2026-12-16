@@ -51,6 +51,21 @@ public sealed class RichTextLineInlineMathTests
         }
     }
 
+    private static int CountNonWhitePixels(byte[] pixels)
+    {
+        int count = 0;
+        for (int i = 0; i + 3 < pixels.Length; i += 4)
+        {
+            if (pixels[i + 3] > 0 &&
+                (pixels[i] < 250 || pixels[i + 1] < 250 || pixels[i + 2] < 250))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     [AvaloniaFact]
     public void InlineMathReservesMoreWidthThanPlainText()
     {
@@ -267,5 +282,38 @@ public sealed class RichTextLineInlineMathTests
         }
 
         Assert.Equal(0, offset);
+    }
+
+    [AvaloniaFact]
+    public void RenderingInlineMathProducesPixelsDifferentFromPlainSpaces()
+    {
+        var window = new Window
+        {
+            Width = 240,
+            Height = 120,
+            Background = Brushes.White,
+        };
+        var line = new RichTextLine
+        {
+            Content = Content(Atom("x^2")),
+            FontSize = 28,
+            Foreground = Brushes.Black,
+        };
+        window.Content = line;
+        window.Show();
+        try
+        {
+            var mathPixels = CapturePixels(window);
+            Assert.True(CountNonWhitePixels(mathPixels) > 0);
+
+            line.Content = Content(new InlineRun(" "));
+            var plainPixels = CapturePixels(window);
+            Assert.False(mathPixels.AsSpan().SequenceEqual(plainPixels));
+            Assert.Equal(0, CountNonWhitePixels(plainPixels));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 }
