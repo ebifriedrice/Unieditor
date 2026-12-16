@@ -244,16 +244,20 @@ public sealed class TouchBlockDragTests
             var start = WindowPoint(view, window, handleCenter);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
 
-            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d, view.Bounds.Height - 6d));
+            var viewportTopInView = view.Surface.TranslatePoint(default, view)!.Value.Y;
+            var viewportBottomInView = view.Surface.TranslatePoint(
+                new Point(0d, view.Surface.Bounds.Height),
+                view)!.Value.Y;
+            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d, viewportBottomInView - 6d));
             Assert.True(scrollViewer.Offset.Y > 0d, $"offset {scrollViewer.Offset.Y}");
             Assert.True(view.IsDragGhostVisible);
             var afterDown = scrollViewer.Offset.Y;
 
-            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d + 4d, view.Bounds.Height - 10d));
+            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d + 4d, viewportBottomInView - 10d));
             Assert.True(scrollViewer.Offset.Y > afterDown, $"{scrollViewer.Offset.Y} vs {afterDown}");
             var afterSecond = scrollViewer.Offset.Y;
 
-            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d, 6d));
+            TouchMove(window, view, touch, new Point(view.Bounds.Width / 2d, viewportTopInView + 6d));
             Assert.True(scrollViewer.Offset.Y < afterSecond, $"{scrollViewer.Offset.Y} vs {afterSecond}");
             RequireInsideView(view, view.DragGhost);
 
