@@ -98,4 +98,44 @@ public sealed class EditorSurfaceImeTests
             editor?.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void SurroundingTextAndSelectionReflectMultiBlockDocumentAndMoveSelection()
+    {
+        var editor = BlockTestSupport.EditorAt(
+            BlockTestSupport.Page(
+                BlockTestSupport.TextBlock(BlockTypes.Paragraph, "ab"),
+                BlockTestSupport.TextBlock(BlockTypes.Paragraph, "cd")),
+            new NodePath(0),
+            1);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            var client = FocusAndGetClient(surface);
+
+            Assert.Equal("ab\ncd", client.SurroundingText);
+            Assert.Equal(new TextSelection(1, 1), client.Selection);
+
+            client.Selection = new TextSelection(1, 4);
+
+            Assert.Equal(new TextSelection(1, 4), client.Selection);
+            var crossBlock = Assert.IsType<DocumentSelection>(editor.Selection);
+            Assert.Equal(new DocumentPosition(new NodePath(0), 1), crossBlock.Start);
+            Assert.Equal(new DocumentPosition(new NodePath(1), 1), crossBlock.End);
+
+            client.Selection = new TextSelection(4, 1);
+            Assert.Equal(new TextSelection(1, 4), client.Selection);
+
+            client.Selection = new TextSelection(-4, 99);
+            Assert.Equal(new TextSelection(0, 5), client.Selection);
+            var clamped = Assert.IsType<DocumentSelection>(editor.Selection);
+            Assert.Equal(new DocumentPosition(new NodePath(0), 0), clamped.Start);
+            Assert.Equal(new DocumentPosition(new NodePath(1), 2), clamped.End);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
