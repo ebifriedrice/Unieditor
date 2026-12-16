@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             x:Class="Unieditor.Avalonia.Views.TableCellView"
+             x:DataType="blocks:TableCellBlockViewModel"
+             Classes="table-cell"
+             AutomationProperties.Name="{Binding AccessibleName}"
+             Classes.header-row="{Binding IsHeaderRow}"
+             Classes.header-column="{Binding IsHeaderColumn}"
+             Classes.header-cell="{Binding IsHeader}">
+  <Border x:Name="PART_CellSurface"
+          Classes="table-cell-surface">
+    <Grid Classes="table-cell-layout">
+      <TextBlock Classes="table-legacy-text"
+                 Text="{Binding LegacyText}"
+                 IsVisible="{Binding HasLegacyText}"
+                 VerticalAlignment="Center" />
+      <controls:BlockListView Classes="table-cell-blocks"
+                              Blocks="{Binding Children}"
+                              IsVisible="{Binding HasChildren}" />
+    </Grid>
+  </Border>
+</UserControl>
