@@ -200,6 +200,11 @@ public partial class EditorSurface : TemplatedControl
         }
     }
 
+    internal void RefreshImeLayout()
+    {
+        EnsureLayoutPass();
+    }
+
     public bool TryHitTest(Point pointInSurface, out DocumentPosition position)
     {
         EnsureLayoutPass();
