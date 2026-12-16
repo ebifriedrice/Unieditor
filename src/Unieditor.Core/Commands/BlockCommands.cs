@@ -87,6 +87,51 @@ public static class BlockCommands
     }
 
     /// <summary>
+    /// Converts the text block at <paramref name="path"/> to <paramref name="type"/> using the
+    /// same target validation and attribute rules as <see cref="SetBlockType"/>. The node id,
+    /// delta, children and unrelated attributes are preserved; heading targets set or validate
+    /// the level (1..6, default 1), checklist targets keep or initialize <c>checked</c>, and
+    /// other conversions remove level and checked. Non-text source or target blocks, missing
+    /// paths and targets that disallow children when the block has children are rejected
+    /// without recording history. Selection is left unchanged (clamped by the state).
+    /// </summary>
+    public static bool SetBlockTypeAt(EditorState state, NodePath path, string type, int? headingLevel = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(type);
+        if (!TryResolveConversionTarget(state, type, headingLevel, out var targetDefinition, out var level))
+        {
+            return false;
+        }
+
+        if (path.IsRoot ||
+            !state.Document.TryGetNode(path, out var node) ||
+            node is null ||
+            node.Delta is null)
+        {
+            return false;
+        }
+
+        if (!targetDefinition.AllowsChildren && node.Children.Count > 0)
+        {
+            return false;
+        }
+
+        var isHeading = level.HasValue;
+        var attributes = ConvertBlockAttributes(node.Attributes, targetDefinition, isHeading, level);
+        if (string.Equals(node.Type, type, StringComparison.Ordinal) &&
+            attributes.Equals(node.Attributes))
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        transaction.SetNode(path, node.WithType(type).WithAttributes(attributes));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
     /// Returns whether <paramref name="path"/> addresses a text block whose registered
     /// definition is a checklist.
     /// </summary>
