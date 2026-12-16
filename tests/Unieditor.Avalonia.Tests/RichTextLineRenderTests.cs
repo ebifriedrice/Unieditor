@@ -116,4 +116,32 @@ public sealed class RichTextLineRenderTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void RenderInlineMathPlaceholderDoesNotThrow()
+    {
+        var window = new Window { Width = 200, Height = 100 };
+        var line = new RichTextLine
+        {
+            Content = new RichTextContent(new[] { new InlineRun("\uFFFC", InlineMath: "x^2") }),
+            SelectionBrush = Brushes.LightBlue,
+            SelectionStart = 0,
+            SelectionEnd = 1,
+            CaretBrush = Brushes.Black,
+            HasCaret = true,
+            CaretOffset = 1,
+        };
+        window.Content = line;
+        window.Show();
+        try
+        {
+            var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            frame.Dispose();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
