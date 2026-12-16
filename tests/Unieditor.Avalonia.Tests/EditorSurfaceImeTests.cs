@@ -279,4 +279,46 @@ public sealed class EditorSurfaceImeTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void PreeditUpdatesViewModelAndRichTextLineCompositionOverlay()
+    {
+        var editor = TextEditor("abc", 1);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            var client = FocusAndGetClient(surface);
+            var block = InputTestSupport.BlockAt(editor, 0);
+            var line = Assert.IsType<RichTextLine>(surface.FindLine(block));
+
+            client.SetPreeditText("ni");
+            surface.UpdateLayout();
+
+            Assert.Equal("anibc", block.Content.Text);
+            Assert.Equal(new CompositionRange(new NodePath(0), 1, 2), editor.State.Composition);
+            Assert.Equal(1, block.CompositionStart);
+            Assert.Equal(2, block.CompositionLength);
+            Assert.Equal(1, line.CompositionStart);
+            Assert.Equal(2, line.CompositionLength);
+            Assert.Equal(3, block.CaretOffset);
+            Assert.Equal(3, line.CaretOffset);
+
+            client.SetPreeditText(null);
+            surface.UpdateLayout();
+
+            Assert.Equal("anibc", block.Content.Text);
+            Assert.Null(editor.State.Composition);
+            Assert.Equal(-1, block.CompositionStart);
+            Assert.Equal(0, block.CompositionLength);
+            Assert.Equal(-1, line.CompositionStart);
+            Assert.Equal(0, line.CompositionLength);
+            Assert.Equal(3, block.CaretOffset);
+            Assert.Equal(3, line.CaretOffset);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
