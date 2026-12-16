@@ -32,4 +32,19 @@ public sealed class RichTextLineLayoutTests
         Assert.Equal(0, line.LogicalLength);
         Assert.False(line.HasLayout);
     }
+
+    [AvaloniaFact]
+    public void MixedRunsMeasureAndArrange()
+    {
+        var content = RichTextLineTestSupport.MixedContent();
+        var line = RichTextLineTestSupport.CreateMeasured(content);
+
+        Assert.Equal(content.Length, line.LogicalLength);
+        Assert.True(line.HasLayout);
+        Assert.Equal(1, line.LineCount);
+        Assert.True(line.DesiredSize.Height > 0);
+        Assert.True(line.DesiredSize.Width > 0);
+        Assert.True(line.DesiredSize.Width <= 600);
+        Assert.True(line.GetCaretRect(0).Height > 0);
+    }
 }
