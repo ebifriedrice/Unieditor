@@ -110,8 +110,12 @@ internal static class SampleDocument
                 attributes: Attrs((AttributeKeys.Latex, "\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}"))),
             new Node(
                 BlockTypes.Paragraph,
-                delta: TextDelta.FromPlainText(
-                    "This sample is editable. Highlight text to format it, or save the document as JSON.")),
+                delta: new TextDelta(
+                    new TextInsert("Inline math like "),
+                    new TextInsert(
+                        InlineMathFormat.Placeholder,
+                        InlineMathFormat.CreateAttributes("E = mc^2")),
+                    new TextInsert(" renders in a sentence, and this paragraph is editable."))),
             new Node(
                 BlockTypes.Paragraph,
                 delta: TextDelta.Empty),
