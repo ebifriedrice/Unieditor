@@ -43,4 +43,21 @@ public sealed class EditorLinkTests
 
         Assert.Null(FormattingCommands.GetLinkAtSelection(state));
     }
+
+    [Fact]
+    public void LinkWrappersRespectIsEditable()
+    {
+        var editor = CreateEditor("hello", 0, 5, out var state);
+        Assert.True(editor.SetLink("https://example.com"));
+        var documentBefore = state.Document;
+        var selectionBefore = state.Selection;
+        editor.IsEditable = false;
+
+        Assert.False(editor.SetLink("https://other.example"));
+        Assert.False(editor.RemoveLink());
+
+        Assert.Same(documentBefore, state.Document);
+        Assert.Equal(selectionBefore, state.Selection);
+        Assert.Equal("https://example.com", FormattingCommands.GetLinkAtSelection(state));
+    }
 }
