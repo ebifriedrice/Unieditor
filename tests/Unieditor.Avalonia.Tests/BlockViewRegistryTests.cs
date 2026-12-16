@@ -45,7 +45,7 @@ public sealed class BlockViewRegistryTests
         var editor = new EditorViewModel(BlockTestSupport.CreateComplexDocument());
         var registry = BlockViewRegistry.CreateDefault();
 
-        Assert.Equal(12, registry.Count);
+        Assert.Equal(13, registry.Count);
         var expected = new Dictionary<Type, Type>
         {
             [typeof(ParagraphBlockViewModel)] = typeof(ParagraphBlockView),
@@ -55,6 +55,7 @@ public sealed class BlockViewRegistryTests
             [typeof(TodoBlockViewModel)] = typeof(TodoBlockView),
             [typeof(QuoteBlockViewModel)] = typeof(QuoteBlockView),
             [typeof(DividerBlockViewModel)] = typeof(DividerBlockView),
+            [typeof(MathBlockViewModel)] = typeof(MathBlockView),
             [typeof(UnsupportedBlockViewModel)] = typeof(UnsupportedBlockView),
         };
 
@@ -88,7 +89,10 @@ public sealed class BlockViewRegistryTests
                     BlockTestSupport.NonTextBlock(
                         BlockTypes.Column,
                         children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "right")]),
-                ]));
+                ]),
+            BlockTestSupport.NonTextBlock(
+                BlockTypes.Math,
+                BlockTestSupport.Attrs((AttributeKeys.Latex, "x^2"))));
         var extensionEditor = new EditorViewModel(document);
         try
         {
@@ -98,6 +102,7 @@ public sealed class BlockViewRegistryTests
             var list = Assert.IsType<ColumnListBlockViewModel>(extensionEditor.Blocks[2]);
             Assert.IsType<ColumnBlockView>(registry.CreateView(list.Columns[0]));
             Assert.IsType<ColumnBlockView>(registry.CreateView(list.Columns[1]));
+            Assert.IsType<MathBlockView>(registry.CreateView(extensionEditor.Blocks[3]));
         }
         finally
         {
