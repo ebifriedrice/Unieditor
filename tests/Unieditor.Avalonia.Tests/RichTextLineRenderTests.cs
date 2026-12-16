@@ -1,0 +1,58 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Unieditor.Avalonia.Controls;
+using Unieditor.ViewModels.Presentation;
+using Xunit;
+
+namespace Unieditor.Avalonia.Tests;
+
+public sealed class RichTextLineRenderTests
+{
+    [AvaloniaFact]
+    public void RenderWithSelectionCompositionAndCaretDoesNotThrow()
+    {
+        var window = new Window { Width = 400, Height = 150 };
+        var line = new RichTextLine
+        {
+            Content = RichTextLineTestSupport.MixedContent(),
+            FontSize = 18,
+            Foreground = Brushes.Black,
+            LinkBrush = Brushes.Blue,
+            CodeBackgroundBrush = Brushes.LightGray,
+            CodeForegroundBrush = Brushes.DarkRed,
+            SelectionBrush = Brushes.LightBlue,
+            SelectionStart = 2,
+            SelectionEnd = 12,
+            SelectionCornerRadius = new CornerRadius(2),
+            CompositionBrush = Brushes.LightGreen,
+            CompositionStart = 6,
+            CompositionLength = 4,
+            CaretBrush = Brushes.Black,
+            HasCaret = true,
+            CaretOffset = 5,
+        };
+        window.Content = line;
+        window.Show();
+        try
+        {
+            var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            try
+            {
+                Assert.True(frame.PixelSize.Width > 0);
+                Assert.True(frame.PixelSize.Height > 0);
+            }
+            finally
+            {
+                frame.Dispose();
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+}
