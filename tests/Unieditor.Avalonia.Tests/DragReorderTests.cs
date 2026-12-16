@@ -1,0 +1,456 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Unieditor.Avalonia.Controls;
+using Unieditor.Avalonia.Views;
+using Unieditor.Core.Documents;
+using Unieditor.Core.Editing;
+using Unieditor.ViewModels;
+using Unieditor.ViewModels.Blocks;
+using Xunit;
+
+namespace Unieditor.Avalonia.Tests;
+
+public sealed class DragReorderTests
+{
+    private static Point HandleCenterInView(UnieditorView view)
+    {
+        var rect = BlockOverlayTestSupport.ControlRectInView(view, view.GutterDragHandle);
+        return rect.Center;
+    }
+
+    private static void HoverBlockTopText(Window window, UnieditorView view, BlockViewModel block)
+    {
+        var rect = BlockOverlayTestSupport.BlockRectInView(view, block);
+        BlockOverlayTestSupport.MoveMouse(window, view, new Point(rect.Left + 60d, rect.Top + 20d));
+        Assert.True(view.IsGutterVisible);
+        Assert.Same(block, view.GutterBlock);
+    }
+
+    private static void MouseDown(Window window, UnieditorView view, Point pointInView)
+    {
+        window.MouseDown(
+            BlockOverlayTestSupport.WindowPoint(view, window, pointInView),
+            MouseButton.Left,
+            RawInputModifiers.None);
+        window.UpdateLayout();
+    }
+
+    private static void MouseDrag(Window window, UnieditorView view, Point pointInView)
+    {
+        window.MouseMove(
+            BlockOverlayTestSupport.WindowPoint(view, window, pointInView),
+            RawInputModifiers.LeftMouseButton);
+        window.UpdateLayout();
+    }
+
+    private static void MouseUp(Window window, UnieditorView view, Point pointInView)
+    {
+        window.MouseUp(
+            BlockOverlayTestSupport.WindowPoint(view, window, pointInView),
+            MouseButton.Left,
+            RawInputModifiers.None);
+        window.UpdateLayout();
+    }
+
+    [AvaloniaFact]
+    public void DragHandleShowsIndicatorDimAndMovesBeforeTarget()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo", "charlie"]);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+            var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
+
+            MouseDown(window, view, handleCenter);
+            Assert.False(view.DropIndicator.IsVisible);
+
+            MouseDrag(window, view, dropPoint);
+
+            Assert.Contains("drag-source", sourceView.Classes);
+            Assert.InRange(sourceView.Opacity, 0.5d, 0.7d);
+            Assert.True(view.DropOverlay.IsVisible);
+            Assert.True(view.DropIndicator.IsVisible);
+            Assert.Contains("drop-indicator", view.DropIndicator.Classes);
+            var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, view.DropIndicator);
+            Assert.Equal(targetRect.Left, indicatorRect.Left, precision: 1);
+            Assert.Equal(targetRect.Width, indicatorRect.Width, precision: 1);
+            Assert.Equal(targetRect.Top, indicatorRect.Top, precision: 1);
+            Assert.Equal(2d, indicatorRect.Height, precision: 1);
+            var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            try
+            {
+                Assert.True(frame.PixelSize.Width > 0);
+                Assert.True(frame.PixelSize.Height > 0);
+            }
+            finally
+            {
+                frame.Dispose();
+            }
+
+            MouseUp(window, view, dropPoint);
+
+            Assert.DoesNotContain("drag-source", sourceView.Classes);
+            Assert.Equal(1d, sourceView.Opacity, precision: 2);
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.IsBlockActionsMenuOpen);
+            Assert.True(view.Surface.IsFocused);
+            Assert.Equal(
+                ["bravo", "alpha", "charlie"],
+                editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
+            Assert.Equal(new NodePath(1), editor.Selection!.Start.Path);
+            Assert.Equal(0, editor.Selection.Start.Offset);
+
+            editor.UndoCommand.Execute(null);
+            window.UpdateLayout();
+            Assert.Equal(
+                ["alpha", "bravo", "charlie"],
+                editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DragBelowMidpointDropsAfterTargetAndEscCancelsWithoutMutation()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo", "charlie"]);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 6d);
+
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, dropPoint);
+            Assert.True(view.DropIndicator.IsVisible);
+            Assert.Equal(
+                targetRect.Bottom,
+                BlockOverlayTestSupport.ControlRectInView(view, view.DropIndicator).Top,
+                precision: 1);
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.IsBlockActionsMenuOpen);
+            var sourceView = view.Surface.FindBlockView(source);
+            Assert.NotNull(sourceView);
+            Assert.DoesNotContain("drag-source", sourceView!.Classes);
+            Assert.Equal(
+                ["alpha", "bravo", "charlie"],
+                editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
+
+            MouseUp(window, view, dropPoint);
+            Assert.False(view.IsBlockActionsMenuOpen);
+            Assert.Equal(
+                ["alpha", "bravo", "charlie"],
+                editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
+            Assert.True(view.Surface.IsFocused);
+
+            BlockOverlayTestSupport.HoverBlock(window, view, editor.Blocks[0]);
+            handleCenter = HandleCenterInView(view);
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, dropPoint);
+            MouseUp(window, view, dropPoint);
+
+            Assert.Equal(
+                ["bravo", "charlie", "alpha"],
+                editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ClickWithoutDragOpensActionsAndInvalidDropsLeaveDocumentUntouched()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo", "charlie"]);
+        try
+        {
+            editor.SetCaret(new DocumentPosition(new NodePath(0), 2));
+            var selection = editor.Selection;
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+
+            MouseDown(window, view, handleCenter);
+            MouseUp(window, view, handleCenter);
+
+            Assert.True(view.IsBlockActionsMenuOpen);
+            Assert.Same(source, view.ActionsMenuView.TargetBlock);
+            Assert.Equal(selection, editor.Selection);
+            Assert.Equal(3, editor.State.Document.Root.Children.Count);
+            Assert.True(view.ActionsMenuView.SearchBox.IsFocused);
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+            Assert.False(view.IsBlockActionsMenuOpen);
+
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            handleCenter = HandleCenterInView(view);
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, new Point(handleCenter.X + 2d, handleCenter.Y + 2d));
+            Assert.False(view.DropIndicator.IsVisible);
+            MouseUp(window, view, new Point(handleCenter.X + 2d, handleCenter.Y + 2d));
+            Assert.True(view.IsBlockActionsMenuOpen);
+            Assert.Equal(selection, editor.Selection);
+            Assert.Equal(3, editor.State.Document.Root.Children.Count);
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            handleCenter = HandleCenterInView(view);
+            var blankPoint = new Point(view.Bounds.Width - 3d, BlockOverlayTestSupport.BlockRectInView(view, source).Center.Y);
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, blankPoint);
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.DropOverlay.IsVisible);
+            MouseUp(window, view, blankPoint);
+
+            Assert.False(view.IsBlockActionsMenuOpen);
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Equal(
+                ["alpha", "bravo", "charlie"],
+                editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
+            Assert.Equal(selection, editor.Selection);
+            Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelfAndDescendantTargetsShowNoIndicatorAndDoNotMove()
+    {
+        var parent = BlockTestSupport.TextBlock(
+            BlockTypes.Paragraph,
+            "parent",
+            children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "child")]);
+        var document = BlockTestSupport.Page(
+            parent,
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "beta"));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(document, new NodePath(0), 0);
+        try
+        {
+            var parentBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var childBlock = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(parentBlock.Children));
+            HoverBlockTopText(window, view, parentBlock);
+            var handleCenter = HandleCenterInView(view);
+            var parentRect = BlockOverlayTestSupport.BlockRectInView(view, parentBlock);
+            var childRect = BlockOverlayTestSupport.BlockRectInView(view, childBlock);
+
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, new Point(parentRect.Left + 80d, parentRect.Top + 20d));
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.DropOverlay.IsVisible);
+
+            MouseDrag(window, view, new Point(childRect.Left + 80d, childRect.Top + childRect.Height / 2d));
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.DropOverlay.IsVisible);
+            MouseUp(window, view, new Point(childRect.Left + 80d, childRect.Top + childRect.Height / 2d));
+
+            Assert.False(view.IsBlockActionsMenuOpen);
+            Assert.Equal(2, editor.State.Document.Root.Children.Count);
+            Assert.Equal("parent", editor.State.Document.Root.Children[0].Delta!.PlainText);
+            Assert.Equal("child", Assert.Single(editor.State.Document.Root.Children[0].Children).Delta!.PlainText);
+            Assert.Equal("beta", editor.State.Document.Root.Children[1].Delta!.PlainText);
+            Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void NestedSubtreeMovesWithChildrenAndCrossParentDropWorks()
+    {
+        var parent = BlockTestSupport.TextBlock(
+            BlockTypes.Paragraph,
+            "parent",
+            children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "child")]);
+        var document = BlockTestSupport.Page(
+            parent,
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "beta"),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "gamma"));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(document, new NodePath(0), 0);
+        try
+        {
+            var parentBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var gammaBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            HoverBlockTopText(window, view, parentBlock);
+            var handleCenter = HandleCenterInView(view);
+            var gammaRect = BlockOverlayTestSupport.BlockRectInView(view, gammaBlock);
+            var afterGamma = new Point(gammaRect.Left + 100d, gammaRect.Bottom - 6d);
+
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, afterGamma);
+            Assert.True(view.DropIndicator.IsVisible);
+            MouseUp(window, view, afterGamma);
+
+            Assert.Equal(
+                ["beta", "gamma", "parent"],
+                editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
+            var movedParent = editor.State.Document.Root.Children[2];
+            Assert.Equal("child", Assert.Single(movedParent.Children).Delta!.PlainText);
+            Assert.Equal(new NodePath(2), editor.Selection!.Start.Path);
+
+            editor.UndoCommand.Execute(null);
+            window.UpdateLayout();
+            Assert.Equal(
+                ["parent", "beta", "gamma"],
+                editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
+
+            var restoredParent = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var childBlock = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(restoredParent.Children));
+            var betaBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var betaRect = BlockOverlayTestSupport.BlockRectInView(view, betaBlock);
+            var childRect = BlockOverlayTestSupport.BlockRectInView(view, childBlock);
+            Assert.True(childRect.Height > 0d);
+            var dropBeforeBeta = new Point(betaRect.Left + 100d, betaRect.Top + 8d);
+            HoverBlockTopText(window, view, restoredParent);
+
+            // Now drag the nested child to root before beta.
+            var parentAgain = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var childAgain = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(parentAgain.Children));
+            var betaAgain = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            HoverBlockTopText(window, view, parentAgain);
+            var betaRectAgain = BlockOverlayTestSupport.BlockRectInView(view, betaAgain);
+            var childRectAgain = BlockOverlayTestSupport.BlockRectInView(view, childAgain);
+            Assert.True(childRectAgain.Height > 0d);
+            var dragToBetaTop = new Point(betaRectAgain.Left + 100d, betaRectAgain.Top + 8d);
+            // Move pointer over the nested child so the gutter targets it.
+            BlockOverlayTestSupport.MoveMouse(
+                window,
+                view,
+                new Point(childRectAgain.Left + 60d, childRectAgain.Top + childRectAgain.Height / 2d));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(childAgain, view.GutterBlock);
+            handleCenter = HandleCenterInView(view);
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, dragToBetaTop);
+            Assert.True(view.DropIndicator.IsVisible);
+            MouseUp(window, view, dragToBetaTop);
+
+            Assert.Equal(
+                ["parent", "child", "beta", "gamma"],
+                editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
+            Assert.Empty(editor.State.Document.Root.Children[0].Children);
+            Assert.Equal(new NodePath(1), editor.Selection!.Start.Path);
+            Assert.Equal(0, editor.Selection.Start.Offset);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void AutoScrollsWhileDraggingNearViewportEdges()
+    {
+        var lines = new string[60];
+        for (var i = 0; i < lines.Length; i++)
+        {
+            lines[i] = $"row {i}";
+        }
+
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(lines, width: 800, height: 320);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+            var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
+            Assert.Equal(0d, scrollViewer.Offset.Y);
+
+            MouseDown(window, view, handleCenter);
+            var bottomPoint = new Point(view.Bounds.Width / 2d, view.Bounds.Height - 6d);
+            MouseDrag(window, view, bottomPoint);
+
+            Assert.True(scrollViewer.Offset.Y > 0d, $"offset {scrollViewer.Offset.Y}");
+            var afterDown = scrollViewer.Offset.Y;
+            MouseDrag(window, view, new Point(view.Bounds.Width / 2d + 4d, view.Bounds.Height - 10d));
+            Assert.True(scrollViewer.Offset.Y > afterDown, $"{scrollViewer.Offset.Y} vs {afterDown}");
+
+            var afterSecond = scrollViewer.Offset.Y;
+            var topPoint = new Point(view.Bounds.Width / 2d, 6d);
+            MouseDrag(window, view, topPoint);
+            Assert.True(scrollViewer.Offset.Y < afterSecond, $"{scrollViewer.Offset.Y} vs {afterSecond}");
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DropIndicatorUsesThemeOverrideTokens()
+    {
+        var indicatorColor = Color.Parse("#FF00AAFF");
+        var overrides = new ResourceDictionary
+        {
+            ["UnieditorDropIndicatorBrush"] = new SolidColorBrush(indicatorColor),
+            ["UnieditorDropIndicatorThickness"] = 3d,
+            ["UnieditorDragSourceOpacity"] = 0.6d,
+        };
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            ["alpha", "bravo", "charlie"],
+            overrides: overrides);
+        try
+        {
+            var source = editor.Blocks[0];
+            var target = editor.Blocks[2];
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, dropPoint);
+
+            var indicatorBrush = Assert.IsAssignableFrom<ISolidColorBrush>(view.DropIndicator.Background);
+            Assert.Equal(indicatorColor, indicatorBrush.Color);
+            Assert.Equal(3d, BlockOverlayTestSupport.ControlRectInView(view, view.DropIndicator).Height, precision: 1);
+            var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
+            Assert.Equal(0.6d, sourceView.Opacity, precision: 2);
+            MouseUp(window, view, dropPoint);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+}

@@ -8,6 +8,41 @@
   <Grid Classes="unieditor-root">
     <controls:EditorSurface x:Name="PART_Surface"
                             Classes="unieditor-surface" />
+    <Canvas x:Name="PART_GutterOverlay"
+            Classes="gutter-overlay"
+            IsVisible="False">
+      <Border x:Name="PART_GutterPanel"
+              Classes="block-gutter"
+              IsVisible="False">
+        <StackPanel Classes="gutter-layout"
+                    Orientation="Horizontal">
+          <Button x:Name="PART_GutterPlusButton"
+                  Classes="gutter-button plus-button"
+                  Focusable="False"
+                  ToolTip.Tip="Add block below"
+                  AutomationProperties.Name="Add block below"
+                  Click="OnGutterPlusClick">
+            <controls:Icon Classes="gutter-icon plus-icon"
+                           IconKey="plus" />
+          </Button>
+          <Button x:Name="PART_GutterDragHandle"
+                  Classes="gutter-button drag-handle"
+                  Focusable="False"
+                  ToolTip.Tip="Drag to move, click to open menu"
+                  AutomationProperties.Name="Drag to move, click to open menu">
+            <controls:Icon Classes="gutter-icon drag-handle-icon"
+                           IconKey="drag-handle" />
+          </Button>
+        </StackPanel>
+      </Border>
+    </Canvas>
+    <Canvas x:Name="PART_DropOverlay"
+            Classes="drop-overlay"
+            IsVisible="False">
+      <Border x:Name="PART_DropIndicator"
+              Classes="drop-indicator"
+              IsVisible="False" />
+    </Canvas>
     <Canvas x:Name="PART_ToolbarOverlay"
             Classes="toolbar-overlay">
       <views:SelectionToolbarView x:Name="PART_Toolbar"
@@ -22,6 +57,16 @@
               PointerPressed="OnMenuDismissSurfacePointerPressed" />
       <views:BlockInsertMenuView x:Name="PART_InsertMenu"
                                  Classes="unieditor-insert-menu" />
+    </Canvas>
+    <Canvas x:Name="PART_ActionsMenuOverlay"
+            Classes="block-actions-menu-overlay"
+            IsVisible="False"
+            ClipToBounds="True">
+      <Border x:Name="PART_ActionsMenuDismissSurface"
+              Classes="menu-dismiss-surface actions-menu-dismiss-surface"
+              PointerPressed="OnActionsMenuDismissSurfacePointerPressed" />
+      <views:BlockActionsMenuView x:Name="PART_ActionsMenu"
+                                  Classes="unieditor-actions-menu" />
     </Canvas>
   </Grid>
 </UserControl>
