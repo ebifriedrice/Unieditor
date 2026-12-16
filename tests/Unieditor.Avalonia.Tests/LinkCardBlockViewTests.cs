@@ -526,4 +526,42 @@ public sealed class LinkCardBlockViewTests
             editor.Dispose();
         }
     }
+
+
+    [AvaloniaFact]
+    public void EnterAndTypingAfterCardInsertParagraphWithoutTouchingCard()
+    {
+        var document = BlockTestSupport.Page(
+            BookmarkNode(),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "after"));
+        var editor = BlockTestSupport.EditorAt(document, new NodePath(1), 5);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            var cardNode = editor.State.Document.Root.Children[0];
+            InputTestSupport.PressKey(window, Key.Enter);
+
+            Assert.Equal(3, editor.Blocks.Count);
+            var card = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[0]);
+            Assert.Equal("Avalonia UI", card.Title);
+            Assert.Same(cardNode, editor.State.Document.Root.Children[0]);
+            Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var inserted = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            Assert.Equal(string.Empty, inserted.Content.Text);
+            Assert.Equal(new NodePath(2), editor.Selection!.Start.Path);
+            Assert.Equal(0, editor.Selection.Start.Offset);
+
+            InputTestSupport.TypeText(window, "typed");
+            Assert.Equal("typed", inserted.Content.Text);
+            Assert.Equal(5, inserted.CaretOffset);
+            Assert.Equal("after", InputTestSupport.TextOf(editor, 1));
+            Assert.Same(cardNode, editor.State.Document.Root.Children[0]);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
