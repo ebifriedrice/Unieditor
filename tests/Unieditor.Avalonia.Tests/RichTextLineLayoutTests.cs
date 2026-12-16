@@ -115,4 +115,19 @@ public sealed class RichTextLineLayoutTests
         Assert.True(constrained.DesiredSize.Width <= 70);
         Assert.True(constrained.DesiredSize.Height > natural.DesiredSize.Height);
     }
+
+    [AvaloniaFact]
+    public void InlineMathPlaceholderKeepsLogicalLengthAndLayout()
+    {
+        var content = new RichTextContent(new[] { new InlineRun("\uFFFC", InlineMath: "x^2") });
+        var line = RichTextLineTestSupport.CreateMeasured(content);
+
+        Assert.Equal(1, line.LogicalLength);
+        Assert.True(line.HasLayout);
+        Assert.Equal(1, line.LineCount);
+        Assert.True(line.DesiredSize.Height > 0);
+        Assert.True(line.GetCaretRect(0).Height > 0);
+        Assert.True(line.GetCaretRect(1).X >= line.GetCaretRect(0).X);
+        Assert.True(line.GetOffsetFromPoint(new Point(0, 5)) >= 0);
+    }
 }
