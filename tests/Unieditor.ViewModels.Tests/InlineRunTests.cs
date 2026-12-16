@@ -38,6 +38,12 @@ public sealed class InlineRunTests
     }
 
     [Fact]
+    public void InlineMathKeyMatchesCoreConstant()
+    {
+        Assert.Equal(InlineKeys.InlineMath, InlineRun.InlineMathKey);
+    }
+
+    [Fact]
     public void FromAttributesDefaultsMissingValues()
     {
         var run = InlineRun.FromAttributes("plain", Attributes.Empty);
