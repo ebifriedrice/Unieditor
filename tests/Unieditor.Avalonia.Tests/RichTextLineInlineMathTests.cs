@@ -19,6 +19,11 @@ public sealed class RichTextLineInlineMathTests
 
     private static byte[] CapturePixels(Window window)
     {
+        return CapturePixels(window, out _, out _);
+    }
+
+    private static byte[] CapturePixels(Window window, out int pixelWidth, out int pixelHeight)
+    {
         window.UpdateLayout();
         var frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
@@ -28,6 +33,8 @@ public sealed class RichTextLineInlineMathTests
             int height = frame.PixelSize.Height;
             Assert.True(width > 0);
             Assert.True(height > 0);
+            pixelWidth = width;
+            pixelHeight = height;
             var pixels = new byte[width * height * 4];
             var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
             try
