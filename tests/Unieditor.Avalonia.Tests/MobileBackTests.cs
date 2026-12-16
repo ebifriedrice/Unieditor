@@ -95,4 +95,139 @@ public sealed class MobileBackTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void BackClosesMobileSheetsBeforeHidingToolbarAndPreservesSelection()
+    {
+        int platformHides = 0;
+        KeyboardDismissal.HidePlatformKeyboard = () => platformHides++;
+        var (window, view, editor) = MobileTestSupport.ShowPhone(
+            ["hello world", "second"],
+            caretBlock: 1,
+            caretOffset: 2);
+        try
+        {
+            var sheets = new[]
+            {
+                ("Insert block", MobileSheetKind.InsertBlock),
+                ("Turn into", MobileSheetKind.TurnInto),
+                ("More", MobileSheetKind.Actions),
+            };
+
+            foreach (var (toolbarButton, expectedKind) in sheets)
+            {
+                MobileTestSupport.TouchTapSurface(window, view, 1, 0.4);
+                Assert.True(view.IsMobileToolbarVisible);
+                var selection = DocumentSelection.Create(new NodePath(1), 1, 4);
+                editor.SetSelection(selection);
+                MobileTestSupport.Pump(window);
+
+                MobileTestSupport.TouchTapToolbarButton(window, view, toolbarButton);
+                Assert.True(view.IsMobileSheetOpen);
+                Assert.Equal(expectedKind, view.ActiveMobileSheet);
+                Assert.True(view.MobileSheetOverlay.IsVisible);
+                Assert.True(view.MobileSheetView.IsVisible);
+                Assert.True(view.Surface.IsFocused);
+
+                var textsBefore = BlockTexts(editor);
+                var undoBefore = editor.State.History.UndoCount;
+                Assert.True(PlatformBackDispatcher.HandleBack());
+
+                Assert.False(view.IsMobileSheetOpen);
+                Assert.Equal(MobileSheetKind.None, view.ActiveMobileSheet);
+                Assert.False(view.MobileSheetOverlay.IsVisible);
+                Assert.False(view.MobileSheetView.IsVisible);
+                Assert.Equal(selection, editor.Selection);
+                Assert.Equal(textsBefore, BlockTexts(editor));
+                Assert.Equal(undoBefore, editor.State.History.UndoCount);
+                Assert.True(view.Surface.IsFocused);
+                Assert.True(view.IsMobileToolbarVisible);
+                Assert.Equal(0, platformHides);
+            }
+
+            var selectionBeforeHide = editor.Selection;
+            var hidesBefore = platformHides;
+            Assert.True(PlatformBackDispatcher.HandleBack());
+
+            Assert.False(view.IsMobileToolbarVisible);
+            Assert.False(view.MobileToolbarView.IsVisible);
+            Assert.False(view.Surface.IsFocused);
+            Assert.Equal(selectionBeforeHide, editor.Selection);
+            Assert.Equal(hidesBefore + 1, platformHides);
+            Assert.False(PlatformBackDispatcher.HandleBack());
+        }
+        finally
+        {
+            KeyboardDismissal.HidePlatformKeyboard = null;
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void BackClosesColorAndLinkPopoversWithoutApplyingChanges()
+    {
+        int platformHides = 0;
+        KeyboardDismissal.HidePlatformKeyboard = () => platformHides++;
+        var (window, view, editor) = MobileTestSupport.ShowPhone(["hello world"]);
+        try
+        {
+            MobileTestSupport.TouchTapSurface(window, view, 0, 0.4);
+            var selection = DocumentSelection.Create(new NodePath(0), 0, 5);
+            editor.SetSelection(selection);
+            MobileTestSupport.Pump(window);
+            var textsBefore = BlockTexts(editor);
+            var undoBefore = editor.State.History.UndoCount;
+
+            MobileTestSupport.TouchTapToolbarButton(window, view, "Color");
+            Assert.True(view.IsMobileColorPickerOpen);
+            Assert.True(view.MobilePopoverOverlay.IsVisible);
+            Assert.True(view.MobileColorSheetView.IsVisible);
+            Assert.False(view.MobileLinkEditorView.IsVisible);
+
+            Assert.True(view.HandleBackRequest());
+
+            Assert.False(view.IsMobileColorPickerOpen);
+            Assert.False(view.MobilePopoverOverlay.IsVisible);
+            Assert.False(view.MobileColorSheetView.IsVisible);
+            Assert.Equal(selection, editor.Selection);
+            Assert.Equal(textsBefore, BlockTexts(editor));
+            Assert.Null(editor.GetTextColorAtSelection());
+            Assert.Null(editor.GetBackgroundColorAtSelection());
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+            Assert.True(view.Surface.IsFocused);
+            Assert.True(view.IsMobileToolbarVisible);
+
+            MobileTestSupport.TouchTapToolbarButton(window, view, "Link");
+            Assert.True(view.IsMobileLinkEditorOpen);
+            Assert.True(view.MobileLinkEditorView.IsVisible);
+            Assert.True(view.MobileLinkEditorView.UrlBox.IsFocused);
+            view.MobileLinkEditorView.UrlBox.Text = "example.com";
+            MobileTestSupport.Pump(window);
+
+            Assert.True(view.HandleBackRequest());
+
+            Assert.False(view.IsMobileLinkEditorOpen);
+            Assert.False(view.MobileLinkEditorView.IsVisible);
+            Assert.False(view.MobilePopoverOverlay.IsVisible);
+            Assert.Equal(selection, editor.Selection);
+            Assert.Equal(textsBefore, BlockTexts(editor));
+            Assert.Null(FormattingCommands.GetLinkAtSelection(editor.State));
+            Assert.Equal(undoBefore, editor.State.History.UndoCount);
+            Assert.True(view.Surface.IsFocused);
+            Assert.True(view.IsMobileToolbarVisible);
+            Assert.Equal(0, platformHides);
+
+            Assert.True(view.HandleBackRequest());
+            Assert.False(view.IsMobileToolbarVisible);
+            Assert.Equal(1, platformHides);
+            Assert.False(view.HandleBackRequest());
+        }
+        finally
+        {
+            KeyboardDismissal.HidePlatformKeyboard = null;
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
