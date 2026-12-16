@@ -63,11 +63,11 @@ public sealed class MathBlockViewTests
         return Assert.Single(view.GetVisualDescendants().OfType<TextBox>());
     }
 
-    private static ScrollViewer FindFormulaScroller(MathBlockView view)
+    private static Border FindFormulaHost(MathBlockView view)
     {
         return Assert.Single(
-            view.GetVisualDescendants().OfType<ScrollViewer>(),
-            scroller => scroller.Classes.Contains("math-scroll"));
+            view.GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("math-formula-host"));
     }
 
     private static Button FindButton(MathBlockView view, string className)
@@ -129,13 +129,15 @@ public sealed class MathBlockViewTests
             Assert.Equal(MathLineStyle.Display, mathView.LineStyle);
             Assert.Equal(MathTextAlignment.Center, mathView.TextAlignment);
             Assert.True(mathView.DisplayErrorInline);
-            Assert.True(mathView.EnablePanning);
+            Assert.False(mathView.EnablePanning);
             Assert.Equal(24f, mathView.FontSize);
             Assert.Equal(Color.Parse("#FF1F2937"), mathView.TextColor);
             Assert.Equal(Color.Parse("#FFB91C1C"), mathView.ErrorColor);
             Assert.True(string.IsNullOrEmpty(mathView.ErrorMessage));
 
-            Assert.True(FindFormulaScroller(view).IsVisible);
+            Assert.True(FindFormulaHost(view).IsVisible);
+            Assert.True(mathView.IsVisible);
+            Assert.Empty(view.GetVisualDescendants().OfType<ScrollViewer>());
             Assert.False(FindButton(view, "math-placeholder").IsVisible);
             Assert.False(FindTextBox(view).IsVisible);
         }
@@ -164,7 +166,7 @@ public sealed class MathBlockViewTests
             Assert.Equal(
                 Color.Parse("#FF6B7280"),
                 Assert.IsAssignableFrom<ISolidColorBrush>(placeholder.Foreground).Color);
-            Assert.False(FindFormulaScroller(view).IsVisible);
+            Assert.False(FindFormulaHost(view).IsVisible);
             Assert.False(FindTextBox(view).IsVisible);
 
             InputTestSupport.Click(window, CenterInWindow(placeholder, window));
