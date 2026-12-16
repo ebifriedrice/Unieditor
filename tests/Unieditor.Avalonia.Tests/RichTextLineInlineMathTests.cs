@@ -73,6 +73,33 @@ public sealed class RichTextLineInlineMathTests
         return count;
     }
 
+    private static Rect? FindInkBounds(byte[] pixels, int width, int height)
+    {
+        int minX = int.MaxValue;
+        int minY = int.MaxValue;
+        int maxX = -1;
+        int maxY = -1;
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int i = (y * width + x) * 4;
+                if (pixels[i + 3] > 0 &&
+                    (pixels[i] < 250 || pixels[i + 1] < 250 || pixels[i + 2] < 250))
+                {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+
+        return maxX < 0
+            ? null
+            : new Rect(minX, minY, maxX - minX + 1, maxY - minY + 1);
+    }
+
     [AvaloniaFact]
     public void InlineMathReservesMoreWidthThanPlainText()
     {
@@ -321,6 +348,76 @@ public sealed class RichTextLineInlineMathTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RenderingInlineMathAtFractionalRenderScalingMatchesUnitScaleInkBounds()
+    {
+        static (byte[] Pixels, int PixelWidth, int PixelHeight, Rect AtomBounds) Render(double scale)
+        {
+            var window = new Window
+            {
+                Width = 300,
+                Height = 120,
+                Background = Brushes.White,
+            };
+            var line = new RichTextLine
+            {
+                Content = Content(Atom("E = mc^2")),
+                FontSize = 28,
+                Foreground = Brushes.Black,
+                TextWrapping = TextWrapping.NoWrap,
+            };
+            window.Content = line;
+            window.Show();
+            try
+            {
+                window.SetRenderScaling(scale);
+                window.UpdateLayout();
+                var pixels = CapturePixels(window, out int pixelWidth, out int pixelHeight);
+                return (pixels, pixelWidth, pixelHeight, line.GetRangeBounds(0, 1));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+
+        var baseline = Render(1d);
+        Assert.Equal(300, baseline.PixelWidth);
+        Assert.Equal(120, baseline.PixelHeight);
+        var baselineInk = FindInkBounds(baseline.Pixels, baseline.PixelWidth, baseline.PixelHeight);
+        Assert.NotNull(baselineInk);
+        int baselineCount = CountNonWhitePixels(baseline.Pixels);
+        Assert.True(baselineCount > 200, $"baseline ink count {baselineCount}");
+
+        foreach (double scale in new[] { 2d, 2.625 })
+        {
+            var scaled = Render(scale);
+            Assert.InRange(
+                scaled.PixelWidth,
+                (int)Math.Round(300d * scale) - 1,
+                (int)Math.Round(300d * scale) + 1);
+            Assert.InRange(
+                scaled.PixelHeight,
+                (int)Math.Round(120d * scale) - 1,
+                (int)Math.Round(120d * scale) + 1);
+            Assert.Equal(baseline.AtomBounds.Width, scaled.AtomBounds.Width, precision: 3);
+            Assert.Equal(baseline.AtomBounds.Height, scaled.AtomBounds.Height, precision: 3);
+
+            var scaledInk = FindInkBounds(scaled.Pixels, scaled.PixelWidth, scaled.PixelHeight);
+            Assert.NotNull(scaledInk);
+            var ink = scaledInk!.Value;
+            double tolerance = 2d * scale;
+            Assert.InRange(ink.X, baselineInk!.Value.X * scale - tolerance, baselineInk.Value.X * scale + tolerance);
+            Assert.InRange(ink.Y, baselineInk.Value.Y * scale - tolerance, baselineInk.Value.Y * scale + tolerance);
+            Assert.InRange(ink.Right, baselineInk.Value.Right * scale - tolerance, baselineInk.Value.Right * scale + tolerance);
+            Assert.InRange(ink.Bottom, baselineInk.Value.Bottom * scale - tolerance, baselineInk.Value.Bottom * scale + tolerance);
+
+            int scaledCount = CountNonWhitePixels(scaled.Pixels);
+            double normalizedCount = scaledCount / (scale * scale);
+            Assert.InRange(normalizedCount, baselineCount * 0.5, baselineCount * 1.5);
         }
     }
 }
