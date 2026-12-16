@@ -226,6 +226,15 @@ public sealed class UnieditorThemeTests
     }
 
     [AvaloniaFact]
+    public void ResolveEmojiFontFamilySelectsDefaultOnAndroidAndConfiguredOnDesktop()
+    {
+        var configured = new FontFamily("Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, $Default");
+
+        Assert.Same(FontFamily.Default, UnieditorTheme.ResolveEmojiFontFamily(isAndroid: true, configured));
+        Assert.Same(configured, UnieditorTheme.ResolveEmojiFontFamily(isAndroid: false, configured));
+    }
+
+    [AvaloniaFact]
     public void ThemeProvidesDarkNotionToolbarTokensForLightAndDark()
     {
         var theme = new UnieditorTheme();
