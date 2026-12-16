@@ -128,4 +128,20 @@ public sealed class SelectionToolbarLinkTests
         Assert.False(toolbar.CanRemoveLink);
         Assert.Null(FormattingCommands.GetLinkAtSelection(state));
     }
+
+    [Fact]
+    public void CancelLinkEditorClosesAndClearsError()
+    {
+        using var toolbar = CreateToolbar(0, 5, out _, out _);
+        toolbar.OpenLinkEditorCommand.Execute(null);
+        toolbar.LinkUrl = "not a url";
+        toolbar.ApplyLinkCommand.Execute(null);
+        Assert.NotNull(toolbar.LinkError);
+        Assert.True(toolbar.IsLinkEditorOpen);
+
+        toolbar.CancelLinkEditorCommand.Execute(null);
+
+        Assert.False(toolbar.IsLinkEditorOpen);
+        Assert.Null(toolbar.LinkError);
+    }
 }
