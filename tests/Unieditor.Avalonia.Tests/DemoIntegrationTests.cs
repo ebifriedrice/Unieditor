@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using Unieditor.Avalonia.Themes;
 using Unieditor.Avalonia.Views;
 using Unieditor.Core.Documents;
+using Unieditor.Core.Editing;
 using Unieditor.Demo;
 using Unieditor.Demo.Themes;
 using Xunit;
@@ -98,6 +99,14 @@ public sealed class DemoIntegrationTests
             window.UpdateLayout();
 
             Assert.Equal("Hello Unieditor Demo", InputTestSupport.TextOf(model.Editor, 0));
+
+            model.Editor.SetSelection(DocumentSelection.Create(new NodePath(0), 0, 5));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.True(model.Editor.Toolbar.IsVisible);
+            Assert.True(editorView.ToolbarView.IsVisible);
+            Assert.True(editorView.ToolbarOverlay.IsVisible);
         }
         finally
         {
