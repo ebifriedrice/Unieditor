@@ -28,6 +28,10 @@ public sealed class BlockViewRegistry
         registry.Register<TodoBlockViewModel, TodoBlockView>();
         registry.Register<QuoteBlockViewModel, QuoteBlockView>();
         registry.Register<DividerBlockViewModel, DividerBlockView>();
+        registry.Register<CodeBlockViewModel, CodeBlockView>();
+        registry.Register<CalloutBlockViewModel, CalloutBlockView>();
+        registry.Register<ColumnListBlockViewModel, ColumnListBlockView>();
+        registry.Register<ColumnBlockViewModel, ColumnBlockView>();
         registry.Register<UnsupportedBlockViewModel, UnsupportedBlockView>();
         return registry;
     }
