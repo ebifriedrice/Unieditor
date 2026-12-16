@@ -173,4 +173,59 @@ public sealed class SelectionToolbarTests
         Assert.All(toolbar.BlockTypes, item => Assert.True(item.IsEnabled));
         Assert.All(toolbar.BlockTypes, item => Assert.NotNull(item.Command));
     }
+
+    [Fact]
+    public void BlockTypesTrackActiveTypeHeadingLevelAndMixedSelection()
+    {
+        var document = TestHelpers.Page(
+            TestHelpers.Paragraph("plain"),
+            TestHelpers.TextBlock(
+                BlockTypes.Heading,
+                "two",
+                TestHelpers.Attrs((AttributeKeys.Level, 2))),
+            TestHelpers.TextBlock(BlockTypes.Heading, "one"),
+            TestHelpers.TextBlock(BlockTypes.BulletedList, "bullet"),
+            TestHelpers.TextBlock(BlockTypes.NumberedList, "number"),
+            TestHelpers.TextBlock(BlockTypes.TodoList, "task"),
+            TestHelpers.TextBlock(BlockTypes.Quote, "quote"));
+        var state = TestHelpers.Ranged(document, new NodePath(0), 0, new NodePath(0), 5);
+        using var toolbar = CreateToolbar(state, out _);
+
+        AssertActiveBlockType(toolbar, "paragraph");
+        AssertBlockTypeSelection(state, 1, 3);
+        AssertActiveBlockType(toolbar, "heading2");
+        AssertBlockTypeSelection(state, 2, 3);
+        AssertActiveBlockType(toolbar, "heading1");
+        AssertBlockTypeSelection(state, 3, 6);
+        AssertActiveBlockType(toolbar, "bulleted");
+        AssertBlockTypeSelection(state, 4, 6);
+        AssertActiveBlockType(toolbar, "numbered");
+        AssertBlockTypeSelection(state, 5, 4);
+        AssertActiveBlockType(toolbar, "todo");
+        AssertBlockTypeSelection(state, 6, 5);
+        AssertActiveBlockType(toolbar, "quote");
+
+        state.SetSelection(
+            new DocumentSelection(
+                new DocumentPosition(new NodePath(0), 0),
+                new DocumentPosition(new NodePath(1), 2)));
+        Assert.All(toolbar.BlockTypes, item => Assert.False(item.IsActive));
+
+        state.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 1)));
+        Assert.False(toolbar.IsVisible);
+        AssertActiveBlockType(toolbar, "heading2");
+    }
+
+    private static void AssertBlockTypeSelection(EditorState state, int pathIndex, int length)
+    {
+        state.SetSelection(DocumentSelection.Create(new NodePath(pathIndex), 0, length));
+    }
+
+    private static void AssertActiveBlockType(SelectionToolbarViewModel toolbar, string expectedKey)
+    {
+        foreach (var item in toolbar.BlockTypes)
+        {
+            Assert.Equal(item.Key == expectedKey, item.IsActive);
+        }
+    }
 }
