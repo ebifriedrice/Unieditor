@@ -95,4 +95,36 @@ public sealed class UnieditorThemeTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void ThemeResourceOverrideChangesLineTypographyAndBrush()
+    {
+        var window = new Window { Width = 400, Height = 200 };
+        var theme = new UnieditorTheme();
+        var overrides = new ResourceDictionary();
+        overrides.Add("UnieditorBodyFontSize", 28d);
+        overrides.Add("UnieditorTextBrush", new SolidColorBrush(Color.Parse("#FF00AA00")));
+        window.Resources.MergedDictionaries.Add(theme);
+        window.Resources.MergedDictionaries.Add(overrides);
+        window.Styles.Add(new StyleInclude(new Uri("avares://Unieditor.Avalonia/"))
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml"),
+        });
+
+        var line = new RichTextLine { Content = new RichTextContent(new[] { new InlineRun("Hello") }) };
+        window.Content = line;
+        window.Show();
+        try
+        {
+            Assert.Equal(28d, line.FontSize);
+            var foreground = Assert.IsAssignableFrom<ISolidColorBrush>(line.Foreground);
+            Assert.Equal(Color.Parse("#FF00AA00"), foreground.Color);
+            Assert.True(line.GetCaretRect(0).Height > 20);
+            Assert.True(line.DesiredSize.Width > 0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
