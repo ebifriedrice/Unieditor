@@ -72,6 +72,10 @@ public sealed class SelectionToolbarTests
             ["Bold", "Italic", "Underline", "Strikethrough", "Inline code"],
             toolbar.FormatItems.Select(item => item.Label));
         Assert.All(toolbar.FormatItems, item => Assert.False(string.IsNullOrWhiteSpace(item.ToolTip)));
+        Assert.All(toolbar.FormatItems, item => Assert.Contains("(Ctrl+", item.ToolTip));
+        Assert.Equal(
+            ["bold", "italic", "underline", "strikethrough", "code-inline"],
+            toolbar.FormatItems.Select(item => item.IconKey));
         Assert.All(toolbar.FormatItems, item => Assert.True(item.IsEnabled));
         Assert.Same(editor.ToggleBoldCommand, toolbar.FormatItems[0].Command);
         Assert.Same(editor.ToggleItalicCommand, toolbar.FormatItems[1].Command);
@@ -139,9 +143,20 @@ public sealed class SelectionToolbarTests
             5);
         using var toolbar = CreateToolbar(state, out _);
 
-        Assert.Equal(8, toolbar.BlockTypes.Count);
+        Assert.Equal(10, toolbar.BlockTypes.Count);
         Assert.Equal(
-            ["paragraph", "heading1", "heading2", "heading3", "bulleted", "numbered", "todo", "quote"],
+            [
+                "paragraph",
+                "heading1",
+                "heading2",
+                "heading3",
+                "bulleted",
+                "numbered",
+                "todo",
+                "quote",
+                "callout",
+                "code",
+            ],
             toolbar.BlockTypes.Select(item => item.Key));
         Assert.Equal(
             [
@@ -153,8 +168,24 @@ public sealed class SelectionToolbarTests
                 "Numbered list",
                 "To-do list",
                 "Quote",
+                "Callout",
+                "Code block",
             ],
             toolbar.BlockTypes.Select(item => item.Label));
+        Assert.Equal(
+            [
+                "text",
+                "heading1",
+                "heading2",
+                "heading3",
+                "bulleted",
+                "numbered",
+                "todo",
+                "quote",
+                "callout",
+                "code",
+            ],
+            toolbar.BlockTypes.Select(item => item.IconKey));
         Assert.Equal(
             [
                 BlockTypes.Paragraph,
@@ -165,10 +196,12 @@ public sealed class SelectionToolbarTests
                 BlockTypes.NumberedList,
                 BlockTypes.TodoList,
                 BlockTypes.Quote,
+                BlockTypes.Callout,
+                BlockTypes.Code,
             ],
             toolbar.BlockTypes.Select(item => item.Type));
         Assert.Equal(
-            [null, 1, 2, 3, null, null, null, null],
+            [null, 1, 2, 3, null, null, null, null, null, null],
             toolbar.BlockTypes.Select(item => item.HeadingLevel));
         Assert.All(toolbar.BlockTypes, item => Assert.True(item.IsEnabled));
         Assert.All(toolbar.BlockTypes, item => Assert.NotNull(item.Command));
@@ -314,13 +347,20 @@ public sealed class SelectionToolbarTests
 
         Assert.False(toolbar.IsVisible);
         Assert.False(toolbar.IsLinkEditorOpen);
+        Assert.False(toolbar.IsBlockTypePickerOpen);
+        Assert.False(toolbar.IsColorMenuOpen);
         Assert.All(toolbar.FormatItems, item => Assert.False(item.IsEnabled));
         Assert.All(toolbar.BlockTypes, item => Assert.False(item.IsEnabled));
         Assert.All(toolbar.BlockTypes, item => Assert.False(item.Command.CanExecute(null)));
+        Assert.All(toolbar.ColorSwatches, item => Assert.False(item.Command.CanExecute(null)));
         Assert.False(toolbar.OpenLinkEditorCommand.CanExecute(null));
         Assert.False(toolbar.ApplyLinkCommand.CanExecute(null));
         Assert.False(toolbar.RemoveLinkCommand.CanExecute(null));
+        Assert.False(toolbar.ToggleBlockTypePickerCommand.CanExecute(null));
+        Assert.False(toolbar.ToggleColorMenuCommand.CanExecute(null));
+        Assert.False(toolbar.ResetColorCommand.CanExecute(null));
         Assert.True(toolbar.CancelLinkEditorCommand.CanExecute(null));
+        Assert.True(toolbar.CloseColorMenuCommand.CanExecute(null));
 
         var documentBefore = state.Document;
         bold.Command.Execute(null);
@@ -335,6 +375,8 @@ public sealed class SelectionToolbarTests
         Assert.True(heading.IsEnabled);
         Assert.True(heading.Command.CanExecute(null));
         Assert.True(toolbar.OpenLinkEditorCommand.CanExecute(null));
+        Assert.True(toolbar.ToggleBlockTypePickerCommand.CanExecute(null));
+        Assert.True(toolbar.ToggleColorMenuCommand.CanExecute(null));
     }
 
     [Fact]
@@ -377,6 +419,88 @@ public sealed class SelectionToolbarTests
         Assert.Same(formatSnapshot[0].Command, toolbar.FormatItems[0].Command);
         Assert.True(toolbar.FormatItems.Single(item => item.Key == "bold").IsActive);
         Assert.True(toolbar.BlockTypes.Single(item => item.Key == "heading2").IsActive);
+    }
+
+    [Fact]
+    public void BlockTypesIncludeCalloutAndCodeAndCommandsCloseThePicker()
+    {
+        var state = TestHelpers.Ranged(
+            TestHelpers.Page(TestHelpers.Paragraph("hello")),
+            new NodePath(0),
+            0,
+            new NodePath(0),
+            5);
+        using var toolbar = CreateToolbar(state, out _);
+        var callout = toolbar.BlockTypes.Single(item => item.Key == "callout");
+        var code = toolbar.BlockTypes.Single(item => item.Key == "code");
+
+        toolbar.ToggleBlockTypePickerCommand.Execute(null);
+        Assert.True(toolbar.IsBlockTypePickerOpen);
+
+        callout.Command.Execute(null);
+
+        Assert.Equal(BlockTypes.Callout, state.Document.Root.Children[0].Type);
+        Assert.False(toolbar.IsBlockTypePickerOpen);
+        Assert.True(callout.IsActive);
+        Assert.All(toolbar.BlockTypes.Where(item => item != callout), item => Assert.False(item.IsActive));
+
+        toolbar.OpenBlockTypePickerCommand.Execute(null);
+        Assert.True(toolbar.IsBlockTypePickerOpen);
+
+        code.Command.Execute(null);
+
+        Assert.Equal(BlockTypes.Code, state.Document.Root.Children[0].Type);
+        Assert.False(toolbar.IsBlockTypePickerOpen);
+        Assert.True(code.IsActive);
+        Assert.False(callout.IsActive);
+    }
+
+    [Fact]
+    public void PopoverStateIsSingleSurfaceClosedBySelectionChangeAndToggles()
+    {
+        var state = TestHelpers.Ranged(
+            TestHelpers.Page(TestHelpers.Paragraph("hello")),
+            new NodePath(0),
+            0,
+            new NodePath(0),
+            5);
+        using var toolbar = CreateToolbar(state, out var editor);
+
+        toolbar.OpenBlockTypePickerCommand.Execute(null);
+        Assert.True(toolbar.IsBlockTypePickerOpen);
+
+        toolbar.OpenColorMenuCommand.Execute(null);
+        Assert.True(toolbar.IsColorMenuOpen);
+        Assert.False(toolbar.IsBlockTypePickerOpen);
+
+        toolbar.OpenLinkEditorCommand.Execute(null);
+        Assert.True(toolbar.IsLinkEditorOpen);
+        Assert.False(toolbar.IsColorMenuOpen);
+
+        toolbar.ToggleBlockTypePickerCommand.Execute(null);
+        Assert.True(toolbar.IsBlockTypePickerOpen);
+        Assert.False(toolbar.IsLinkEditorOpen);
+
+        toolbar.ToggleBlockTypePickerCommand.Execute(null);
+        Assert.False(toolbar.IsBlockTypePickerOpen);
+
+        toolbar.OpenLinkEditorCommand.Execute(null);
+        state.SetSelection(DocumentSelection.Create(new NodePath(0), 1, 4));
+
+        Assert.False(toolbar.IsLinkEditorOpen);
+        Assert.False(toolbar.IsBlockTypePickerOpen);
+        Assert.False(toolbar.IsColorMenuOpen);
+
+        toolbar.OpenColorMenuCommand.Execute(null);
+        Assert.True(toolbar.IsColorMenuOpen);
+
+        state.SetSelection(DocumentSelection.Create(new NodePath(0), 0, 4));
+        Assert.False(toolbar.IsColorMenuOpen);
+
+        toolbar.OpenColorMenuCommand.Execute(null);
+        editor.IsEditable = false;
+        Assert.False(toolbar.IsColorMenuOpen);
+        Assert.False(toolbar.ToggleColorMenuCommand.CanExecute(null));
     }
 
     [Fact]

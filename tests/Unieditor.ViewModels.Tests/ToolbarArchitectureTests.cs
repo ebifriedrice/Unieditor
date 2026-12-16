@@ -18,6 +18,9 @@ public sealed class ToolbarArchitectureTests
         [
             typeof(ToolbarItemViewModel),
             typeof(BlockTypeItemViewModel),
+            typeof(ColorSwatchViewModel),
+            typeof(ColorMenuTarget),
+            typeof(ColorSelectionState),
             typeof(SelectionToolbarViewModel),
         ];
         foreach (var type in toolbarTypes)
