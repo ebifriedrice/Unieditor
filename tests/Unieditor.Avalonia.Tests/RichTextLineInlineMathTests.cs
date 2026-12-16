@@ -211,4 +211,61 @@ public sealed class RichTextLineInlineMathTests
         Assert.Equal(line.GetCaretRect(2), line.GetRangeBounds(2, 0));
         Assert.Empty(line.GetSelectionRects(5, 5));
     }
+
+    [AvaloniaFact]
+    public void VerticalMoveAcrossWrappedLinesWithAtomStaysValid()
+    {
+        var content = Content(
+            new InlineRun("one two three four five six seven eight nine "),
+            Atom("x^2"),
+            new InlineRun(" ten eleven twelve thirteen fourteen"));
+        var line = RichTextLineTestSupport.CreateMeasured(content, width: 90);
+        Assert.True(line.LineCount > 1, $"line count {line.LineCount}");
+        int length = line.LogicalLength;
+
+        double goalX = line.GetCaretX(0);
+        int offset = 0;
+        int guard = 0;
+        while (true)
+        {
+            double preserved = goalX;
+            bool moved = line.TryMoveVertically(offset, +1, ref goalX, out int next);
+            Assert.Equal(preserved, goalX);
+            if (!moved)
+            {
+                Assert.Equal(offset, next);
+                break;
+            }
+
+            Assert.InRange(next, 0, length);
+            Assert.True(line.GetCaretRect(next).Y > line.GetCaretRect(offset).Y);
+            offset = next;
+            Assert.True(++guard < 100);
+        }
+
+        Assert.True(offset > 0);
+        int movedWithGoal = line.GetOffsetForVerticalMove(0, +1, out double resultX);
+        Assert.InRange(movedWithGoal, 0, length);
+        Assert.True(line.GetCaretRect(movedWithGoal).Y > line.GetCaretRect(0).Y);
+        Assert.Equal(line.GetCaretX(movedWithGoal), resultX);
+
+        while (true)
+        {
+            double preserved = goalX;
+            bool moved = line.TryMoveVertically(offset, -1, ref goalX, out int next);
+            Assert.Equal(preserved, goalX);
+            if (!moved)
+            {
+                Assert.Equal(offset, next);
+                break;
+            }
+
+            Assert.InRange(next, 0, length);
+            Assert.True(line.GetCaretRect(next).Y < line.GetCaretRect(offset).Y);
+            offset = next;
+            Assert.True(++guard < 200);
+        }
+
+        Assert.Equal(0, offset);
+    }
 }
