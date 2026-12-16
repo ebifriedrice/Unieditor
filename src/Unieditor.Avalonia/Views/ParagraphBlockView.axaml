@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             x:Class="Unieditor.Avalonia.Views.ParagraphBlockView"
+             x:DataType="blocks:ParagraphBlockViewModel"
+             Classes="block-view paragraph-block">
+  <StackPanel Classes="block-layout">
+    <controls:RichTextLine Classes="block-line"
+                           Content="{Binding Content}"
+                           SelectionStart="{Binding SelectionStart}"
+                           SelectionEnd="{Binding SelectionEnd}"
+                           HasCaret="{Binding HasCaret}"
+                           CaretOffset="{Binding CaretOffset}"
+                           CompositionStart="{Binding CompositionStart}"
+                           CompositionLength="{Binding CompositionLength}" />
+    <controls:BlockListView Classes="block-children"
+                            Blocks="{Binding Children}"
+                            IsVisible="{Binding HasChildren}" />
+  </StackPanel>
+</UserControl>
