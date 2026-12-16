@@ -543,6 +543,69 @@ public class RichTextLine : Control
     /// <summary>Returns the horizontal caret position for an offset, clamped to the content.</summary>
     public double GetCaretX(int offset) => GetCaretRect(offset).X;
 
+    /// <summary>
+    /// Moves an offset to the adjacent visual line in the given direction (-1 up, +1 down).
+    /// <paramref name="goalX"/> overrides the horizontal target and defaults to the current
+    /// caret x when null. <paramref name="resultX"/> receives the actual caret x of the
+    /// returned offset. When no line exists in that direction the clamped offset is returned
+    /// unchanged and <paramref name="resultX"/> receives its caret x.
+    /// </summary>
+    public int GetOffsetForVerticalMove(int offset, int direction, out double resultX)
+    {
+        return GetOffsetForVerticalMove(offset, direction, goalX: null, out resultX);
+    }
+
+    /// <summary>
+    /// Moves an offset to the adjacent visual line in the given direction (-1 up, +1 down)
+    /// using an explicit horizontal goal column. <paramref name="resultX"/> receives the
+    /// actual caret x of the returned offset. When no line exists in that direction the
+    /// clamped offset is returned unchanged.
+    /// </summary>
+    public int GetOffsetForVerticalMove(int offset, int direction, double? goalX, out double resultX)
+    {
+        int clamped = ClampOffset(offset);
+        double currentX = GetCaretX(clamped);
+        if (direction != -1 && direction != 1)
+        {
+            resultX = currentX;
+            return clamped;
+        }
+
+        double targetX = goalX ?? currentX;
+        if (!TryMoveVerticallyCore(clamped, direction, targetX, out int newOffset))
+        {
+            resultX = currentX;
+            return clamped;
+        }
+
+        resultX = GetCaretX(newOffset);
+        return newOffset;
+    }
+
+    /// <summary>
+    /// Moves an offset to the adjacent visual line in the given direction (-1 up, +1 down)
+    /// while keeping the horizontal goal column. <paramref name="goalX"/> is preserved as the
+    /// column to aim for across short lines; a NaN goal initializes it from the current caret.
+    /// Returns false and leaves <paramref name="newOffset"/> at the clamped offset when no
+    /// line exists in that direction.
+    /// </summary>
+    public bool TryMoveVertically(int offset, int direction, ref double goalX, out int newOffset)
+    {
+        int clamped = ClampOffset(offset);
+        if (direction != -1 && direction != 1)
+        {
+            newOffset = clamped;
+            return false;
+        }
+
+        if (double.IsNaN(goalX))
+        {
+            goalX = GetCaretX(clamped);
+        }
+
+        return TryMoveVerticallyCore(clamped, direction, goalX, out newOffset);
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         double widthConstraint = NormalizeConstraint(availableSize.Width);
@@ -933,5 +996,96 @@ public class RichTextLine : Control
         }
 
         context.DrawRectangle(brush, null, new RoundedRect(rect, radius), default);
+    }
+
+    private bool TryMoveVerticallyCore(int offset, int direction, double goalX, out int newOffset)
+    {
+        newOffset = offset;
+        var layout = EnsureLayout();
+        if (layout is null)
+        {
+            return false;
+        }
+
+        var lines = layout.TextLines;
+        if (lines.Count <= 1)
+        {
+            return false;
+        }
+
+        var caret = layout.HitTestTextPosition(offset);
+        int lineIndex = FindLineIndex(lines, caret.Y);
+        if (lineIndex < 0)
+        {
+            return false;
+        }
+
+        int targetIndex = lineIndex + direction;
+        if (targetIndex < 0 || targetIndex >= lines.Count)
+        {
+            return false;
+        }
+
+        double targetTop = GetLineTop(lines, targetIndex);
+        var targetLine = lines[targetIndex];
+        double targetHeight = targetLine.Height > 0 ? targetLine.Height : 1d;
+        double lineStartX = targetLine.Start;
+        double lineEndX = targetLine.Start + Math.Max(0d, targetLine.Width);
+        if (!double.IsFinite(lineStartX))
+        {
+            lineStartX = 0d;
+        }
+
+        if (!double.IsFinite(lineEndX) || lineEndX < lineStartX)
+        {
+            lineEndX = lineStartX;
+        }
+
+        double clampedX = Math.Clamp(goalX, lineStartX, lineEndX);
+        var hit = layout.HitTestPoint(new Point(clampedX, targetTop + targetHeight / 2d));
+        int candidate = Math.Clamp(hit.TextPosition, 0, LogicalLength);
+
+        int lineStart = targetLine.FirstTextSourceIndex;
+        int lineEnd = lineStart + targetLine.Length;
+        if (targetIndex < lines.Count - 1 && candidate >= lineEnd && lineEnd > lineStart)
+        {
+            candidate = lineEnd - 1;
+        }
+
+        if (candidate < lineStart)
+        {
+            candidate = lineStart;
+        }
+
+        newOffset = Math.Clamp(candidate, 0, LogicalLength);
+        return true;
+    }
+
+    private static int FindLineIndex(IReadOnlyList<TextLine> lines, double y)
+    {
+        double top = 0d;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            double height = lines[i].Height;
+            if (y < top + height || i == lines.Count - 1)
+            {
+                return i;
+            }
+
+            top += height;
+        }
+
+        return lines.Count - 1;
+    }
+
+    private static double GetLineTop(IReadOnlyList<TextLine> lines, int index)
+    {
+        double top = 0d;
+        for (int i = 0; i < index; i++)
+        {
+            top += lines[i].Height;
+        }
+
+        return top;
     }
 }
