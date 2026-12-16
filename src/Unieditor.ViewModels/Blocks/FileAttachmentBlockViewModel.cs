@@ -52,6 +52,9 @@ public abstract partial class FileAttachmentBlockViewModel : BlockViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowUploadCard))]
     [NotifyPropertyChangedFor(nameof(ShowLoadedContent))]
+    [NotifyPropertyChangedFor(nameof(ShowUploadBrowseState))]
+    [NotifyPropertyChangedFor(nameof(ShowUploadingState))]
+    [NotifyPropertyChangedFor(nameof(ShowUploadErrorState))]
     private bool _isUploading;
 
     [ObservableProperty]
@@ -68,6 +71,8 @@ public abstract partial class FileAttachmentBlockViewModel : BlockViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUploadError))]
+    [NotifyPropertyChangedFor(nameof(ShowUploadBrowseState))]
+    [NotifyPropertyChangedFor(nameof(ShowUploadErrorState))]
     private string? _uploadError;
 
     protected FileAttachmentBlockViewModel(EditorViewModel editor, Node node, NodePath path, int depth)
@@ -127,6 +132,15 @@ public abstract partial class FileAttachmentBlockViewModel : BlockViewModel
     public string FormattedUploadFileSize => FileAttachmentClassifier.FormatFileSize(UploadFileSize);
 
     public bool HasUploadError => !string.IsNullOrWhiteSpace(UploadError);
+
+    /// <summary>True while the empty upload card should show its browse affordance.</summary>
+    public bool ShowUploadBrowseState => !IsUploading && !HasUploadError;
+
+    /// <summary>True while the upload card should show filename, progress and cancel.</summary>
+    public bool ShowUploadingState => IsUploading;
+
+    /// <summary>True while the upload card should show an error message and retry/replace.</summary>
+    public bool ShowUploadErrorState => !IsUploading && HasUploadError;
 
     /// <summary>
     /// Returns whether a file of <paramref name="mediaKind"/> may be attached to this block.
