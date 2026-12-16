@@ -112,6 +112,10 @@
       <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0F37352F" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#EBF9F8F7" />
+      <SolidColorBrush x:Key="UnieditorDragGhostBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorDragGhostTextBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorDragGhostMutedTextBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorOverlayBorderBrush" Color="#FFE6E5E3" />
       <BoxShadows x:Key="UnieditorOverlayShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
@@ -200,6 +204,10 @@
       <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0F37352F" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#EBF9F8F7" />
+      <SolidColorBrush x:Key="UnieditorDragGhostBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorDragGhostTextBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorDragGhostMutedTextBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorOverlayBorderBrush" Color="#FFE6E5E3" />
       <BoxShadows x:Key="UnieditorOverlayShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
@@ -288,6 +296,10 @@
       <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FFADA9A3" />
       <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0EFFFFFF" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#EB252525" />
+      <SolidColorBrush x:Key="UnieditorDragGhostBorderBrush" Color="#FF383836" />
+      <SolidColorBrush x:Key="UnieditorDragGhostTextBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorDragGhostMutedTextBrush" Color="#FFADA9A3" />
       <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FF252525" />
       <SolidColorBrush x:Key="UnieditorOverlayBorderBrush" Color="#FF383836" />
       <BoxShadows x:Key="UnieditorOverlayShadow">0 0 0 1 #FF383836, 0 14 28 -6 #33191919, 0 2 4 -1 #1E191919</BoxShadows>
@@ -407,6 +419,12 @@
   <x:Double x:Key="UnieditorGutterButtonSize">24</x:Double>
   <x:Double x:Key="UnieditorGutterIconSize">16</x:Double>
   <x:Double x:Key="UnieditorDropIndicatorThickness">2</x:Double>
+  <x:Double x:Key="UnieditorTouchDragHandleSize">34</x:Double>
+  <x:Double x:Key="UnieditorTouchDragHandleIconSize">18</x:Double>
+  <x:Double x:Key="UnieditorDragGhostIconSize">16</x:Double>
+  <x:Double x:Key="UnieditorDragGhostSpacing">8</x:Double>
+  <Thickness x:Key="UnieditorDragGhostPadding">10,8</Thickness>
+  <CornerRadius x:Key="UnieditorDragGhostCornerRadius">8</CornerRadius>
   <x:Double x:Key="UnieditorOverlayIconSize">20</x:Double>
   <x:Double x:Key="UnieditorOverlayCheckIconSize">16</x:Double>
   <x:Double x:Key="UnieditorOverlayRowHeight">32</x:Double>

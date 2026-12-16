@@ -84,6 +84,10 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorGutterForegroundBrush", "#FF7D7A75", "#FFADA9A3");
         AssertBrush(theme, "UnieditorGutterHoverBackgroundBrush", "#0F37352F", "#0EFFFFFF");
         AssertBrush(theme, "UnieditorDropIndicatorBrush", "#FF2383E2", "#FF2383E2");
+        AssertBrush(theme, "UnieditorDragGhostBackgroundBrush", "#EBF9F8F7", "#EB252525");
+        AssertBrush(theme, "UnieditorDragGhostBorderBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorDragGhostTextBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorDragGhostMutedTextBrush", "#FF7D7A75", "#FFADA9A3");
 
         AssertBrush(theme, "UnieditorOverlaySurfaceBrush", "#FFFFFFFF", "#FF252525");
         AssertBrush(theme, "UnieditorOverlayBorderBrush", "#FFE6E5E3", "#FF383836");
@@ -192,6 +196,12 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorGutterButtonSize", 24d);
         AssertDouble(theme, "UnieditorGutterIconSize", 16d);
         AssertDouble(theme, "UnieditorDropIndicatorThickness", 2d);
+        AssertDouble(theme, "UnieditorTouchDragHandleSize", 34d);
+        AssertDouble(theme, "UnieditorTouchDragHandleIconSize", 18d);
+        AssertDouble(theme, "UnieditorDragGhostIconSize", 16d);
+        AssertDouble(theme, "UnieditorDragGhostSpacing", 8d);
+        AssertThickness(theme, "UnieditorDragGhostPadding", new Thickness(10, 8));
+        AssertCornerRadius(theme, "UnieditorDragGhostCornerRadius", new CornerRadius(8));
         AssertDouble(theme, "UnieditorOverlayIconSize", 20d);
         AssertDouble(theme, "UnieditorOverlayRowHeight", 32d);
         AssertCornerRadius(theme, "UnieditorOverlayRadius", new CornerRadius(10));
