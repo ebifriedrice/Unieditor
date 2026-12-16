@@ -52,4 +52,26 @@ public sealed class SelectionToolbarLinkTests
         Assert.True(toolbar.CanRemoveLink);
         Assert.Null(toolbar.LinkError);
     }
+
+    [Theory]
+    [InlineData("example.com", "https://example.com")]
+    [InlineData("  example.com/docs  ", "https://example.com/docs")]
+    [InlineData("http://example.com/path", "http://example.com/path")]
+    [InlineData("https://example.com", "https://example.com")]
+    [InlineData("mailto:user@example.com", "mailto:user@example.com")]
+    [InlineData("localhost:3000", "https://localhost:3000")]
+    public void ApplyLinkNormalizesAcceptedUrlsAndClosesEditor(string input, string expected)
+    {
+        using var toolbar = CreateToolbar(0, 5, out _, out var state);
+        toolbar.OpenLinkEditorCommand.Execute(null);
+        toolbar.LinkUrl = input;
+
+        toolbar.ApplyLinkCommand.Execute(null);
+
+        Assert.Null(toolbar.LinkError);
+        Assert.False(toolbar.IsLinkEditorOpen);
+        Assert.Equal(expected, toolbar.LinkUrl);
+        Assert.True(toolbar.CanRemoveLink);
+        Assert.Equal(expected, FormattingCommands.GetLinkAtSelection(state));
+    }
 }
