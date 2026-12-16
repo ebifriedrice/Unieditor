@@ -56,4 +56,43 @@ public sealed class UnieditorThemeTests
         Assert.True(theme.TryGetResource("UnieditorBlockIndent", null, out _));
         Assert.True(theme.TryGetResource("UnieditorCardRadius", null, out _));
     }
+
+    [AvaloniaFact]
+    public void ControlThemeMapsTokensThroughResourceInclude()
+    {
+        var window = new Window { Width = 400, Height = 200 };
+        var themeInclude = new ResourceInclude(new Uri("avares://Unieditor.Avalonia/"))
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml"),
+        };
+        window.Resources.MergedDictionaries.Add(themeInclude);
+        window.Styles.Add(new StyleInclude(new Uri("avares://Unieditor.Avalonia/"))
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml"),
+        });
+
+        var line = new RichTextLine { Content = new RichTextContent(new[] { new InlineRun("Hello") }) };
+        window.Content = line;
+        window.Show();
+        try
+        {
+            Assert.Equal(16d, line.FontSize);
+            var foreground = Assert.IsAssignableFrom<ISolidColorBrush>(line.Foreground);
+            Assert.Equal(Color.Parse("#FF1F2937"), foreground.Color);
+            Assert.NotNull(line.SelectionBrush);
+            Assert.NotNull(line.CaretBrush);
+            Assert.NotNull(line.CompositionBrush);
+            Assert.NotNull(line.LinkBrush);
+            Assert.NotNull(line.CodeBackgroundBrush);
+            Assert.NotNull(line.CodeForegroundBrush);
+            Assert.Equal(14d, line.CodeFontSize);
+            Assert.Equal(1.5d, line.CaretWidth);
+            Assert.True(line.DesiredSize.Width > 0);
+            Assert.True(line.DesiredSize.Height > 0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
