@@ -97,6 +97,13 @@ public sealed class MathBlockViewTests
         return point!.Value;
     }
 
+    private static Point OriginRelativeTo(Visual visual, Visual ancestor)
+    {
+        var point = visual.TranslatePoint(default, ancestor);
+        Assert.True(point.HasValue);
+        return point!.Value;
+    }
+
     private static void CaptureFrame(Window window)
     {
         var frame = window.CaptureRenderedFrame();
