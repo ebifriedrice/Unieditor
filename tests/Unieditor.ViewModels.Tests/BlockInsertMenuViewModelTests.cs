@@ -80,6 +80,8 @@ public sealed class BlockInsertMenuViewModelTests
                 BlockInsertKind.MathBlock,
                 BlockInsertKind.Columns2,
                 BlockInsertKind.Columns3,
+                BlockInsertKind.Image,
+                BlockInsertKind.File,
             ],
             menu.Items.Select(item => item.Kind));
         Assert.All(menu.Items, item => Assert.Contains(item, all));
