@@ -118,6 +118,30 @@ internal static class SampleDocument
                     new TextInsert(" renders in a sentence, and this paragraph is editable."))),
             new Node(
                 BlockTypes.Paragraph,
+                delta: TextDelta.FromPlainText(
+                    "Link cards preview bookmarks, videos and PDF files without leaving the document.")),
+            new Node(
+                BlockTypes.Bookmark,
+                attributes: Attrs(
+                    (AttributeKeys.Url, "https://avaloniaui.net"),
+                    (AttributeKeys.Title, "Avalonia UI"),
+                    (AttributeKeys.Description, "Cross-platform .NET UI framework for desktop, mobile, web and embedded."),
+                    (AttributeKeys.SiteName, "Avalonia"))),
+            new Node(
+                BlockTypes.Video,
+                attributes: Attrs(
+                    (AttributeKeys.Url, "https://www.youtube.com/watch?v=6Z9pQ4y1k2M"),
+                    (AttributeKeys.Title, "Getting Started with Avalonia"),
+                    (AttributeKeys.Description, "A short tour of the editor surface."),
+                    (AttributeKeys.Provider, "YouTube"),
+                    (AttributeKeys.ThumbnailUrl, "https://i.ytimg.com/vi/6Z9pQ4y1k2M/hqdefault.jpg"))),
+            new Node(
+                BlockTypes.Pdf,
+                attributes: Attrs(
+                    (AttributeKeys.Url, "https://example.com/files/unieditor-guide.pdf"),
+                    (AttributeKeys.FileName, "unieditor-guide.pdf"))),
+            new Node(
+                BlockTypes.Paragraph,
                 delta: TextDelta.Empty),
         };
 
