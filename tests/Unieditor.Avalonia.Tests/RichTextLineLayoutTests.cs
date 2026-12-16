@@ -47,4 +47,17 @@ public sealed class RichTextLineLayoutTests
         Assert.True(line.DesiredSize.Width <= 600);
         Assert.True(line.GetCaretRect(0).Height > 0);
     }
+
+    [AvaloniaFact]
+    public void LargerCodeFontIncreasesLineHeight()
+    {
+        var content = new RichTextContent(new[] { new InlineRun("code", Code: true) });
+        var normal = new RichTextLine { Content = content, FontSize = 16, CodeFontSize = 16 };
+        normal.Measure(new Size(200, double.PositiveInfinity));
+        var larger = new RichTextLine { Content = content, FontSize = 16, CodeFontSize = 28 };
+        larger.Measure(new Size(200, double.PositiveInfinity));
+
+        Assert.True(larger.DesiredSize.Height > normal.DesiredSize.Height);
+        Assert.True(larger.GetCaretRect(0).Height > normal.GetCaretRect(0).Height);
+    }
 }
