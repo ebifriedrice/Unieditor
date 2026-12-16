@@ -67,4 +67,68 @@ public sealed class SlashCommandExecutionTests
         Assert.True(redone.HasCaret);
         Assert.Equal(0, redone.CaretOffset);
     }
+
+    [Fact]
+    public void ExecuteConvertsEmptySlashBlockToEveryTextKindWithPlaceholderCaret()
+    {
+        (BlockInsertKind Kind, string Type, int? Level, bool? Checked)[] cases =
+        [
+            (BlockInsertKind.Paragraph, BlockTypes.Paragraph, null, null),
+            (BlockInsertKind.Heading1, BlockTypes.Heading, 1, null),
+            (BlockInsertKind.Heading2, BlockTypes.Heading, 2, null),
+            (BlockInsertKind.Heading3, BlockTypes.Heading, 3, null),
+            (BlockInsertKind.BulletedList, BlockTypes.BulletedList, null, null),
+            (BlockInsertKind.NumberedList, BlockTypes.NumberedList, null, null),
+            (BlockInsertKind.TodoList, BlockTypes.TodoList, null, false),
+            (BlockInsertKind.Quote, BlockTypes.Quote, null, null),
+            (BlockInsertKind.Callout, BlockTypes.Callout, null, null),
+            (BlockInsertKind.CodeBlock, BlockTypes.Code, null, null),
+        ];
+
+        foreach (var (kind, expectedType, level, checkedState) in cases)
+        {
+            var editor = SlashTestHelpers.EditorAt();
+            var path = new NodePath(0);
+            editor.InsertText("/");
+            var slash = editor.Slash;
+            Assert.True(slash.IsOpen);
+            var undoBefore = editor.State.History.UndoCount;
+
+            Assert.True(slash.Execute(SlashTestHelpers.CatalogItem(kind)));
+
+            Assert.False(slash.IsOpen);
+            Assert.Equal(undoBefore + 1, editor.State.History.UndoCount);
+            Assert.Equal(HistoryKind.Structural, editor.State.History.UndoEntries[^1].Kind);
+            var node = Assert.Single(editor.State.Document.Root.Children);
+            Assert.Equal(expectedType, node.Type);
+            Assert.Equal(string.Empty, node.Delta!.PlainText);
+            if (level.HasValue)
+            {
+                Assert.Equal(level.Value, node.Attributes.GetInt(AttributeKeys.Level));
+            }
+            else
+            {
+                Assert.False(node.Attributes.ContainsKey(AttributeKeys.Level));
+            }
+
+            if (checkedState.HasValue)
+            {
+                Assert.True(node.Attributes.ContainsKey(AttributeKeys.Checked));
+                Assert.Equal(checkedState.Value, node.Attributes.GetBool(AttributeKeys.Checked));
+            }
+            else
+            {
+                Assert.False(node.Attributes.ContainsKey(AttributeKeys.Checked));
+            }
+
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(path, 0)),
+                editor.State.Selection);
+            Assert.True(editor.TryFindBlock(path, out var block));
+            var textBlock = Assert.IsAssignableFrom<TextBlockViewModel>(block);
+            Assert.True(textBlock.HasCaret);
+            Assert.Equal(0, textBlock.CaretOffset);
+            Assert.True(textBlock.Content.IsEmpty);
+        }
+    }
 }
