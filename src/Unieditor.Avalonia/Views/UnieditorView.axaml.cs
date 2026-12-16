@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Core.Editing;
@@ -28,6 +29,14 @@ public partial class UnieditorView : UserControl
     private const double PositionEpsilon = 0.01d;
     private const double BlockInsertMenuGap = 6d;
     private const double BlockInsertMenuViewportInset = 8d;
+    private const double GutterDragOffset = 28d;
+    private const double GutterTopOffset = 8d;
+    private const double GutterMinLeftSpace = 56d;
+    private const double GutterDragThreshold = 4d;
+    private const double DragAutoScrollEdge = 28d;
+    private const double DragAutoScrollStep = 24d;
+    private const double ActionsMenuGap = 4d;
+    private const double ActionsMenuViewportInset = 8d;
 
     public static readonly StyledProperty<EditorViewModel?> EditorProperty =
         AvaloniaProperty.Register<UnieditorView, EditorViewModel?>(nameof(Editor));
@@ -51,12 +60,60 @@ public partial class UnieditorView : UserControl
     private bool _menuFromSlash;
     private bool _menuWidthConstrained;
     private bool _menuHeightConstrained;
+    private BlockViewModel? _hoveredBlock;
+    private bool _gutterVisible;
+    private bool _isUpdatingGutterPosition;
+    private BlockViewModel? _insertMenuGutterBlock;
+    private BlockViewModel? _actionsBlock;
+    private Rect? _actionsAnchorOverride;
+    private bool _actionsMenuOpen;
+    private bool _isUpdatingActionsMenuPosition;
+    private bool _actionsMenuWidthConstrained;
+    private bool _actionsMenuHeightConstrained;
+    private IPointer? _dragPointer;
+    private BlockViewModel? _dragSource;
+    private Point _dragPressPoint;
+    private bool _dragActive;
+    private BlockViewModel? _dragTarget;
+    private bool _dragTargetBefore;
+    private Point _lastPointerPoint;
+    private PointerType _lastPointerType = PointerType.Mouse;
+    private bool _hasPointerPoint;
 
     public UnieditorView()
     {
         InitializeComponent();
         PART_InsertMenu.ItemChosen += OnInsertMenuItemChosen;
         PART_InsertMenu.DismissRequested += OnInsertMenuDismissRequested;
+        PART_ActionsMenu.ActionApplied += OnActionsMenuActionApplied;
+        PART_ActionsMenu.DismissRequested += OnActionsMenuDismissRequested;
+        PART_GutterDragHandle.AddHandler(
+            PointerPressedEvent,
+            OnGutterDragHandlePointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        PART_GutterDragHandle.PointerCaptureLost += OnDragPointerCaptureLost;
+        PART_Surface.AddHandler(
+            PointerPressedEvent,
+            OnSurfacePointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        AddHandler(
+            PointerMovedEvent,
+            OnRootPointerMoved,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        AddHandler(
+            PointerReleasedEvent,
+            OnRootPointerReleased,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        AddHandler(
+            KeyDownEvent,
+            OnRootKeyDown,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        PointerExited += OnViewPointerExited;
     }
 
     public EditorViewModel? Editor
@@ -80,6 +137,37 @@ public partial class UnieditorView : UserControl
     public BlockInsertMenuView BlockInsertMenuView => PART_InsertMenu;
 
     public Canvas BlockInsertMenuOverlay => PART_MenuOverlay;
+
+    public Canvas GutterOverlay => PART_GutterOverlay;
+
+    public Border GutterPanel => PART_GutterPanel;
+
+    public Button GutterPlusButton => PART_GutterPlusButton;
+
+    public Button GutterDragHandle => PART_GutterDragHandle;
+
+    public Canvas DropOverlay => PART_DropOverlay;
+
+    public Border DropIndicator => PART_DropIndicator;
+
+    public BlockActionsMenuView ActionsMenuView => PART_ActionsMenu;
+
+    public Canvas ActionsMenuOverlay => PART_ActionsMenuOverlay;
+
+    /// <summary>True while the gutter controls are visible for the hovered block.</summary>
+    public bool IsGutterVisible => _gutterVisible && PART_GutterOverlay.IsVisible;
+
+    /// <summary>The block currently owning the gutter handles, or null when hidden.</summary>
+    public BlockViewModel? GutterBlock => _hoveredBlock;
+
+    public BlockViewModel? HoveredBlock => _hoveredBlock;
+
+    public BlockViewModel? CurrentHoveredBlock => _hoveredBlock;
+
+    public bool GutterVisible => IsGutterVisible;
+
+    /// <summary>True while the block actions menu overlay is hosted and visible.</summary>
+    public bool IsBlockActionsMenuOpen => _actionsMenuOpen;
 
     /// <summary>True while the block insert menu overlay is hosted and visible logically.</summary>
     public bool IsBlockInsertMenuOpen => _menuOpen;
@@ -107,6 +195,11 @@ public partial class UnieditorView : UserControl
     {
         ArgumentNullException.ThrowIfNull(menu);
         ArgumentNullException.ThrowIfNull(onChosen);
+
+        if (_actionsMenuOpen)
+        {
+            HideActionsMenuCore();
+        }
 
         if (_menuOpen)
         {
@@ -147,6 +240,9 @@ public partial class UnieditorView : UserControl
             var oldEditor = change.GetOldValue<EditorViewModel?>();
             var editor = change.GetNewValue<EditorViewModel?>();
             var wasSlashMenu = _menuFromSlash;
+            CancelDrag(releaseCapture: true, hideGutter: false);
+            HideActionsMenuCore();
+            HideGutterCore();
             HideBlockInsertMenuCore();
             if (wasSlashMenu)
             {
@@ -159,6 +255,8 @@ public partial class UnieditorView : UserControl
             SyncSlashMenuState();
             RequestToolbarPositionUpdate();
             RequestBlockInsertMenuPositionUpdate();
+            RequestGutterPositionUpdate();
+            RequestActionsMenuPositionUpdate();
         }
         else if (change.Property == ViewRegistryProperty)
         {
@@ -181,6 +279,8 @@ public partial class UnieditorView : UserControl
         SyncSlashMenuState();
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
+        RequestGutterPositionUpdate();
+        RequestActionsMenuPositionUpdate();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -193,6 +293,9 @@ public partial class UnieditorView : UserControl
         PART_InsertMenu.SizeChanged -= OnInsertMenuSizeChanged;
         PART_InsertMenu.LayoutUpdated -= OnInsertMenuLayoutUpdated;
         SizeChanged -= OnViewSizeChanged;
+        CancelDrag(releaseCapture: true, hideGutter: false);
+        HideActionsMenuCore();
+        HideGutterCore();
         HideBlockInsertMenuCore();
         UpdateSubscriptions();
         base.OnDetachedFromVisualTree(e);
@@ -274,21 +377,35 @@ public partial class UnieditorView : UserControl
     {
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
+        HandleEditorStateChangedForGutterAndActions();
+        RequestGutterPositionUpdate();
+        RequestActionsMenuPositionUpdate();
     }
 
     private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(EditorViewModel.IsEditable) &&
-            Editor is { IsEditable: false } &&
-            _menuOpen)
+            Editor is { IsEditable: false })
         {
-            HideBlockInsertMenuCore();
+            if (_menuOpen)
+            {
+                HideBlockInsertMenuCore();
+            }
+
+            if (_actionsMenuOpen)
+            {
+                HideActionsMenuCore();
+            }
+
+            CancelDrag(releaseCapture: true, hideGutter: false);
+            HideGutterCore();
         }
     }
 
     private void OnToolbarPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         RequestToolbarPositionUpdate();
+        RequestGutterPositionUpdate();
     }
 
     private void OnSlashPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -308,6 +425,7 @@ public partial class UnieditorView : UserControl
             else if (_menuFromSlash)
             {
                 HideBlockInsertMenuCore();
+                RefreshGutterFromLastPointer();
             }
 
             return;
@@ -340,17 +458,23 @@ public partial class UnieditorView : UserControl
         HookScrollViewer();
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
+        RequestGutterPositionUpdate();
+        RequestActionsMenuPositionUpdate();
     }
 
     private void OnSurfaceSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
+        RequestGutterPositionUpdate();
+        RequestActionsMenuPositionUpdate();
     }
 
     private void OnViewSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         RequestBlockInsertMenuPositionUpdate();
+        RequestGutterPositionUpdate();
+        RequestActionsMenuPositionUpdate();
     }
 
     private void OnToolbarSizeChanged(object? sender, SizeChangedEventArgs e)
@@ -377,6 +501,8 @@ public partial class UnieditorView : UserControl
     {
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
+        RequestGutterPositionUpdate();
+        RequestActionsMenuPositionUpdate();
     }
 
     private void OnMenuDismissSurfacePointerPressed(object? sender, PointerPressedEventArgs e)
@@ -402,6 +528,7 @@ public partial class UnieditorView : UserControl
         onChosen?.Invoke(item);
         HideBlockInsertMenuCore();
         onRefocus?.Invoke();
+        RefreshGutterFromLastPointer();
     }
 
     private void OnInsertMenuDismissRequested(object? sender, EventArgs e)
@@ -421,6 +548,7 @@ public partial class UnieditorView : UserControl
         onDismiss?.Invoke();
         HideBlockInsertMenuCore();
         onRefocus?.Invoke();
+        RefreshGutterFromLastPointer();
     }
 
     private Action? ResolveMenuRefocusAction()
@@ -454,6 +582,12 @@ public partial class UnieditorView : UserControl
             return;
         }
 
+        if (_actionsMenuOpen)
+        {
+            HideActionsMenuCore();
+        }
+
+        HideGutterCore();
         if (_menuOpen && _menuFromSlash && ReferenceEquals(_activeMenu, slash.Menu))
         {
             _menuOnChosen = item => ExecuteSlashItem(editor, item);
@@ -530,6 +664,7 @@ public partial class UnieditorView : UserControl
         _menuOnRefocus = null;
         _menuOpen = false;
         _menuFromSlash = false;
+        _insertMenuGutterBlock = null;
         PART_MenuOverlay.IsVisible = false;
         PART_InsertMenu.Menu = null;
         ClearMenuSizeConstraints();
@@ -848,5 +983,1051 @@ public partial class UnieditorView : UserControl
         double height = Math.Abs(bottomRight.Value.Y - topLeft.Value.Y);
         rectInView = new Rect(x, y, width, height);
         return true;
+    }
+
+    private void OnGutterPlusClick(object? sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        var editor = Editor;
+        var block = _hoveredBlock;
+        if (editor is null || block is null || !editor.IsEditable || editor.Slash.IsOpen)
+        {
+            return;
+        }
+
+        if (!TryGetBlockRectInView(block, out var blockRectInView))
+        {
+            return;
+        }
+
+        OpenGutterInsertMenu(editor, block, blockRectInView);
+    }
+
+    private void OpenGutterInsertMenu(EditorViewModel editor, BlockViewModel block, Rect blockRectInView)
+    {
+        if (_actionsMenuOpen)
+        {
+            HideActionsMenuCore();
+        }
+
+        var targetPath = block.Path;
+        var menu = new BlockInsertMenuViewModel(BlockMenuCatalog.CreateDefault());
+        var shown = ShowBlockInsertMenu(
+            menu,
+            blockRectInView,
+            item => editor.InsertBlockKind(item.Kind, afterPath: targetPath),
+            onDismiss: static () => { },
+            onRefocus: FocusEditor);
+        if (!shown)
+        {
+            return;
+        }
+
+        _insertMenuGutterBlock = block;
+        _hoveredBlock = block;
+        _gutterVisible = true;
+        PART_GutterOverlay.IsVisible = true;
+        PART_GutterPanel.IsVisible = true;
+        RequestGutterPositionUpdate();
+        RequestBlockInsertMenuPositionUpdate();
+    }
+
+    private void OnGutterDragHandlePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_dragPointer is not null)
+        {
+            return;
+        }
+
+        var editor = Editor;
+        var block = _hoveredBlock;
+        if (editor is null || block is null || !editor.IsEditable || editor.Slash.IsOpen)
+        {
+            return;
+        }
+
+        var current = e.GetCurrentPoint(this);
+        if (!current.Properties.IsLeftButtonPressed ||
+            !e.Pointer.IsPrimary ||
+            e.Pointer.Type == PointerType.Touch)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        PART_Surface.Focus();
+        _dragPointer = e.Pointer;
+        _dragSource = block;
+        _dragPressPoint = current.Position;
+        _dragActive = false;
+        _dragTarget = null;
+        _dragTargetBefore = false;
+        e.Pointer.Capture(PART_GutterDragHandle);
+    }
+
+    private void OnSurfacePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (Editor is null || e.Pointer.Type == PointerType.Touch)
+        {
+            return;
+        }
+
+        var current = e.GetCurrentPoint(PART_Surface);
+        if (current.Properties.PointerUpdateKind != PointerUpdateKind.RightButtonPressed &&
+            !current.Properties.IsRightButtonPressed)
+        {
+            return;
+        }
+
+        var block = PART_Surface.HitTestBlock(current.Position);
+        if (block is null)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        PART_Surface.Focus();
+        OpenActionsMenu(block, new Rect(e.GetPosition(this), new Size(1d, 1d)));
+    }
+
+    private void OnRootPointerMoved(object? sender, PointerEventArgs e)
+    {
+        var pointInView = e.GetPosition(this);
+        _lastPointerPoint = pointInView;
+        _lastPointerType = e.Pointer.Type;
+        _hasPointerPoint = true;
+
+        if (_dragPointer is not null && ReferenceEquals(e.Pointer, _dragPointer))
+        {
+            HandleDragPointerMoved(e, pointInView);
+            return;
+        }
+
+        if (_dragPointer is not null)
+        {
+            return;
+        }
+
+        UpdateGutterHover(pointInView, e.Pointer.Type, allowPinnedMenus: true);
+    }
+
+    private void OnRootPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_dragPointer is not null && ReferenceEquals(e.Pointer, _dragPointer))
+        {
+            HandleDragPointerReleased(e);
+        }
+    }
+
+    private void OnRootKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+        {
+            return;
+        }
+
+        if (_dragPointer is not null)
+        {
+            e.Handled = true;
+            CancelDrag(releaseCapture: true, hideGutter: true);
+            if (Editor is not null)
+            {
+                FocusEditor();
+            }
+
+            return;
+        }
+
+        if (_actionsMenuOpen)
+        {
+            e.Handled = true;
+            HideActionsMenuCore();
+            if (Editor is not null)
+            {
+                FocusEditor();
+            }
+
+            RefreshGutterFromLastPointer();
+        }
+    }
+
+    private void OnViewPointerExited(object? sender, PointerEventArgs e)
+    {
+        if (_dragPointer is not null ||
+            _actionsMenuOpen ||
+            (_menuOpen && _insertMenuGutterBlock is not null))
+        {
+            return;
+        }
+
+        HideGutterCore();
+    }
+
+    private void UpdateGutterHover(Point pointInView, PointerType pointerType, bool allowPinnedMenus)
+    {
+        var editor = Editor;
+        if (editor is null)
+        {
+            if (!allowPinnedMenus || GetPinnedGutterBlock() is null)
+            {
+                HideGutterCore();
+            }
+
+            return;
+        }
+
+        var pinned = allowPinnedMenus ? GetPinnedGutterBlock() : null;
+        if (pinned is not null)
+        {
+            if (IsBlockStillPresent(pinned, editor) && EditorSurface.IsHandleEligible(pinned))
+            {
+                ShowGutterFor(pinned);
+            }
+            else
+            {
+                HideGutterCore();
+            }
+
+            return;
+        }
+
+        if (pointerType == PointerType.Touch ||
+            !editor.IsEditable ||
+            editor.Slash.IsOpen ||
+            (_menuOpen && _insertMenuGutterBlock is null))
+        {
+            HideGutterCore();
+            return;
+        }
+
+        if (!TryTranslatePointToSurface(pointInView, out var pointInSurface))
+        {
+            HideGutterCore();
+            return;
+        }
+
+        var hit = PART_Surface.HitTestBlock(pointInSurface);
+        if (hit is not null && IsBlockStillPresent(hit, editor))
+        {
+            ShowGutterFor(hit);
+            return;
+        }
+
+        if (_hoveredBlock is not null &&
+            IsBlockStillPresent(_hoveredBlock, editor) &&
+            TryGetGutterGeometry(_hoveredBlock, out var blockRect, out var panelRect, out _, out _) &&
+            (blockRect.Contains(pointInView) || panelRect.Contains(pointInView)))
+        {
+            ShowGutterFor(_hoveredBlock);
+            return;
+        }
+
+        HideGutterCore();
+    }
+
+    private BlockViewModel? GetPinnedGutterBlock()
+    {
+        if (_actionsMenuOpen && _actionsBlock is not null)
+        {
+            return _actionsBlock;
+        }
+
+        if (_menuOpen && _insertMenuGutterBlock is not null)
+        {
+            return _insertMenuGutterBlock;
+        }
+
+        return null;
+    }
+
+    private void ShowGutterFor(BlockViewModel block)
+    {
+        _hoveredBlock = block;
+        _gutterVisible = true;
+        PART_GutterOverlay.IsVisible = true;
+        PART_GutterPanel.IsVisible = true;
+        RequestGutterPositionUpdate();
+    }
+
+    private void HideGutterCore()
+    {
+        _gutterVisible = false;
+        _hoveredBlock = null;
+        if (PART_GutterOverlay is not null)
+        {
+            PART_GutterOverlay.IsVisible = false;
+        }
+
+        if (PART_GutterPanel is not null)
+        {
+            PART_GutterPanel.IsVisible = false;
+        }
+    }
+
+    private void RequestGutterPositionUpdate()
+    {
+        if (!_isAttached || _isUpdatingGutterPosition)
+        {
+            return;
+        }
+
+        _isUpdatingGutterPosition = true;
+        try
+        {
+            UpdateGutterPosition();
+        }
+        finally
+        {
+            _isUpdatingGutterPosition = false;
+        }
+    }
+
+    private void UpdateGutterPosition()
+    {
+        var editor = Editor;
+        var block = _hoveredBlock;
+        if (!_gutterVisible ||
+            editor is null ||
+            block is null ||
+            !editor.IsEditable ||
+            editor.Slash.IsOpen ||
+            (_menuOpen && _insertMenuGutterBlock is null) ||
+            !IsBlockStillPresent(block, editor))
+        {
+            HideGutterCore();
+            return;
+        }
+
+        PART_GutterOverlay.IsVisible = true;
+        PART_GutterPanel.IsVisible = true;
+        if (!TryGetGutterGeometry(block, out _, out var panelRect, out _, out _))
+        {
+            HideGutterCore();
+            return;
+        }
+
+        if (double.IsNaN(Canvas.GetLeft(PART_GutterPanel)) ||
+            Math.Abs(Canvas.GetLeft(PART_GutterPanel) - panelRect.Left) > PositionEpsilon)
+        {
+            Canvas.SetLeft(PART_GutterPanel, panelRect.Left);
+        }
+
+        if (double.IsNaN(Canvas.GetTop(PART_GutterPanel)) ||
+            Math.Abs(Canvas.GetTop(PART_GutterPanel) - panelRect.Top) > PositionEpsilon)
+        {
+            Canvas.SetTop(PART_GutterPanel, panelRect.Top);
+        }
+    }
+
+    private bool TryGetGutterGeometry(
+        BlockViewModel block,
+        out Rect blockRectInView,
+        out Rect panelRectInView,
+        out Rect plusRectInView,
+        out Rect dragRectInView)
+    {
+        blockRectInView = default;
+        panelRectInView = default;
+        plusRectInView = default;
+        dragRectInView = default;
+        if (!EditorSurface.IsHandleEligible(block) ||
+            !TryGetBlockRectInView(block, out blockRectInView))
+        {
+            return false;
+        }
+
+        if (blockRectInView.Left < GutterMinLeftSpace)
+        {
+            return false;
+        }
+
+        PART_GutterPanel.Measure(Size.Infinity);
+        var desired = PART_GutterPanel.DesiredSize;
+        var plusSize = PART_GutterPlusButton.DesiredSize;
+        var dragSize = PART_GutterDragHandle.DesiredSize;
+        double plusWidth = plusSize.Width > 0d ? plusSize.Width : 24d;
+        double dragWidth = dragSize.Width > 0d ? dragSize.Width : 24d;
+        double panelWidth = desired.Width > 0d ? desired.Width : plusWidth + dragWidth;
+        double panelHeight = desired.Height > 0d
+            ? desired.Height
+            : Math.Max(plusSize.Height, 24d);
+
+        double left = blockRectInView.Left - GutterDragOffset - plusWidth;
+        if (left < 0d || left + panelWidth > Bounds.Width + 0.5d)
+        {
+            return false;
+        }
+
+        double top = blockRectInView.Top + GutterTopOffset;
+        if (TryGetSurfaceViewportInView(out var viewport) &&
+            (top < viewport.Top - 0.5d || top + panelHeight > viewport.Bottom + 0.5d))
+        {
+            return false;
+        }
+
+        panelRectInView = new Rect(left, top, panelWidth, panelHeight);
+        plusRectInView = new Rect(left, top, plusWidth, panelHeight);
+        dragRectInView = new Rect(left + plusWidth, top, dragWidth, panelHeight);
+        return true;
+    }
+
+    private bool TryGetBlockRectInView(BlockViewModel block, out Rect rectInView)
+    {
+        rectInView = default;
+        return PART_Surface.TryGetBlockBounds(block, out var inSurface) &&
+            TryTranslateRect(inSurface, PART_Surface, out rectInView);
+    }
+
+    private bool TryTranslatePointToSurface(Point pointInView, out Point pointInSurface)
+    {
+        var translated = this.TranslatePoint(pointInView, PART_Surface);
+        if (translated is null)
+        {
+            pointInSurface = default;
+            return false;
+        }
+
+        pointInSurface = translated.Value;
+        return true;
+    }
+
+    private bool TryGetSurfaceViewportInView(out Rect viewport)
+    {
+        viewport = default;
+        var scrollViewer = PART_Surface.ScrollViewer;
+        if (scrollViewer is null)
+        {
+            return false;
+        }
+
+        var topLeft = scrollViewer.TranslatePoint(default, this);
+        var bottomRight = scrollViewer.TranslatePoint(
+            new Point(scrollViewer.Bounds.Width, scrollViewer.Bounds.Height),
+            this);
+        if (topLeft is null || bottomRight is null)
+        {
+            return false;
+        }
+
+        double x = Math.Min(topLeft.Value.X, bottomRight.Value.X);
+        double y = Math.Min(topLeft.Value.Y, bottomRight.Value.Y);
+        double width = Math.Abs(bottomRight.Value.X - topLeft.Value.X);
+        double height = Math.Abs(bottomRight.Value.Y - topLeft.Value.Y);
+        viewport = new Rect(x, y, width, height);
+        return true;
+    }
+
+    private bool IsBlockStillPresent(BlockViewModel? block, EditorViewModel? editor)
+    {
+        if (block is null || editor is null)
+        {
+            return false;
+        }
+
+        return editor.TryFindBlock(block.Path, out var current) && ReferenceEquals(current, block);
+    }
+
+    private void HandleEditorStateChangedForGutterAndActions()
+    {
+        var editor = Editor;
+        if (_actionsMenuOpen)
+        {
+            if (!IsBlockStillPresent(_actionsBlock, editor))
+            {
+                HideActionsMenuCore();
+                if (editor is not null)
+                {
+                    FocusEditor();
+                }
+            }
+            else
+            {
+                PART_ActionsMenu.Refresh();
+            }
+        }
+
+        if (_dragSource is not null && _dragActive && !IsBlockStillPresent(_dragSource, editor))
+        {
+            CancelDrag(releaseCapture: true, hideGutter: true);
+        }
+
+        if (_hoveredBlock is not null && !IsBlockStillPresent(_hoveredBlock, editor))
+        {
+            HideGutterCore();
+        }
+    }
+
+    private void RefreshGutterFromLastPointer()
+    {
+        if (!_hasPointerPoint)
+        {
+            if (!_menuOpen && !_actionsMenuOpen && _hoveredBlock is not null)
+            {
+                RequestGutterPositionUpdate();
+            }
+            else if (!_menuOpen && !_actionsMenuOpen)
+            {
+                HideGutterCore();
+            }
+
+            return;
+        }
+
+        UpdateGutterHover(_lastPointerPoint, _lastPointerType, allowPinnedMenus: false);
+    }
+
+    private void OpenActionsMenu(BlockViewModel block, Rect? pointerAnchorInView = null)
+    {
+        var editor = Editor ?? block.Editor;
+        if (editor is null)
+        {
+            return;
+        }
+
+        if (_menuOpen)
+        {
+            HideBlockInsertMenu();
+        }
+
+        if (_actionsMenuOpen)
+        {
+            HideActionsMenuCore();
+        }
+
+        PART_Surface.Focus();
+        _actionsBlock = block;
+        _actionsAnchorOverride = pointerAnchorInView;
+        _actionsMenuOpen = true;
+        PART_ActionsMenuOverlay.IsVisible = true;
+        PART_ActionsMenu.Open(editor, block);
+        RequestActionsMenuPositionUpdate();
+        PART_ActionsMenu.SearchBox.Focus();
+        if (EditorSurface.IsHandleEligible(block) && IsBlockStillPresent(block, editor))
+        {
+            _hoveredBlock = block;
+            _gutterVisible = true;
+            PART_GutterOverlay.IsVisible = true;
+            PART_GutterPanel.IsVisible = true;
+            RequestGutterPositionUpdate();
+        }
+    }
+
+    private void HideActionsMenuCore()
+    {
+        ClearActionsMenuSizeConstraints();
+        _actionsBlock = null;
+        _actionsAnchorOverride = null;
+        _actionsMenuOpen = false;
+        if (PART_ActionsMenuOverlay is not null)
+        {
+            PART_ActionsMenuOverlay.IsVisible = false;
+        }
+
+        PART_ActionsMenu?.Close();
+    }
+
+    private bool TryGetActionsMenuAnchor(out Rect anchor)
+    {
+        anchor = default;
+        if (_actionsBlock is null)
+        {
+            return false;
+        }
+
+        if (_actionsAnchorOverride is { } overrideRect)
+        {
+            anchor = overrideRect;
+            return true;
+        }
+
+        if (TryGetGutterGeometry(_actionsBlock, out _, out _, out _, out var dragRect))
+        {
+            anchor = dragRect;
+            return true;
+        }
+
+        if (TryGetBlockRectInView(_actionsBlock, out var blockRect))
+        {
+            anchor = new Rect(
+                blockRect.Left - GutterDragOffset,
+                blockRect.Top + GutterTopOffset,
+                1d,
+                1d);
+            return true;
+        }
+
+        return false;
+    }
+
+    private void RequestActionsMenuPositionUpdate()
+    {
+        if (!_isAttached || _isUpdatingActionsMenuPosition)
+        {
+            return;
+        }
+
+        _isUpdatingActionsMenuPosition = true;
+        try
+        {
+            UpdateActionsMenuPosition();
+        }
+        finally
+        {
+            _isUpdatingActionsMenuPosition = false;
+        }
+    }
+
+    private void UpdateActionsMenuPosition()
+    {
+        var view = PART_ActionsMenu;
+        var overlay = PART_ActionsMenuOverlay;
+        if (!_actionsMenuOpen)
+        {
+            overlay.IsVisible = false;
+            return;
+        }
+
+        double viewWidth = Bounds.Width;
+        double viewHeight = Bounds.Height;
+        if (viewWidth <= 0d || viewHeight <= 0d)
+        {
+            overlay.IsVisible = false;
+            return;
+        }
+
+        if (!IsBlockStillPresent(_actionsBlock, Editor) ||
+            !TryGetActionsMenuAnchor(out var anchor))
+        {
+            overlay.IsVisible = false;
+            return;
+        }
+
+        overlay.IsVisible = true;
+        UpdateActionsMenuDismissSurface(viewWidth, viewHeight);
+
+        ClearActionsMenuSizeConstraints();
+        view.Measure(Size.Infinity);
+        var desired = view.DesiredSize;
+        double maxWidth = Math.Max(0d, viewWidth - ActionsMenuViewportInset * 2d);
+        double maxHeight = Math.Max(0d, viewHeight - ActionsMenuViewportInset * 2d);
+        bool constrainWidth = maxWidth > 0d && desired.Width > maxWidth + PositionEpsilon;
+        bool constrainHeight = maxHeight > 0d && desired.Height > maxHeight + PositionEpsilon;
+        if (constrainWidth || constrainHeight)
+        {
+            if (constrainWidth)
+            {
+                view.MaxWidth = maxWidth;
+                view.MenuSurface.MaxWidth = maxWidth;
+                _actionsMenuWidthConstrained = true;
+            }
+
+            if (constrainHeight)
+            {
+                view.MaxHeight = maxHeight;
+                view.MenuSurface.MaxHeight = maxHeight;
+                _actionsMenuHeightConstrained = true;
+            }
+
+            view.Measure(Size.Infinity);
+            desired = view.DesiredSize;
+        }
+
+        double menuWidth = desired.Width > 0d ? desired.Width : view.Bounds.Width;
+        double menuHeight = desired.Height > 0d ? desired.Height : view.Bounds.Height;
+        if (menuWidth <= 0d || menuHeight <= 0d)
+        {
+            return;
+        }
+
+        var placement = OverlayPlacement.Place(
+            anchor,
+            new Size(menuWidth, menuHeight),
+            new Rect(0d, 0d, viewWidth, viewHeight),
+            new OverlayPlacementOptions
+            {
+                PreferredSide = OverlaySide.Below,
+                HorizontalAlignment = OverlayAlignment.Start,
+                Gap = ActionsMenuGap,
+                ViewportInset = ActionsMenuViewportInset,
+            });
+
+        if (double.IsNaN(Canvas.GetLeft(view)) ||
+            Math.Abs(Canvas.GetLeft(view) - placement.Position.X) > PositionEpsilon)
+        {
+            Canvas.SetLeft(view, placement.Position.X);
+        }
+
+        if (double.IsNaN(Canvas.GetTop(view)) ||
+            Math.Abs(Canvas.GetTop(view) - placement.Position.Y) > PositionEpsilon)
+        {
+            Canvas.SetTop(view, placement.Position.Y);
+        }
+    }
+
+    private void UpdateActionsMenuDismissSurface(double viewWidth, double viewHeight)
+    {
+        var dismiss = PART_ActionsMenuDismissSurface;
+        if (double.IsNaN(dismiss.Width) || Math.Abs(dismiss.Width - viewWidth) > PositionEpsilon)
+        {
+            dismiss.Width = viewWidth;
+        }
+
+        if (double.IsNaN(dismiss.Height) || Math.Abs(dismiss.Height - viewHeight) > PositionEpsilon)
+        {
+            dismiss.Height = viewHeight;
+        }
+
+        if (double.IsNaN(Canvas.GetLeft(dismiss)) || Math.Abs(Canvas.GetLeft(dismiss)) > PositionEpsilon)
+        {
+            Canvas.SetLeft(dismiss, 0d);
+        }
+
+        if (double.IsNaN(Canvas.GetTop(dismiss)) || Math.Abs(Canvas.GetTop(dismiss)) > PositionEpsilon)
+        {
+            Canvas.SetTop(dismiss, 0d);
+        }
+    }
+
+    private void ClearActionsMenuSizeConstraints()
+    {
+        if (_actionsMenuWidthConstrained)
+        {
+            PART_ActionsMenu.ClearValue(Layoutable.MaxWidthProperty);
+            PART_ActionsMenu.MenuSurface.ClearValue(Layoutable.MaxWidthProperty);
+            _actionsMenuWidthConstrained = false;
+        }
+
+        if (_actionsMenuHeightConstrained)
+        {
+            PART_ActionsMenu.ClearValue(Layoutable.MaxHeightProperty);
+            PART_ActionsMenu.MenuSurface.ClearValue(Layoutable.MaxHeightProperty);
+            _actionsMenuHeightConstrained = false;
+        }
+    }
+
+    private void OnActionsMenuActionApplied(object? sender, EventArgs e)
+    {
+        if (_actionsMenuOpen)
+        {
+            HideActionsMenuCore();
+        }
+
+        if (Editor is not null)
+        {
+            FocusEditor();
+        }
+
+        RefreshGutterFromLastPointer();
+    }
+
+    private void OnActionsMenuDismissRequested(object? sender, EventArgs e)
+    {
+        if (_actionsMenuOpen)
+        {
+            HideActionsMenuCore();
+        }
+
+        if (Editor is not null)
+        {
+            FocusEditor();
+        }
+
+        RefreshGutterFromLastPointer();
+    }
+
+    private void OnActionsMenuDismissSurfacePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!_actionsMenuOpen)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        HideActionsMenuCore();
+        if (Editor is not null)
+        {
+            FocusEditor();
+        }
+
+        RefreshGutterFromLastPointer();
+    }
+
+    private void HandleDragPointerMoved(PointerEventArgs e, Point pointInView)
+    {
+        if (_dragSource is null)
+        {
+            CancelDrag(releaseCapture: true, hideGutter: false);
+            return;
+        }
+
+        if (!_dragActive)
+        {
+            double dx = pointInView.X - _dragPressPoint.X;
+            double dy = pointInView.Y - _dragPressPoint.Y;
+            if (Math.Sqrt(dx * dx + dy * dy) < GutterDragThreshold)
+            {
+                return;
+            }
+
+            _dragActive = true;
+            BeginDragVisuals();
+            if (_dragPointer is null)
+            {
+                return;
+            }
+        }
+
+        e.Handled = true;
+        PerformDragAutoScroll(pointInView);
+        UpdateDragTarget(pointInView);
+    }
+
+    private void BeginDragVisuals()
+    {
+        var editor = Editor;
+        var source = _dragSource;
+        if (editor is null ||
+            source is null ||
+            !editor.IsEditable ||
+            !EditorSurface.IsHandleEligible(source) ||
+            !IsBlockStillPresent(source, editor))
+        {
+            CancelDrag(releaseCapture: true, hideGutter: true);
+            return;
+        }
+
+        var view = PART_Surface.FindBlockView(source);
+        if (view is not null && !view.Classes.Contains("drag-source"))
+        {
+            view.Classes.Add("drag-source");
+        }
+
+        ClearDropIndicator();
+    }
+
+    private void PerformDragAutoScroll(Point pointInView)
+    {
+        var scrollViewer = PART_Surface.ScrollViewer;
+        if (scrollViewer is null || !TryGetSurfaceViewportInView(out var viewport))
+        {
+            return;
+        }
+
+        if (pointInView.X < viewport.Left || pointInView.X > viewport.Right)
+        {
+            return;
+        }
+
+        double delta = 0d;
+        if (pointInView.Y >= viewport.Top - DragAutoScrollEdge &&
+            pointInView.Y <= viewport.Top + DragAutoScrollEdge)
+        {
+            delta = -DragAutoScrollStep;
+        }
+        else if (pointInView.Y >= viewport.Bottom - DragAutoScrollEdge &&
+            pointInView.Y <= viewport.Bottom + DragAutoScrollEdge)
+        {
+            delta = DragAutoScrollStep;
+        }
+
+        if (delta == 0d)
+        {
+            return;
+        }
+
+        double maxY = Math.Max(0d, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
+        double newY = Math.Clamp(scrollViewer.Offset.Y + delta, 0d, maxY);
+        if (Math.Abs(newY - scrollViewer.Offset.Y) <= PositionEpsilon)
+        {
+            return;
+        }
+
+        scrollViewer.Offset = new Vector(scrollViewer.Offset.X, newY);
+    }
+
+    private void UpdateDragTarget(Point pointInView)
+    {
+        var source = _dragSource;
+        if (source is null || !_dragActive)
+        {
+            ClearDropIndicator();
+            return;
+        }
+
+        if (!TryTranslatePointToSurface(pointInView, out var pointInSurface))
+        {
+            ClearDropIndicator();
+            return;
+        }
+
+        var hit = PART_Surface.HitTestBlock(pointInSurface);
+        if (hit is null || !IsValidDropTarget(source, hit))
+        {
+            ClearDropIndicator();
+            return;
+        }
+
+        if (!PART_Surface.TryGetBlockBounds(hit, out var targetBoundsInSurface) ||
+            !TryTranslateRect(targetBoundsInSurface, PART_Surface, out var targetRectInView))
+        {
+            ClearDropIndicator();
+            return;
+        }
+
+        bool before = pointInSurface.Y < targetBoundsInSurface.Center.Y;
+        _dragTarget = hit;
+        _dragTargetBefore = before;
+        var indicator = PART_DropIndicator;
+        double top = before ? targetRectInView.Top : targetRectInView.Bottom;
+        if (double.IsNaN(indicator.Width) ||
+            Math.Abs(indicator.Width - targetRectInView.Width) > PositionEpsilon)
+        {
+            indicator.Width = targetRectInView.Width;
+        }
+
+        if (double.IsNaN(Canvas.GetLeft(indicator)) ||
+            Math.Abs(Canvas.GetLeft(indicator) - targetRectInView.Left) > PositionEpsilon)
+        {
+            Canvas.SetLeft(indicator, targetRectInView.Left);
+        }
+
+        if (double.IsNaN(Canvas.GetTop(indicator)) ||
+            Math.Abs(Canvas.GetTop(indicator) - top) > PositionEpsilon)
+        {
+            Canvas.SetTop(indicator, top);
+        }
+
+        PART_DropOverlay.IsVisible = true;
+        indicator.IsVisible = true;
+    }
+
+    private static bool IsValidDropTarget(BlockViewModel source, BlockViewModel target)
+    {
+        if (ReferenceEquals(source, target) ||
+            source.Path == target.Path ||
+            source.Path.IsRoot ||
+            target.Path.IsRoot ||
+            source.Path.IsAncestorOf(target.Path) ||
+            !EditorSurface.IsHandleEligible(target))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private void ClearDropIndicator()
+    {
+        _dragTarget = null;
+        _dragTargetBefore = false;
+        if (PART_DropOverlay is not null)
+        {
+            PART_DropOverlay.IsVisible = false;
+        }
+
+        if (PART_DropIndicator is not null)
+        {
+            PART_DropIndicator.IsVisible = false;
+        }
+    }
+
+    private void HandleDragPointerReleased(PointerReleasedEventArgs e)
+    {
+        if (_dragPointer is null || !ReferenceEquals(e.Pointer, _dragPointer))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var source = _dragSource;
+        var wasActive = _dragActive;
+        var pointInView = e.GetPosition(this);
+        if (wasActive && source is not null)
+        {
+            UpdateDragTarget(pointInView);
+        }
+
+        var target = _dragTarget;
+        var before = _dragTargetBefore;
+        ClearDragState(releaseCapture: true);
+        if (!wasActive)
+        {
+            if (source is not null && Editor is not null)
+            {
+                OpenActionsMenu(source);
+            }
+
+            return;
+        }
+
+        HideGutterCore();
+        var editor = Editor;
+        if (source is not null &&
+            target is not null &&
+            editor is not null &&
+            editor.IsEditable &&
+            IsValidDropTarget(source, target))
+        {
+            editor.MoveBlock(source.Path, target.Path, before);
+        }
+
+        if (editor is not null)
+        {
+            FocusEditor();
+        }
+    }
+
+    private void CancelDrag(bool releaseCapture, bool hideGutter)
+    {
+        if (_dragPointer is null && _dragSource is null && !_dragActive)
+        {
+            if (hideGutter)
+            {
+                HideGutterCore();
+            }
+
+            return;
+        }
+
+        ClearDragState(releaseCapture);
+        if (hideGutter)
+        {
+            HideGutterCore();
+        }
+    }
+
+    private void ClearDragState(bool releaseCapture)
+    {
+        var pointer = _dragPointer;
+        var source = _dragSource;
+        _dragPointer = null;
+        _dragSource = null;
+        _dragActive = false;
+        ClearDropIndicator();
+        if (source is not null)
+        {
+            var view = PART_Surface.FindBlockView(source);
+            if (view is not null && view.Classes.Contains("drag-source"))
+            {
+                view.Classes.Remove("drag-source");
+            }
+        }
+
+        if (releaseCapture &&
+            pointer is not null &&
+            ReferenceEquals(pointer.Captured, PART_GutterDragHandle))
+        {
+            pointer.Capture(null);
+        }
+    }
+
+    private void OnDragPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        if (_dragPointer is null || !ReferenceEquals(e.Pointer, _dragPointer))
+        {
+            return;
+        }
+
+        CancelDrag(releaseCapture: false, hideGutter: true);
     }
 }
