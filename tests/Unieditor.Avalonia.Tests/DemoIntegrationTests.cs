@@ -115,6 +115,30 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
+    public void MainViewHostBarWrapsInsideNarrowPhoneWidth()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view, width: 360, height: 640);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var hostBar = view.GetVisualDescendants().OfType<WrapPanel>()
+                .Single(panel => panel.Classes.Contains("host-bar-row"));
+            Assert.InRange(hostBar.Bounds.Width, 0d, 360.5d);
+            Assert.True(hostBar.Bounds.Height > 40d);
+            Assert.All(hostBar.Children, child => Assert.True(child.Bounds.Right <= hostBar.Bounds.Width + 0.5d));
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            Assert.True(editorView.Bounds.Width <= 360.5d);
+            Assert.True(editorView.Bounds.Height > 0d);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void DemoViewModelResetsNewSavesAndLoadsDocuments()
     {
         var model = new DemoViewModel();
