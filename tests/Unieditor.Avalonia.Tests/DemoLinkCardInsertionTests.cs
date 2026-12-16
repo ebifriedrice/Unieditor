@@ -1,0 +1,156 @@
+using System.Net;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Unieditor.Avalonia.Services;
+using Unieditor.Avalonia.Themes;
+using Unieditor.Avalonia.Views;
+using Unieditor.Core.Documents;
+using Unieditor.Core.Editing;
+using Unieditor.Demo;
+using Unieditor.Demo.Themes;
+using Unieditor.ViewModels;
+using Unieditor.ViewModels.Blocks;
+using Xunit;
+
+namespace Unieditor.Avalonia.Tests;
+
+public sealed class DemoLinkCardInsertionTests
+{
+    private static readonly Uri LibraryBaseUri = new("avares://Unieditor.Avalonia/");
+    private static readonly Uri DemoBaseUri = new("avares://Unieditor.Demo/");
+    private static readonly IPAddress PublicAddress = IPAddress.Parse("93.184.216.34");
+
+    private sealed record LinkForm(
+        StackPanel Root,
+        TextBox UrlBox,
+        ComboBox KindBox,
+        Button AddButton,
+        Button CancelButton);
+
+    private static Window ShowMainView(MainView view, double width = 960, double height = 720)
+    {
+        var window = new Window
+        {
+            Width = width,
+            Height = height,
+            RequestedThemeVariant = ThemeVariant.Light,
+        };
+        window.Resources.MergedDictionaries.Add(new UnieditorTheme());
+        window.Resources.MergedDictionaries.Add(new DemoBrand());
+        window.Styles.Add(new FluentTheme());
+        window.Styles.Add(new StyleInclude(LibraryBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(LibraryBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(LibraryBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml"),
+        });
+        window.Styles.Add(new StyleInclude(DemoBaseUri)
+        {
+            Source = new Uri("avares://Unieditor.Demo/Themes/DemoStyles.axaml"),
+        });
+        window.Content = view;
+        window.Show();
+        window.UpdateLayout();
+        return window;
+    }
+
+    private static void Pump(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static (Button Button, Flyout Flyout) FindAddLinkButton(MainView view)
+    {
+        var button = view.GetVisualDescendants().OfType<Button>()
+            .Single(candidate => string.Equals(candidate.Content?.ToString(), "Add link", StringComparison.Ordinal));
+        return (button, Assert.IsType<Flyout>(button.Flyout));
+    }
+
+    private static LinkForm FindForm(Flyout flyout)
+    {
+        var root = Assert.IsType<StackPanel>(flyout.Content);
+        var descendants = root.GetLogicalDescendants().ToList();
+        var urlBox = Assert.Single(descendants.OfType<TextBox>());
+        var kindBox = Assert.Single(descendants.OfType<ComboBox>());
+        var buttons = descendants.OfType<Button>().ToList();
+        var addButton = Assert.Single(
+            buttons,
+            button => string.Equals(button.Content?.ToString(), "Add", StringComparison.Ordinal));
+        var cancelButton = Assert.Single(
+            buttons,
+            button => string.Equals(button.Content?.ToString(), "Cancel", StringComparison.Ordinal));
+        return new LinkForm(root, urlBox, kindBox, addButton, cancelButton);
+    }
+
+    private static void OpenFlyout(Button button, Flyout flyout, Window window)
+    {
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Pump(window);
+        Assert.True(flyout.IsOpen);
+    }
+
+    private static Func<string, CancellationToken, Task<IPAddress[]>> PublicDns()
+    {
+        return (_, _) => Task.FromResult(new[] { PublicAddress });
+    }
+
+    [AvaloniaFact]
+    public void AddLinkFlyoutOpensFromHostButtonValidatesInvalidUrlAndCancels()
+    {
+        var view = new MainView();
+        var window = ShowMainView(view);
+        try
+        {
+            Pump(window);
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var (button, flyout) = FindAddLinkButton(view);
+            var form = FindForm(flyout);
+            Assert.False(flyout.IsOpen);
+            Assert.Equal(3, form.KindBox.ItemCount);
+
+            OpenFlyout(button, flyout, window);
+            Assert.Equal(0, form.KindBox.SelectedIndex);
+            Assert.True(form.UrlBox.IsFocused);
+            Assert.True(form.AddButton.IsEnabled);
+            Assert.Equal("https://example.com/...", form.UrlBox.PlaceholderText);
+
+            form.UrlBox.Text = "not a valid url";
+            form.AddButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
+
+            Assert.True(flyout.IsOpen);
+            Assert.Contains("URL", model.Status);
+            Assert.True(form.AddButton.IsEnabled);
+            Assert.Equal(22, model.Editor.Blocks.Count);
+
+            form.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
+            Assert.False(flyout.IsOpen);
+            Assert.Equal(22, model.Editor.Blocks.Count);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+}
