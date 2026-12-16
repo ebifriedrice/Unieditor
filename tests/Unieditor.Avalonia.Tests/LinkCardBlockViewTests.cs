@@ -377,4 +377,73 @@ public sealed class LinkCardBlockViewTests
             editor.Dispose();
         }
     }
+
+
+    [AvaloniaFact]
+    public void PhoneWidthLayoutStaysInsideSurfaceAndTrimsCardText()
+    {
+        var longTitle = "A very long bookmark title that should wrap and trim inside a narrow card without overflowing";
+        var longDescription = "This description is intentionally long enough to need multiple lines and then be trimmed " +
+            "so the phone width layout stays inside the editor surface and never pushes the card wider than the viewport.";
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "intro"),
+            BlockTestSupport.NonTextBlock(
+                BlockTypes.Bookmark,
+                BlockTestSupport.Attrs(
+                    (AttributeKeys.Url, "https://www.example.com/a/very/long/path/that/keeps/going/and/going"),
+                    (AttributeKeys.Title, longTitle),
+                    (AttributeKeys.Description, longDescription))));
+        var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 0);
+        var window = TestThemeSupport.ShowEditor(editor, width: 360, height: 640);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var card = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[1]);
+            var view = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(card));
+            var button = FindCardButton(view);
+            var title = FindText(view, "link-card-title");
+            var description = FindText(view, "link-card-description");
+            var site = FindText(view, "link-card-site");
+            var domain = FindText(view, "link-card-domain");
+            var thumbnail = FindThumbnail(view);
+
+            Assert.True(surface.Bounds.Width <= window.Bounds.Width + 0.5d);
+            var origin = button.TranslatePoint(default, window);
+            var right = button.TranslatePoint(new Point(button.Bounds.Width, 0), window);
+            Assert.True(origin.HasValue && right.HasValue);
+            Assert.True(origin!.Value.X >= -0.5d);
+            Assert.True(right!.Value.X <= window.Bounds.Width + 0.5d);
+            Assert.True(button.Bounds.Width <= surface.Bounds.Width + 0.5d);
+            Assert.True(thumbnail.Bounds.Width > 0d);
+            Assert.True(thumbnail.Bounds.Width <= button.Bounds.Width);
+            Assert.True(title.Bounds.Width > 0d);
+            Assert.True(description.Bounds.Width > 0d);
+
+            foreach (var text in new[] { title, description, site, domain })
+            {
+                var topLeft = text.TranslatePoint(default, button);
+                var topRight = text.TranslatePoint(new Point(text.Bounds.Width, 0), button);
+                Assert.True(topLeft.HasValue && topRight.HasValue);
+                Assert.True(topLeft!.Value.X >= -0.5d);
+                Assert.True(topRight!.Value.X <= button.Bounds.Width + 0.5d);
+            }
+
+            Assert.Equal(TextTrimming.CharacterEllipsis, title.TextTrimming);
+            Assert.Equal(TextTrimming.CharacterEllipsis, description.TextTrimming);
+            Assert.Equal(TextWrapping.Wrap, title.TextWrapping);
+            Assert.Equal(TextWrapping.Wrap, description.TextWrapping);
+            Assert.Equal(2, title.MaxLines);
+            Assert.Equal(2, description.MaxLines);
+            Assert.Equal(TextWrapping.NoWrap, site.TextWrapping);
+            Assert.Equal(TextWrapping.NoWrap, domain.TextWrapping);
+            CaptureFrame(window);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
