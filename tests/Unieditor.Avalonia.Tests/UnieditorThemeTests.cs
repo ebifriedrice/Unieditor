@@ -55,6 +55,18 @@ public sealed class UnieditorThemeTests
         Assert.True(theme.TryGetResource("UnieditorBlockSpacing", null, out _));
         Assert.True(theme.TryGetResource("UnieditorBlockIndent", null, out _));
         Assert.True(theme.TryGetResource("UnieditorCardRadius", null, out _));
+        Assert.True(theme.TryGetResource("UnieditorBlockCornerRadius", null, out var blockCornerRadius));
+        Assert.Equal(new CornerRadius(8), Assert.IsType<CornerRadius>(blockCornerRadius));
+        Assert.True(theme.TryGetResource("UnieditorCodeBlockPadding", null, out var codeBlockPadding));
+        Assert.Equal(new Thickness(12, 10), Assert.IsType<Thickness>(codeBlockPadding));
+        Assert.True(theme.TryGetResource("UnieditorCalloutPadding", null, out var calloutPadding));
+        Assert.Equal(new Thickness(12, 8), Assert.IsType<Thickness>(calloutPadding));
+        Assert.True(theme.TryGetResource("UnieditorCalloutBorderThickness", null, out var calloutBorderThickness));
+        Assert.Equal(new Thickness(1), Assert.IsType<Thickness>(calloutBorderThickness));
+        Assert.True(theme.TryGetResource("UnieditorColumnGap", null, out var columnGap));
+        Assert.Equal(16d, Assert.IsType<double>(columnGap));
+        Assert.True(theme.TryGetResource("UnieditorColumnBreakpoint", null, out var columnBreakpoint));
+        Assert.Equal(520d, Assert.IsType<double>(columnBreakpoint));
 
         Assert.True(theme.TryGetResource("UnieditorDividerThickness", null, out var dividerThickness));
         Assert.Equal(1d, Assert.IsType<double>(dividerThickness));
@@ -80,6 +92,8 @@ public sealed class UnieditorThemeTests
         AssertThemeBrush(theme, "UnieditorQuoteBackgroundBrush");
         AssertThemeBrush(theme, "UnieditorDividerBrush");
         AssertThemeBrush(theme, "UnieditorCheckBoxAccentBrush");
+        AssertThemeBrush(theme, "UnieditorCalloutBackgroundBrush");
+        AssertThemeBrush(theme, "UnieditorCalloutBorderBrush");
     }
 
     [AvaloniaFact]
