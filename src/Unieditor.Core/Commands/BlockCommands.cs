@@ -564,6 +564,85 @@ public static class BlockCommands
     }
 
     /// <summary>
+    /// Deletes the subtree at <paramref name="path"/> without ever removing the page root.
+    /// Deleting the last child of a <c>column</c> inserts an empty paragraph in that column;
+    /// an emptied <c>column_list</c> is removed in favour of its surroundings and an emptied
+    /// page root receives an empty paragraph. Selection collapses at the nearest following
+    /// text block start, otherwise the previous text block end, otherwise a new empty
+    /// paragraph's start (inserted when the document would otherwise have no text home).
+    /// Records one structural undo step.
+    /// </summary>
+    public static bool DeleteBlock(EditorState state, NodePath path)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (path.IsRoot ||
+            !state.Document.TryGetNode(path, out var node) ||
+            node is null)
+        {
+            return false;
+        }
+
+        string? followingId = null;
+        string? previousId = null;
+        foreach (var entry in DocumentText.EnumerateTextBlocks(state.Document))
+        {
+            if (IsInSubtree(entry.Path, path))
+            {
+                continue;
+            }
+
+            if (entry.Path < path)
+            {
+                previousId = entry.Node.Id;
+            }
+            else
+            {
+                followingId = entry.Node.Id;
+                break;
+            }
+        }
+
+        var parentPath = path.Parent!.Value;
+        var index = path.Segments[^1];
+        var transaction = state.CreateTransaction();
+        transaction.RemoveChildren(parentPath, index, 1);
+        var fallbackLocation = RepairAfterDelete(transaction, parentPath, index);
+
+        DocumentPosition? caret = null;
+        if (followingId is not null &&
+            TryFindTextBlockById(transaction.Document, followingId, out var followingPath, out _))
+        {
+            caret = new DocumentPosition(followingPath, 0);
+        }
+        else if (previousId is not null &&
+            TryFindTextBlockById(transaction.Document, previousId, out var previousPath, out var previousNode))
+        {
+            caret = new DocumentPosition(previousPath, previousNode.Delta?.Length ?? 0);
+        }
+
+        if (!caret.HasValue)
+        {
+            var first = DocumentText.GetDocumentStartPosition(transaction.Document);
+            if (first.HasValue)
+            {
+                caret = first;
+            }
+            else
+            {
+                var paragraphPath = InsertFallbackParagraph(
+                    transaction,
+                    fallbackLocation.ParentPath,
+                    fallbackLocation.Index);
+                caret = new DocumentPosition(paragraphPath, 0);
+            }
+        }
+
+        transaction.SetSelection(DocumentSelection.Collapsed(caret.Value));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
     /// Updates block-level attributes at <paramref name="path"/> while preserving the node's
     /// id, delta and children. By default <paramref name="attributes"/> is merged as a patch:
     /// existing keys survive, patch keys override, and null patch values remove keys. With
@@ -667,6 +746,89 @@ public static class BlockCommands
         }
     }
 
+    private static (NodePath ParentPath, int Index) RepairAfterDelete(
+        Transaction transaction,
+        NodePath parentPath,
+        int index)
+    {
+        var currentParentPath = parentPath;
+        var currentIndex = index;
+        while (transaction.Document.TryGetNode(currentParentPath, out var parent) && parent is not null)
+        {
+            if (parent.Children.Count > 0)
+            {
+                return (currentParentPath, Math.Min(currentIndex, parent.Children.Count));
+            }
+
+            if (string.Equals(parent.Type, BlockTypes.Column, StringComparison.Ordinal))
+            {
+                transaction.InsertChildren(
+                    currentParentPath,
+                    0,
+                    new Node(BlockTypes.Paragraph, delta: TextDelta.Empty));
+                return (currentParentPath, 0);
+            }
+
+            if (string.Equals(parent.Type, BlockTypes.ColumnList, StringComparison.Ordinal) &&
+                !currentParentPath.IsRoot)
+            {
+                var grandparentPath = currentParentPath.Parent!.Value;
+                var columnListIndex = currentParentPath.Segments[^1];
+                transaction.RemoveChildren(grandparentPath, columnListIndex, 1);
+                currentParentPath = grandparentPath;
+                currentIndex = columnListIndex;
+                continue;
+            }
+
+            if (currentParentPath.IsRoot)
+            {
+                transaction.InsertChildren(
+                    currentParentPath,
+                    0,
+                    new Node(BlockTypes.Paragraph, delta: TextDelta.Empty));
+                return (currentParentPath, 0);
+            }
+
+            return (currentParentPath, 0);
+        }
+
+        return (NodePath.Root, 0);
+    }
+
+    private static NodePath InsertFallbackParagraph(
+        Transaction transaction,
+        NodePath parentPath,
+        int index)
+    {
+        var paragraph = new Node(BlockTypes.Paragraph, delta: TextDelta.Empty);
+        if (transaction.Document.TryGetNode(parentPath, out var parent) && parent is not null)
+        {
+            if (string.Equals(parent.Type, BlockTypes.ColumnList, StringComparison.Ordinal))
+            {
+                for (var i = 0; i < parent.Children.Count; i++)
+                {
+                    if (string.Equals(parent.Children[i].Type, BlockTypes.Column, StringComparison.Ordinal))
+                    {
+                        var columnPath = parentPath.Append(i);
+                        transaction.InsertChildren(columnPath, 0, paragraph);
+                        return columnPath.Append(0);
+                    }
+                }
+            }
+            else
+            {
+                var insertIndex = Math.Clamp(index, 0, parent.Children.Count);
+                transaction.InsertChildren(parentPath, insertIndex, paragraph);
+                return parentPath.Append(insertIndex);
+            }
+        }
+
+        var root = transaction.Document.Root;
+        var rootIndex = root.Children.Count;
+        transaction.InsertChildren(NodePath.Root, rootIndex, paragraph);
+        return NodePath.Root.Append(rootIndex);
+    }
+
     private static NodePath MapPathAfterRemoval(NodePath path, NodePath removedParentPath, int removedIndex)
     {
         if (!removedParentPath.IsAncestorOf(path))
@@ -732,6 +894,27 @@ public static class BlockCommands
         }
 
         return null;
+    }
+
+    private static bool TryFindTextBlockById(
+        Document document,
+        string id,
+        out NodePath path,
+        out Node node)
+    {
+        foreach (var entry in DocumentText.EnumerateTextBlocks(document))
+        {
+            if (string.Equals(entry.Node.Id, id, StringComparison.Ordinal))
+            {
+                path = entry.Path;
+                node = entry.Node;
+                return true;
+            }
+        }
+
+        path = default;
+        node = null!;
+        return false;
     }
 
     private static NodePath EnsureFollowingParagraph(Transaction transaction, NodePath blockPath)
