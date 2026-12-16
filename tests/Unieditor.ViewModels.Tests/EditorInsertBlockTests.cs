@@ -358,6 +358,81 @@ public sealed class EditorInsertBlockTests
     }
 
     [Fact]
+    public void InsertBlockBeforeInsertsSiblingAboveAnchorAndRespectsEditableGuard()
+    {
+        var editor = new EditorViewModel(TestHelpers.Collapsed(
+            TestHelpers.Page(TestHelpers.Paragraph("alpha"), TestHelpers.Paragraph("bravo")),
+            new NodePath(1),
+            2));
+        var state = editor.State;
+        var second = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+
+        Assert.True(editor.InsertBlockBefore(new NodePath(1), BlockTypes.Heading, 2));
+
+        Assert.Equal(3, editor.Blocks.Count);
+        Assert.Equal("alpha", editor.State.Document.Root.Children[0].Delta!.PlainText);
+        var heading = Assert.IsType<HeadingBlockViewModel>(editor.Blocks[1]);
+        Assert.Equal(2, heading.Level);
+        Assert.Equal(new NodePath(1), heading.Path);
+        Assert.Same(second, editor.Blocks[2]);
+        Assert.Equal(new NodePath(2), second.Path);
+        Assert.True(heading.HasCaret);
+        Assert.Equal(0, heading.CaretOffset);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1), 0)),
+            state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+
+        editor.UndoCommand.Execute(null);
+        Assert.Equal(2, editor.Blocks.Count);
+        Assert.Same(second, editor.Blocks[1]);
+        Assert.Equal(new NodePath(1), second.Path);
+
+        Assert.False(editor.InsertBlockBefore(NodePath.Root, BlockTypes.Paragraph));
+        Assert.False(editor.InsertBlockBefore(new NodePath(99), BlockTypes.Paragraph));
+        Assert.False(editor.InsertBlockBefore(new NodePath(0), " "));
+        Assert.False(editor.InsertBlockBefore(new NodePath(0), BlockTypes.ColumnList));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => editor.InsertBlockBefore(new NodePath(0), BlockTypes.Heading, 7));
+        editor.IsEditable = false;
+        Assert.False(editor.InsertBlockBefore(new NodePath(0), BlockTypes.Paragraph));
+        Assert.Equal(2, editor.Blocks.Count);
+        Assert.Equal(0, editor.State.History.UndoCount);
+    }
+
+    [Fact]
+    public void InsertBlockBeforeParagraphPlacesNewEmptyBlockInSameColumnParent()
+    {
+        var document = TestHelpers.Page(
+            new Node(
+                BlockTypes.ColumnList,
+                children:
+                [
+                    new Node(
+                        BlockTypes.Column,
+                        children: [TestHelpers.Paragraph("cell")]),
+                ]));
+        var editor = new EditorViewModel(TestHelpers.Collapsed(document, new NodePath(0, 0, 0), 2));
+        var state = editor.State;
+
+        Assert.True(editor.InsertBlockBefore(new NodePath(0, 0, 0), BlockTypes.Paragraph));
+
+        var list = Assert.IsType<ColumnListBlockViewModel>(Assert.Single(editor.Blocks));
+        var column = Assert.IsType<ColumnBlockViewModel>(Assert.Single(list.Children));
+        Assert.Equal(2, column.Children.Count);
+        var inserted = Assert.IsType<ParagraphBlockViewModel>(column.Children[0]);
+        Assert.Equal(new NodePath(0, 0, 0), inserted.Path);
+        Assert.Equal(string.Empty, inserted.Content.Text);
+        Assert.True(inserted.HasCaret);
+        Assert.Equal(0, inserted.CaretOffset);
+        Assert.Equal("cell", editor.State.Document.Root.Children[0].Children[0].Children[1].Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 0, 0), 0)),
+            state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+    }
+
+    [Fact]
     public void InsertBlockApisRespectIsEditableForEveryKind()
     {
         var document = TestHelpers.Page(TestHelpers.Paragraph("A"), TestHelpers.Paragraph("B"));
