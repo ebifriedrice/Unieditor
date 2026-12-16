@@ -1,0 +1,163 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             xmlns:views="using:Unieditor.Avalonia.Views"
+             x:Class="Unieditor.Avalonia.Views.TableBlockView"
+             x:DataType="blocks:TableBlockViewModel"
+             Classes="block-view table-block">
+  <Grid Classes="table-block-layout" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+    <Border Grid.Row="0"
+            Grid.Column="0"
+            x:Name="PART_Frame"
+            Classes="table-frame"
+            ClipToBounds="True">
+      <ScrollViewer x:Name="PART_Scroll"
+                    Classes="table-scroll"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Disabled"
+                    Focusable="False">
+        <ItemsControl x:Name="PART_Cells"
+                      Classes="table-cells"
+                      ItemsSource="{Binding Cells}"
+                      Focusable="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <controls:TableBlockPanel Classes="table-block-panel" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="blocks:TableCellBlockViewModel">
+              <views:TableCellView />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+    <StackPanel Grid.Row="0"
+                Grid.Column="1"
+                Classes="table-side-controls"
+                Spacing="4"
+                Margin="4,2,0,0"
+                VerticalAlignment="Top">
+      <Button x:Name="PART_OptionsButton"
+              Classes="table-control-button table-options-button"
+              Focusable="True"
+              AutomationProperties.Name="Table options"
+              ToolTip.Tip="Table options">
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedRight"
+                  FlyoutPresenterClasses="table-options-flyout"
+                  Opened="OnOptionsFlyoutOpened"
+                  Closed="OnOptionsFlyoutClosed">
+            <StackPanel Classes="table-options-menu">
+              <Button x:Name="PART_HeaderRowOption"
+                      Classes="menu-row table-option"
+                      Click="OnHeaderRowOptionClick"
+                      AutomationProperties.Name="Header row">
+                <Grid Classes="menu-row-content" ColumnDefinitions="Auto,*,Auto">
+                  <Border Grid.Column="0" Classes="menu-icon-tile">
+                    <controls:Icon Classes="menu-icon" IconKey="table-header-row" />
+                  </Border>
+                  <TextBlock Grid.Column="1"
+                             Classes="menu-label"
+                             Text="Header row"
+                             VerticalAlignment="Center" />
+                  <controls:Icon Grid.Column="2"
+                                 x:Name="PART_HeaderRowCheck"
+                                 Classes="menu-check"
+                                 IconKey="check"
+                                 IsVisible="False" />
+                </Grid>
+              </Button>
+              <Button x:Name="PART_HeaderColumnOption"
+                      Classes="menu-row table-option"
+                      Click="OnHeaderColumnOptionClick"
+                      AutomationProperties.Name="Header column">
+                <Grid Classes="menu-row-content" ColumnDefinitions="Auto,*,Auto">
+                  <Border Grid.Column="0" Classes="menu-icon-tile">
+                    <controls:Icon Classes="menu-icon" IconKey="table-header-column" />
+                  </Border>
+                  <TextBlock Grid.Column="1"
+                             Classes="menu-label"
+                             Text="Header column"
+                             VerticalAlignment="Center" />
+                  <controls:Icon Grid.Column="2"
+                                 x:Name="PART_HeaderColumnCheck"
+                                 Classes="menu-check"
+                                 IconKey="check"
+                                 IsVisible="False" />
+                </Grid>
+              </Button>
+              <Border Classes="table-options-divider" />
+              <Button x:Name="PART_DeleteRowOption"
+                      Classes="menu-row table-option destructive"
+                      Click="OnDeleteRowOptionClick"
+                      AutomationProperties.Name="Delete row">
+                <Grid Classes="menu-row-content" ColumnDefinitions="Auto,*,Auto">
+                  <Border Grid.Column="0" Classes="menu-icon-tile">
+                    <controls:Icon Classes="menu-icon" IconKey="table-header-row" />
+                  </Border>
+                  <TextBlock Grid.Column="1"
+                             Classes="menu-label"
+                             Text="Delete row"
+                             VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+              <Button x:Name="PART_DeleteColumnOption"
+                      Classes="menu-row table-option destructive"
+                      Click="OnDeleteColumnOptionClick"
+                      AutomationProperties.Name="Delete column">
+                <Grid Classes="menu-row-content" ColumnDefinitions="Auto,*,Auto">
+                  <Border Grid.Column="0" Classes="menu-icon-tile">
+                    <controls:Icon Classes="menu-icon" IconKey="table-header-column" />
+                  </Border>
+                  <TextBlock Grid.Column="1"
+                             Classes="menu-label"
+                             Text="Delete column"
+                             VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+              <Border Classes="table-options-divider" />
+              <Button x:Name="PART_DeleteTableOption"
+                      Classes="menu-row table-option destructive"
+                      Click="OnDeleteTableOptionClick"
+                      AutomationProperties.Name="Delete table">
+                <Grid Classes="menu-row-content" ColumnDefinitions="Auto,*,Auto">
+                  <Border Grid.Column="0" Classes="menu-icon-tile">
+                    <controls:Icon Classes="menu-icon" IconKey="trash" />
+                  </Border>
+                  <TextBlock Grid.Column="1"
+                             Classes="menu-label"
+                             Text="Delete table"
+                             VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+        <controls:Icon Classes="table-control-icon" IconKey="more-horizontal" />
+      </Button>
+      <Button x:Name="PART_AddColumnButton"
+              Classes="table-control-button table-add-column-button"
+              Focusable="True"
+              AutomationProperties.Name="Add column"
+              ToolTip.Tip="Add column"
+              Click="OnAddColumnClick">
+        <controls:Icon Classes="table-control-icon" IconKey="plus" />
+      </Button>
+    </StackPanel>
+    <Button Grid.Row="1"
+            Grid.Column="0"
+            x:Name="PART_AddRowButton"
+            Classes="table-control-button table-add-row-button"
+            Focusable="True"
+            HorizontalAlignment="Center"
+            Margin="0,4,0,0"
+            AutomationProperties.Name="Add row"
+            ToolTip.Tip="Add row"
+            Click="OnAddRowClick">
+      <controls:Icon Classes="table-control-icon" IconKey="plus" />
+    </Button>
+  </Grid>
+</UserControl>
