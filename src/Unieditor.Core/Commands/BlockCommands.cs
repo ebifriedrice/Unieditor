@@ -418,6 +418,42 @@ public static class BlockCommands
         return state.Apply(transaction) ? listPath : null;
     }
 
+    /// <summary>
+    /// Updates block-level attributes at <paramref name="path"/> while preserving the node's
+    /// id, delta and children. By default <paramref name="attributes"/> is merged as a patch:
+    /// existing keys survive, patch keys override, and null patch values remove keys. With
+    /// <paramref name="replace"/> true the supplied map replaces all existing attributes. Returns
+    /// false without recording history when the path is invalid or the attributes are unchanged.
+    /// </summary>
+    public static bool SetBlockAttributes(
+        EditorState state,
+        NodePath path,
+        Attributes attributes,
+        bool replace = false)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(attributes);
+        if (path.IsRoot ||
+            !state.Document.TryGetNode(path, out var node) ||
+            node is null)
+        {
+            return false;
+        }
+
+        var updated = replace
+            ? attributes.WithoutNulls()
+            : node.Attributes.Merge(attributes).WithoutNulls();
+        if (updated.Equals(node.Attributes))
+        {
+            return false;
+        }
+
+        var transaction = state.CreateTransaction();
+        transaction.SetNode(path, node.WithAttributes(updated));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
     private static NodePath EnsureFollowingParagraph(Transaction transaction, NodePath blockPath)
     {
         var parentPath = blockPath.Parent!.Value;
