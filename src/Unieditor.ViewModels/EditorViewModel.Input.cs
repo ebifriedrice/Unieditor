@@ -22,6 +22,16 @@ public partial class EditorViewModel
         }
     }
 
+    /// <summary>
+    /// Tries to open a slash command session for an existing slash character at
+    /// <paramref name="slashOffset"/> in <paramref name="blockPath"/>. Mainly useful for tests
+    /// and programmatic UI adapters; typed input normally opens through <see cref="InsertText"/>.
+    /// </summary>
+    public bool TryOpenAt(NodePath blockPath, int slashOffset)
+    {
+        return Slash.TryOpenAt(blockPath, slashOffset);
+    }
+
     private bool TryGetSlashTrigger(string text, out NodePath blockPath, out int slashOffset)
     {
         blockPath = default;
