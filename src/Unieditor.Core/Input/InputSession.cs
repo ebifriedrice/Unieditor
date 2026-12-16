@@ -21,6 +21,11 @@ public sealed class InputSession
     private bool _hasPreedit;
     private int _preeditFlatStart;
     private int _preeditFlatLength;
+    private bool _hasOrigin;
+    private Document? _originDocument;
+    private DocumentSelection? _originSelection;
+    private DocumentPosition? _originAnchor;
+    private Attributes _originPendingMarks = Attributes.Empty;
 
     public InputSession(EditorState state)
     {
@@ -169,6 +174,11 @@ public sealed class InputSession
             : length > 0 || normalizedText.IndexOf('\n') >= 0
                 ? HistoryKind.Structural
                 : HistoryKind.Typing;
+        var wasTracking = _hasPreedit;
+        var beforeDocument = _state.Document;
+        var beforeSelection = _state.Selection;
+        var beforeAnchor = _state.SelectionAnchor;
+        var beforePending = _state.PendingMarks;
 
         var changed = NeedsBoundaryMerge(startPosition, endPosition, length)
             ? ApplyBoundaryReplace(startPosition, endPosition, text, kind)
@@ -212,6 +222,15 @@ public sealed class InputSession
 
         if (changed && normalizedText.Length > 0)
         {
+            if (!wasTracking)
+            {
+                _hasOrigin = true;
+                _originDocument = beforeDocument;
+                _originSelection = beforeSelection;
+                _originAnchor = beforeAnchor;
+                _originPendingMarks = beforePending;
+            }
+
             if (range is not null)
             {
                 var mappedStart = ToFlatOffset(new DocumentPosition(range.Path, range.Start));
@@ -231,6 +250,109 @@ public sealed class InputSession
             ClearPreeditTracking();
         }
 
+        return changed;
+    }
+
+    /// <summary>
+    /// Starts or updates an IME preedit. With no active preedit the current selection is
+    /// replaced with <paramref name="text"/> using composition history and the inserted range
+    /// is remembered; with an active preedit that tracked range is replaced instead. An empty
+    /// string cancels the active preedit. Repeating the same preedit text is a no-op.
+    /// </summary>
+    public bool Preedit(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (!_hasPreedit)
+        {
+            if (text.Length == 0)
+            {
+                return false;
+            }
+
+            var start = SelectionStart;
+            var end = SelectionEnd;
+            return Replace(start, end - start, text, isComposing: true);
+        }
+
+        if (text.Length == 0)
+        {
+            return Cancel();
+        }
+
+        if (string.Equals(GetPreeditText(), text, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return Replace(_preeditFlatStart, _preeditFlatLength, text, isComposing: true);
+    }
+
+    /// <summary>
+    /// Finishes an active preedit composition, optionally replacing the current preedit text
+    /// with <paramref name="committedText"/> as part of the same composition step, then
+    /// clears composition state and seals the undo group. Without an active preedit a
+    /// non-empty <paramref name="committedText"/> replaces the current selection as an
+    /// ordinary commit. Returns whether the document changed.
+    /// </summary>
+    public bool Commit(string? committedText = null)
+    {
+        if (_hasPreedit)
+        {
+            var current = GetPreeditText();
+            var finalText = committedText ?? current;
+            var changed = false;
+            if (!string.Equals(finalText, current, StringComparison.Ordinal))
+            {
+                changed = Replace(_preeditFlatStart, _preeditFlatLength, finalText, isComposing: true);
+            }
+
+            ClearCompositionAndSeal();
+            ClearPreeditTracking();
+            Refresh();
+            return changed;
+        }
+
+        if (string.IsNullOrEmpty(committedText))
+        {
+            return false;
+        }
+
+        var start = SelectionStart;
+        var end = SelectionEnd;
+        return Replace(start, end - start, committedText, isComposing: false);
+    }
+
+    /// <summary>
+    /// Cancels the active preedit by deleting its tracked range, clearing composition state
+    /// and discarding the resulting composition undo entry. The document returns to its
+    /// pre-composition content and the original selection and pending marks are restored
+    /// without leaving a net history step.
+    /// </summary>
+    public bool Cancel()
+    {
+        if (!_hasPreedit)
+        {
+            return false;
+        }
+
+        var start = _preeditFlatStart;
+        var length = _preeditFlatLength;
+        var hasOrigin = _hasOrigin;
+        var originDocument = _originDocument;
+        var originSelection = _originSelection;
+        var originAnchor = _originAnchor;
+        var originPending = _originPendingMarks;
+
+        var changed = Replace(start, length, string.Empty, isComposing: true);
+        _state.History.DiscardOpenComposition();
+        _state.FinishComposition();
+        if (hasOrigin && originDocument is not null)
+        {
+            RestoreOrigin(originDocument, originSelection, originAnchor, originPending);
+        }
+
+        ClearPreeditTracking();
+        Refresh();
         return changed;
     }
 
@@ -324,6 +446,40 @@ public sealed class InputSession
         return _state.Apply(transaction);
     }
 
+    private void RestoreOrigin(
+        Document originDocument,
+        DocumentSelection? selection,
+        DocumentPosition? anchor,
+        Attributes pendingMarks)
+    {
+        if (!ReferenceEquals(_state.Document, originDocument) ||
+            _state.Selection != selection ||
+            _state.SelectionAnchor != anchor ||
+            !_state.PendingMarks.Equals(pendingMarks))
+        {
+            _state.ResetDocument(originDocument, selection, clearHistory: false);
+            if (!pendingMarks.IsEmpty)
+            {
+                var restoreMarks = _state.CreateTransaction();
+                restoreMarks.SetPendingMarks(pendingMarks);
+                restoreMarks.HistoryKind = HistoryKind.None;
+                _state.Apply(restoreMarks);
+            }
+        }
+    }
+
+    private string GetPreeditText()
+    {
+        if (!_hasPreedit)
+        {
+            return string.Empty;
+        }
+
+        var start = Math.Clamp(_preeditFlatStart, 0, _text.Length);
+        var length = Math.Clamp(_preeditFlatLength, 0, _text.Length - start);
+        return _text.Substring(start, length);
+    }
+
     private void ClearCompositionAndSeal()
     {
         if (_state.Composition is not null)
@@ -339,6 +495,11 @@ public sealed class InputSession
         _hasPreedit = false;
         _preeditFlatStart = 0;
         _preeditFlatLength = 0;
+        _hasOrigin = false;
+        _originDocument = null;
+        _originSelection = null;
+        _originAnchor = null;
+        _originPendingMarks = Attributes.Empty;
     }
 
     private static bool NeedsBoundaryMerge(
