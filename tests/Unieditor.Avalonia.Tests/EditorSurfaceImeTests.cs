@@ -149,6 +149,44 @@ public sealed class EditorSurfaceImeTests
     }
 
     [AvaloniaFact]
+    public void PointerPressOnEditableEditorRequestsInputPaneActivation()
+    {
+        var editor = TextEditor("abc", 0);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            var client = Assert.IsType<EditorImeClient>(surface.ImeClient);
+            int activationRequests = 0;
+            client.InputPaneActivationRequested += (_, _) => activationRequests++;
+
+            InputTestSupport.FocusSurface(surface);
+            Assert.Equal(0, activationRequests);
+
+            surface.UpdateLayout();
+            var line = Assert.IsType<RichTextLine>(
+                surface.FindLine(InputTestSupport.BlockAt(editor, 0)));
+            var point = InputTestSupport.SurfacePoint(
+                surface,
+                line,
+                new Point(line.Bounds.Width * 0.5, line.Bounds.Height * 0.5));
+            var windowPoint = surface.TranslatePoint(point, window);
+            Assert.True(windowPoint.HasValue);
+
+            InputTestSupport.Click(window, windowPoint!.Value);
+            Assert.True(activationRequests > 0);
+
+            int afterFirstPress = activationRequests;
+            InputTestSupport.Click(window, windowPoint.Value);
+            Assert.True(activationRequests > afterFirstPress);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void SurroundingTextAndSelectionReflectMultiBlockDocumentAndMoveSelection()
     {
         var editor = BlockTestSupport.EditorAt(
