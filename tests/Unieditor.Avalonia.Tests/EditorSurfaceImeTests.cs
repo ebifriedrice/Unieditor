@@ -665,4 +665,48 @@ public sealed class EditorSurfaceImeTests
             second.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void DetachingSurfaceReleasesImeClientAndCommitsActivePreedit()
+    {
+        var editor = TextEditor("ab", 1);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        EditorImeClient? client = null;
+        try
+        {
+            client = FocusAndGetClient(surface);
+            int selectionEvents = 0;
+            client.SelectionChanged += (_, _) => selectionEvents++;
+
+            client.SetPreeditText("ni");
+            Assert.Equal("anib", InputTestSupport.TextOf(editor, 0));
+            Assert.True(editor.Input.IsComposing);
+
+            window.Close();
+
+            Assert.Null(surface.ImeClient);
+            Assert.Equal("anib", InputTestSupport.TextOf(editor, 0));
+            Assert.False(editor.Input.IsComposing);
+            Assert.Null(editor.State.Composition);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            int afterDetach = selectionEvents;
+
+            editor.SetSelection(new DocumentSelection(new NodePath(0), 0, 1));
+            Assert.Equal(afterDetach, selectionEvents);
+
+            Assert.Equal(string.Empty, client.SurroundingText);
+            Assert.Equal(default(TextSelection), client.Selection);
+            client.SetPreeditText("x");
+            Assert.Equal("anib", InputTestSupport.TextOf(editor, 0));
+        }
+        finally
+        {
+            if (window.IsVisible)
+            {
+                window.Close();
+            }
+
+            editor.Dispose();
+        }
+    }
 }
