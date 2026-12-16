@@ -245,4 +245,63 @@ public sealed class DemoLinkCardInsertionTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void AddLinkFlyoutInsertsBookmarkFromFakeMetadataService()
+    {
+        const string html = """
+            <html><head>
+              <title>Ignored title</title>
+              <meta property="og:title" content="Fetched title" />
+              <meta property="og:description" content="Fetched description" />
+              <meta property="og:site_name" content="Example Site" />
+              <meta property="og:image" content="/cover.png" />
+            </head></html>
+            """;
+        var handler = new FakeHttpMessageHandler(_ => TestHttpResponses.Html(html));
+        using var service = new LinkMetadataService(handler, PublicDns());
+        var view = new MainView { LinkMetadataServiceOverride = service };
+        var window = ShowMainView(view);
+        try
+        {
+            Pump(window);
+            var model = Assert.IsType<DemoViewModel>(view.DataContext);
+            var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+            model.Editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(21), 0)));
+            Pump(window);
+
+            var (button, flyout) = FindAddLinkButton(view);
+            var form = FindForm(flyout);
+            OpenFlyout(button, flyout, window);
+            Assert.Equal(0, form.KindBox.SelectedIndex);
+            form.UrlBox.Text = "https://example.com/article";
+            form.AddButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(window);
+
+            Assert.False(flyout.IsOpen);
+            Assert.Equal(1, handler.RequestCount);
+            Assert.Equal(23, model.Editor.Blocks.Count);
+            var inserted = Assert.IsType<LinkCardBlockViewModel>(model.Editor.Blocks[21]);
+            Assert.True(inserted.IsBookmark);
+            Assert.Equal(new NodePath(21), inserted.Path);
+            Assert.Equal("https://example.com/article", inserted.Url);
+            Assert.Equal("Fetched title", inserted.Title);
+            Assert.Equal("Fetched description", inserted.Description);
+            Assert.Equal("Example Site", inserted.SiteName);
+            Assert.Equal("https://example.com/cover.png", inserted.ThumbnailUrl);
+            Assert.Equal(string.Empty, inserted.Provider);
+            Assert.Equal(string.Empty, inserted.FileName);
+            Assert.True(inserted.HasDescription);
+            var following = Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[22]);
+            Assert.Equal(new NodePath(22), following.Path);
+            Assert.Equal(new NodePath(22), model.Editor.Selection!.Start.Path);
+            Assert.IsType<LinkCardBlockView>(editorView.Surface.FindBlockView(inserted));
+            Assert.Contains("bookmark", model.Status);
+            Assert.True(editorView.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
