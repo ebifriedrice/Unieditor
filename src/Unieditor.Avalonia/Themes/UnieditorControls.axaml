@@ -1,17 +1,23 @@
 <!--
   Control themes for Unieditor controls. Consumers should include a base control theme such
   as FluentTheme for standard Avalonia controls like ScrollViewer and CheckBox, merge the
-  token dictionary, then include this sheet, the block styles sheet and the toolbar styles
-  sheet in order:
+  token dictionary and icon dictionary, then include this sheet, the block styles sheet, the
+  toolbar styles sheet and the overlay styles sheet in order:
 
       <Application.Resources>
-        <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
+        <ResourceDictionary>
+          <ResourceDictionary.MergedDictionaries>
+            <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorTheme.axaml" />
+            <ResourceInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorIcons.axaml" />
+          </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
       </Application.Resources>
       <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorControls.axaml" />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorBlockStyles.axaml" />
         <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorToolbarStyles.axaml" />
+        <StyleInclude Source="avares://Unieditor.Avalonia/Themes/UnieditorOverlayStyles.axaml" />
       </Application.Styles>
 
   The token resources are referenced with DynamicResource so runtime theme changes and
