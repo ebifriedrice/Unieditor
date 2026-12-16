@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Unieditor.Core.Blocks;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
+using Unieditor.Core.Input;
 using Unieditor.Core.Text;
 
 namespace Unieditor.Core.Commands;
@@ -17,6 +18,8 @@ namespace Unieditor.Core.Commands;
 public static class ClipboardCommands
 {
     private static readonly IReadOnlyList<Node> EmptyNodes = Array.Empty<Node>();
+
+    private static readonly CharacterShortcutPipeline NoShortcuts = new();
 
     /// <summary>
     /// Builds a clipboard payload for the current selection, or returns null when the
@@ -357,7 +360,7 @@ public static class ClipboardCommands
 
         return normalized.IndexOf('\n') >= 0
             ? TextEditingCommands.InsertMultilineText(state, normalized)
-            : TextEditingCommands.InsertText(state, normalized);
+            : TextEditingCommands.InsertText(state, normalized, NoShortcuts);
     }
 
     private static Node NormalizePastedNode(Node node, BlockRegistry registry)
