@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:blocks="using:Unieditor.ViewModels.Blocks"
+             xmlns:controls="using:Unieditor.Avalonia.Controls"
+             x:Class="Unieditor.Avalonia.Views.TodoBlockView"
+             x:DataType="blocks:TodoBlockViewModel"
+             Classes="block-view todo-block">
+  <Grid Classes="list-layout">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <CheckBox Grid.Row="0"
+              Grid.Column="0"
+              Classes="block-checkbox todo-checkbox"
+              VerticalAlignment="Top"
+              IsChecked="{Binding IsChecked, Mode=OneWay}"
+              Command="{Binding ToggleCommand}" />
+    <controls:RichTextLine Grid.Row="0"
+                           Grid.Column="1"
+                           Classes="block-line"
+                           Content="{Binding Content}"
+                           SelectionStart="{Binding SelectionStart}"
+                           SelectionEnd="{Binding SelectionEnd}"
+                           HasCaret="{Binding HasCaret}"
+                           CaretOffset="{Binding CaretOffset}"
+                           CompositionStart="{Binding CompositionStart}"
+                           CompositionLength="{Binding CompositionLength}" />
+    <controls:BlockListView Grid.Row="1"
+                            Grid.Column="1"
+                            Classes="block-children"
+                            Blocks="{Binding Children}"
+                            IsVisible="{Binding HasChildren}" />
+  </Grid>
+</UserControl>
