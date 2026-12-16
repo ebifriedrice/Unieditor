@@ -9,6 +9,9 @@
     <PackageReference Include="CSharpMath.Avalonia" Version="1.0.0-pre.2" />
   </ItemGroup>
   <ItemGroup>
+    <AvaloniaResource Include="Assets/Fonts/NotoColorEmoji.ttf" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Unieditor.ViewModels\Unieditor.ViewModels.csproj" />
   </ItemGroup>
 </Project>
