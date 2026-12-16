@@ -709,4 +709,37 @@ public sealed class EditorSurfaceImeTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void SetPreeditTextWithCursorPositionAppliesPreeditWithoutMovingCompositionCaret()
+    {
+        var editor = TextEditor(string.Empty, 0);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            var client = FocusAndGetClient(surface);
+
+            client.SetPreeditText("ni", 1);
+            Assert.Equal("ni", InputTestSupport.TextOf(editor, 0));
+            Assert.True(editor.Input.IsComposing);
+            Assert.Equal(new CompositionRange(new NodePath(0), 0, 2), editor.State.Composition);
+            Assert.Equal(new TextSelection(2, 2), client.Selection);
+
+            client.SetPreeditText("你", 0);
+            Assert.Equal("你", InputTestSupport.TextOf(editor, 0));
+            Assert.Equal(new CompositionRange(new NodePath(0), 0, 1), editor.State.Composition);
+            Assert.Equal(new TextSelection(1, 1), client.Selection);
+
+            client.SetPreeditText(null, null);
+            Assert.Equal("你", InputTestSupport.TextOf(editor, 0));
+            Assert.False(editor.Input.IsComposing);
+            Assert.Null(editor.State.Composition);
+            Assert.Equal(new TextSelection(1, 1), client.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
