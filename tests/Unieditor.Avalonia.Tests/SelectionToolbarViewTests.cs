@@ -524,6 +524,45 @@ public sealed class SelectionToolbarViewTests
     }
 
     [AvaloniaFact]
+    public void CtrlAndMetaKOpenLinkPopover()
+    {
+        var editor = CreateSelectedEditor();
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view);
+        try
+        {
+            Pump(window);
+            InputTestSupport.FocusSurface(view.Surface);
+            var selection = editor.Selection;
+            Assert.NotNull(selection);
+
+            foreach (var modifiers in new[] { RawInputModifiers.Control, RawInputModifiers.Meta })
+            {
+                InputTestSupport.PressKey(window, Key.K, modifiers);
+                Pump(window);
+                Assert.True(editor.Toolbar.IsLinkEditorOpen);
+                var linkPopup = PopupNamed(window, "LinkPopover");
+                Assert.True(linkPopup.IsOpen);
+                Assert.NotNull(linkPopup.Child);
+                var linkInput = Assert.Single(Descendants<TextBox>(linkPopup.Child));
+                Assert.True(linkInput.IsFocused);
+
+                InputTestSupport.PressKey(window, Key.Escape);
+                Pump(window);
+                Assert.False(editor.Toolbar.IsLinkEditorOpen);
+                Assert.False(linkPopup.IsOpen);
+                Assert.Equal(selection, editor.Selection);
+                Assert.True(view.Surface.IsFocused);
+            }
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void LinkPopoverInputUsesOverlaySurfaceTokens()
     {
         var editor = CreateSelectedEditor();

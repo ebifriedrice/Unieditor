@@ -58,6 +58,7 @@ public sealed class StandardKeymap
         BindPlatform(keymap, EditorKey.U, KeyModifiers.None, EditorCommandIds.ToggleUnderline);
         BindPlatform(keymap, EditorKey.X, KeyModifiers.Shift, EditorCommandIds.ToggleStrikethrough);
         BindPlatform(keymap, EditorKey.E, KeyModifiers.None, EditorCommandIds.ToggleInlineCode);
+        BindPlatform(keymap, EditorKey.K, KeyModifiers.None, EditorCommandIds.OpenLink);
 
         Bind(keymap, EditorKey.Enter, KeyModifiers.None, EditorCommandIds.InsertNewline);
         Bind(keymap, EditorKey.Enter, KeyModifiers.Shift, EditorCommandIds.InsertSoftLineBreak);

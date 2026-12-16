@@ -151,6 +151,15 @@ public partial class EditorViewModel
             case EditorCommandIds.ToggleInlineCode:
                 return ExecuteEditable(ToggleInlineCode);
 
+            case EditorCommandIds.OpenLink:
+                if (!IsEditable || !Toolbar.IsVisible)
+                {
+                    return false;
+                }
+
+                Toolbar.OpenLinkEditor();
+                return true;
+
             case EditorCommandIds.InsertNewline:
                 return ExecuteEditable(() => TextEditingCommands.InsertNewline(State, Shortcuts));
 

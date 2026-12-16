@@ -18,6 +18,7 @@ public static class EditorCommandIds
     public const string ToggleUnderline = "toggleUnderline";
     public const string ToggleStrikethrough = "toggleStrikethrough";
     public const string ToggleInlineCode = "toggleInlineCode";
+    public const string OpenLink = "openLink";
     public const string InsertNewline = "insertNewline";
     public const string InsertSoftLineBreak = "insertSoftLineBreak";
     public const string DeleteBackward = "deleteBackward";
