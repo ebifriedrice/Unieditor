@@ -572,6 +572,25 @@ public class RichTextLine : Control
         return finalSize;
     }
 
+    public override void Render(DrawingContext context)
+    {
+        base.Render(context);
+        var layout = EnsureLayout();
+        if (layout is null)
+        {
+            return;
+        }
+
+        var clip = new Rect(0, 0, Math.Max(0d, Bounds.Width), Math.Max(0d, Bounds.Height));
+        using (context.PushClip(clip))
+        {
+            DrawSelection(context, layout);
+            DrawComposition(context, layout);
+            layout.Draw(context, default);
+            DrawCaret(context);
+        }
+    }
+
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         DisposeLayout();
@@ -818,5 +837,101 @@ public class RichTextLine : Control
     private double GetEffectiveCaretWidth()
     {
         return double.IsFinite(CaretWidth) && CaretWidth > 0 ? CaretWidth : 0d;
+    }
+
+    private void DrawSelection(DrawingContext context, TextLayout layout)
+    {
+        if (SelectionBrush is null)
+        {
+            return;
+        }
+
+        int length = LogicalLength;
+        if (length == 0 || SelectionEnd <= SelectionStart || SelectionEnd <= 0 || SelectionStart >= length)
+        {
+            return;
+        }
+
+        int start = Math.Clamp(SelectionStart, 0, length);
+        int end = Math.Clamp(SelectionEnd, 0, length);
+        if (end <= start)
+        {
+            return;
+        }
+
+        var brush = SelectionBrush;
+        var radius = SelectionCornerRadius;
+        foreach (var rect in layout.HitTestTextRange(start, end - start))
+        {
+            if (rect.Width <= 0 || rect.Height <= 0)
+            {
+                continue;
+            }
+
+            FillRoundedRect(context, rect, brush, radius);
+        }
+    }
+
+    private void DrawComposition(DrawingContext context, TextLayout layout)
+    {
+        if (CompositionBrush is null)
+        {
+            return;
+        }
+
+        int length = LogicalLength;
+        if (length == 0)
+        {
+            return;
+        }
+
+        int start = Math.Clamp(CompositionStart, 0, length);
+        int end = (int)Math.Clamp((long)CompositionStart + CompositionLength, 0L, length);
+        if (end <= start)
+        {
+            return;
+        }
+
+        var brush = CompositionBrush;
+        double thickness = Math.Max(1d, GetEffectiveCaretWidth());
+        var pen = new Pen(brush, thickness);
+        foreach (var rect in layout.HitTestTextRange(start, end - start))
+        {
+            if (rect.Width <= 0 || rect.Height <= 0)
+            {
+                continue;
+            }
+
+            context.FillRectangle(brush, rect);
+            double underlineY = rect.Bottom - thickness / 2d;
+            context.DrawLine(pen, new Point(rect.Left, underlineY), new Point(rect.Right, underlineY));
+        }
+    }
+
+    private void DrawCaret(DrawingContext context)
+    {
+        if (!HasCaret || CaretBrush is null)
+        {
+            return;
+        }
+
+        var rect = GetCaretRect(CaretOffset);
+        if (rect.Width <= 0 || rect.Height <= 0)
+        {
+            return;
+        }
+
+        context.FillRectangle(CaretBrush, rect);
+    }
+
+    private static void FillRoundedRect(DrawingContext context, Rect rect, IBrush brush, CornerRadius radius)
+    {
+        if (radius == default)
+        {
+            context.FillRectangle(brush, rect);
+            return;
+        }
+
+        context.DrawRectangle(brush, null, new RoundedRect(rect, radius), default);
     }
 }
