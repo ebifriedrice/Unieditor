@@ -338,6 +338,43 @@ public sealed class MathBlockViewTests
     }
 
     [AvaloniaFact]
+    public void MalformedLatexShowsInlineErrorAndDoesNotCrashRendering()
+    {
+        var (editor, block) = CreateMathEditor();
+        var window = TestThemeSupport.ShowEditor(editor);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            block.BeginEditCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var textBox = FindTextBox(view);
+            textBox.Text = "\\frac{1";
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var mathView = FindMathView(view);
+            Assert.True(mathView.DisplayErrorInline);
+            Assert.False(string.IsNullOrEmpty(mathView.ErrorMessage));
+            Assert.Contains("Missing closing brace", mathView.ErrorMessage);
+            Assert.Equal(Color.Parse("#FFB91C1C"), mathView.ErrorColor);
+            CaptureFrame(window);
+
+            textBox.Text = "\\frac{1}{2}";
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.True(string.IsNullOrEmpty(mathView.ErrorMessage));
+            CaptureFrame(window);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void ReadOnlyEditorDisablesApplyAndCannotCommitDraft()
     {
         var (editor, block) = CreateMathEditor();
@@ -373,6 +410,48 @@ public sealed class MathBlockViewTests
             editor.IsEditable = true;
             Dispatcher.UIThread.RunJobs();
             Assert.True(apply.IsEnabled);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ThemeOverridesChangeMathViewPropertiesAndCardTokens()
+    {
+        var (editor, _) = CreateMathEditor();
+        var overrides = new ResourceDictionary
+        {
+            ["UnieditorMathFontSize"] = 32d,
+            ["UnieditorMathTextColor"] = Color.Parse("#FF00AA00"),
+            ["UnieditorMathErrorColor"] = Color.Parse("#FF0000FF"),
+            ["UnieditorMathBackgroundBrush"] = new SolidColorBrush(Color.Parse("#FF112233")),
+            ["UnieditorMathBorderBrush"] = new SolidColorBrush(Color.Parse("#FF445566")),
+            ["UnieditorMathBlockPadding"] = new Thickness(5, 6),
+        };
+        var window = TestThemeSupport.ShowEditor(editor, overrides: overrides);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var block = Assert.IsType<MathBlockViewModel>(editor.Blocks[0]);
+            var view = Assert.IsType<MathBlockView>(surface.FindBlockView(block));
+            var card = FindCard(view);
+            Assert.Equal(Color.Parse("#FF112233"), Assert.IsAssignableFrom<ISolidColorBrush>(card.Background).Color);
+            Assert.Equal(Color.Parse("#FF445566"), Assert.IsAssignableFrom<ISolidColorBrush>(card.BorderBrush).Color);
+            Assert.Equal(new Thickness(5, 6), card.Padding);
+            var mathView = FindMathView(view);
+            Assert.Equal(32f, mathView.FontSize);
+            Assert.Equal(Color.Parse("#FF00AA00"), mathView.TextColor);
+            Assert.Equal(Color.Parse("#FF0000FF"), mathView.ErrorColor);
+
+            window.Resources["UnieditorMathFontSize"] = 40d;
+            window.Resources["UnieditorMathTextColor"] = Color.Parse("#FF0000FF");
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Equal(40f, mathView.FontSize);
+            Assert.Equal(Color.Parse("#FF0000FF"), mathView.TextColor);
         }
         finally
         {
