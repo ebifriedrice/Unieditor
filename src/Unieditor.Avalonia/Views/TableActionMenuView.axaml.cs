@@ -141,17 +141,7 @@ public partial class TableActionMenuView : UserControl
     /// <summary>Moves focus into the search field so typing immediately filters rows.</summary>
     public bool FocusSearch()
     {
-        var focused = PART_SearchBox.Focus();
-        Dispatcher.UIThread.Post(
-            () =>
-            {
-                if (this.IsAttachedToVisualTree() && IsBound && !PART_SearchBox.IsFocused)
-                {
-                    PART_SearchBox.Focus();
-                }
-            },
-            DispatcherPriority.Input);
-        return focused;
+        return PART_SearchBox.Focus();
     }
 
     /// <summary>
@@ -409,17 +399,9 @@ public partial class TableActionMenuView : UserControl
             var selectedEntry = entry;
             Refresh();
             SelectEntry(selectedEntry);
-            if (this.IsAttachedToVisualTree())
+            if (this.IsAttachedToVisualTree() && IsBound && !PART_SearchBox.IsFocused)
             {
-                Dispatcher.UIThread.Post(
-                    () =>
-                    {
-                        if (this.IsAttachedToVisualTree() && IsBound && !PART_SearchBox.IsFocused)
-                        {
-                            PART_SearchBox.Focus();
-                        }
-                    },
-                    DispatcherPriority.Input);
+                PART_SearchBox.Focus();
             }
 
             return true;

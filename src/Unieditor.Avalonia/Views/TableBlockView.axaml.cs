@@ -1868,11 +1868,6 @@ public partial class TableBlockView : UserControl
         {
             UpdateHandleOverlay();
         }
-
-        if (!IsActionSheetOpen)
-        {
-            RestoreEditorFocus();
-        }
     }
 
     private void OnActionSheetPopupOpened(object? sender, EventArgs e)
@@ -1893,11 +1888,6 @@ public partial class TableBlockView : UserControl
         if (_isAttached)
         {
             UpdateHandleOverlay();
-        }
-
-        if (!IsActionMenuOpen)
-        {
-            RestoreEditorFocus();
         }
     }
 
@@ -2188,19 +2178,9 @@ public partial class TableBlockView : UserControl
         }
 
         _editorSurface = surface;
-        if (surface.IsAttachedToVisualTree())
+        if (surface.IsAttachedToVisualTree() && !surface.IsFocused)
         {
             surface.Focus();
         }
-
-        Dispatcher.UIThread.Post(
-            () =>
-            {
-                if (surface.IsAttachedToVisualTree())
-                {
-                    surface.Focus();
-                }
-            },
-            DispatcherPriority.Input);
     }
 }
