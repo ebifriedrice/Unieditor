@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 
@@ -122,9 +121,9 @@ public partial class EditorViewModel
 
     private static Attributes BuildLinkCardPatch(LinkCardData data, string normalizedUrl)
     {
-        var entries = new KeyValuePair<string, JsonNode?>[]
+        var entries = new KeyValuePair<string, XmlValue?>[]
         {
-            new(AttributeKeys.Url, JsonValue.Create(normalizedUrl)),
+            new(AttributeKeys.Url, XmlValue.From(normalizedUrl)),
             PatchEntry(AttributeKeys.Title, data.Title),
             PatchEntry(AttributeKeys.Description, data.Description),
             PatchEntry(AttributeKeys.SiteName, data.SiteName),
@@ -135,9 +134,9 @@ public partial class EditorViewModel
         return Attributes.From(entries, includeNulls: true);
     }
 
-    private static KeyValuePair<string, JsonNode?> PatchEntry(string key, string? value)
+    private static KeyValuePair<string, XmlValue?> PatchEntry(string key, string? value)
     {
-        JsonNode? node = string.IsNullOrWhiteSpace(value) ? null : JsonValue.Create(value.Trim());
-        return new KeyValuePair<string, JsonNode?>(key, node);
+        XmlValue? node = string.IsNullOrWhiteSpace(value) ? null : XmlValue.From(value.Trim());
+        return new KeyValuePair<string, XmlValue?>(key, node);
     }
 }

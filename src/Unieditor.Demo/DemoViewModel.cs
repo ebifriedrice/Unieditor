@@ -39,26 +39,26 @@ public partial class DemoViewModel : ObservableObject, IDisposable
         Status = "Sample document restored.";
     }
 
-    public bool LoadJson(string json)
+    public bool LoadXml(string xml)
     {
         ThrowIfDisposed();
         try
         {
-            Editor.LoadDocumentJson(json);
-            Status = "Opened document from JSON.";
+            Editor.LoadDocumentXml(xml);
+            Status = "Opened document from XML.";
             return true;
         }
         catch (Exception ex)
         {
-            Status = $"Could not open JSON: {ex.Message}";
+            Status = $"Could not open XML: {ex.Message}";
             return false;
         }
     }
 
-    public string SaveJson()
+    public string SaveXml()
     {
         ThrowIfDisposed();
-        return Editor.SaveDocumentJson(indented: true);
+        return Editor.SaveDocumentXml(indented: true);
     }
 
     public void Dispose()

@@ -132,16 +132,16 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         Input.Refresh();
     }
 
-    public void LoadDocumentJson(string json)
+    public void LoadDocumentXml(string xml)
     {
-        ArgumentNullException.ThrowIfNull(json);
-        var document = DocumentJson.Deserialize(json, State.BlockRegistry);
+        ArgumentNullException.ThrowIfNull(xml);
+        var document = DocumentXml.Deserialize(xml, State.BlockRegistry);
         ReplaceDocument(document);
     }
 
-    public string SaveDocumentJson(bool indented = false)
+    public string SaveDocumentXml(bool indented = true)
     {
-        return DocumentJson.Serialize(State.Document, State.BlockRegistry, indented);
+        return DocumentXml.Serialize(State.Document, State.BlockRegistry, indented);
     }
 
     public void Dispose()

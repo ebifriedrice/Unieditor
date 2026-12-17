@@ -13,11 +13,11 @@ namespace Unieditor.Demo;
 
 public partial class MainView : UserControl, IDisposable
 {
-    private static readonly FilePickerFileType JsonFileType = new("JSON document")
+    private static readonly FilePickerFileType XmlFileType = new("Unieditor XML document")
     {
-        Patterns = ["*.json"],
-        MimeTypes = ["application/json"],
-        AppleUniformTypeIdentifiers = ["public.json"],
+        Patterns = ["*.xml"],
+        MimeTypes = ["application/xml", "text/xml"],
+        AppleUniformTypeIdentifiers = ["public.xml"],
     };
 
     private readonly DemoViewModel _viewModel;
@@ -110,9 +110,9 @@ public partial class MainView : UserControl, IDisposable
         {
             var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "Open document JSON",
+                Title = "Open document XML",
                 AllowMultiple = false,
-                FileTypeFilter = [JsonFileType],
+                FileTypeFilter = [XmlFileType],
             });
 
             if (files.Count == 0 || _disposed)
@@ -127,13 +127,13 @@ public partial class MainView : UserControl, IDisposable
 
             await using var stream = await files[0].OpenReadAsync();
             using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-            var json = await reader.ReadToEndAsync();
+            var xml = await reader.ReadToEndAsync();
             if (_disposed)
             {
                 return;
             }
 
-            _viewModel.LoadJson(json);
+            _viewModel.LoadXml(xml);
             FocusEditor();
         }
         catch (Exception ex)
@@ -165,10 +165,10 @@ public partial class MainView : UserControl, IDisposable
         {
             var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Save document JSON",
-                SuggestedFileName = "document.json",
-                DefaultExtension = "json",
-                FileTypeChoices = [JsonFileType],
+                Title = "Save document XML",
+                SuggestedFileName = "document.xml",
+                DefaultExtension = "xml",
+                FileTypeChoices = [XmlFileType],
                 ShowOverwritePrompt = true,
             });
 
@@ -182,7 +182,7 @@ public partial class MainView : UserControl, IDisposable
                 return;
             }
 
-            var json = _viewModel.SaveJson();
+            var xml = _viewModel.SaveXml();
             await using var stream = await file.OpenWriteAsync();
             if (stream.CanSeek)
             {
@@ -190,11 +190,11 @@ public partial class MainView : UserControl, IDisposable
             }
 
             await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            await writer.WriteAsync(json);
+            await writer.WriteAsync(xml);
             await writer.FlushAsync();
             if (!_disposed)
             {
-                _viewModel.Status = $"Saved JSON to {file.Name}.";
+                _viewModel.Status = $"Saved XML to {file.Name}.";
                 FocusEditor();
             }
         }

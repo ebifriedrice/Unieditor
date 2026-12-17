@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 
 namespace Unieditor.ViewModels.Presentation;
@@ -58,8 +57,6 @@ public sealed record InlineRun(
             return false;
         }
 
-        return !(value is JsonValue jsonValue &&
-            jsonValue.TryGetValue<bool>(out var flag) &&
-            !flag);
+        return !(value.TryGetBool(out var flag) && !flag);
     }
 }

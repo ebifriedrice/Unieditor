@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Unieditor.Core.Blocks;
 using Unieditor.Core.Commands;
@@ -499,7 +498,7 @@ public sealed class SlashCommandSession : ObservableObject
         int? headingLevel)
     {
         var result = headingLevel.HasValue
-            ? attributes.Set(AttributeKeys.Level, JsonValue.Create(headingLevel.Value))
+            ? attributes.Set(AttributeKeys.Level, XmlValue.From(headingLevel.Value))
             : attributes.Remove(AttributeKeys.Level);
         result = result
             .Remove(AttributeKeys.Language)
@@ -509,7 +508,7 @@ public sealed class SlashCommandSession : ObservableObject
         {
             if (!result.ContainsKey(AttributeKeys.Checked))
             {
-                result = result.Set(AttributeKeys.Checked, JsonValue.Create(false));
+                result = result.Set(AttributeKeys.Checked, XmlValue.From(false));
             }
         }
         else

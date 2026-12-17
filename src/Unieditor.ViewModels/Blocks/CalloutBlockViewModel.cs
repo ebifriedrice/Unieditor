@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
@@ -47,7 +46,7 @@ public sealed partial class CalloutBlockViewModel : TextBlockViewModel
             return false;
         }
 
-        var value = string.IsNullOrEmpty(icon) ? null : JsonValue.Create(icon);
+        var value = string.IsNullOrEmpty(icon) ? null : XmlValue.From(icon);
         var patch = Attributes.Empty.Set(AttributeKeys.Icon, value);
         return BlockCommands.SetBlockAttributes(Editor.State, Path, patch);
     }
