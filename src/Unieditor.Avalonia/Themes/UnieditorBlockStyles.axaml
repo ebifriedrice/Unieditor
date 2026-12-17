@@ -709,6 +709,12 @@
   <Style Selector="Grid.page-header.has-cover StackPanel.page-header-content">
     <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCoveredContentPadding}" />
   </Style>
+  <Style Selector="Border.page-column.compact Grid.page-header StackPanel.page-header-content">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCompactContentPadding}" />
+  </Style>
+  <Style Selector="Border.page-column.compact Grid.page-header.has-cover StackPanel.page-header-content">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCompactCoveredContentPadding}" />
+  </Style>
 
   <Style Selector="Button.page-icon-button">
     <Setter Property="Width" Value="{DynamicResource UnieditorPageIconSize}" />

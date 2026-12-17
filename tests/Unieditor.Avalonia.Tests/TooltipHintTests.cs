@@ -138,7 +138,7 @@ public sealed class TooltipHintTests
             BlockTestSupport.TextBlock(BlockTypes.Paragraph, "bravo"));
         var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 0);
         var view = new UnieditorView { Editor = editor };
-        var window = TestThemeSupport.ShowView(view);
+        var window = TestThemeSupport.ShowView(view, 920, 600);
         try
         {
             window.UpdateLayout();

@@ -23,6 +23,7 @@ public partial class EditorSurface : TemplatedControl
 {
     private const double CaretScrollMargin = 4d;
     private const double FallbackFullWidthBreakpoint = 960d;
+    private const double FallbackCompactBreakpoint = 640d;
     private ScrollViewer? _scrollViewer;
     private Border? _pageColumn;
     BlockListView? _blockList;
@@ -177,6 +178,9 @@ public partial class EditorSurface : TemplatedControl
         SetPageColumnClass(
             "full-width-compact",
             fullWidth && Bounds.Width < ResolveFullWidthBreakpoint());
+        SetPageColumnClass(
+            "compact",
+            Bounds.Width > 0d && Bounds.Width < ResolveCompactBreakpoint());
     }
 
     private double ResolveFullWidthBreakpoint()
@@ -187,6 +191,16 @@ public partial class EditorSurface : TemplatedControl
             breakpoint > 0d
                 ? breakpoint
                 : FallbackFullWidthBreakpoint;
+    }
+
+    private double ResolveCompactBreakpoint()
+    {
+        return this.TryFindResource("UnieditorPageCompactBreakpoint", out var resource) &&
+            resource is double breakpoint &&
+            double.IsFinite(breakpoint) &&
+            breakpoint > 0d
+                ? breakpoint
+                : FallbackCompactBreakpoint;
     }
 
     private void SetPageColumnClass(string className, bool enabled)

@@ -35,7 +35,7 @@ public sealed class CursorStateTests
         var document = MixedDocument();
         var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 0);
         var view = new UnieditorView { Editor = editor };
-        var window = TestThemeSupport.ShowView(view, 800, 800);
+        var window = TestThemeSupport.ShowView(view, 920, 800);
         window.UpdateLayout();
         InputTestSupport.FocusSurface(view.Surface);
         return (window, view, editor);

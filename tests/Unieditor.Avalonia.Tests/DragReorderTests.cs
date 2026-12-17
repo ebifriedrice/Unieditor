@@ -382,7 +382,7 @@ public sealed class DragReorderTests
             lines[i] = $"row {i}";
         }
 
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(lines, width: 800, height: 320);
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(lines, width: 920, height: 320);
         try
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);

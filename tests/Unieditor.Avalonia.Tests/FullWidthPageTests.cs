@@ -275,12 +275,13 @@ public sealed class FullWidthPageTests
             var defaultPageOrigin = page.TranslatePoint(default, surface);
             Assert.NotNull(defaultPageOrigin);
             Assert.Equal((DesktopWidth - 720d) / 2d, defaultPageOrigin.Value.X, precision: 1);
-            Assert.Equal(672d, pageBlocks.Bounds.Width - 48d, precision: 1);
-            Assert.Equal(672d, surface.RootBlockList!.Bounds.Width, precision: 1);
+            Assert.Equal(new Thickness(0, 16, 0, 80), pageBlocks.Padding);
+            Assert.Equal(720d, pageBlocks.Bounds.Width, precision: 1);
+            Assert.Equal(720d, surface.RootBlockList!.Bounds.Width, precision: 1);
             var defaultParagraphView = BlockView(surface, editor, 0);
-            Assert.Equal(672d, defaultParagraphView.Bounds.Width, precision: 1);
+            Assert.Equal(720d, defaultParagraphView.Bounds.Width, precision: 1);
             var defaultTitle = FindClass<TextBox>(header, "page-title");
-            Assert.Equal(660d, defaultTitle.Bounds.Width, precision: 1);
+            Assert.Equal(704d, defaultTitle.Bounds.Width, precision: 1);
 
             Assert.True(editor.SetFullWidth(true));
             Pump(window);
@@ -299,36 +300,36 @@ public sealed class FullWidthPageTests
             Assert.True(cover.IsVisible);
             Assert.Equal(DesktopFullWidthPageWidth, cover.Bounds.Width, precision: 1);
             Assert.Equal(DesktopFullWidthPageWidth, pageBlocks.Bounds.Width, precision: 1);
-            Assert.Equal(DesktopFullWidthPageWidth - 48d, surface.RootBlockList.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth, surface.RootBlockList.Bounds.Width, precision: 1);
 
             var title = FindClass<TextBox>(header, "page-title");
-            Assert.Equal(DesktopFullWidthPageWidth - 60d, title.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 16d, title.Bounds.Width, precision: 1);
             var titleOrigin = title.TranslatePoint(default, surface);
             Assert.NotNull(titleOrigin);
             var firstBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var line = Assert.IsType<RichTextLine>(surface.FindLine(firstBlock));
             var lineOrigin = line.TranslatePoint(default, surface);
             Assert.NotNull(lineOrigin);
-            Assert.Equal(titleOrigin.Value.X, lineOrigin.Value.X, precision: 1);
-            Assert.Equal(96d + 30d, titleOrigin.Value.X, precision: 1);
-            Assert.Equal(DesktopFullWidthPageWidth - 60d, line.Bounds.Width, precision: 1);
+            Assert.Equal(titleOrigin.Value.X - 2d, lineOrigin.Value.X, precision: 1);
+            Assert.Equal(96d + 8d, titleOrigin.Value.X, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 12d, line.Bounds.Width, precision: 1);
 
             for (var i = 0; i < editor.Blocks.Count; i++)
             {
                 var view = BlockView(surface, editor, i);
                 var rect = RectIn(view, surface);
-                Assert.Equal(DesktopFullWidthPageWidth - 48d, view.Bounds.Width, precision: 1);
-                Assert.Equal(96d + 24d, rect.Left, precision: 1);
-                Assert.Equal(DesktopWidth - 96d - 24d, rect.Right, precision: 1);
+                Assert.Equal(DesktopFullWidthPageWidth, view.Bounds.Width, precision: 1);
+                Assert.Equal(96d, rect.Left, precision: 1);
+                Assert.Equal(DesktopWidth - 96d, rect.Right, precision: 1);
             }
 
             var codeView = Assert.IsType<CodeBlockView>(BlockView(surface, editor, 3));
             var codeCard = FindClass<Border>(codeView, "code-block");
-            Assert.Equal(DesktopFullWidthPageWidth - 60d, codeCard.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 12d, codeCard.Bounds.Width, precision: 1);
 
             var calloutView = Assert.IsType<CalloutBlockView>(BlockView(surface, editor, 4));
             var callout = FindClass<Border>(calloutView, "callout");
-            Assert.Equal(DesktopFullWidthPageWidth - 60d, callout.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 12d, callout.Bounds.Width, precision: 1);
 
             var tableView = Assert.IsType<TableBlockView>(BlockView(surface, editor, 5));
             var tableFrame = Assert.Single(
@@ -337,7 +338,7 @@ public sealed class FullWidthPageTests
             var tablePanel = Assert.Single(tableView.GetVisualDescendants().OfType<TableBlockPanel>());
             // The table frame spans the full-width page content width; the default columns
             // stretch proportionally to fill the grid viewport.
-            Assert.Equal(DesktopFullWidthPageWidth - 48d - 8d, tableFrame.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 8d, tableFrame.Bounds.Width, precision: 1);
             Assert.Equal(tableView.Bounds.Width - 8d, tableFrame.Bounds.Width, precision: 1);
             Assert.True(tableFrame.Bounds.Width > 1000d, $"table frame width {tableFrame.Bounds.Width}");
             Assert.Equal(tableFrame.Bounds.Width - 2d, tablePanel.LayoutWidth, precision: 1);
@@ -351,7 +352,7 @@ public sealed class FullWidthPageTests
 
             var columnView = Assert.IsType<ColumnListBlockView>(BlockView(surface, editor, 6));
             var columnPanel = Assert.Single(columnView.GetVisualDescendants().OfType<ColumnListPanel>());
-            Assert.Equal(DesktopFullWidthPageWidth - 60d, columnPanel.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 12d, columnPanel.Bounds.Width, precision: 1);
             Assert.Equal(2, columnPanel.Children.Count);
             Assert.Equal(columnPanel.Children[0].Bounds.Top, columnPanel.Children[1].Bounds.Top, precision: 1);
             Assert.True(columnPanel.Children[0].Bounds.Width > 500d);
@@ -359,15 +360,15 @@ public sealed class FullWidthPageTests
 
             var imageView = Assert.IsType<ImageBlockView>(BlockView(surface, editor, 7));
             var imageCard = FindClass<Border>(imageView, "file-upload-surface");
-            Assert.Equal(DesktopFullWidthPageWidth - 60d, imageCard.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 12d, imageCard.Bounds.Width, precision: 1);
 
             var fileView = Assert.IsType<FileBlockView>(BlockView(surface, editor, 8));
             var fileCard = FindClass<Border>(fileView, "file-upload-surface");
-            Assert.Equal(DesktopFullWidthPageWidth - 60d, fileCard.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 12d, fileCard.Bounds.Width, precision: 1);
 
             var linkView = Assert.IsType<LinkCardBlockView>(BlockView(surface, editor, 9));
             var linkCard = FindClass<Button>(linkView, "link-card");
-            Assert.Equal(DesktopFullWidthPageWidth - 60d, linkCard.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 12d, linkCard.Bounds.Width, precision: 1);
 
             Assert.True(editor.SetFullWidth(false));
             Pump(window);
@@ -375,9 +376,9 @@ public sealed class FullWidthPageTests
             Assert.Equal(new Thickness(0), page.Margin);
             Assert.Equal(720d, page.Bounds.Width, precision: 1);
             Assert.DoesNotContain("full-width", page.Classes);
-            Assert.Equal(672d, BlockView(surface, editor, 0).Bounds.Width, precision: 1);
-            Assert.Equal(664d, tableView.Frame.Bounds.Width, precision: 1);
-            Assert.Equal(662d, tablePanel.LayoutWidth, precision: 1);
+            Assert.Equal(720d, BlockView(surface, editor, 0).Bounds.Width, precision: 1);
+            Assert.Equal(712d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(710d, tablePanel.LayoutWidth, precision: 1);
             Assert.Equal(tablePanel.LayoutWidth, tablePanel.ViewportWidth, precision: 1);
             Assert.Equal([220d, 220d], tableModel.ColumnWidths.ToArray());
             Assert.False(tableModel.Node.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
@@ -566,11 +567,13 @@ public sealed class FullWidthPageTests
             Assert.Equal(PhoneFullWidthPageWidth, cover.Bounds.Width, precision: 1);
             var pageBlocks = PageBlocks(surface);
             Assert.Equal(PhoneFullWidthPageWidth, pageBlocks.Bounds.Width, precision: 1);
-            Assert.Equal(PhoneFullWidthPageWidth - 48d, surface.RootBlockList!.Bounds.Width, precision: 1);
+            Assert.Contains("compact", page.Classes);
+            Assert.Equal(new Thickness(18, 16, 18, 80), pageBlocks.Padding);
+            Assert.Equal(PhoneFullWidthPageWidth - 36d, surface.RootBlockList!.Bounds.Width, precision: 1);
 
             var title = FindClass<TextBox>(header, "page-title");
             Assert.True(title.Bounds.Height > 48d, $"expected wrapped title, height {title.Bounds.Height}");
-            Assert.Equal(PhoneFullWidthPageWidth - 60d, title.Bounds.Width, precision: 1);
+            Assert.Equal(PhoneFullWidthPageWidth - 48d, title.Bounds.Width, precision: 1);
             var titleRect = RectIn(title, surface);
             Assert.True(titleRect.Left >= 24d);
             Assert.True(titleRect.Right <= PhoneWidth - 24d + 0.5d);
@@ -579,14 +582,14 @@ public sealed class FullWidthPageTests
             {
                 var view = BlockView(surface, editor, i);
                 var rect = RectIn(view, surface);
-                Assert.Equal(PhoneFullWidthPageWidth - 48d, view.Bounds.Width, precision: 1);
-                Assert.Equal(24d + 24d, rect.Left, precision: 1);
-                Assert.True(rect.Right <= PhoneWidth - 24d - 24d + 0.5d);
+                Assert.Equal(PhoneFullWidthPageWidth - 36d, view.Bounds.Width, precision: 1);
+                Assert.Equal(24d + 18d, rect.Left, precision: 1);
+                Assert.True(rect.Right <= PhoneWidth - 24d - 18d + 0.5d);
             }
 
             var paragraph = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var line = Assert.IsType<RichTextLine>(surface.FindLine(paragraph));
-            Assert.Equal(PhoneFullWidthPageWidth - 60d, line.Bounds.Width, precision: 1);
+            Assert.Equal(PhoneFullWidthPageWidth - 48d, line.Bounds.Width, precision: 1);
             Assert.True(line.Bounds.Right <= surface.RootBlockList.Bounds.Width - 6d + 0.5d);
 
             var columnView = Assert.IsType<ColumnListBlockView>(BlockView(surface, editor, 6));
@@ -598,8 +601,8 @@ public sealed class FullWidthPageTests
                 phoneTableView.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_Frame");
             var phoneTablePanel = Assert.Single(phoneTableView.GetVisualDescendants().OfType<TableBlockPanel>());
-            Assert.Equal(PhoneFullWidthPageWidth - 48d - 32d, phoneTableFrame.Bounds.Width, precision: 1);
-            Assert.Equal(260d, phoneTablePanel.ViewportWidth, precision: 1);
+            Assert.Equal(PhoneFullWidthPageWidth - 36d - 32d, phoneTableFrame.Bounds.Width, precision: 1);
+            Assert.Equal(272d, phoneTablePanel.ViewportWidth, precision: 1);
             Assert.Equal(441d, phoneTablePanel.LayoutWidth, precision: 1);
             Assert.Equal([220d, 220d], Assert.IsType<TableBlockViewModel>(editor.Blocks[5]).ColumnWidths.ToArray());
             Assert.Equal(ScrollBarVisibility.Disabled, phoneTableView.ScrollViewer.VerticalScrollBarVisibility);
@@ -775,11 +778,11 @@ public sealed class FullWidthPageTests
             Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
             Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out var stored));
             Assert.Equal([200d, 300d], stored);
-            Assert.Equal(662d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(664d, tableView.Frame.Bounds.Width, precision: 1);
-            Assert.Equal(264.4d, panel.EffectiveWidths[0], precision: 1);
-            Assert.Equal(396.6d, panel.EffectiveWidths[1], precision: 1);
+            Assert.Equal(710d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(712d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(283.6d, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(425.4d, panel.EffectiveWidths[1], precision: 1);
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
 
             Assert.True(editor.SetFullWidth(true));
@@ -788,22 +791,22 @@ public sealed class FullWidthPageTests
             Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
             Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out stored));
             Assert.Equal([200d, 300d], stored);
-            Assert.Equal(1190d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(1190d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(1192d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(1238d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(1238d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(1240d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal(
                 tableView.Bounds.Width - tableView.Frame.Margin.Left - tableView.Frame.Margin.Right,
                 tableView.Frame.Bounds.Width,
                 precision: 1);
-            Assert.Equal(475.6d, panel.EffectiveWidths[0], precision: 1);
-            Assert.Equal(713.4d, panel.EffectiveWidths[1], precision: 1);
+            Assert.Equal(494.8d, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(742.2d, panel.EffectiveWidths[1], precision: 1);
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
 
             window.Width = DesktopWidth - 240d;
             Pump(window);
-            Assert.Equal(950d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(950d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(952d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(998d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(998d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(1000d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
             Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out stored));
             Assert.Equal([200d, 300d], stored);
@@ -811,9 +814,9 @@ public sealed class FullWidthPageTests
 
             Assert.True(editor.SetFullWidth(false));
             Pump(window);
-            Assert.Equal(662d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(664d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(710d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(712d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
             Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out stored));
             Assert.Equal([200d, 300d], stored);
@@ -839,7 +842,7 @@ public sealed class FullWidthPageTests
             var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
             var scroll = tableView.ScrollViewer;
             Assert.Equal(1601d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(662d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(710d, panel.ViewportWidth, precision: 1);
             Assert.Equal(ScrollBarVisibility.Auto, scroll.HorizontalScrollBarVisibility);
             Assert.Equal(ScrollBarVisibility.Disabled, scroll.VerticalScrollBarVisibility);
             scroll.Offset = new Vector(300d, 0d);
@@ -849,7 +852,7 @@ public sealed class FullWidthPageTests
 
             Assert.True(editor.SetFullWidth(true));
             Pump(window);
-            Assert.Equal(1190d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(1238d, panel.ViewportWidth, precision: 1);
             Assert.Equal(1601d, panel.LayoutWidth, precision: 1);
             Assert.Equal([800d, 800d], table.ColumnWidths.ToArray());
             Assert.Equal(300d, scroll.Offset.X, precision: 1);
@@ -857,7 +860,7 @@ public sealed class FullWidthPageTests
 
             Assert.True(editor.SetFullWidth(false));
             Pump(window);
-            Assert.Equal(662d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(710d, panel.ViewportWidth, precision: 1);
             Assert.Equal(300d, scroll.Offset.X, precision: 1);
             Assert.Equal([800d, 800d], table.ColumnWidths.ToArray());
         }
@@ -895,8 +898,8 @@ public sealed class FullWidthPageTests
             var second = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
             var firstRect = BlockOverlayTestSupport.BlockRectInView(view, first);
             var secondRect = BlockOverlayTestSupport.BlockRectInView(view, second);
-            Assert.Equal(120d, firstRect.Left, precision: 1);
-            Assert.Equal(DesktopWidth - 120d, firstRect.Right, precision: 1);
+            Assert.Equal(96d, firstRect.Left, precision: 1);
+            Assert.Equal(DesktopWidth - 96d, firstRect.Right, precision: 1);
             Assert.Equal(firstRect.Width, secondRect.Width, precision: 1);
 
             Assert.True(editor.Toolbar.IsVisible);
@@ -906,7 +909,9 @@ public sealed class FullWidthPageTests
             Assert.True(toolbarRect.Width > 0d && toolbarRect.Height > 0d);
             Assert.InRange(toolbarRect.Left, 0d, DesktopWidth);
             Assert.True(toolbarRect.Right <= DesktopWidth + 0.5d);
-            Assert.InRange(toolbarRect.Center.X, selectionRect.Center.X - 0.5d, selectionRect.Center.X + 0.5d);
+            var centeredLeft = selectionRect.Center.X - toolbarRect.Width / 2d;
+            var expectedToolbarLeft = Math.Clamp(centeredLeft, 4d, DesktopWidth - 4d - toolbarRect.Width);
+            Assert.Equal(expectedToolbarLeft, toolbarRect.Left, precision: 1);
             Assert.True(
                 toolbarRect.Bottom <= selectionRect.Top + 0.01d ||
                 toolbarRect.Top >= selectionRect.Bottom - 0.01d);

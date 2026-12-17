@@ -260,7 +260,8 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorColumnGap", 16d);
         AssertDouble(theme, "UnieditorColumnBreakpoint", 520d);
         AssertThickness(theme, "UnieditorDividerMargin", new Thickness(0, 4));
-        AssertThickness(theme, "UnieditorEditorPadding", new Thickness(24, 16, 24, 80));
+        AssertThickness(theme, "UnieditorEditorPadding", new Thickness(0, 16, 0, 80));
+        AssertThickness(theme, "UnieditorEditorCompactPadding", new Thickness(18, 16, 18, 80));
 
         AssertThickness(theme, "UnieditorLinkCardPadding", new Thickness(12));
         AssertThickness(theme, "UnieditorLinkCardBorderThickness", new Thickness(1));
@@ -276,9 +277,12 @@ public sealed class UnieditorThemeTests
 
         AssertDouble(theme, "UnieditorPageCoverHeight", 180d);
         AssertDouble(theme, "UnieditorPageIconSize", 64d);
+        AssertDouble(theme, "UnieditorPageCompactBreakpoint", 640d);
         AssertThickness(theme, "UnieditorPageHeaderPadding", new Thickness(0));
-        AssertThickness(theme, "UnieditorPageHeaderContentPadding", new Thickness(30, 32, 30, 0));
-        AssertThickness(theme, "UnieditorPageHeaderCoveredContentPadding", new Thickness(30, 16, 30, 0));
+        AssertThickness(theme, "UnieditorPageHeaderContentPadding", new Thickness(8, 32, 8, 0));
+        AssertThickness(theme, "UnieditorPageHeaderCoveredContentPadding", new Thickness(8, 16, 8, 0));
+        AssertThickness(theme, "UnieditorPageHeaderCompactContentPadding", new Thickness(24, 24, 24, 0));
+        AssertThickness(theme, "UnieditorPageHeaderCompactCoveredContentPadding", new Thickness(24, 16, 24, 0));
         AssertDouble(theme, "UnieditorPageControlHeight", 28d);
         AssertDouble(theme, "UnieditorPageControlSpacing", 6d);
         AssertDouble(theme, "UnieditorPageControlIconSize", 16d);
@@ -655,6 +659,29 @@ public sealed class UnieditorThemeTests
         AssertCornerRadius(theme, "UnieditorVideoBigPlayCornerRadius", new CornerRadius(27));
         AssertDouble(theme, "UnieditorVideoControlsHeight", 42d);
         AssertThickness(theme, "UnieditorPdfPreviewPadding", new Thickness(14));
+    }
+
+    [AvaloniaFact]
+    public void BundledInterFontResolvesForNotionWeights()
+    {
+        var theme = new UnieditorTheme();
+        var family = Assert.IsType<FontFamily>(Require(theme, "UnieditorFontFamily", ThemeVariant.Default));
+        foreach (var weight in new[] { FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold })
+        {
+            var typeface = new Typeface(family, FontStyle.Normal, weight);
+            Assert.True(
+                FontManager.Current.TryGetGlyphTypeface(typeface, out var glyph),
+                $"Inter {weight} did not resolve from '{family.Name}'.");
+            Assert.StartsWith("Inter", glyph.FamilyName);
+            Assert.Equal(weight, glyph.Weight);
+        }
+
+        Assert.True(
+            FontManager.Current.TryGetGlyphTypeface(
+                new Typeface(family, FontStyle.Italic, FontWeight.Normal),
+                out var italic));
+        Assert.StartsWith("Inter", italic.FamilyName);
+        Assert.Equal(FontStyle.Italic, italic.Style);
     }
 
     private static object Require(UnieditorTheme theme, string key, ThemeVariant variant)

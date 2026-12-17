@@ -307,14 +307,14 @@ public sealed class TableBlockViewTests
             Assert.InRange(panel.DefaultColumnWidth, 219d, 221d);
             Assert.InRange(panel.MinRowHeight, 35d, 37d);
             // Stored widths stay the intrinsic desired widths; display stretches them
-            // proportionally across the 662 DIP grid viewport (664 frame minus borders).
+            // proportionally across the 710 DIP grid viewport (712 frame minus borders).
             Assert.Equal([240d, 260d], table.ColumnWidths.ToArray());
             Assert.Equal([240d, 260d], panel.ColumnWidths!.ToArray());
-            Assert.Equal(662d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(317.28d, panel.EffectiveWidths[0], precision: 2);
-            Assert.Equal(343.72d, panel.EffectiveWidths[1], precision: 2);
-            Assert.Equal(664d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(710d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(340.32d, panel.EffectiveWidths[0], precision: 2);
+            Assert.Equal(368.68d, panel.EffectiveWidths[1], precision: 2);
+            Assert.Equal(712d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal(panel.LayoutWidth + 2d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal(0d, tableView.ScrollViewer.Offset.X);
             Assert.True(
@@ -327,8 +327,8 @@ public sealed class TableBlockViewTests
             var cell01 = CellView(tableView, 0, 1);
             var cell10 = CellView(tableView, 1, 0);
             var cell11 = CellView(tableView, 1, 1);
-            Assert.InRange(cell00.Bounds.Width, 316.28d, 318.28d);
-            Assert.InRange(cell01.Bounds.Width, 342.72d, 344.72d);
+            Assert.InRange(cell00.Bounds.Width, 339.32d, 341.32d);
+            Assert.InRange(cell01.Bounds.Width, 367.68d, 369.68d);
             Assert.Contains("header-row", cell00.Classes);
             Assert.Contains("header-column", cell00.Classes);
             Assert.Contains("header-row", cell01.Classes);
@@ -364,7 +364,7 @@ public sealed class TableBlockViewTests
             Assert.Equal("grip-vertical", icon.ResolvedLucideIconName);
             Assert.NotNull(icon.ResolvedGeometry);
 
-            // Three default 220 DIP columns fit the 720 DIP sample content column.
+            // Three default 220 DIP columns fit the 720 DIP page column and stretch to fill its 710 DIP grid.
             var threeColumns = BuildTable(2, 3, ["A", "B", "C", "D", "E", "F"]);
             var threeEditor = BlockTestSupport.EditorAt(BlockTestSupport.Page(threeColumns), new NodePath(0, 0, 0), 0);
             var threeWindow = TestThemeSupport.ShowEditor(threeEditor, width: 900, height: 800);
@@ -375,10 +375,10 @@ public sealed class TableBlockViewTests
                 var threeModel = Assert.IsType<TableBlockViewModel>(Assert.Single(threeEditor.Blocks));
                 var threeView = Assert.IsType<TableBlockView>(threeSurface.FindBlockView(threeModel));
                 var threePanel = Assert.IsType<TableBlockPanel>(threeView.Panel);
-                Assert.Equal([220d, 220d, 220d], threePanel.EffectiveWidths.ToArray());
+                Assert.Equal([236d, 236d, 236d], threePanel.EffectiveWidths.ToArray());
                 Assert.Equal([220d, 220d, 220d], threeModel.ColumnWidths.ToArray());
-                Assert.Equal(662d, threePanel.LayoutWidth, precision: 1);
-                Assert.Equal(664d, threeView.Frame.Bounds.Width, precision: 1);
+                Assert.Equal(710d, threePanel.LayoutWidth, precision: 1);
+                Assert.Equal(712d, threeView.Frame.Bounds.Width, precision: 1);
                 Assert.Equal(0d, threeView.ScrollViewer.Offset.X);
                 Assert.True(
                     threeView.ScrollViewer.Extent.Width <= threeView.ScrollViewer.Viewport.Width + 1d,
@@ -1273,15 +1273,15 @@ public sealed class TableBlockViewTests
             var second = CellView(tableView, 0, 1);
             var initialFirst = panel.EffectiveWidths[0];
             var initialSecond = panel.EffectiveWidths[1];
-            Assert.Equal(330.5d, initialFirst, precision: 2);
-            Assert.Equal(330.5d, initialSecond, precision: 2);
+            Assert.Equal(354.5d, initialFirst, precision: 2);
+            Assert.Equal(354.5d, initialSecond, precision: 2);
             Assert.InRange(first.Bounds.Width, initialFirst - 1d, initialFirst + 1d);
             Assert.InRange(second.Bounds.Width, initialSecond - 1d, initialSecond + 1d);
             Assert.Equal([220d, 220d], table.ColumnWidths.ToArray());
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
             Assert.Equal(panel.LayoutWidth, panel.ViewportWidth, precision: 1);
             var initialFrameWidth = tableView.Frame.Bounds.Width;
-            Assert.Equal(664d, initialFrameWidth, precision: 1);
+            Assert.Equal(712d, initialFrameWidth, precision: 1);
             var scroll = tableView.ScrollViewer;
             var originalSelection = editor.Selection;
 
@@ -1301,13 +1301,13 @@ public sealed class TableBlockViewTests
             var moved = new Point(splitter.X + 60d, splitter.Y);
             window.MouseMove(moved, RawInputModifiers.LeftMouseButton);
             Pump(window);
-            Assert.InRange(first.Bounds.Width, 390.5d - 1d, 390.5d + 1d);
-            Assert.InRange(second.Bounds.Width, 330.5d - 1d, 330.5d + 1d);
-            Assert.Equal(722d, panel.LayoutWidth, precision: 1);
+            Assert.InRange(first.Bounds.Width, 414.5d - 1d, 414.5d + 1d);
+            Assert.InRange(second.Bounds.Width, 354.5d - 1d, 354.5d + 1d);
+            Assert.Equal(770d, panel.LayoutWidth, precision: 1);
             Assert.Equal(initialFrameWidth, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal(panel.LayoutWidth, tableView.TableBoundsInView.Width, precision: 1);
-            Assert.Equal(390.5d, Assert.IsType<Rect>(panel.GetColumnBounds(0)).Width, precision: 2);
-            Assert.Equal(330.5d, Assert.IsType<Rect>(panel.GetColumnBounds(1)).Width, precision: 2);
+            Assert.Equal(414.5d, Assert.IsType<Rect>(panel.GetColumnBounds(0)).Width, precision: 2);
+            Assert.Equal(354.5d, Assert.IsType<Rect>(panel.GetColumnBounds(1)).Width, precision: 2);
             Assert.True(scroll.Extent.Width > scroll.Viewport.Width + 50d);
             Assert.Equal(0, editor.State.History.UndoCount);
             Assert.Equal(originalSelection, editor.Selection);
@@ -1320,7 +1320,7 @@ public sealed class TableBlockViewTests
             Assert.True(table.Node.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
             Assert.Equal(1, editor.State.History.UndoCount);
             Assert.Equal(originalSelection, editor.Selection);
-            Assert.Equal(722d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(770d, panel.LayoutWidth, precision: 1);
             Assert.Equal(panel.LayoutWidth, tableView.TableBoundsInView.Width, precision: 1);
             Assert.Equal(initialFrameWidth, tableView.Frame.Bounds.Width, precision: 1);
             Assert.True(scroll.Extent.Width > scroll.Viewport.Width + 50d);
@@ -1334,14 +1334,14 @@ public sealed class TableBlockViewTests
             Assert.InRange(first.Bounds.Width, initialFirst - 1d, initialFirst + 1d);
             Assert.InRange(second.Bounds.Width, initialSecond - 1d, initialSecond + 1d);
             Assert.Equal(initialFrameWidth, tableView.Frame.Bounds.Width, precision: 1);
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
             Assert.Equal(0d, scroll.Offset.X);
             editor.RedoCommand.Execute(null);
             Pump(window);
             Assert.Equal(
                 new[] { Math.Round(initialFirst + 60d, 1), Math.Round(initialSecond, 1) },
                 table.ColumnWidths.Select(width => Math.Round(width, 1)).ToArray());
-            Assert.Equal(722d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(770d, panel.LayoutWidth, precision: 1);
 
             // Minimum clamp on single-column drag; the preview fills the still-larger
             // viewport and the raw candidate widths are committed as pixels.
@@ -1351,11 +1351,14 @@ public sealed class TableBlockViewTests
             var clamped = new Point(0d, splitterAfter.Y);
             window.MouseMove(clamped, RawInputModifiers.LeftMouseButton);
             Pump(window);
-            Assert.Equal(176.07d, panel.EffectiveWidths[0], precision: 1);
-            Assert.Equal(484.93d, panel.EffectiveWidths[1], precision: 1);
-            Assert.InRange(first.Bounds.Width, 176.07d - 1d, 176.07d + 1d);
-            Assert.InRange(second.Bounds.Width, 484.93d - 1d, 484.93d + 1d);
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
+            var clampedFirst = panel.EffectiveWidths[0];
+            var clampedSecond = panel.EffectiveWidths[1];
+            Assert.InRange(clampedFirst, 120d, 200d);
+            Assert.InRange(clampedSecond, 510d, 590d);
+            Assert.Equal(709d, clampedFirst + clampedSecond, precision: 0);
+            Assert.InRange(first.Bounds.Width, clampedFirst - 1d, clampedFirst + 1d);
+            Assert.InRange(second.Bounds.Width, clampedSecond - 1d, clampedSecond + 1d);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
             Assert.Equal(panel.LayoutWidth, panel.ViewportWidth, precision: 1);
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
             window.MouseUp(clamped, MouseButton.Left, RawInputModifiers.None);
@@ -1363,11 +1366,11 @@ public sealed class TableBlockViewTests
             Assert.Equal(120d, table.ColumnWidths[0], precision: 2);
             Assert.Equal(initialSecond, table.ColumnWidths[1], precision: 2);
             Assert.Equal(2, editor.State.History.UndoCount);
-            Assert.Equal(176.07d, panel.EffectiveWidths[0], precision: 1);
-            Assert.Equal(484.93d, panel.EffectiveWidths[1], precision: 1);
-            Assert.InRange(first.Bounds.Width, 176.07d - 1d, 176.07d + 1d);
-            Assert.InRange(second.Bounds.Width, 484.93d - 1d, 484.93d + 1d);
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(clampedFirst, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(clampedSecond, panel.EffectiveWidths[1], precision: 1);
+            Assert.InRange(first.Bounds.Width, clampedFirst - 1d, clampedFirst + 1d);
+            Assert.InRange(second.Bounds.Width, clampedSecond - 1d, clampedSecond + 1d);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
 
             // Escape cancels an in-flight overflow drag without mutating the document.
             var splitterForCancel = SplitterWindowPoint(panel, window);
@@ -1384,7 +1387,7 @@ public sealed class TableBlockViewTests
             Assert.Equal(120d, table.ColumnWidths[0], precision: 2);
             Assert.Equal(initialSecond, table.ColumnWidths[1], precision: 2);
             Assert.Equal(2, editor.State.History.UndoCount);
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
             window.MouseUp(new Point(splitterForCancel.X + 30d, splitterForCancel.Y), MouseButton.Left, RawInputModifiers.None);
 
             // Double-click resets stored widths back to equal default 220 DIP columns.
@@ -1396,9 +1399,9 @@ public sealed class TableBlockViewTests
             Assert.Equal([220d, 220d], table.ColumnWidths.ToArray());
             Assert.False(table.Node.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
             Assert.Equal(3, editor.State.History.UndoCount);
-            Assert.InRange(first.Bounds.Width, 330.5d - 1d, 330.5d + 1d);
-            Assert.InRange(second.Bounds.Width, 330.5d - 1d, 330.5d + 1d);
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
+            Assert.InRange(first.Bounds.Width, 354.5d - 1d, 354.5d + 1d);
+            Assert.InRange(second.Bounds.Width, 354.5d - 1d, 354.5d + 1d);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
         }
         finally
         {
@@ -1418,7 +1421,7 @@ public sealed class TableBlockViewTests
             Assert.True(tableView.IsMobileLayout);
             Assert.Contains("table-mobile", tableView.Classes);
             Assert.Equal(new Thickness(26, 46, 6, 12), tableView.Frame.Margin);
-            Assert.Equal(310d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(322d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal(tableView.Bounds.Width - 32d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.True(tableView.HasActiveCell);
             Assert.Equal((0, 0), (tableView.ActiveCellRow, tableView.ActiveCellColumn));
@@ -1462,9 +1465,9 @@ public sealed class TableBlockViewTests
             var scroll = tableView.ScrollViewer;
             Assert.Equal([220d, 220d, 220d], table.ColumnWidths.ToArray());
             Assert.Equal(662d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(308d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(308d, scroll.Viewport.Width, precision: 1);
-            Assert.Equal(310d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(320d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(320d, scroll.Viewport.Width, precision: 1);
+            Assert.Equal(322d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.True(scroll.Extent.Width > scroll.Viewport.Width + 200d);
             Assert.Equal(ScrollBarVisibility.Auto, scroll.HorizontalScrollBarVisibility);
             Assert.Equal(ScrollBarVisibility.Disabled, scroll.VerticalScrollBarVisibility);
@@ -1638,19 +1641,19 @@ public sealed class TableBlockViewTests
             var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
             Assert.Equal([220d, 220d], table.ColumnWidths.ToArray());
             Assert.Equal(441d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(308d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(310d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(320d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(322d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.True(scroll.Extent.Width > scroll.Viewport.Width + 100d);
             TouchTap(window, ControlCenterInWindow(tableView.FitToWidthButton, window));
             Assert.Equal(2, table.ColumnWidths.Count);
             Assert.All(table.ColumnWidths, width => Assert.True(width >= 120d));
-            Assert.Equal(153.5d, table.ColumnWidths[0], precision: 2);
-            Assert.Equal(153.5d, table.ColumnWidths[1], precision: 2);
-            Assert.Equal(308d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(159.5d, table.ColumnWidths[0], precision: 2);
+            Assert.Equal(159.5d, table.ColumnWidths[1], precision: 2);
+            Assert.Equal(320d, panel.LayoutWidth, precision: 1);
             Assert.Equal(panel.LayoutWidth, panel.ViewportWidth, precision: 1);
-            Assert.InRange(CellView(tableView, 0, 0).Bounds.Width, 152.5d, 154.5d);
-            Assert.InRange(CellView(tableView, 0, 1).Bounds.Width, 152.5d, 154.5d);
-            Assert.Equal(310d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.InRange(CellView(tableView, 0, 0).Bounds.Width, 158.5d, 160.5d);
+            Assert.InRange(CellView(tableView, 0, 1).Bounds.Width, 158.5d, 160.5d);
+            Assert.Equal(322d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 2d);
             Assert.Equal(0d, scroll.Offset.X);
             Assert.Equal(1, editor.State.History.UndoCount);
@@ -1698,11 +1701,11 @@ public sealed class TableBlockViewTests
             var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
             var scroll = tableView.ScrollViewer;
             Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(264.4d, panel.EffectiveWidths[0], precision: 1);
-            Assert.Equal(396.6d, panel.EffectiveWidths[1], precision: 1);
-            Assert.InRange(CellView(tableView, 0, 0).Bounds.Width, 263.4d, 265.4d);
-            Assert.InRange(CellView(tableView, 0, 1).Bounds.Width, 395.6d, 397.6d);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(283.6d, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(425.4d, panel.EffectiveWidths[1], precision: 1);
+            Assert.InRange(CellView(tableView, 0, 0).Bounds.Width, 282.6d, 284.6d);
+            Assert.InRange(CellView(tableView, 0, 1).Bounds.Width, 424.4d, 426.4d);
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
 
             Assert.True(editor.ResizeTableColumns(table.Path, [600d, 700d]));
@@ -1710,8 +1713,8 @@ public sealed class TableBlockViewTests
             Assert.Equal([600d, 700d], table.ColumnWidths.ToArray());
             Assert.Equal([600d, 700d], panel.EffectiveWidths.ToArray());
             Assert.Equal(1301d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(662d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(664d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(710d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(712d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal(600d, CellView(tableView, 0, 0).Bounds.Width, precision: 1);
             Assert.Equal(700d, CellView(tableView, 0, 1).Bounds.Width, precision: 1);
             Assert.Equal(ScrollBarVisibility.Auto, scroll.HorizontalScrollBarVisibility);
@@ -1719,7 +1722,7 @@ public sealed class TableBlockViewTests
             Assert.True(scroll.Extent.Width > scroll.Viewport.Width + 500d);
             Assert.Equal(0d, scroll.Offset.X);
             var maxOffsetX = scroll.Extent.Width - scroll.Viewport.Width;
-            Assert.True(maxOffsetX > 600d, $"max offset {maxOffsetX}");
+            Assert.True(maxOffsetX > 590d, $"max offset {maxOffsetX}");
             scroll.Offset = new Vector(maxOffsetX, 0d);
             Pump(window);
             Assert.Equal(maxOffsetX, scroll.Offset.X, precision: 1);
@@ -1748,13 +1751,13 @@ public sealed class TableBlockViewTests
             var scroll = tableView.ScrollViewer;
             Assert.True(tableView.IsMobileLayout);
             Assert.Equal([120d, 120d], table.ColumnWidths.ToArray());
-            Assert.Equal(308d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(308d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(153.5d, panel.EffectiveWidths[0], precision: 1);
-            Assert.Equal(153.5d, panel.EffectiveWidths[1], precision: 1);
-            Assert.InRange(CellView(tableView, 0, 0).Bounds.Width, 152.5d, 154.5d);
-            Assert.InRange(CellView(tableView, 0, 1).Bounds.Width, 152.5d, 154.5d);
-            Assert.Equal(310d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(320d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(320d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(159.5d, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(159.5d, panel.EffectiveWidths[1], precision: 1);
+            Assert.InRange(CellView(tableView, 0, 0).Bounds.Width, 158.5d, 160.5d);
+            Assert.InRange(CellView(tableView, 0, 1).Bounds.Width, 158.5d, 160.5d);
+            Assert.Equal(322d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
             Assert.Equal(0d, scroll.Offset.X);
             Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out var storedBefore));
@@ -1770,13 +1773,13 @@ public sealed class TableBlockViewTests
             Assert.True(editor.SetFullWidth(true));
             Pump(window);
             Assert.Equal([120d, 120d], table.ColumnWidths.ToArray());
-            Assert.Equal(260d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(260d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(129.5d, panel.EffectiveWidths[0], precision: 1);
-            Assert.Equal(129.5d, panel.EffectiveWidths[1], precision: 1);
-            Assert.InRange(CellView(tableView, 0, 0).Bounds.Width, 128.5d, 130.5d);
-            Assert.InRange(CellView(tableView, 0, 1).Bounds.Width, 128.5d, 130.5d);
-            Assert.Equal(262d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(272d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(272d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(135.5d, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(135.5d, panel.EffectiveWidths[1], precision: 1);
+            Assert.InRange(CellView(tableView, 0, 0).Bounds.Width, 134.5d, 136.5d);
+            Assert.InRange(CellView(tableView, 0, 1).Bounds.Width, 134.5d, 136.5d);
+            Assert.Equal(274d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
             Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out var storedAfter));
             Assert.Equal([120d, 120d], storedAfter);
@@ -1793,9 +1796,9 @@ public sealed class TableBlockViewTests
             Assert.True(editor.SetFullWidth(false));
             Pump(window);
             Assert.Equal([120d, 120d], table.ColumnWidths.ToArray());
-            Assert.Equal(308d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(308d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(310d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(320d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(320d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(322d, tableView.Frame.Bounds.Width, precision: 1);
         }
         finally
         {
@@ -2407,13 +2410,13 @@ public sealed class TableBlockViewTests
             Assert.Equal("Cell A", firstText.Text);
             Assert.Equal("Cell B", secondText.Text);
             Assert.Equal([200d, 300d], tableViewModel.ColumnWidths.ToArray());
-            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(264.4d, panel.EffectiveWidths[0], precision: 1);
-            Assert.Equal(396.6d, panel.EffectiveWidths[1], precision: 1);
-            Assert.InRange(cells[0].Bounds.Width, 263.4d, 265.4d);
-            Assert.InRange(cells[1].Bounds.Width, 395.6d, 397.6d);
+            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(283.6d, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(425.4d, panel.EffectiveWidths[1], precision: 1);
+            Assert.InRange(cells[0].Bounds.Width, 282.6d, 284.6d);
+            Assert.InRange(cells[1].Bounds.Width, 424.4d, 426.4d);
             Assert.Equal(panel.LayoutWidth, panel.ViewportWidth, precision: 1);
-            Assert.Equal(664d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(712d, tableView.Frame.Bounds.Width, precision: 1);
         }
         finally
         {

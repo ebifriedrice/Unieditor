@@ -21,7 +21,7 @@ public sealed class GutterTests
 {
     private static (Window Window, UnieditorView View, EditorViewModel Editor) ShowView(
         string[]? lines = null,
-        double width = 800,
+        double width = 920,
         double height = 600,
         ResourceDictionary? overrides = null,
         Func<DateTime>? clock = null)
@@ -211,7 +211,7 @@ public sealed class GutterTests
             lines[i] = $"row {i}";
         }
 
-        var (window, view, editor) = ShowView(lines, width: 800, height: 320);
+        var (window, view, editor) = ShowView(lines, width: 920, height: 320);
         try
         {
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
@@ -268,7 +268,7 @@ public sealed class GutterTests
             ["UnieditorGutterButtonSize"] = 26d,
             ["UnieditorGutterIconSize"] = 18d,
         };
-        var (window, view, editor) = ShowView(lines, width: 800, height: 320, overrides: overrides);
+        var (window, view, editor) = ShowView(lines, width: 920, height: 320, overrides: overrides);
         try
         {
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
@@ -602,7 +602,7 @@ public sealed class GutterTests
             lines[i] = $"row {i}";
         }
 
-        var (window, view, editor) = ShowView(lines, width: 800, height: 320);
+        var (window, view, editor) = ShowView(lines, width: 920, height: 320);
         try
         {
             var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);

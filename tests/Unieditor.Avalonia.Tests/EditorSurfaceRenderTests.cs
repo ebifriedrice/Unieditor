@@ -71,7 +71,7 @@ public sealed class EditorSurfaceRenderTests
             var pageBlocks = Assert.Single(
                 surface.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_PageBlocks");
-            Assert.Equal(new Thickness(24, 16, 24, 80), pageBlocks.Padding);
+            Assert.Equal(new Thickness(0, 16, 0, 80), pageBlocks.Padding);
             Assert.Equal(720d, pageBlocks.Bounds.Width, precision: 1);
 
             var paragraph = Assert.IsType<ParagraphBlockViewModel>(
@@ -79,7 +79,7 @@ public sealed class EditorSurfaceRenderTests
             var paragraphView = Assert.IsType<ParagraphBlockView>(surface.FindBlockView(paragraph));
             Assert.True(surface.RootBlockList is not null);
             Assert.Equal(surface.RootBlockList!.Bounds.Width, paragraphView.Bounds.Width, precision: 1);
-            Assert.Equal(672d, paragraphView.Bounds.Width, precision: 1);
+            Assert.Equal(720d, paragraphView.Bounds.Width, precision: 1);
         }
         finally
         {
