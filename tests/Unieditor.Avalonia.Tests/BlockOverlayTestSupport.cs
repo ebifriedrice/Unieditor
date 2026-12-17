@@ -22,7 +22,7 @@ internal static class BlockOverlayTestSupport
 {
     public static (Window Window, UnieditorView View, EditorViewModel Editor) ShowView(
         string[] lines,
-        double width = 800,
+        double width = 920,
         double height = 600,
         ResourceDictionary? overrides = null,
         ILongPressScheduler? longPressScheduler = null)
@@ -46,7 +46,7 @@ internal static class BlockOverlayTestSupport
         Document document,
         NodePath selectionPath,
         int offset = 0,
-        double width = 800,
+        double width = 920,
         double height = 600,
         ResourceDictionary? overrides = null,
         ILongPressScheduler? longPressScheduler = null)

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -164,7 +165,7 @@ public sealed class PageHeaderViewTests
             var blocksBorder = Assert.Single(
                 surface.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_PageBlocks");
-            Assert.Equal(new Thickness(24, 16, 24, 80), blocksBorder.Padding);
+            Assert.Equal(new Thickness(0, 16, 0, 80), blocksBorder.Padding);
             Assert.True(header.Bounds.Bottom <= blocksBorder.Bounds.Top + 0.01d);
             Assert.Contains(header, surface.ScrollViewer!.GetVisualDescendants());
 
@@ -182,7 +183,8 @@ public sealed class PageHeaderViewTests
             Assert.Equal(new Thickness(0), titleBorder.BorderThickness);
             Assert.Equal(0, ColorOf(titleBorder.Background).A);
             Assert.Equal(0, ColorOf(titleBox.Background).A);
-            Assert.Equal("Inter", titleBox.FontFamily.Name.Split(',')[0].Trim());
+            Assert.Equal("Inter", titleBox.FontFamily.Name);
+            Assert.Equal(704d, titleBox.Bounds.Width, precision: 1);
 
             var iconButton = FindClass<Button>(header, "page-icon-button");
             Assert.True(iconButton.IsVisible);
@@ -209,13 +211,13 @@ public sealed class PageHeaderViewTests
             Assert.NotNull(titleOrigin);
             Assert.NotNull(paragraphOrigin);
             Assert.NotNull(lineOrigin);
-            Assert.Equal(paragraphOrigin.Value.X + 6d, titleOrigin.Value.X, precision: 1);
-            Assert.Equal(lineOrigin.Value.X, titleOrigin.Value.X, precision: 1);
+            Assert.Equal(paragraphOrigin.Value.X + 8d, titleOrigin.Value.X, precision: 1);
+            Assert.Equal(lineOrigin.Value.X + 2d, titleOrigin.Value.X, precision: 1);
             var paragraphBlockOrigin = paragraphView.TranslatePoint(default, surface);
             Assert.NotNull(paragraphBlockOrigin);
             Assert.Equal(titleBox.TranslatePoint(new Point(0, titleBox.Bounds.Height), surface)!.Value.Y + 16d,
                 paragraphBlockOrigin.Value.Y, precision: 1);
-            Assert.Equal(new Thickness(30, 16, 30, 0), header.GetVisualDescendants()
+            Assert.Equal(new Thickness(8, 16, 8, 0), header.GetVisualDescendants()
                 .OfType<StackPanel>().Single(panel => panel.Classes.Contains("page-header-content")).Margin);
 
             var frame = window.CaptureRenderedFrame();
@@ -846,7 +848,10 @@ public sealed class PageHeaderViewTests
                 var lineX = line.TranslatePoint(default, surface);
                 Assert.NotNull(titleX);
                 Assert.NotNull(lineX);
-                Assert.Equal(lineX.Value.X, titleX.Value.X, precision: 1);
+                // Notion pads the 720px title box by 8px and the block wrapper by 6px.
+                Assert.Equal(lineX.Value.X + 2d, titleX.Value.X, precision: 1);
+                Assert.Equal(704d, title.Bounds.Width, precision: 1);
+                Assert.Equal(708d, line.Bounds.Width, precision: 1);
             }
             finally
             {
@@ -1336,7 +1341,9 @@ public sealed class PageHeaderViewTests
             var removeCover = FindButton(header, "remove-cover-button");
             Assert.True(changeCover.IsVisible);
             Assert.True(removeCover.IsVisible);
-            Assert.Equal(1d, FindClass<WrapPanel>(header, "page-controls").Opacity, precision: 3);
+            var controls = FindClass<WrapPanel>(header, "page-controls");
+            Assert.Equal(1d, controls.Opacity, precision: 3);
+            Assert.Equal(new Thickness(0, 8, 8, 4), controls.Margin);
             var changeRight = changeCover.TranslatePoint(
                 new Point(changeCover.Bounds.Width, 0),
                 surface);
@@ -1365,6 +1372,95 @@ public sealed class PageHeaderViewTests
                 Assert.True(presenter.Bounds.Width <= 411d + 0.5d,
                     $"presenter width {presenter.Bounds.Width}");
             }
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void PageControlsShowFocusRingOnKeyboardFocus()
+    {
+        var editor = new EditorViewModel(HeaderDocument(
+            "Focus",
+            "📝",
+            "violet",
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body")));
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 700);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+            Pump(window);
+            var removeCover = FindButton(header, "remove-cover-button");
+            Assert.True(removeCover.Focus(NavigationMethod.Tab, KeyModifiers.None));
+            Pump(window);
+            var border = Assert.Single(
+                removeCover.GetVisualDescendants().OfType<Border>(),
+                candidate => candidate.Name == "PART_Border");
+            Assert.NotEqual(default, border.BoxShadow);
+            Assert.Equal(
+                Color.Parse("#FF2383E2"),
+                ColorOf(border.BorderBrush));
+            Assert.Equal(1d, FindClass<WrapPanel>(header, "page-controls").Opacity, precision: 3);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void PageControlsUseBackdropAndHoverForegroundTokens()
+    {
+        var backdropColor = Color.Parse("#CCFFFFFF");
+        var hoverColor = Color.Parse("#FF102030");
+        var foregroundColor = Color.Parse("#FF445566");
+        var hoverForegroundColor = Color.Parse("#FF778899");
+        var overrides = new ResourceDictionary
+        {
+            ["UnieditorPageControlBackdropBrush"] = new SolidColorBrush(backdropColor),
+            ["UnieditorPageControlHoverBackgroundBrush"] = new SolidColorBrush(hoverColor),
+            ["UnieditorPageControlsForegroundBrush"] = new SolidColorBrush(foregroundColor),
+            ["UnieditorPageControlHoverForegroundBrush"] = new SolidColorBrush(hoverForegroundColor),
+        };
+        var editor = new EditorViewModel(HeaderDocument(
+            "Controls",
+            "📝",
+            "violet",
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body")));
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 700, overrides: overrides);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+            Pump(window);
+            var removeCover = FindButton(header, "remove-cover-button");
+            var icon = Assert.Single(removeCover.GetVisualDescendants().OfType<Icon>());
+            var label = Assert.Single(
+                removeCover.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.Classes.Contains("page-control-label"));
+            Assert.Equal(backdropColor, ColorOf(removeCover.Background));
+            Assert.Equal(foregroundColor, ColorOf(icon.Foreground));
+            Assert.Equal(foregroundColor, ColorOf(label.Foreground));
+
+            var headerPoint = header.TranslatePoint(new Point(60, 22), window);
+            Assert.NotNull(headerPoint);
+            window.MouseMove(headerPoint.Value, RawInputModifiers.None);
+            Pump(window);
+            var buttonPoint = removeCover.TranslatePoint(
+                new Point(removeCover.Bounds.Width / 2d, removeCover.Bounds.Height / 2d),
+                window);
+            Assert.NotNull(buttonPoint);
+            window.MouseMove(buttonPoint.Value, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.Equal(hoverColor, ColorOf(removeCover.Background));
+            Assert.Equal(hoverForegroundColor, ColorOf(icon.Foreground));
+            Assert.Equal(hoverForegroundColor, ColorOf(label.Foreground));
         }
         finally
         {

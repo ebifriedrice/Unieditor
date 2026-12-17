@@ -5,10 +5,12 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Views;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
+using Unieditor.Core.Text;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Blocks;
 using Xunit;
@@ -382,7 +384,7 @@ public sealed class DragReorderTests
             lines[i] = $"row {i}";
         }
 
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(lines, width: 800, height: 320);
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(lines, width: 920, height: 320);
         try
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
@@ -446,6 +448,135 @@ public sealed class DragReorderTests
             var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
             Assert.Equal(0.6d, sourceView.Opacity, precision: 2);
             MouseUp(window, view, dropPoint);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DesktopDragShowsFloatingGhostOffPointerAndHidesOnEscape()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo", "charlie"]);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var dropPoint = new Point(targetRect.Left + 120d, targetRect.Top + 8d);
+
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, dropPoint);
+
+            Assert.True(view.IsBlockDragActive);
+            Assert.Contains("drag-source", sourceView.Classes);
+            Assert.InRange(sourceView.Opacity, 0.5d, 0.7d);
+            Assert.True(view.DropIndicator.IsVisible);
+            Assert.True(view.IsDragGhostVisible);
+            Assert.True(view.DragGhostOverlay.IsVisible);
+            Assert.True(view.DragGhost.IsVisible);
+            Assert.False(view.DragGhostOverlay.IsHitTestVisible);
+            Assert.False(view.DragGhost.IsHitTestVisible);
+            Assert.Equal("alpha", view.DragGhostText.Text);
+            Assert.False(view.DragGhostText.IsVisible);
+            Assert.True(view.DragGhostLine.IsVisible);
+            Assert.NotNull(view.DragGhostLine.Content);
+            Assert.Equal("alpha", view.DragGhostLine.Content!.Text);
+            var typeIcon = Assert.Single(
+                view.DragGhost.GetVisualDescendants().OfType<Icon>(),
+                icon => icon.Classes.Contains("drag-ghost-icon"));
+            Assert.Equal("text", typeIcon.IconKey);
+            var gripIcon = Assert.Single(
+                view.DragGhost.GetVisualDescendants().OfType<Icon>(),
+                icon => icon.Classes.Contains("drag-ghost-grip"));
+            Assert.Equal("drag-handle", gripIcon.IconKey);
+
+            var ghostRect = BlockOverlayTestSupport.ControlRectInView(view, view.DragGhost);
+            Assert.False(ghostRect.Contains(dropPoint), $"ghost {ghostRect} covers pointer {dropPoint}");
+            Assert.True(ghostRect.Width > 0d && ghostRect.Height > 0d);
+            Assert.True(ghostRect.Left >= 0d && ghostRect.Top >= 0d);
+            Assert.True(ghostRect.Right <= view.Bounds.Width + 0.5d);
+            Assert.True(ghostRect.Bottom <= view.Bounds.Height + 0.5d);
+            Assert.True(view.Surface.IsFocused);
+
+            var edgePoint = new Point(view.Bounds.Width - 2d, view.Bounds.Height - 2d);
+            MouseDrag(window, view, edgePoint);
+            var edgeGhost = BlockOverlayTestSupport.ControlRectInView(view, view.DragGhost);
+            Assert.True(edgeGhost.Left >= 0d && edgeGhost.Top >= 0d);
+            Assert.True(edgeGhost.Right <= view.Bounds.Width + 0.5d);
+            Assert.True(edgeGhost.Bottom <= view.Bounds.Height + 0.5d);
+            Assert.False(edgeGhost.Contains(edgePoint), $"edge ghost {edgeGhost} covers pointer {edgePoint}");
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+
+            Assert.False(view.IsDragGhostVisible);
+            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsBlockDragActive);
+            Assert.DoesNotContain("drag-source", sourceView.Classes);
+            Assert.Equal(1d, sourceView.Opacity, precision: 2);
+            Assert.Equal(["alpha", "bravo", "charlie"], editor.Blocks.Select(block => ((TextBlockViewModel)block).Content.Text));
+            Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DesktopDropHighlightsMovedBlockAndKeepsRichGhostRuns()
+    {
+        var delta = new Unieditor.Core.Text.TextDelta(
+            new Unieditor.Core.Text.TextInsert("plain "),
+            new Unieditor.Core.Text.TextInsert("bold", BlockTestSupport.Attrs((Unieditor.Core.Documents.InlineKeys.Bold, true))),
+            new Unieditor.Core.Text.TextInsert(" and "),
+            new Unieditor.Core.Text.TextInsert("italic", BlockTestSupport.Attrs((Unieditor.Core.Documents.InlineKeys.Italic, true))));
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.RichTextBlock(BlockTypes.Paragraph, delta),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "target"));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(document, new NodePath(1), 0);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handle = HandleCenterInView(view);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 4d);
+
+            MouseDown(window, view, handle);
+            MouseDrag(window, view, dropPoint);
+
+            Assert.True(view.DragGhostLine.IsVisible);
+            var runs = view.DragGhostLine.Content!.Runs;
+            Assert.Contains(runs, run => run is { Text: "bold", Bold: true });
+            Assert.Contains(runs, run => run is { Text: "italic", Italic: true });
+            Assert.False(view.DragGhostText.IsVisible);
+            Assert.Equal("plain bold and italic", view.DragGhostText.Text);
+
+            MouseUp(window, view, dropPoint);
+            window.UpdateLayout();
+
+            Assert.True(view.IsDropHighlightVisible);
+            Assert.True(view.DropHighlight.IsVisible);
+            Assert.Contains("drop-highlight", view.DropHighlight.Classes);
+            var moved = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var movedView = view.Surface.FindBlockView(moved);
+            Assert.NotNull(movedView);
+            var highlightRect = BlockOverlayTestSupport.ControlRectInView(view, view.DropHighlight);
+            var movedRect = BlockOverlayTestSupport.ControlRectInView(view, movedView!);
+            Assert.Equal(movedRect.Left, highlightRect.Left, precision: 1);
+            Assert.Equal(movedRect.Top, highlightRect.Top, precision: 1);
+            Assert.Equal(movedRect.Width, highlightRect.Width, precision: 1);
+            Assert.Equal(movedRect.Height, highlightRect.Height, precision: 1);
+            Assert.False(view.DropHighlight.IsHitTestVisible);
         }
         finally
         {

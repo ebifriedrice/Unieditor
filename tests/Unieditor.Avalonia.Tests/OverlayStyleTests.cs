@@ -156,6 +156,8 @@ public sealed class OverlayStyleTests
             Assert.Equal(20d, elements.IconTile.Height);
             Assert.Equal(new CornerRadius(4), elements.IconTile.CornerRadius);
             Assert.NotNull(elements.IconTile.Background);
+            Assert.Equal(0, ColorOf(elements.IconTile.Background).A);
+            Assert.Equal(Color.Parse("#FF5F5D58"), ColorOf(elements.MenuIcon.Foreground));
             Assert.Equal(20d, elements.MenuIcon.Size);
             Assert.Equal("plus", elements.MenuIcon.ResolvedLucideIconName);
             Assert.NotNull(elements.MenuIcon.ResolvedGeometry);
@@ -178,7 +180,7 @@ public sealed class OverlayStyleTests
             Assert.Equal(24d, elements.Gutter.Height);
             Assert.Equal(24d, elements.Gutter.Bounds.Width);
             Assert.Equal(24d, elements.Gutter.Bounds.Height);
-            Assert.Equal(new CornerRadius(4), elements.Gutter.CornerRadius);
+            Assert.Equal(new CornerRadius(6), elements.Gutter.CornerRadius);
         }
         finally
         {
@@ -196,6 +198,7 @@ public sealed class OverlayStyleTests
         var hoverColor = Color.Parse("#FF202122");
         var selectedColor = Color.Parse("#FF303132");
         var iconBackgroundColor = Color.Parse("#FF404142");
+        var iconColor = Color.Parse("#FF515253");
         var footerColor = Color.Parse("#FF505152");
         var sectionHeaderColor = Color.Parse("#FF606162");
         var rowBackgroundColor = Color.Parse("#00000000");
@@ -213,6 +216,7 @@ public sealed class OverlayStyleTests
             ["UnieditorOverlayHoverBrush"] = new SolidColorBrush(hoverColor),
             ["UnieditorOverlaySelectedBrush"] = new SolidColorBrush(selectedColor),
             ["UnieditorOverlayIconBackgroundBrush"] = new SolidColorBrush(iconBackgroundColor),
+            ["UnieditorOverlayIconBrush"] = new SolidColorBrush(iconColor),
             ["UnieditorOverlayFooterTextBrush"] = new SolidColorBrush(footerColor),
             ["UnieditorOverlaySectionHeaderBrush"] = new SolidColorBrush(sectionHeaderColor),
             ["UnieditorOverlayRowBackgroundBrush"] = new SolidColorBrush(rowBackgroundColor),
@@ -268,8 +272,8 @@ public sealed class OverlayStyleTests
             Assert.Equal(22d, elements.IconTile.Bounds.Width);
             Assert.Equal(22d, elements.IconTile.Bounds.Height);
             Assert.Equal(new CornerRadius(5), elements.IconTile.CornerRadius);
-            Assert.Equal(iconBackgroundColor, ColorOf(elements.IconTile.Background));
-            Assert.Equal(textColor, ColorOf(elements.MenuIcon.Foreground));
+            Assert.Equal(rowBackgroundColor, ColorOf(elements.IconTile.Background));
+            Assert.Equal(iconColor, ColorOf(elements.MenuIcon.Foreground));
             Assert.Equal(21d, elements.MenuIcon.Size);
             Assert.Equal(21d, elements.MenuIcon.Bounds.Width);
             Assert.Equal(21d, elements.MenuIcon.Bounds.Height);

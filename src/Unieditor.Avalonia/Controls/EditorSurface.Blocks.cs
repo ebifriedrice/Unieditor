@@ -31,6 +31,46 @@ public partial class EditorSurface
     }
 
     /// <summary>
+    /// Returns the realized bounds of the first text line belonging to <paramref name="block"/>
+    /// (its own line for text blocks, or the first descendant line for containers such as
+    /// tables). The top edge excludes heading/list wrapper spacing so gutter handles can align
+    /// with the first text line like Notion. Blocks without any realized text line return false.
+    /// </summary>
+    public bool TryGetBlockFirstLineBounds(BlockViewModel block, out Rect boundsInSurface)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        EnsureLayoutPass();
+        boundsInSurface = default;
+        var found = false;
+        foreach (var (line, candidate) in EnumerateRealizedLines())
+        {
+            if (candidate.Path != block.Path && !block.Path.IsAncestorOf(candidate.Path))
+            {
+                continue;
+            }
+
+            if (!line.IsEffectivelyVisible ||
+                line.Bounds.Width <= 0d ||
+                line.Bounds.Height <= 0d ||
+                !TryTransformRect(new Rect(line.Bounds.Size), line, out var candidateBounds))
+            {
+                continue;
+            }
+
+            if (!found ||
+                candidateBounds.Top < boundsInSurface.Top - 0.5d ||
+                (Math.Abs(candidateBounds.Top - boundsInSurface.Top) <= 0.5d &&
+                 candidateBounds.Left < boundsInSurface.Left))
+            {
+                boundsInSurface = candidateBounds;
+                found = true;
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>
     /// Returns the innermost handle-eligible block under <paramref name="pointInSurface"/>.
     /// Nested child blocks have greater depth and win over their parents; structural column
     /// containers are skipped so their child blocks answer for the pointer instead. Returns

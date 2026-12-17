@@ -28,7 +28,7 @@ public sealed class TooltipHint : TemplatedControl
 
     public static string GutterDragSecondary => $"Click or {MenuShortcutLabel} to open menu";
 
-    public static string GutterContentEditableOffPrimary => "Contenteditable: off";
+    public static string GutterContentEditableOffPrimary => "Editable: off";
 
     public static string GutterContentEditableOffSecondary => $"Click or {MenuShortcutLabel} to open menu";
 

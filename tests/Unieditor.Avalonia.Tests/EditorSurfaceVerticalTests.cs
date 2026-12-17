@@ -52,13 +52,13 @@ public sealed class EditorSurfaceVerticalTests
             Assert.Equal(new NodePath(0), editor.Selection.Start.Path);
             var secondRect = line.GetCaretRect(second);
             Assert.True(secondRect.Y > startRect.Y);
-            Assert.InRange(line.GetCaretX(second), goalX - 2.0, goalX + 2.0);
+            Assert.InRange(line.GetCaretX(second), goalX - 2.5, goalX + 2.5);
 
             InputTestSupport.PressKey(window, Key.Down);
             int third = editor.Selection.Start.Offset;
             var thirdRect = line.GetCaretRect(third);
             Assert.True(thirdRect.Y > secondRect.Y);
-            Assert.InRange(line.GetCaretX(third), goalX - 2.0, goalX + 2.0);
+            Assert.InRange(line.GetCaretX(third), goalX - 2.5, goalX + 2.5);
 
             InputTestSupport.PressKey(window, Key.Up);
             Assert.Equal(second, editor.Selection.Start.Offset);

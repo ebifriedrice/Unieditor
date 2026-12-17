@@ -12,7 +12,7 @@
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
   </ItemGroup>
   <ItemGroup>
-    <AvaloniaResource Include="Assets/Fonts/NotoColorEmoji.ttf" />
+    <AvaloniaResource Include="Assets/Fonts/*.ttf" />
     <AvaloniaResource Include="Assets/Lucide/*.svg" />
   </ItemGroup>
   <ItemGroup>

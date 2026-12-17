@@ -219,6 +219,12 @@
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorFileUploadCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorFileUploadPadding}" />
     <Setter Property="MinHeight" Value="{DynamicResource UnieditorFileUploadMinHeight}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.08" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.08" />
+      </Transitions>
+    </Setter>
   </Style>
   <Style Selector="Border.file-upload-surface:pointerover">
     <Setter Property="Background" Value="{DynamicResource UnieditorFileUploadHoverBackgroundBrush}" />

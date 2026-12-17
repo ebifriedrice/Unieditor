@@ -135,7 +135,7 @@ public sealed class GutterPlusMenuTests
     public void PlusMenuStaysVisibleWhenPointerMovesOverMenuAndClampsAtEdges()
     {
         var lines = new[] { "alpha", "bravo", "charlie", "delta", "echo" };
-        var (window, view, editor) = BlockOverlayTestSupport.ShowView(lines, width: 800, height: 420);
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(lines, width: 920, height: 420);
         try
         {
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[3]);

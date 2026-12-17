@@ -583,7 +583,7 @@ public sealed class SelectionToolbarViewTests
                 linkInput.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_BorderElement");
             Assert.Equal(Color.Parse("#FFF9F8F7"), BrushColor(inputBorder.Background));
-            Assert.Equal(Color.Parse("#FFE6E5E3"), BrushColor(inputBorder.BorderBrush));
+            Assert.Equal(Color.Parse("#FF2383E2"), BrushColor(inputBorder.BorderBrush));
             Assert.Equal(1d, inputBorder.BorderThickness.Top, precision: 1);
         }
         finally

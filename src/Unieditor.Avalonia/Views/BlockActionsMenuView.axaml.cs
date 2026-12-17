@@ -669,7 +669,7 @@ public partial class BlockActionsMenuView : UserControl
         {
             Kind = ActionKind.ToggleContentEditable,
             Key = "contenteditable",
-            Label = "Contenteditable",
+            Label = "Editable",
             Description = editable
                 ? "Currently editable. Click to make this block non-editable."
                 : "Currently non-editable. Click to make this block editable.",

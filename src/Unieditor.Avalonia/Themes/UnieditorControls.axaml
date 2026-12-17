@@ -62,8 +62,7 @@
                     <StackPanel Classes="page-layout">
                       <views:PageHeaderView x:Name="PART_PageHeader" />
                       <Border x:Name="PART_PageBlocks"
-                              Classes="page-blocks"
-                              Padding="{DynamicResource UnieditorEditorPadding}">
+                              Classes="page-blocks">
                         <controls:BlockListView x:Name="PART_BlockList" />
                       </Border>
                     </StackPanel>
@@ -107,5 +106,20 @@
   </Style>
   <Style Selector="Border.page-column.full-width.full-width-compact">
     <Setter Property="Margin" Value="{DynamicResource UnieditorPageFullWidthCompactMargin}" />
+  </Style>
+  <Style Selector="Border.page-blocks">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorEditorPadding}" />
+  </Style>
+  <Style Selector="Border.page-column.compact Border.page-blocks">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorEditorCompactPadding}" />
+  </Style>
+  <Style Selector="ScrollBar /template/ Thumb">
+    <Setter Property="Background" Value="{DynamicResource UnieditorScrollbarThumbBrush}" />
+  </Style>
+  <Style Selector="ScrollBar /template/ Thumb:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorScrollbarThumbHoverBrush}" />
+  </Style>
+  <Style Selector="ScrollBar /template/ Thumb:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorScrollbarThumbPressedBrush}" />
   </Style>
 </Styles>

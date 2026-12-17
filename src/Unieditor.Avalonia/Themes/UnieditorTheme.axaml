@@ -152,7 +152,7 @@
       <SolidColorBrush x:Key="UnieditorToolbarHoverBackgroundBrush" Color="#14FFFFFF" />
       <SolidColorBrush x:Key="UnieditorToolbarActiveBackgroundBrush" Color="#332383E2" />
       <SolidColorBrush x:Key="UnieditorToolbarActiveForegroundBrush" Color="#FF8AB4F8" />
-      <SolidColorBrush x:Key="UnieditorToolbarSeparatorBrush" Color="#FF3D3C3A" />
+      <SolidColorBrush x:Key="UnieditorToolbarSeparatorBrush" Color="#FF454443" />
       <SolidColorBrush x:Key="UnieditorToolbarErrorBrush" Color="#FFFF8A80" />
       <SolidColorBrush x:Key="UnieditorToolbarDisabledForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorToolbarButtonBackgroundBrush" Color="#00000000" />
@@ -199,26 +199,48 @@
       </LinearGradientBrush>
       <SolidColorBrush x:Key="UnieditorPageControlsForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorPageControlHoverBackgroundBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorPageControlBackdropBrush" Color="#D9FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorPageControlPressedBackgroundBrush" Color="#2937352F" />
+      <SolidColorBrush x:Key="UnieditorPageControlHoverForegroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorGutterHoverForegroundBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorGutterPressedBackgroundBrush" Color="#2937352F" />
       <SolidColorBrush x:Key="UnieditorContentEditableOffBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorContentEditableOffBackgroundBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
       <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
-      <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#EBF9F8F7" />
+      <Color x:Key="ScrollBarThumbBackgroundColor">#40000000</Color>
+      <Color x:Key="ScrollBarPanningThumbBackgroundColor">#40000000</Color>
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#66000000" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#99000000" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbBrush" Color="#40000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbHoverBrush" Color="#66000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbPressedBrush" Color="#99000000" />
+      <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#D9F9F8F7" />
       <SolidColorBrush x:Key="UnieditorDragGhostBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorDragGhostTextBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorDragGhostMutedTextBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorDropHighlightBrush" Color="#242383E2" />
+      <SolidColorBrush x:Key="UnieditorDropHighlightBorderBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorOverlayBorderBrush" Color="#FFE6E5E3" />
       <BoxShadows x:Key="UnieditorOverlayShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
+      <BoxShadows x:Key="UnieditorDragGhostShadow">0 8 20 -4 #33191919, 0 2 6 0 #1F191919, 0 0 0 1 #122A1C00</BoxShadows>
+      <BoxShadows x:Key="UnieditorFocusRingShadow">0 0 0 2 #552383E2</BoxShadows>
       <SolidColorBrush x:Key="UnieditorOverlayTextBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorOverlayMutedTextBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorOverlayHoverBrush" Color="#0F37352F" />
       <SolidColorBrush x:Key="UnieditorOverlaySelectedBrush" Color="#1A37352F" />
       <SolidColorBrush x:Key="UnieditorOverlayIconBackgroundBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorOverlayIconBrush" Color="#FF5F5D58" />
       <SolidColorBrush x:Key="UnieditorOverlayFooterTextBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorOverlaySectionHeaderBrush" Color="#FFA19E99" />
       <SolidColorBrush x:Key="UnieditorMobileToolbarBackgroundBrush" Color="#FFFFFFFF" />
@@ -416,7 +438,7 @@
       <SolidColorBrush x:Key="UnieditorToolbarHoverBackgroundBrush" Color="#14FFFFFF" />
       <SolidColorBrush x:Key="UnieditorToolbarActiveBackgroundBrush" Color="#332383E2" />
       <SolidColorBrush x:Key="UnieditorToolbarActiveForegroundBrush" Color="#FF8AB4F8" />
-      <SolidColorBrush x:Key="UnieditorToolbarSeparatorBrush" Color="#FF3D3C3A" />
+      <SolidColorBrush x:Key="UnieditorToolbarSeparatorBrush" Color="#FF454443" />
       <SolidColorBrush x:Key="UnieditorToolbarErrorBrush" Color="#FFFF8A80" />
       <SolidColorBrush x:Key="UnieditorToolbarDisabledForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorToolbarButtonBackgroundBrush" Color="#00000000" />
@@ -463,26 +485,48 @@
       </LinearGradientBrush>
       <SolidColorBrush x:Key="UnieditorPageControlsForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorPageControlHoverBackgroundBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorPageControlBackdropBrush" Color="#D9FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorPageControlPressedBackgroundBrush" Color="#2937352F" />
+      <SolidColorBrush x:Key="UnieditorPageControlHoverForegroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorGutterHoverForegroundBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorGutterPressedBackgroundBrush" Color="#2937352F" />
       <SolidColorBrush x:Key="UnieditorContentEditableOffBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorContentEditableOffBackgroundBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
       <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
-      <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#EBF9F8F7" />
+      <Color x:Key="ScrollBarThumbBackgroundColor">#40000000</Color>
+      <Color x:Key="ScrollBarPanningThumbBackgroundColor">#40000000</Color>
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#66000000" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#99000000" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbBrush" Color="#40000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbHoverBrush" Color="#66000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbPressedBrush" Color="#99000000" />
+      <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#D9F9F8F7" />
       <SolidColorBrush x:Key="UnieditorDragGhostBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorDragGhostTextBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorDragGhostMutedTextBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorDropHighlightBrush" Color="#242383E2" />
+      <SolidColorBrush x:Key="UnieditorDropHighlightBorderBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorOverlayBorderBrush" Color="#FFE6E5E3" />
       <BoxShadows x:Key="UnieditorOverlayShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
+      <BoxShadows x:Key="UnieditorDragGhostShadow">0 8 20 -4 #33191919, 0 2 6 0 #1F191919, 0 0 0 1 #122A1C00</BoxShadows>
+      <BoxShadows x:Key="UnieditorFocusRingShadow">0 0 0 2 #552383E2</BoxShadows>
       <SolidColorBrush x:Key="UnieditorOverlayTextBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorOverlayMutedTextBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorOverlayHoverBrush" Color="#0F37352F" />
       <SolidColorBrush x:Key="UnieditorOverlaySelectedBrush" Color="#1A37352F" />
       <SolidColorBrush x:Key="UnieditorOverlayIconBackgroundBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorOverlayIconBrush" Color="#FF5F5D58" />
       <SolidColorBrush x:Key="UnieditorOverlayFooterTextBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorOverlaySectionHeaderBrush" Color="#FFA19E99" />
       <SolidColorBrush x:Key="UnieditorMobileToolbarBackgroundBrush" Color="#FFFFFFFF" />
@@ -612,7 +656,7 @@
       <SolidColorBrush x:Key="UnieditorBlockMarkerBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#00000000" />
-      <SolidColorBrush x:Key="UnieditorCalloutBackgroundBrush" Color="#FF202020" />
+      <SolidColorBrush x:Key="UnieditorCalloutBackgroundBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FF2E2E2D" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorColumnSplitterBrush" Color="#FF4A4947" />
@@ -680,7 +724,7 @@
       <SolidColorBrush x:Key="UnieditorToolbarHoverBackgroundBrush" Color="#14FFFFFF" />
       <SolidColorBrush x:Key="UnieditorToolbarActiveBackgroundBrush" Color="#408AB4F8" />
       <SolidColorBrush x:Key="UnieditorToolbarActiveForegroundBrush" Color="#FF8AB4F8" />
-      <SolidColorBrush x:Key="UnieditorToolbarSeparatorBrush" Color="#FF383836" />
+      <SolidColorBrush x:Key="UnieditorToolbarSeparatorBrush" Color="#FF454443" />
       <SolidColorBrush x:Key="UnieditorToolbarErrorBrush" Color="#FFFF8A80" />
       <SolidColorBrush x:Key="UnieditorToolbarDisabledForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorToolbarButtonBackgroundBrush" Color="#00000000" />
@@ -725,26 +769,48 @@
       </LinearGradientBrush>
       <SolidColorBrush x:Key="UnieditorPageControlsForegroundBrush" Color="#FFADA9A3" />
       <SolidColorBrush x:Key="UnieditorPageControlHoverBackgroundBrush" Color="#0EFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorPageControlBackdropBrush" Color="#D9252525" />
+      <SolidColorBrush x:Key="UnieditorPageControlPressedBackgroundBrush" Color="#1AFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorPageControlHoverForegroundBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FFADA9A3" />
       <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0EFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorGutterHoverForegroundBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorGutterPressedBackgroundBrush" Color="#1AFFFFFF" />
       <SolidColorBrush x:Key="UnieditorContentEditableOffBrush" Color="#FFADA9A3" />
       <SolidColorBrush x:Key="UnieditorContentEditableOffBackgroundBrush" Color="#FF2B2B2A" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
       <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
-      <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#EB252525" />
+      <Color x:Key="ScrollBarThumbBackgroundColor">#40FFFFFF</Color>
+      <Color x:Key="ScrollBarPanningThumbBackgroundColor">#40FFFFFF</Color>
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#66FFFFFF" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#80FFFFFF" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbBrush" Color="#40FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbHoverBrush" Color="#66FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbPressedBrush" Color="#80FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#D9252525" />
       <SolidColorBrush x:Key="UnieditorDragGhostBorderBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorDragGhostTextBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorDragGhostMutedTextBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorDropHighlightBrush" Color="#248AB4F8" />
+      <SolidColorBrush x:Key="UnieditorDropHighlightBorderBrush" Color="#FF5C9EE6" />
       <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FF252525" />
       <SolidColorBrush x:Key="UnieditorOverlayBorderBrush" Color="#FF383836" />
       <BoxShadows x:Key="UnieditorOverlayShadow">0 0 0 1 #FF383836, 0 14 28 -6 #33191919, 0 2 4 -1 #1E191919</BoxShadows>
+      <BoxShadows x:Key="UnieditorDragGhostShadow">0 0 0 1 #FF383836, 0 12 28 -6 #66191919, 0 3 8 -2 #33191919</BoxShadows>
+      <BoxShadows x:Key="UnieditorFocusRingShadow">0 0 0 2 #668AB4F8</BoxShadows>
       <SolidColorBrush x:Key="UnieditorOverlayTextBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorOverlayMutedTextBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorOverlayHoverBrush" Color="#0EFFFFFF" />
       <SolidColorBrush x:Key="UnieditorOverlaySelectedBrush" Color="#1AFFFFFF" />
       <SolidColorBrush x:Key="UnieditorOverlayIconBackgroundBrush" Color="#FF2E2E2D" />
+      <SolidColorBrush x:Key="UnieditorOverlayIconBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorOverlayFooterTextBrush" Color="#FFADA9A3" />
       <SolidColorBrush x:Key="UnieditorOverlaySectionHeaderBrush" Color="#FFADA9A3" />
       <SolidColorBrush x:Key="UnieditorMobileToolbarBackgroundBrush" Color="#FF202020" />
@@ -828,9 +894,9 @@
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
-  <FontFamily x:Key="UnieditorFontFamily">Inter, $Default</FontFamily>
+  <FontFamily x:Key="UnieditorFontFamily">avares://Unieditor.Avalonia/Assets/Fonts#Inter, $Default</FontFamily>
   <FontFamily x:Key="UnieditorEmojiFontFamily">avares://Unieditor.Avalonia/Assets/Fonts/NotoColorEmoji.ttf#Noto Color Emoji, $Default</FontFamily>
-  <FontFamily x:Key="UnieditorCodeFontFamily">JetBrains Mono, Cascadia Mono, Consolas, $Default</FontFamily>
+  <FontFamily x:Key="UnieditorCodeFontFamily">JetBrains Mono, Cascadia Mono, Consolas, Noto Sans Mono, DejaVu Sans Mono, $Default</FontFamily>
 
   <x:Double x:Key="UnieditorBodyFontSize">16</x:Double>
   <x:Double x:Key="UnieditorBodyLineHeight">24</x:Double>
@@ -879,6 +945,7 @@
   <x:Double x:Key="UnieditorDividerThickness">1</x:Double>
   <x:Double x:Key="UnieditorPageMaxWidth">720</x:Double>
   <x:Double x:Key="UnieditorPageFullWidthBreakpoint">960</x:Double>
+  <x:Double x:Key="UnieditorPageCompactBreakpoint">640</x:Double>
   <Thickness x:Key="UnieditorPageFullWidthMargin">96,0,96,0</Thickness>
   <Thickness x:Key="UnieditorPageFullWidthCompactMargin">24,0,24,0</Thickness>
   <Thickness x:Key="UnieditorBlockPadding">6</Thickness>
@@ -886,15 +953,17 @@
   <Thickness x:Key="UnieditorMarkerMargin">2,0,0,0</Thickness>
   <x:Double x:Key="UnieditorMarkerWidth">24</x:Double>
   <Thickness x:Key="UnieditorQuoteBorderThickness">3,0,0,0</Thickness>
-  <Thickness x:Key="UnieditorQuotePadding">14,6,14,6</Thickness>
+  <Thickness x:Key="UnieditorQuoteBlockPadding">8</Thickness>
+  <Thickness x:Key="UnieditorQuotePadding">0,0,14,0</Thickness>
   <Thickness x:Key="UnieditorCodeBlockPadding">22,24</Thickness>
+  <Thickness x:Key="UnieditorCodeBlockWrapperPadding">8</Thickness>
   <CornerRadius x:Key="UnieditorCodeBlockCornerRadius">10</CornerRadius>
-  <Thickness x:Key="UnieditorCodeBlockBorderThickness">1</Thickness>
-  <Thickness x:Key="UnieditorCodeLanguagePadding">8,4</Thickness>
+  <Thickness x:Key="UnieditorCodeBlockBorderThickness">0</Thickness>
+  <Thickness x:Key="UnieditorCodeLanguagePadding">8,3</Thickness>
   <CornerRadius x:Key="UnieditorCodeLanguageCornerRadius">6</CornerRadius>
   <x:Double x:Key="UnieditorCodeLanguageFontSize">12</x:Double>
   <x:Double x:Key="UnieditorCodeLanguageLineHeight">16</x:Double>
-  <Thickness x:Key="UnieditorCodeLanguageMargin">0,0,0,4</Thickness>
+  <Thickness x:Key="UnieditorCodeLanguageMargin">0,-24,0,0</Thickness>
   <x:Double x:Key="UnieditorCodeLanguageChevronSize">12</x:Double>
   <x:Double x:Key="UnieditorCodeLanguagePickerWidth">220</x:Double>
   <x:Double x:Key="UnieditorCodeLanguagePickerMaxHeight">320</x:Double>
@@ -906,10 +975,13 @@
   <x:Double x:Key="UnieditorCodeLanguageOptionFontSize">13</x:Double>
   <x:Double x:Key="UnieditorCodeLanguageCheckSize">14</x:Double>
   <Thickness x:Key="UnieditorMathBlockPadding">16,16</Thickness>
-  <Thickness x:Key="UnieditorMathBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorMathBorderThickness">0</Thickness>
+  <CornerRadius x:Key="UnieditorMathCornerRadius">10</CornerRadius>
   <Thickness x:Key="UnieditorMathInputPadding">8,6</Thickness>
-  <Thickness x:Key="UnieditorCalloutPadding">14,12</Thickness>
-  <Thickness x:Key="UnieditorCalloutBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorCalloutPadding">12</Thickness>
+  <Thickness x:Key="UnieditorCalloutBlockPadding">8</Thickness>
+  <Thickness x:Key="UnieditorCalloutBorderThickness">0</Thickness>
+  <CornerRadius x:Key="UnieditorCalloutCornerRadius">10</CornerRadius>
   <x:Double x:Key="UnieditorColumnGap">16</x:Double>
   <x:Double x:Key="UnieditorColumnBreakpoint">520</x:Double>
   <x:Double x:Key="UnieditorColumnMinWidth">96</x:Double>
@@ -920,7 +992,8 @@
   <x:Double x:Key="UnieditorTableSplitterThickness">3</x:Double>
   <CornerRadius x:Key="UnieditorTableCornerRadius">6</CornerRadius>
   <Thickness x:Key="UnieditorTableBorderThickness">1</Thickness>
-  <Thickness x:Key="UnieditorTableBlockPadding">8,12,0,8</Thickness>
+  <Thickness x:Key="UnieditorTableBlockWrapperPadding">0</Thickness>
+  <Thickness x:Key="UnieditorTableBlockPadding">8,12,8,8</Thickness>
   <Thickness x:Key="UnieditorTableBlockMobilePadding">26,46,6,12</Thickness>
   <x:Double x:Key="UnieditorTableDefaultColumnWidth">220</x:Double>
   <x:Double x:Key="UnieditorTableHandleWidth">16</x:Double>
@@ -993,7 +1066,7 @@
   <x:Double x:Key="UnieditorTableSheetDividerHeight">1</x:Double>
   <Thickness x:Key="UnieditorTableSheetDividerMargin">0,6</Thickness>
   <Thickness x:Key="UnieditorTableCellPadding">0</Thickness>
-  <Thickness x:Key="UnieditorTableCellBlockPadding">6,8</Thickness>
+  <Thickness x:Key="UnieditorTableCellBlockPadding">8,8</Thickness>
   <x:Double x:Key="UnieditorTableCellFontSize">14</x:Double>
   <x:Double x:Key="UnieditorTableCellLineHeight">20</x:Double>
   <Thickness x:Key="UnieditorTableCellBorderThickness">2</Thickness>
@@ -1008,10 +1081,11 @@
   <Thickness x:Key="UnieditorTableOptionsRowPadding">10,6</Thickness>
   <Thickness x:Key="UnieditorTableOptionsDividerMargin">4,4</Thickness>
   <Thickness x:Key="UnieditorDividerMargin">0,4</Thickness>
-  <Thickness x:Key="UnieditorEditorPadding">24,16,24,80</Thickness>
+  <Thickness x:Key="UnieditorEditorPadding">0,16,0,80</Thickness>
+  <Thickness x:Key="UnieditorEditorCompactPadding">18,16,18,80</Thickness>
   <Thickness x:Key="UnieditorLinkCardPadding">12</Thickness>
   <Thickness x:Key="UnieditorLinkCardBorderThickness">1</Thickness>
-  <CornerRadius x:Key="UnieditorLinkCardCornerRadius">8</CornerRadius>
+  <CornerRadius x:Key="UnieditorLinkCardCornerRadius">10</CornerRadius>
   <CornerRadius x:Key="UnieditorLinkCardThumbnailCornerRadius">6</CornerRadius>
   <CornerRadius x:Key="UnieditorLinkCardBadgeCornerRadius">4</CornerRadius>
   <Thickness x:Key="UnieditorLinkCardBadgePadding">6,2</Thickness>
@@ -1024,12 +1098,15 @@
   <x:Double x:Key="UnieditorPageCoverHeight">180</x:Double>
   <x:Double x:Key="UnieditorPageIconSize">64</x:Double>
   <Thickness x:Key="UnieditorPageHeaderPadding">0</Thickness>
-  <Thickness x:Key="UnieditorPageHeaderContentPadding">30,32,30,0</Thickness>
-  <Thickness x:Key="UnieditorPageHeaderCoveredContentPadding">30,16,30,0</Thickness>
-  <Thickness x:Key="UnieditorPageHeaderControlsMargin">0,4,12,0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderContentPadding">8,32,8,0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderCoveredContentPadding">8,16,8,0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderCompactContentPadding">24,24,24,0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderCompactCoveredContentPadding">24,16,24,0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderControlsMargin">0,10,12,0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderCompactControlsMargin">0,8,8,4</Thickness>
   <Thickness x:Key="UnieditorPageIconCoverMargin">0,-48,0,0</Thickness>
   <CornerRadius x:Key="UnieditorPageCoverCornerRadius">10,10,0,0</CornerRadius>
-  <x:Double x:Key="UnieditorPageHeaderContentSpacing">8</x:Double>
+  <x:Double x:Key="UnieditorPageHeaderContentSpacing">16</x:Double>
   <x:Double x:Key="UnieditorPageControlsSpacing">6</x:Double>
   <Thickness x:Key="UnieditorPageControlPadding">8,0</Thickness>
   <x:Double x:Key="UnieditorPageControlSpacing">6</x:Double>
@@ -1067,6 +1144,7 @@
   <x:Double x:Key="UnieditorCoverCheckIconSize">12</x:Double>
   <x:Double x:Key="UnieditorGutterButtonSize">24</x:Double>
   <x:Double x:Key="UnieditorGutterIconSize">16</x:Double>
+  <CornerRadius x:Key="UnieditorOverlayGutterCornerRadius">6</CornerRadius>
   <x:Double x:Key="UnieditorDropIndicatorThickness">2</x:Double>
   <CornerRadius x:Key="UnieditorTooltipCornerRadius">6</CornerRadius>
   <Thickness x:Key="UnieditorTooltipBorderThickness">1</Thickness>
@@ -1078,12 +1156,19 @@
   <x:Double x:Key="UnieditorTooltipOffset">6</x:Double>
   <BoxShadows x:Key="UnieditorTooltipShadow">0 2 6 0 #33191919</BoxShadows>
   <x:Double x:Key="UnieditorDragGhostIconSize">16</x:Double>
+  <x:Double x:Key="UnieditorDragGhostGripSize">14</x:Double>
+  <x:Double x:Key="UnieditorDragGhostContentMaxWidth">300</x:Double>
   <x:Double x:Key="UnieditorDragGhostSpacing">8</x:Double>
   <Thickness x:Key="UnieditorDragGhostPadding">10,8</Thickness>
   <CornerRadius x:Key="UnieditorDragGhostCornerRadius">8</CornerRadius>
+  <CornerRadius x:Key="UnieditorDropHighlightCornerRadius">6</CornerRadius>
+  <Thickness x:Key="UnieditorDropHighlightBorderThickness">1.5</Thickness>
   <x:Double x:Key="UnieditorOverlayIconSize">20</x:Double>
   <x:Double x:Key="UnieditorOverlayCheckIconSize">16</x:Double>
   <x:Double x:Key="UnieditorOverlayRowHeight">32</x:Double>
+  <x:Double x:Key="UnieditorOverlayRowSpacing">1</x:Double>
+  <x:Double x:Key="UnieditorOverlayLabelLineHeight">16.8</x:Double>
+  <x:Double x:Key="UnieditorOverlayHintLineHeight">14.4</x:Double>
   <CornerRadius x:Key="UnieditorOverlayRadius">10</CornerRadius>
   <x:Double x:Key="UnieditorToolbarHeight">36</x:Double>
   <x:Double x:Key="UnieditorToolbarIconSize">18</x:Double>

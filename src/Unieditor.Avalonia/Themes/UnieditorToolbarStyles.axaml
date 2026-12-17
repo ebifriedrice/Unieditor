@@ -166,6 +166,9 @@
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorToolbarBorderThickness}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorToolbarButtonCornerRadius}" />
   </Style>
+  <Style Selector="TextBox.toolbar-link-input:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
   <Style Selector="TextBox.toolbar-link-input">
     <Setter Property="Cursor" Value="{controls:EditorCursor IBeam}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />

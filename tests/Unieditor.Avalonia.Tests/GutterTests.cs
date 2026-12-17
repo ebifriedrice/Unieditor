@@ -21,7 +21,7 @@ public sealed class GutterTests
 {
     private static (Window Window, UnieditorView View, EditorViewModel Editor) ShowView(
         string[]? lines = null,
-        double width = 800,
+        double width = 920,
         double height = 600,
         ResourceDictionary? overrides = null,
         Func<DateTime>? clock = null)
@@ -45,6 +45,20 @@ public sealed class GutterTests
     private static Rect BlockRectInView(UnieditorView view, BlockViewModel block)
     {
         Assert.True(view.Surface.TryGetBlockBounds(block, out var inSurface));
+        var topLeft = view.Surface.TranslatePoint(inSurface.TopLeft, view);
+        var bottomRight = view.Surface.TranslatePoint(inSurface.BottomRight, view);
+        Assert.NotNull(topLeft);
+        Assert.NotNull(bottomRight);
+        return new Rect(
+            Math.Min(topLeft.Value.X, bottomRight.Value.X),
+            Math.Min(topLeft.Value.Y, bottomRight.Value.Y),
+            Math.Abs(bottomRight.Value.X - topLeft.Value.X),
+            Math.Abs(bottomRight.Value.Y - topLeft.Value.Y));
+    }
+
+    private static Rect FirstLineRectInView(UnieditorView view, BlockViewModel block)
+    {
+        Assert.True(view.Surface.TryGetBlockFirstLineBounds(block, out var inSurface));
         var topLeft = view.Surface.TranslatePoint(inSurface.TopLeft, view);
         var bottomRight = view.Surface.TranslatePoint(inSurface.BottomRight, view);
         Assert.NotNull(topLeft);
@@ -119,7 +133,7 @@ public sealed class GutterTests
             Assert.Equal(blockRect.Left - 52d, plusRect.Left, precision: 1);
             Assert.Equal(blockRect.Left - 28d, dragRect.Left, precision: 1);
             Assert.InRange(Math.Abs(plusRect.Right - dragRect.Left), 0d, 0.5d);
-            Assert.Equal(blockRect.Top + 8d, plusRect.Top, precision: 1);
+            Assert.Equal(FirstLineRectInView(view, block).Top, plusRect.Top, precision: 1);
             Assert.InRange(Math.Abs(plusRect.Top - dragRect.Top), 0d, 0.5d);
 
             var plusHint = Assert.IsType<TooltipHint>(ToolTip.GetTip(view.GutterPlusButton));
@@ -180,7 +194,7 @@ public sealed class GutterTests
             var secondRect = BlockRectInView(view, second);
             Assert.NotEqual(firstRect.Top, secondRect.Top);
             Assert.Equal(secondRect.Left - 52d, ControlRectInView(view, view.GutterPlusButton).Left, precision: 1);
-            Assert.Equal(secondRect.Top + 8d, ControlRectInView(view, view.GutterPlusButton).Top, precision: 1);
+            Assert.Equal(FirstLineRectInView(view, second).Top, ControlRectInView(view, view.GutterPlusButton).Top, precision: 1);
 
             MoveMouse(window, view, BlockCenterInView(view, second));
             Assert.Same(second, view.GutterBlock);
@@ -211,7 +225,7 @@ public sealed class GutterTests
             lines[i] = $"row {i}";
         }
 
-        var (window, view, editor) = ShowView(lines, width: 800, height: 320);
+        var (window, view, editor) = ShowView(lines, width: 920, height: 320);
         try
         {
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
@@ -261,14 +275,16 @@ public sealed class GutterTests
 
         var foreground = Color.Parse("#FF123456");
         var hover = Color.Parse("#FF654321");
+        var hoverForeground = Color.Parse("#FFABCDEF");
         var overrides = new ResourceDictionary
         {
             ["UnieditorGutterForegroundBrush"] = new SolidColorBrush(foreground),
             ["UnieditorGutterHoverBackgroundBrush"] = new SolidColorBrush(hover),
+            ["UnieditorGutterHoverForegroundBrush"] = new SolidColorBrush(hoverForeground),
             ["UnieditorGutterButtonSize"] = 26d,
             ["UnieditorGutterIconSize"] = 18d,
         };
-        var (window, view, editor) = ShowView(lines, width: 800, height: 320, overrides: overrides);
+        var (window, view, editor) = ShowView(lines, width: 920, height: 320, overrides: overrides);
         try
         {
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
@@ -289,6 +305,9 @@ public sealed class GutterTests
             Assert.Equal(
                 hover,
                 Assert.IsAssignableFrom<ISolidColorBrush>(view.GutterPlusButton.Background).Color);
+            Assert.Equal(
+                hoverForeground,
+                Assert.IsAssignableFrom<ISolidColorBrush>(icon.Foreground).Color);
 
             var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
             var beforeTop = ControlRectInView(view, view.GutterPlusButton).Top;
@@ -305,7 +324,7 @@ public sealed class GutterTests
             if (view.IsGutterVisible)
             {
                 Assert.Equal(
-                    BlockRectInView(view, block).Top + 8d,
+                    FirstLineRectInView(view, block).Top,
                     ControlRectInView(view, view.GutterPlusButton).Top,
                     precision: 1);
             }
@@ -448,7 +467,7 @@ public sealed class GutterTests
             Assert.True(view.GutterPlusButton.IsVisible);
             var plusRect = ControlRectInView(view, view.GutterPlusButton);
             Assert.Equal(firstRect.Left - 52d, plusRect.Left, precision: 1);
-            Assert.Equal(firstRect.Top + 8d, plusRect.Top, precision: 1);
+            Assert.Equal(FirstLineRectInView(view, first).Top, plusRect.Top, precision: 1);
 
             var secondRect = BlockRectInView(view, second);
             MoveMouse(window, view, new Point(gutterX, secondRect.Top + secondRect.Height / 2d));
@@ -456,7 +475,7 @@ public sealed class GutterTests
             Assert.Same(second, view.GutterBlock);
             plusRect = ControlRectInView(view, view.GutterPlusButton);
             Assert.Equal(secondRect.Left - 52d, plusRect.Left, precision: 1);
-            Assert.Equal(secondRect.Top + 8d, plusRect.Top, precision: 1);
+            Assert.Equal(FirstLineRectInView(view, second).Top, plusRect.Top, precision: 1);
             Assert.Equal(24d, view.GutterPanel.Bounds.Height, precision: 1);
 
             var last = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[^1]);
@@ -555,7 +574,7 @@ public sealed class GutterTests
                 MoveMouse(window, view, point);
                 Assert.True(view.IsGutterVisible, $"Gutter hid for block {index}.");
                 Assert.Same(block, view.GutterBlock);
-                Assert.Equal(rect.Top + 8d, ControlRectInView(view, view.GutterPlusButton).Top, precision: 1);
+                Assert.Equal(FirstLineRectInView(view, block).Top, ControlRectInView(view, view.GutterPlusButton).Top, precision: 1);
             }
         }
         finally
@@ -602,7 +621,7 @@ public sealed class GutterTests
             lines[i] = $"row {i}";
         }
 
-        var (window, view, editor) = ShowView(lines, width: 800, height: 320);
+        var (window, view, editor) = ShowView(lines, width: 920, height: 320);
         try
         {
             var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
@@ -620,7 +639,7 @@ public sealed class GutterTests
             MoveMouse(window, view, new Point(gutterX, target.Rect.Top + target.Rect.Height / 2d));
             Assert.True(view.IsGutterVisible);
             Assert.Same(target.Block, view.GutterBlock);
-            Assert.Equal(target.Rect.Top + 8d, ControlRectInView(view, view.GutterPlusButton).Top, precision: 1);
+            Assert.Equal(FirstLineRectInView(view, target.Block).Top, ControlRectInView(view, view.GutterPlusButton).Top, precision: 1);
 
             var nextVisible = visibleBlocks[^1];
             MoveMouse(window, view, new Point(gutterX, nextVisible.Rect.Top + nextVisible.Rect.Height / 2d));
@@ -675,6 +694,98 @@ public sealed class GutterTests
         {
             narrowWindow.Close();
             narrowEditor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void GutterHandlesAlignToBlockTopAcrossBlockTypesFullWidthAndScroll()
+    {
+        var table = new Node(
+            BlockTypes.Table,
+            BlockTestSupport.Attrs(
+                (AttributeKeys.ColsLen, 1),
+                (AttributeKeys.RowsLen, 1),
+                (AttributeKeys.HeaderRow, true)),
+            children:
+            [
+                new Node(
+                    BlockTypes.TableCell,
+                    BlockTestSupport.Attrs(
+                        (AttributeKeys.RowPosition, 0),
+                        (AttributeKeys.ColPosition, 0)),
+                    children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "cell")]),
+            ]);
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(
+                BlockTypes.Heading,
+                "Heading two",
+                BlockTestSupport.Attrs((AttributeKeys.Level, 2))),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body paragraph"),
+            BlockTestSupport.TextBlock(BlockTypes.Callout, "callout note"),
+            BlockTestSupport.TextBlock(
+                BlockTypes.Code,
+                "var answer = 42;",
+                BlockTestSupport.Attrs((AttributeKeys.Language, "csharp"))),
+            BlockTestSupport.TextBlock(BlockTypes.BulletedList, "bullet item"),
+            BlockTestSupport.TextBlock(
+                BlockTypes.TodoList,
+                "todo item",
+                BlockTestSupport.Attrs((AttributeKeys.Checked, false))),
+            table);
+        var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 0);
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view, 1440, 1100);
+        try
+        {
+            window.UpdateLayout();
+            InputTestSupport.FocusSurface(view.Surface);
+            for (var index = 0; index < editor.Blocks.Count; index++)
+            {
+                var block = editor.Blocks[index];
+                var blockRect = BlockRectInView(view, block);
+                MoveMouse(window, view, BlockCenterInView(view, block));
+                Assert.True(view.IsGutterVisible, $"gutter hidden for block {index} ({block.Type})");
+                Assert.Same(block, view.GutterBlock);
+                var plusRect = ControlRectInView(view, view.GutterPlusButton);
+                var dragRect = ControlRectInView(view, view.GutterDragHandle);
+                Assert.Equal(blockRect.Left - 52d, plusRect.Left, precision: 1);
+                Assert.Equal(blockRect.Left - 28d, dragRect.Left, precision: 1);
+                var lineTop = FirstLineRectInView(view, block).Top;
+                Assert.Equal(lineTop, plusRect.Top, precision: 1);
+                Assert.Equal(lineTop, dragRect.Top, precision: 1);
+            }
+
+            Assert.True(editor.SetFullWidth(true));
+            window.UpdateLayout();
+            var heading = editor.Blocks[0];
+            var wideRect = BlockRectInView(view, heading);
+            MoveMouse(window, view, BlockCenterInView(view, heading));
+            Assert.True(view.IsGutterVisible);
+            Assert.Equal(
+                FirstLineRectInView(view, heading).Top,
+                ControlRectInView(view, view.GutterPlusButton).Top,
+                precision: 1);
+            Assert.Equal(wideRect.Left - 52d, ControlRectInView(view, view.GutterPlusButton).Left, precision: 1);
+
+            var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
+            scrollViewer.Offset = new Vector(0, 120);
+            window.UpdateLayout();
+            InputTestSupport.FocusSurface(view.Surface);
+            var scrolled = editor.Blocks
+                .Select(block => (block, rect: BlockRectInView(view, block)))
+                .First(pair => pair.rect.Top >= 0d && pair.rect.Bottom <= view.Bounds.Height);
+            var scrolledRect = scrolled.rect;
+            MoveMouse(window, view, new Point(scrolledRect.Left + 80d, scrolledRect.Top + scrolledRect.Height / 2d));
+            Assert.True(view.IsGutterVisible);
+            Assert.Equal(scrolled.block, view.GutterBlock);
+            var scrolledLineTop = FirstLineRectInView(view, scrolled.block).Top;
+            Assert.Equal(scrolledLineTop, ControlRectInView(view, view.GutterPlusButton).Top, precision: 1);
+            Assert.Equal(scrolledLineTop, ControlRectInView(view, view.GutterDragHandle).Top, precision: 1);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
         }
     }
 

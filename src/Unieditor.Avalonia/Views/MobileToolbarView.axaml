@@ -22,8 +22,8 @@
           <Border x:Name="PART_ContentEditableIndicator"
                   Classes="mobile-contenteditable-indicator"
                   IsVisible="{Binding !TargetBlockIsContentEditable}"
-                  ToolTip.Tip="Contenteditable: off"
-                  AutomationProperties.Name="Contenteditable: off">
+                  ToolTip.Tip="Editable: off"
+                  AutomationProperties.Name="Editable: off">
             <controls:Icon Classes="mobile-contenteditable-off-icon" IconKey="pencil-off" />
           </Border>
           <Button x:Name="PART_InsertButton"
