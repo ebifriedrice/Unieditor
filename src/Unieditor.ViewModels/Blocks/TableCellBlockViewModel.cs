@@ -55,6 +55,18 @@ public sealed class TableCellBlockViewModel : BlockViewModel
 
     public bool HasLegacyText => !string.IsNullOrEmpty(_legacyText);
 
+    /// <summary>Sets this cell's explicit contenteditable override through the guarded editor.</summary>
+    public bool SetContentEditable(bool contentEditable)
+    {
+        return Editor.SetTableCellContentEditable(Path, contentEditable);
+    }
+
+    /// <summary>Flips this cell's effective contenteditable state through the guarded editor.</summary>
+    public bool ToggleContentEditable()
+    {
+        return Editor.ToggleTableCellContentEditable(Path);
+    }
+
     protected override void OnNodeUpdated(Node node)
     {
         base.OnNodeUpdated(node);
