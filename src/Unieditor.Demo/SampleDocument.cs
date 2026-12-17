@@ -148,9 +148,9 @@ internal static class SampleDocument
                     (AttributeKeys.ColsLen, 3),
                     (AttributeKeys.RowsLen, 3),
                     (AttributeKeys.HeaderRow, true),
-                    (AttributeKeys.ColDefaultWidth, 160d),
+                    (AttributeKeys.ColDefaultWidth, 220d),
                     (AttributeKeys.RowDefaultHeight, 40d),
-                    (AttributeKeys.ColMinimumWidth, 40d)),
+                    (AttributeKeys.ColMinimumWidth, 120d)),
                 children:
                 [
                     TableCell(0, 0, "Feature"),
