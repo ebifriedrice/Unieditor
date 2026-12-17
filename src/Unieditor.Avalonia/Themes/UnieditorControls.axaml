@@ -52,7 +52,7 @@
                               HorizontalContentAlignment="Stretch"
                               VerticalContentAlignment="Top">
                   <Border x:Name="PART_Page"
-                          MaxWidth="{DynamicResource UnieditorPageMaxWidth}"
+                          Classes="page-column"
                           Padding="0"
                           HorizontalAlignment="Stretch">
                     <StackPanel Classes="page-layout">
@@ -94,4 +94,14 @@
       </ControlTheme>
     </ResourceDictionary>
   </Styles.Resources>
+  <Style Selector="Border.page-column">
+    <Setter Property="MaxWidth" Value="{DynamicResource UnieditorPageMaxWidth}" />
+  </Style>
+  <Style Selector="Border.page-column.full-width">
+    <Setter Property="MaxWidth" Value="Infinity" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageFullWidthMargin}" />
+  </Style>
+  <Style Selector="Border.page-column.full-width.full-width-compact">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageFullWidthCompactMargin}" />
+  </Style>
 </Styles>
