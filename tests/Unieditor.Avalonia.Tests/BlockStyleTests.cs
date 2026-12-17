@@ -267,6 +267,86 @@ public sealed class BlockStyleTests
     }
 
     [AvaloniaFact]
+    public void SpecialBlockWrapperPaddingsAndRhythmMatchNotion()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "intro"),
+            BlockTestSupport.TextBlock(
+                BlockTypes.Callout,
+                "note",
+                BlockTestSupport.Attrs((AttributeKeys.Icon, "💡"))),
+            BlockTestSupport.TextBlock(
+                BlockTypes.Heading,
+                "Heading",
+                BlockTestSupport.Attrs((AttributeKeys.Level, 2))),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "after"),
+            BlockTestSupport.TextBlock(BlockTypes.Quote, "quote"),
+            BlockTestSupport.TextBlock(
+                BlockTypes.Code,
+                "var x = 1;",
+                BlockTestSupport.Attrs((AttributeKeys.Language, "csharp"))));
+        var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 0);
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 900);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var paragraph = Assert.IsType<ParagraphBlockView>(surface.FindBlockView(editor.Blocks[0]));
+            var callout = Assert.IsType<CalloutBlockView>(surface.FindBlockView(editor.Blocks[1]));
+            var heading = Assert.IsType<HeadingBlockView>(surface.FindBlockView(editor.Blocks[2]));
+            var after = Assert.IsType<ParagraphBlockView>(surface.FindBlockView(editor.Blocks[3]));
+            var quote = Assert.IsType<QuoteBlockView>(surface.FindBlockView(editor.Blocks[4]));
+            var code = Assert.IsType<CodeBlockView>(surface.FindBlockView(editor.Blocks[5]));
+            Assert.Equal(new Thickness(8), callout.Padding);
+            Assert.Equal(new Thickness(8), quote.Padding);
+            Assert.Equal(new Thickness(8), code.Padding);
+            Assert.Equal(new Thickness(6), paragraph.Padding);
+            Assert.Equal(new Thickness(6), after.Padding);
+
+            var calloutCard = Assert.Single(
+                callout.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("callout"));
+            Assert.Equal(new Thickness(12), calloutCard.Padding);
+            var quoteChrome = Assert.Single(
+                quote.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("quote-chrome"));
+            Assert.Equal(new Thickness(0, 0, 14, 0), quoteChrome.Padding);
+            var codeCard = Assert.Single(
+                code.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("code-block"));
+            Assert.Equal(new Thickness(22, 24), codeCard.Padding);
+
+            Rect R(Control control)
+            {
+                var tl = control.TranslatePoint(default, surface);
+                var br = control.TranslatePoint(new Point(control.Bounds.Width, control.Bounds.Height), surface);
+                Assert.NotNull(tl);
+                Assert.NotNull(br);
+                return new Rect(tl!.Value, br!.Value);
+            }
+
+            var paragraphLine = Assert.IsType<RichTextLine>(
+                surface.FindLine((TextBlockViewModel)editor.Blocks[0]));
+            var headingLine = Assert.IsType<RichTextLine>(
+                surface.FindLine((TextBlockViewModel)editor.Blocks[2]));
+            var afterLine = Assert.IsType<RichTextLine>(
+                surface.FindLine((TextBlockViewModel)editor.Blocks[3]));
+            var introGap = R(calloutCard).Top - R(paragraphLine).Bottom;
+            Assert.InRange(introGap, 13.5d, 16.5d);
+            var headingGap = R(headingLine).Top - R(calloutCard).Bottom;
+            Assert.InRange(headingGap, 30d, 34.5d);
+            var bodyGap = R(afterLine).Top - R(headingLine).Bottom;
+            Assert.InRange(bodyGap, 11d, 13d);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void FirstListItemKeepsTopRhythmWhileFollowingItemsCluster()
     {
         var document = BlockTestSupport.Page(

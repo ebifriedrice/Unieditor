@@ -165,8 +165,10 @@ public sealed class UnieditorThemeTests
 
         Assert.True(theme.TryGetResource("UnieditorTableDefaultColumnWidth", null, out var defaultWidth));
         Assert.Equal(220d, Assert.IsType<double>(defaultWidth));
+        Assert.True(theme.TryGetResource("UnieditorTableBlockWrapperPadding", null, out var tableWrapperPadding));
+        Assert.Equal(new Thickness(0), Assert.IsType<Thickness>(tableWrapperPadding));
         Assert.True(theme.TryGetResource("UnieditorTableBlockPadding", null, out var padding));
-        Assert.Equal(new Thickness(8, 12, 0, 8), Assert.IsType<Thickness>(padding));
+        Assert.Equal(new Thickness(8, 12, 8, 8), Assert.IsType<Thickness>(padding));
         Assert.True(theme.TryGetResource("UnieditorTableBlockMobilePadding", null, out var mobilePadding));
         Assert.Equal(new Thickness(26, 46, 6, 12), Assert.IsType<Thickness>(mobilePadding));
         Assert.True(theme.TryGetResource("UnieditorTableCellBlockPadding", null, out var cellPadding));
@@ -246,6 +248,7 @@ public sealed class UnieditorThemeTests
         AssertThickness(theme, "UnieditorQuoteBlockPadding", new Thickness(8));
         AssertThickness(theme, "UnieditorQuotePadding", new Thickness(0, 0, 14, 0));
         AssertThickness(theme, "UnieditorCodeBlockPadding", new Thickness(22, 24));
+        AssertThickness(theme, "UnieditorCodeBlockWrapperPadding", new Thickness(8));
         AssertCornerRadius(theme, "UnieditorCodeBlockCornerRadius", new CornerRadius(10));
         AssertThickness(theme, "UnieditorCodeBlockBorderThickness", new Thickness(0));
         AssertThickness(theme, "UnieditorCodeLanguagePadding", new Thickness(8, 3));
@@ -268,6 +271,7 @@ public sealed class UnieditorThemeTests
         AssertCornerRadius(theme, "UnieditorMathCornerRadius", new CornerRadius(10));
         AssertThickness(theme, "UnieditorMathInputPadding", new Thickness(8, 6));
         AssertThickness(theme, "UnieditorCalloutPadding", new Thickness(12));
+        AssertThickness(theme, "UnieditorCalloutBlockPadding", new Thickness(8));
         AssertThickness(theme, "UnieditorCalloutBorderThickness", new Thickness(0));
         AssertCornerRadius(theme, "UnieditorCalloutCornerRadius", new CornerRadius(10));
         AssertDouble(theme, "UnieditorColumnGap", 16d);

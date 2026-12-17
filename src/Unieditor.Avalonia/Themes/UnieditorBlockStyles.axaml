@@ -179,6 +179,14 @@
     <Setter Property="Padding" Value="{DynamicResource UnieditorQuoteBlockPadding}" />
   </Style>
 
+  <Style Selector="views|CalloutBlockView.callout-block-view">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorCalloutBlockPadding}" />
+  </Style>
+
+  <Style Selector="views|CodeBlockView.code-block-view">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorCodeBlockWrapperPadding}" />
+  </Style>
+
   <Style Selector="Border.quote-chrome">
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorQuoteBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorQuoteBorderThickness}" />
@@ -1172,7 +1180,7 @@
 
   <!-- Notion-like editable tables: intrinsic horizontal grid, hover/touch handles, selection outlines, action menu and sheet. -->
   <Style Selector="views|TableBlockView.table-block">
-    <Setter Property="Padding" Value="0" />
+    <Setter Property="Padding" Value="{DynamicResource UnieditorTableBlockWrapperPadding}" />
   </Style>
   <Style Selector="Border.table-frame">
     <Setter Property="Margin" Value="{DynamicResource UnieditorTableBlockPadding}" />

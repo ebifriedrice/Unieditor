@@ -325,11 +325,11 @@ public sealed class FullWidthPageTests
 
             var codeView = Assert.IsType<CodeBlockView>(BlockView(surface, editor, 3));
             var codeCard = FindClass<Border>(codeView, "code-block");
-            Assert.Equal(DesktopFullWidthPageWidth - 12d, codeCard.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 16d, codeCard.Bounds.Width, precision: 1);
 
             var calloutView = Assert.IsType<CalloutBlockView>(BlockView(surface, editor, 4));
             var callout = FindClass<Border>(calloutView, "callout");
-            Assert.Equal(DesktopFullWidthPageWidth - 12d, callout.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 16d, callout.Bounds.Width, precision: 1);
 
             var tableView = Assert.IsType<TableBlockView>(BlockView(surface, editor, 5));
             var tableFrame = Assert.Single(
@@ -338,8 +338,8 @@ public sealed class FullWidthPageTests
             var tablePanel = Assert.Single(tableView.GetVisualDescendants().OfType<TableBlockPanel>());
             // The table frame spans the full-width page content width; the default columns
             // stretch proportionally to fill the grid viewport.
-            Assert.Equal(DesktopFullWidthPageWidth - 8d, tableFrame.Bounds.Width, precision: 1);
-            Assert.Equal(tableView.Bounds.Width - 8d, tableFrame.Bounds.Width, precision: 1);
+            Assert.Equal(DesktopFullWidthPageWidth - 16d, tableFrame.Bounds.Width, precision: 1);
+            Assert.Equal(tableView.Bounds.Width - 16d, tableFrame.Bounds.Width, precision: 1);
             Assert.True(tableFrame.Bounds.Width > 1000d, $"table frame width {tableFrame.Bounds.Width}");
             Assert.Equal(tableFrame.Bounds.Width - 2d, tablePanel.LayoutWidth, precision: 1);
             Assert.Equal(tablePanel.LayoutWidth, tablePanel.ViewportWidth, precision: 1);
@@ -377,8 +377,8 @@ public sealed class FullWidthPageTests
             Assert.Equal(720d, page.Bounds.Width, precision: 1);
             Assert.DoesNotContain("full-width", page.Classes);
             Assert.Equal(720d, BlockView(surface, editor, 0).Bounds.Width, precision: 1);
-            Assert.Equal(712d, tableView.Frame.Bounds.Width, precision: 1);
-            Assert.Equal(710d, tablePanel.LayoutWidth, precision: 1);
+            Assert.Equal(704d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(702d, tablePanel.LayoutWidth, precision: 1);
             Assert.Equal(tablePanel.LayoutWidth, tablePanel.ViewportWidth, precision: 1);
             Assert.Equal([220d, 220d], tableModel.ColumnWidths.ToArray());
             Assert.False(tableModel.Node.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
@@ -778,11 +778,11 @@ public sealed class FullWidthPageTests
             Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
             Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out var stored));
             Assert.Equal([200d, 300d], stored);
-            Assert.Equal(710d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(712d, tableView.Frame.Bounds.Width, precision: 1);
-            Assert.Equal(283.6d, panel.EffectiveWidths[0], precision: 1);
-            Assert.Equal(425.4d, panel.EffectiveWidths[1], precision: 1);
+            Assert.Equal(702d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(702d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(704d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(280.4d, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(420.6d, panel.EffectiveWidths[1], precision: 1);
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
 
             Assert.True(editor.SetFullWidth(true));
@@ -791,22 +791,22 @@ public sealed class FullWidthPageTests
             Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
             Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out stored));
             Assert.Equal([200d, 300d], stored);
-            Assert.Equal(1238d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(1238d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(1240d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(1230d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(1230d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(1232d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal(
                 tableView.Bounds.Width - tableView.Frame.Margin.Left - tableView.Frame.Margin.Right,
                 tableView.Frame.Bounds.Width,
                 precision: 1);
-            Assert.Equal(494.8d, panel.EffectiveWidths[0], precision: 1);
-            Assert.Equal(742.2d, panel.EffectiveWidths[1], precision: 1);
+            Assert.Equal(491.6d, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(737.4d, panel.EffectiveWidths[1], precision: 1);
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
 
             window.Width = DesktopWidth - 240d;
             Pump(window);
-            Assert.Equal(998d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(998d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(1000d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(990d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(990d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(992d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
             Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out stored));
             Assert.Equal([200d, 300d], stored);
@@ -814,9 +814,9 @@ public sealed class FullWidthPageTests
 
             Assert.True(editor.SetFullWidth(false));
             Pump(window);
-            Assert.Equal(710d, panel.ViewportWidth, precision: 1);
-            Assert.Equal(710d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(712d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(702d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(702d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(704d, tableView.Frame.Bounds.Width, precision: 1);
             Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
             Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out stored));
             Assert.Equal([200d, 300d], stored);
@@ -842,7 +842,7 @@ public sealed class FullWidthPageTests
             var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
             var scroll = tableView.ScrollViewer;
             Assert.Equal(1601d, panel.LayoutWidth, precision: 1);
-            Assert.Equal(710d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(702d, panel.ViewportWidth, precision: 1);
             Assert.Equal(ScrollBarVisibility.Auto, scroll.HorizontalScrollBarVisibility);
             Assert.Equal(ScrollBarVisibility.Disabled, scroll.VerticalScrollBarVisibility);
             scroll.Offset = new Vector(300d, 0d);
@@ -852,7 +852,7 @@ public sealed class FullWidthPageTests
 
             Assert.True(editor.SetFullWidth(true));
             Pump(window);
-            Assert.Equal(1238d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(1230d, panel.ViewportWidth, precision: 1);
             Assert.Equal(1601d, panel.LayoutWidth, precision: 1);
             Assert.Equal([800d, 800d], table.ColumnWidths.ToArray());
             Assert.Equal(300d, scroll.Offset.X, precision: 1);
@@ -860,7 +860,7 @@ public sealed class FullWidthPageTests
 
             Assert.True(editor.SetFullWidth(false));
             Pump(window);
-            Assert.Equal(710d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(702d, panel.ViewportWidth, precision: 1);
             Assert.Equal(300d, scroll.Offset.X, precision: 1);
             Assert.Equal([800d, 800d], table.ColumnWidths.ToArray());
         }
