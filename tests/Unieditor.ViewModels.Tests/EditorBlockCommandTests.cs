@@ -238,6 +238,8 @@ public sealed class EditorBlockCommandTests
         var editor = new EditorViewModel(state) { IsEditable = false };
 
         Assert.False(editor.MoveBlock(new NodePath(0), new NodePath(1), before: false));
+        Assert.False(editor.MoveBlockInto(new NodePath(0), new NodePath(1)));
+        Assert.False(editor.MoveBlockToParent(new NodePath(0), new NodePath(1), index: 0));
         Assert.False(editor.MoveBlockUp(new NodePath(1)));
         Assert.False(editor.MoveBlockDown(new NodePath(0)));
         Assert.False(editor.DuplicateBlock(new NodePath(0)));
@@ -248,5 +250,112 @@ public sealed class EditorBlockCommandTests
         Assert.Equal(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 1)), state.Selection);
         Assert.Equal(0, state.History.UndoCount);
         Assert.Equal(2, editor.Blocks.Count);
+    }
+
+    [Fact]
+    public void MoveBlockIntoAndToParentReconcileTreeUpdatePathsDepthsAndSelection()
+    {
+        var parent = TestHelpers.Paragraph("parent");
+        var existing = TestHelpers.Paragraph("existing");
+        parent = TestHelpers.TextBlock(BlockTypes.Paragraph, "parent", children: [existing]);
+        var sourceChild = TestHelpers.Paragraph("source child");
+        var source = TestHelpers.TextBlock(BlockTypes.Paragraph, "source", children: [sourceChild]);
+        var tail = TestHelpers.Paragraph("tail");
+        var editor = EditorAt(
+            TestHelpers.Page(parent, source, tail),
+            new NodePath(1, 0),
+            3);
+        try
+        {
+            var sourceBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var sourceChildBlock = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(sourceBlock.Children));
+            var parentBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var tailBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            Assert.Equal(new NodePath(1), sourceBlock.Path);
+            Assert.Equal(0, sourceBlock.Depth);
+            Assert.Equal(new NodePath(1, 0), sourceChildBlock.Path);
+            Assert.Equal(1, sourceChildBlock.Depth);
+
+            Assert.True(editor.MoveBlockInto(new NodePath(1), new NodePath(0)));
+
+            Assert.Equal(2, editor.Blocks.Count);
+            Assert.Same(parentBlock, editor.Blocks[0]);
+            Assert.Same(tailBlock, editor.Blocks[1]);
+            Assert.Equal(new NodePath(0), parentBlock.Path);
+            Assert.Equal(2, parentBlock.Children.Count);
+            Assert.Same(sourceBlock, parentBlock.Children[1]);
+            Assert.Equal(new NodePath(0, 1), sourceBlock.Path);
+            Assert.Equal(1, sourceBlock.Depth);
+            Assert.Same(sourceChildBlock, Assert.Single(sourceBlock.Children));
+            Assert.Equal(new NodePath(0, 1, 0), sourceChildBlock.Path);
+            Assert.Equal(2, sourceChildBlock.Depth);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1), 0)),
+                editor.State.Selection);
+            Assert.Equal(new NodePath(0, 1), editor.Selection!.Start.Path);
+
+            // Move the direct child back out and then into the tail parent at explicit index 0.
+            Assert.True(editor.MoveBlockToParent(new NodePath(0, 1), new NodePath(1), index: 0));
+            Assert.Equal(new NodePath(1, 0), sourceBlock.Path);
+            Assert.Equal(1, sourceBlock.Depth);
+            Assert.Equal(new NodePath(1), tailBlock.Path);
+            Assert.Equal(0, tailBlock.Depth);
+            Assert.Equal(new NodePath(0), parentBlock.Path);
+            Assert.Single(parentBlock.Children);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1, 0), 0)),
+                editor.State.Selection);
+            Assert.True(editor.CanUndo);
+
+            editor.UndoCommand.Execute(null);
+            Assert.Equal(new NodePath(0, 1), sourceBlock.Path);
+            Assert.Equal(new NodePath(1), tailBlock.Path);
+            Assert.Equal(2, parentBlock.Children.Count);
+
+            editor.RedoCommand.Execute(null);
+            Assert.Equal(new NodePath(1, 0), sourceBlock.Path);
+            Assert.Same(sourceBlock, Assert.Single(tailBlock.Children));
+        }
+        finally
+        {
+            editor.Dispose();
+        }
+    }
+
+    [Fact]
+    public void MoveBlockIntoRespectsNonEditableSourceAndTargetParents()
+    {
+        var source = new Node(
+            BlockTypes.Paragraph,
+            attributes: TestHelpers.Attrs((AttributeKeys.ContentEditable, false)),
+            delta: TextDelta.FromPlainText("source"));
+        var nonEditableTarget = new Node(
+            BlockTypes.Paragraph,
+            attributes: TestHelpers.Attrs((AttributeKeys.ContentEditable, false)),
+            delta: TextDelta.FromPlainText("target"));
+        var nonEditableParent = new Node(
+            BlockTypes.Column,
+            attributes: TestHelpers.Attrs((AttributeKeys.ContentEditable, false)),
+            children: [TestHelpers.Paragraph("island")]);
+        var target = TestHelpers.Paragraph("editable parent");
+        var document = TestHelpers.Page(source, nonEditableTarget, nonEditableParent, target);
+        var editor = EditorAt(document, new NodePath(3), 0);
+        try
+        {
+            Assert.False(editor.MoveBlockInto(new NodePath(0), new NodePath(3)));
+            Assert.False(editor.MoveBlockInto(new NodePath(3), new NodePath(1)));
+            Assert.False(editor.MoveBlockInto(new NodePath(3), new NodePath(2)));
+            Assert.False(editor.MoveBlockToParent(new NodePath(3), new NodePath(2, 0), index: 0));
+            Assert.Same(document, editor.State.Document);
+            Assert.Equal(0, editor.State.History.UndoCount);
+
+            editor.IsEditable = false;
+            Assert.False(editor.MoveBlockInto(new NodePath(3), new NodePath(0)));
+            Assert.Same(document, editor.State.Document);
+        }
+        finally
+        {
+            editor.Dispose();
+        }
     }
 }
