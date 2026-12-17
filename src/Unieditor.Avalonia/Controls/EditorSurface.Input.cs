@@ -14,7 +14,6 @@ public partial class EditorSurface
     private EditorViewModel? _subscribedEditor;
     private bool _isAttached;
     private bool _pointerInteractionActive = false;
-
     private void OnEditorChanged(EditorViewModel? oldEditor, EditorViewModel? newEditor)
     {
         ResetVerticalGoalPartial();
@@ -75,6 +74,14 @@ public partial class EditorSurface
 
     partial void OnEditorStateChangedCursorPartial();
 
+    private static bool HasCaretOrSelectionChange(EditorStateChangedEventArgs e)
+    {
+        return e.OldSelection != e.NewSelection
+            || e.OldSelectionAnchor != e.NewSelectionAnchor
+            || !e.OldPendingMarks.Equals(e.NewPendingMarks)
+            || e.OldComposition != e.NewComposition;
+    }
+
     private void OnEditorStateChanged(object? sender, EditorStateChangedEventArgs e)
     {
         if (!_isAttached)
@@ -86,7 +93,7 @@ public partial class EditorSurface
         {
             ResetCaretBlink();
             SyncTouchSelectionWithState();
-            if (!_pointerInteractionActive)
+            if (!_pointerInteractionActive && HasCaretOrSelectionChange(e))
             {
                 BringCaretIntoView();
             }
