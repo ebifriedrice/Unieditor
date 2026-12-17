@@ -7,30 +7,63 @@ namespace Unieditor.Core.Documents;
 /// from the root to the edit are recreated, while untouched subtrees keep their instances
 /// and node IDs intact so old snapshots remain valid and cheap to retain.
 /// </summary>
-public sealed class Document
+public sealed record Document
 {
-    public Document(Node root, IEnumerable<KeyValuePair<string, XmlValue?>>? metadata = null)
+    private Node _root = null!;
+    private DocumentMetadata _metadata = DocumentMetadata.Empty;
+
+    public Document(Node root, IEnumerable<KeyValuePair<string, AttributeValue?>>? metadata = null)
     {
         ArgumentNullException.ThrowIfNull(root);
         Root = root;
         Metadata = DocumentMetadata.From(metadata);
     }
 
-    public Node Root { get; }
+    public Node Root
+    {
+        get => _root;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _root = value;
+        }
+    }
 
     /// <summary>
     /// Immutable document-level metadata map. Metadata is preserved across every document
     /// mutation, including <see cref="SetRoot"/>, and defaults to empty for newly constructed
-    /// documents. Entries may hold typed <see cref="XmlValue"/> instances or explicit nulls.
+    /// documents. Entries may hold typed <see cref="AttributeValue"/> instances or explicit nulls.
     /// </summary>
-    public DocumentMetadata Metadata { get; }
+    public DocumentMetadata Metadata
+    {
+        get => _metadata;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _metadata = value;
+        }
+    }
+
+    public bool Equals(Document? other)
+    {
+        if (ReferenceEquals(this, other))
+        {
+            return true;
+        }
+
+        return other is not null &&
+            Root.Equals(other.Root) &&
+            Metadata.Equals(other.Metadata);
+    }
+
+    public override int GetHashCode() => HashCode.Combine(Root, Metadata);
 
     /// <summary>
     /// Returns a document with <paramref name="metadata"/> replacing the current metadata and
     /// the same root node. Passing null clears the metadata map. Returns the same instance
     /// when the normalized metadata equals the current map.
     /// </summary>
-    public Document WithMetadata(IEnumerable<KeyValuePair<string, XmlValue?>>? metadata)
+    public Document WithMetadata(IEnumerable<KeyValuePair<string, AttributeValue?>>? metadata)
     {
         var updated = DocumentMetadata.From(metadata);
         return updated.Equals(Metadata) ? this : new Document(Root, updated);
@@ -41,7 +74,7 @@ public sealed class Document
     /// explicit null entry) and returns the updated immutable document, or this instance when
     /// the key already holds an equal value.
     /// </summary>
-    public Document SetMetadata(string key, XmlValue? value)
+    public Document SetMetadata(string key, AttributeValue? value)
     {
         ArgumentNullException.ThrowIfNull(key);
         var updated = Metadata.Set(key, value);

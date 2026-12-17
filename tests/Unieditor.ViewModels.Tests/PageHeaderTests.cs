@@ -227,7 +227,7 @@ public sealed class PageHeaderTests
     }
 
     [Fact]
-    public void PageHeaderPersistsThroughSaveAndLoadXml()
+    public void PageHeaderPersistsOnImmutableRootAndReloadsIntoAnotherEditor()
     {
         var editor = new EditorViewModel(TestHelpers.Page(TestHelpers.Paragraph("Body text")));
 
@@ -235,9 +235,8 @@ public sealed class PageHeaderTests
         Assert.True(editor.SetPageIcon("📝"));
         Assert.True(editor.SetPageCover("blue"));
 
-        var xml = editor.SaveDocumentXml();
         var loaded = new EditorViewModel(Document.Blank());
-        loaded.LoadDocumentXml(xml);
+        loaded.ReplaceDocument(editor.State.Document);
 
         Assert.Equal("Persisted page", loaded.PageTitle);
         Assert.Equal("📝", loaded.PageIcon);
@@ -251,8 +250,7 @@ public sealed class PageHeaderTests
 
         var oldEditor = new EditorViewModel(Document.Blank());
         oldEditor.SetPageTitle("Will be replaced");
-        oldEditor.LoadDocumentXml(
-            """<uneditor version="1"><document><page><paragraph><text>Old</text></paragraph></page></document></uneditor>""");
+        oldEditor.ReplaceDocument(TestHelpers.Page(TestHelpers.Paragraph("Old")));
 
         Assert.Equal(string.Empty, oldEditor.PageTitle);
         Assert.Equal(string.Empty, oldEditor.PageIcon);
@@ -294,7 +292,7 @@ public sealed class PageHeaderTests
         var body = TestHelpers.TextBlock(BlockTypes.Paragraph, "body", id: "body-id");
         var document = new Document(
             new Node(BlockTypes.Page, Attributes.Empty.Set("custom", "keep"), children: [body]),
-            [new KeyValuePair<string, XmlValue?>("doc", XmlValue.From("meta"))]);
+            [new KeyValuePair<string, AttributeValue?>("doc", AttributeValue.From("meta"))]);
         var selection = DocumentSelection.Create(new NodePath(0), 1, 3);
         var state = new EditorState(document, selection);
         var editor = new EditorViewModel(state);
@@ -308,7 +306,7 @@ public sealed class PageHeaderTests
         Assert.True(editor.SetFullWidth(true));
         Assert.True(editor.IsFullWidth);
         Assert.True(state.Document.Root.Attributes.GetBool(AttributeKeys.FullWidth));
-        Assert.Equal(XmlValue.From(true), state.Document.Root.Attributes.Get(AttributeKeys.FullWidth));
+        Assert.Equal(AttributeValue.From(true), state.Document.Root.Attributes.Get(AttributeKeys.FullWidth));
         Assert.Equal("keep", state.Document.Root.Attributes.GetString("custom"));
         Assert.Same(body, Assert.Single(state.Document.Root.Children));
         Assert.Same(block, Assert.Single(editor.Blocks));
@@ -363,7 +361,7 @@ public sealed class PageHeaderTests
     {
         var document = PageWithHeader("Page", null, null, TestHelpers.Paragraph("body"));
         var root = document.Root.WithAttributes(
-            document.Root.Attributes.Set(AttributeKeys.FullWidth, XmlValue.From(false)));
+            document.Root.Attributes.Set(AttributeKeys.FullWidth, AttributeValue.From(false)));
         var editor = new EditorViewModel(new Document(root));
 
         Assert.False(editor.IsFullWidth);
@@ -380,7 +378,7 @@ public sealed class PageHeaderTests
     }
 
     [Fact]
-    public void FullWidthPersistsThroughSaveLoadReplaceAndRefreshesProperty()
+    public void FullWidthPersistsOnImmutableRootAndRefreshesAcrossReplace()
     {
         var editor = new EditorViewModel(TestHelpers.Page(TestHelpers.Paragraph("Body text")));
         var changed = new List<string?>();
@@ -388,27 +386,25 @@ public sealed class PageHeaderTests
 
         Assert.True(editor.SetFullWidth(true));
         Assert.True(editor.IsFullWidth);
+        Assert.True(editor.State.Document.Root.Attributes.GetBool(AttributeKeys.FullWidth));
 
-        var xml = editor.SaveDocumentXml();
-        Assert.Contains("full_width=\"true\"", xml);
         var loaded = new EditorViewModel(Document.Blank());
         loaded.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
-        loaded.LoadDocumentXml(xml);
+        loaded.ReplaceDocument(editor.State.Document);
 
         Assert.True(loaded.IsFullWidth);
         Assert.True(loaded.State.Document.Root.Attributes.GetBool(AttributeKeys.FullWidth));
         Assert.Equal("Body text", Assert.IsType<ParagraphBlockViewModel>(Assert.Single(loaded.Blocks)).Content.Text);
 
         changed.Clear();
-        loaded.LoadDocumentXml(
-            """<uneditor version="1"><document><page><paragraph><text>Old</text></paragraph></page></document></uneditor>""");
+        loaded.ReplaceDocument(TestHelpers.Page(TestHelpers.Paragraph("Old")));
         Assert.False(loaded.IsFullWidth);
         Assert.False(loaded.State.Document.Root.Attributes.ContainsKey(AttributeKeys.FullWidth));
         Assert.Contains(nameof(EditorViewModel.IsFullWidth), changed);
 
         var fullWidthDocument = new Document(new Node(
             BlockTypes.Page,
-            Attributes.Empty.Set(AttributeKeys.FullWidth, XmlValue.From(true)),
+            Attributes.Empty.Set(AttributeKeys.FullWidth, AttributeValue.From(true)),
             children: [TestHelpers.Paragraph("Wide")]));
         changed.Clear();
         loaded.ReplaceDocument(fullWidthDocument);
@@ -426,7 +422,7 @@ public sealed class PageHeaderTests
     {
         var document = new Document(new Node(
             BlockTypes.Page,
-            Attributes.Empty.Set(AttributeKeys.ContentEditable, XmlValue.From(false)),
+            Attributes.Empty.Set(AttributeKeys.ContentEditable, AttributeValue.From(false)),
             children: [TestHelpers.Paragraph("body")]));
         var editor = new EditorViewModel(TestHelpers.Collapsed(document, new NodePath(0), 1));
 
@@ -441,8 +437,8 @@ public sealed class PageHeaderTests
         var lockedWideDocument = new Document(new Node(
             BlockTypes.Page,
             Attributes.Empty
-                .Set(AttributeKeys.FullWidth, XmlValue.From(true))
-                .Set(AttributeKeys.ContentEditable, XmlValue.From(false)),
+                .Set(AttributeKeys.FullWidth, AttributeValue.From(true))
+                .Set(AttributeKeys.ContentEditable, AttributeValue.From(false)),
             children: [TestHelpers.Paragraph("body")]));
         var lockedWide = new EditorViewModel(TestHelpers.Collapsed(lockedWideDocument, new NodePath(0), 1));
         Assert.True(lockedWide.IsFullWidth);

@@ -14,8 +14,8 @@ public sealed class TableContentEditableViewModelTests
         return new Node(
             BlockTypes.TableCell,
             Attributes.Empty
-                .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-                .Set(AttributeKeys.ColPosition, XmlValue.From(column)),
+                .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+                .Set(AttributeKeys.ColPosition, AttributeValue.From(column)),
             children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText(text))],
             id: id ?? $"cell-{row}-{column}");
     }
@@ -25,8 +25,8 @@ public sealed class TableContentEditableViewModelTests
         var table = new Node(
             BlockTypes.Table,
             Attributes.Empty
-                .Set(AttributeKeys.ColsLen, XmlValue.From(2))
-                .Set(AttributeKeys.RowsLen, XmlValue.From(2)),
+                .Set(AttributeKeys.ColsLen, AttributeValue.From(2))
+                .Set(AttributeKeys.RowsLen, AttributeValue.From(2)),
             children:
             [
                 Cell(0, 0, "A"),
@@ -36,7 +36,7 @@ public sealed class TableContentEditableViewModelTests
             ],
             id: "table-id");
         return nonEditable
-            ? table.WithAttributes(table.Attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(false)))
+            ? table.WithAttributes(table.Attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(false)))
             : table;
     }
 

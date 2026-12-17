@@ -152,7 +152,7 @@ public static class BlockCommands
 
         var attributes = contentEditable
             ? root.Attributes.Remove(AttributeKeys.ContentEditable)
-            : root.Attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(false));
+            : root.Attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(false));
         var transaction = state.CreateTransaction();
         transaction.SetNode(NodePath.Root, root.WithAttributes(attributes));
         transaction.SetPendingMarks(state.PendingMarks);
@@ -189,7 +189,7 @@ public static class BlockCommands
         Attributes attributes;
         if (!contentEditable)
         {
-            attributes = node.Attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(false));
+            attributes = node.Attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(false));
         }
         else if (ContentEditablePolicy.IsParentContentEditable(state.Document, path, editorEditable: true))
         {
@@ -197,7 +197,7 @@ public static class BlockCommands
         }
         else
         {
-            attributes = node.Attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(true));
+            attributes = node.Attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(true));
         }
 
         var transaction = state.CreateTransaction();
@@ -259,7 +259,7 @@ public static class BlockCommands
         var node = state.Document.GetNode(path);
         var current = node.Attributes.GetBool(AttributeKeys.Checked, false);
         var updated = node.WithAttributes(
-            node.Attributes.Set(AttributeKeys.Checked, XmlValue.From(!current)));
+            node.Attributes.Set(AttributeKeys.Checked, AttributeValue.From(!current)));
         var transaction = state.CreateTransaction();
         transaction.SetNode(path, updated);
         transaction.HistoryKind = HistoryKind.Structural;
@@ -947,7 +947,7 @@ public static class BlockCommands
             var child = columnList.Children[i];
             var attributes = child.Attributes.Set(
                 AttributeKeys.ColumnWidth,
-                XmlValue.From(normalized[i]));
+                AttributeValue.From(normalized[i]));
             if (attributes.Equals(child.Attributes))
             {
                 continue;
@@ -1331,7 +1331,7 @@ public static class BlockCommands
         int? level)
     {
         var result = isHeading
-            ? attributes.Set(AttributeKeys.Level, XmlValue.From(level!.Value))
+            ? attributes.Set(AttributeKeys.Level, AttributeValue.From(level!.Value))
             : attributes.Remove(AttributeKeys.Level);
         result = result
             .Remove(AttributeKeys.Language)
@@ -1341,7 +1341,7 @@ public static class BlockCommands
         {
             if (!result.ContainsKey(AttributeKeys.Checked))
             {
-                result = result.Set(AttributeKeys.Checked, XmlValue.From(false));
+                result = result.Set(AttributeKeys.Checked, AttributeValue.From(false));
             }
         }
         else

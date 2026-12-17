@@ -206,7 +206,7 @@ public sealed class ExtensionBlockViewModelTests
     }
 
     [Fact]
-    public void CalloutIconPersistsThroughSaveAndLoadXml()
+    public void CalloutIconPersistsOnImmutableNodeAndReloadsIntoAnotherEditor()
     {
         var document = TestHelpers.Page(
             TestHelpers.TextBlock(
@@ -219,23 +219,24 @@ public sealed class ExtensionBlockViewModelTests
         var callout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(editor.Blocks));
         Assert.True(callout.SetIcon("🚀"));
 
-        var xml = editor.SaveDocumentXml(indented: false);
-        Assert.Contains("<callout bg_color=\"#FDE68A\" icon=\"🚀\"><text>Tip</text></callout>", xml);
+        var calloutNode = editor.State.Document.Root.Children[0];
+        Assert.Equal("🚀", calloutNode.Attributes.GetString(AttributeKeys.Icon));
+        Assert.Equal("#FDE68A", calloutNode.Attributes.GetString(AttributeKeys.BackgroundColor));
 
         var loaded = new EditorViewModel(Document.Blank(withInitialText: false));
-        loaded.LoadDocumentXml(xml);
+        loaded.ReplaceDocument(editor.State.Document);
         var loadedCallout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(loaded.Blocks));
         Assert.Equal("🚀", loadedCallout.Icon);
         Assert.Equal("#FDE68A", loadedCallout.BackgroundColor);
         Assert.Equal("Tip", loadedCallout.Content.Text);
 
         Assert.True(loadedCallout.SetIcon(null));
-        var clearedXml = loaded.SaveDocumentXml(indented: false);
-        Assert.DoesNotContain("icon=", clearedXml);
-        Assert.Contains("<callout bg_color=\"#FDE68A\"><text>Tip</text></callout>", clearedXml);
+        var clearedNode = loaded.State.Document.Root.Children[0];
+        Assert.False(clearedNode.Attributes.ContainsKey(AttributeKeys.Icon));
+        Assert.Equal("#FDE68A", clearedNode.Attributes.GetString(AttributeKeys.BackgroundColor));
 
         var reloaded = new EditorViewModel(Document.Blank(withInitialText: false));
-        reloaded.LoadDocumentXml(clearedXml);
+        reloaded.ReplaceDocument(loaded.State.Document);
         var reloadedCallout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(reloaded.Blocks));
         Assert.Equal(CalloutBlockViewModel.DefaultIcon, reloadedCallout.Icon);
         Assert.Equal("#FDE68A", reloadedCallout.BackgroundColor);
@@ -373,24 +374,24 @@ public sealed class ExtensionBlockViewModelTests
     }
 
     [Fact]
-    public void ExtensionBlocksLoadAndSaveThroughEditorViewModel()
+    public void ExtensionBlocksLoadThroughEditorViewModelAndReconcileFromAst()
     {
-        const string xml = """
-            <uneditor version="1">
-              <document>
-                <page>
-                  <code language="csharp"><text>var x = 1;</text></code>
-                  <callout bg_color="#E0F2FE" icon="📌"><text>Note</text></callout>
-                  <column-list>
-                    <column><paragraph><text>Left</text></paragraph></column>
-                    <column><paragraph><text>Right</text></paragraph></column>
-                  </column-list>
-                </page>
-              </document>
-            </uneditor>
-            """;
+        var document = TestHelpers.Page(
+            TestHelpers.TextBlock(
+                BlockTypes.Code,
+                "var x = 1;",
+                TestHelpers.Attrs((AttributeKeys.Language, "csharp"))),
+            TestHelpers.TextBlock(
+                BlockTypes.Callout,
+                "Note",
+                TestHelpers.Attrs(
+                    (AttributeKeys.BackgroundColor, "#E0F2FE"),
+                    (AttributeKeys.Icon, "📌"))),
+            ColumnList(
+                Column(TestHelpers.Paragraph("Left")),
+                Column(TestHelpers.Paragraph("Right"))));
         var editor = new EditorViewModel(Document.Blank(withInitialText: false));
-        editor.LoadDocumentXml(xml);
+        editor.ReplaceDocument(document);
 
         Assert.Equal(3, editor.Blocks.Count);
         var code = Assert.IsType<CodeBlockViewModel>(editor.Blocks[0]);
@@ -404,10 +405,15 @@ public sealed class ExtensionBlockViewModelTests
         Assert.Equal("Left", Assert.IsType<ParagraphBlockViewModel>(list.Columns[0].Children[0]).Content.Text);
         Assert.Equal("Right", Assert.IsType<ParagraphBlockViewModel>(list.Columns[1].Children[0]).Content.Text);
 
-        var saved = editor.SaveDocumentXml(indented: false);
-        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", saved);
-        Assert.Contains("<code language=\"csharp\"><text>var x = 1;</text></code>", saved);
-        Assert.Contains("<callout bg_color=\"#E0F2FE\" icon=\"📌\"><text>Note</text></callout>", saved);
-        Assert.Contains("<column-list>", saved);
+        var codeNode = editor.State.Document.Root.Children[0];
+        Assert.Equal("csharp", codeNode.Attributes.GetString(AttributeKeys.Language));
+        Assert.Equal("var x = 1;", codeNode.Delta!.PlainText);
+        var calloutNode = editor.State.Document.Root.Children[1];
+        Assert.Equal("#E0F2FE", calloutNode.Attributes.GetString(AttributeKeys.BackgroundColor));
+        Assert.Equal("📌", calloutNode.Attributes.GetString(AttributeKeys.Icon));
+        Assert.Equal("Note", calloutNode.Delta!.PlainText);
+        Assert.Equal(BlockTypes.ColumnList, editor.State.Document.Root.Children[2].Type);
+        Assert.Equal(BlockTypes.ColumnList, editor.State.Document.Root.Children[2].Type);
+        Assert.Equal(2, editor.State.Document.Root.Children[2].Children.Count);
     }
 }

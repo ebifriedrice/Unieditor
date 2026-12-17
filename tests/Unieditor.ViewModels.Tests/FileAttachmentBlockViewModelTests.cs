@@ -410,7 +410,7 @@ public sealed class FileAttachmentBlockViewModelTests
     }
 
     [Fact]
-    public void FileAttributesRoundTripThroughDocumentXml()
+    public void FileAttributesPersistOnNodeAndReloadFromAst()
     {
         var attachment = Attachment("doc.pdf", "application/pdf", 6789, FileMediaKind.Pdf);
         var document = TestHelpers.Page(
@@ -418,14 +418,13 @@ public sealed class FileAttachmentBlockViewModelTests
         var editor = new EditorViewModel(document);
         try
         {
-            var xml = editor.SaveDocumentXml(indented: true);
-            Assert.Contains("file_size", xml);
-            Assert.Contains("mime_type", xml);
-            Assert.Contains("media_kind", xml);
-            Assert.Contains("application/pdf", xml);
+            var node = editor.State.Document.Root.Children[0];
+            Assert.Equal(6789L, node.Attributes.GetLong(AttributeKeys.FileSize));
+            Assert.Equal("application/pdf", node.Attributes.GetString(AttributeKeys.MimeType));
+            Assert.Equal(FileMediaKindExtensions.PdfValue, node.Attributes.GetString(AttributeKeys.MediaKind));
 
-            var reopened = new EditorViewModel(document);
-            reopened.LoadDocumentXml(xml);
+            var reopened = new EditorViewModel(Document.Blank(withInitialText: false));
+            reopened.ReplaceDocument(editor.State.Document);
             var block = Assert.IsType<FileBlockViewModel>(reopened.Blocks[0]);
             Assert.True(block.IsPdf);
             Assert.Equal(attachment.Url, block.Url);

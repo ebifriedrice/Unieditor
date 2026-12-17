@@ -36,8 +36,8 @@ public sealed class FullWidthPageTests
         return new Node(
             BlockTypes.TableCell,
             Attributes.Empty
-                .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-                .Set(AttributeKeys.ColPosition, XmlValue.From(column)),
+                .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+                .Set(AttributeKeys.ColPosition, AttributeValue.From(column)),
             children: [Paragraph(text)],
             id: $"cell-{row}-{column}");
     }
@@ -45,18 +45,18 @@ public sealed class FullWidthPageTests
     private static Node Table(double[]? widths = null)
     {
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.ColsLen, XmlValue.From(2))
-            .Set(AttributeKeys.RowsLen, XmlValue.From(2))
-            .Set(AttributeKeys.HeaderRow, XmlValue.From(true));
+            .Set(AttributeKeys.ColsLen, AttributeValue.From(2))
+            .Set(AttributeKeys.RowsLen, AttributeValue.From(2))
+            .Set(AttributeKeys.HeaderRow, AttributeValue.From(true));
         if (widths is not null)
         {
-            var items = new List<XmlValue?>();
+            var items = new List<AttributeValue?>();
             foreach (var width in widths)
             {
-                items.Add(XmlValue.From(width));
+                items.Add(AttributeValue.From(width));
             }
 
-            attributes = attributes.Set(AttributeKeys.ColumnWidths, XmlValue.List(items));
+            attributes = attributes.Set(AttributeKeys.ColumnWidths, AttributeValue.List(items));
         }
 
         return new Node(
@@ -109,12 +109,12 @@ public sealed class FullWidthPageTests
             .Set(AttributeKeys.PageCover, "violet");
         if (fullWidth)
         {
-            attributes = attributes.Set(AttributeKeys.FullWidth, XmlValue.From(true));
+            attributes = attributes.Set(AttributeKeys.FullWidth, AttributeValue.From(true));
         }
 
         if (!contentEditable)
         {
-            attributes = attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(false));
+            attributes = attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(false));
         }
 
         return new Document(new Node(
@@ -146,7 +146,7 @@ public sealed class FullWidthPageTests
         var attributes = Attributes.Empty;
         if (fullWidth)
         {
-            attributes = attributes.Set(AttributeKeys.FullWidth, XmlValue.From(true));
+            attributes = attributes.Set(AttributeKeys.FullWidth, AttributeValue.From(true));
         }
 
         return new Document(new Node(BlockTypes.Page, attributes, children: [Paragraph(text)]));
@@ -425,7 +425,7 @@ public sealed class FullWidthPageTests
 
             Assert.True(editor.IsFullWidth);
             Assert.Equal(DesktopFullWidthPageWidth, page.Bounds.Width, precision: 1);
-            Assert.Equal(XmlValue.From(true), editor.State.Document.Root.Attributes.Get(AttributeKeys.FullWidth));
+            Assert.Equal(AttributeValue.From(true), editor.State.Document.Root.Attributes.Get(AttributeKeys.FullWidth));
             Assert.Equal(selection, editor.State.Selection);
             Assert.Same(block, Assert.Single(editor.Blocks));
             Assert.True(surface.IsFocused);
@@ -709,12 +709,12 @@ public sealed class FullWidthPageTests
     }
 
     [AvaloniaFact]
-    public void SurfaceTracksSavedWidthAcrossEditorSwapsAndXmlLoads()
+    public void SurfaceTracksFullWidthAcrossEditorSwapsAndDocumentReplacements()
     {
         var firstEditor = new EditorViewModel(RichDocument(fullWidth: false));
         var secondEditor = new EditorViewModel(RichDocument(fullWidth: true));
-        var savedWideXml = secondEditor.SaveDocumentXml();
-        Assert.Contains("full_width=\"true\"", savedWideXml);
+        var savedWideDocument = secondEditor.State.Document;
+        Assert.True(savedWideDocument.Root.Attributes.GetBool(AttributeKeys.FullWidth));
         var surface = new EditorSurface { Editor = firstEditor };
         var window = TestThemeSupport.ShowSurface(surface, width: DesktopWidth, height: 1100);
         try
@@ -735,14 +735,13 @@ public sealed class FullWidthPageTests
             Assert.Equal(720d, page.Bounds.Width, precision: 1);
             Assert.DoesNotContain("full-width", page.Classes);
 
-            secondEditor.LoadDocumentXml(savedWideXml);
+            secondEditor.ReplaceDocument(savedWideDocument);
             Pump(window);
             Assert.True(secondEditor.IsFullWidth);
             Assert.Equal(DesktopFullWidthPageWidth, page.Bounds.Width, precision: 1);
             Assert.Contains("full-width", page.Classes);
 
-            secondEditor.LoadDocumentXml(
-                """<uneditor version="1"><document><page><paragraph><text>Centered</text></paragraph></page></document></uneditor>""");
+            secondEditor.ReplaceDocument(SimpleDocument(fullWidth: false, text: "Centered"));
             Pump(window);
             Assert.False(secondEditor.IsFullWidth);
             Assert.Equal(720d, page.Bounds.Width, precision: 1);
@@ -874,7 +873,7 @@ public sealed class FullWidthPageTests
     {
         var document = new Document(new Node(
             BlockTypes.Page,
-            Attributes.Empty.Set(AttributeKeys.FullWidth, XmlValue.From(true)),
+            Attributes.Empty.Set(AttributeKeys.FullWidth, AttributeValue.From(true)),
             children:
             [
                 Paragraph("alpha bravo charlie delta"),

@@ -18,14 +18,14 @@ public partial class EditorViewModel
     /// absent or explicitly mapped to null. Use <see cref="DocumentMetadata"/> when key
     /// presence matters.
     /// </summary>
-    public XmlValue? GetMetadata(string key)
+    public AttributeValue? GetMetadata(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
         return State.Document.Metadata.Get(key);
     }
 
     /// <summary>Alias for <see cref="GetMetadata"/> using document wording.</summary>
-    public XmlValue? GetDocumentMetadata(string key)
+    public AttributeValue? GetDocumentMetadata(string key)
     {
         return GetMetadata(key);
     }
@@ -38,7 +38,7 @@ public partial class EditorViewModel
     /// Typed values are immutable and stored without copying; the metadata map itself is
     /// persistent so old snapshots remain untouched.
     /// </summary>
-    public bool SetDocumentMetadata(string key, XmlValue? value)
+    public bool SetDocumentMetadata(string key, AttributeValue? value)
     {
         ArgumentNullException.ThrowIfNull(key);
         if (!IsEditable)
@@ -52,7 +52,7 @@ public partial class EditorViewModel
         }
 
         var metadata = State.Document.Metadata;
-        if (metadata.ContainsKey(key) && XmlValue.AreEqual(metadata.Get(key), value))
+        if (metadata.ContainsKey(key) && AttributeValue.AreEqual(metadata.Get(key), value))
         {
             return false;
         }

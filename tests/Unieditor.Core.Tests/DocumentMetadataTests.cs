@@ -24,22 +24,22 @@ public sealed class DocumentMetadataTests
     [Fact]
     public void MetadataPreservesTypedAndNullEntriesAndProvidesTypedReaders()
     {
-        var source = new Dictionary<string, XmlValue?>(StringComparer.Ordinal)
+        var source = new Dictionary<string, AttributeValue?>(StringComparer.Ordinal)
         {
-            ["title"] = XmlValue.Text("My Doc"),
-            ["count"] = XmlValue.Integer(2),
-            ["longValue"] = XmlValue.Integer(5_000_000_000L),
-            ["ratio"] = XmlValue.Number(1.5),
-            ["flag"] = XmlValue.Boolean(true),
-            ["listValue"] = XmlValue.List(XmlValue.Text("a"), XmlValue.Integer(1), null),
-            ["objectValue"] = XmlValue.Object(("theme", XmlValue.Text("dark"))),
+            ["title"] = AttributeValue.Text("My Doc"),
+            ["count"] = AttributeValue.Integer(2),
+            ["longValue"] = AttributeValue.Integer(5_000_000_000L),
+            ["ratio"] = AttributeValue.Number(1.5),
+            ["flag"] = AttributeValue.Boolean(true),
+            ["listValue"] = AttributeValue.List(AttributeValue.Text("a"), AttributeValue.Integer(1), null),
+            ["objectValue"] = AttributeValue.Object(("theme", AttributeValue.Text("dark"))),
             ["nullable"] = null,
         };
 
         var metadata = new DocumentMetadata(source);
-        source["title"] = XmlValue.Text("Mutated");
-        source["extra"] = XmlValue.Boolean(true);
-        source["nullable"] = XmlValue.Boolean(false);
+        source["title"] = AttributeValue.Text("Mutated");
+        source["extra"] = AttributeValue.Boolean(true);
+        source["nullable"] = AttributeValue.Boolean(false);
 
         Assert.Equal(8, metadata.Count);
         Assert.Equal("My Doc", metadata.GetString("title"));
@@ -55,8 +55,11 @@ public sealed class DocumentMetadataTests
         Assert.True(metadata.TryGetValue("nullable", out var nullable));
         Assert.Null(nullable);
         Assert.False(metadata.TryGetValue("missing", out _));
-        Assert.Equal("[a, 1, null]", metadata["listValue"]!.ToXmlString());
-        Assert.Equal("{theme: dark}", metadata["objectValue"]!.ToXmlString());
+        Assert.Equal(3, metadata["listValue"]!.Count);
+        Assert.Equal("a", metadata["listValue"]![0]!.AsText());
+        Assert.Equal(1, metadata["listValue"]![1]!.GetValue<int>());
+        Assert.Null(metadata["listValue"]![2]);
+        Assert.Equal("dark", metadata["objectValue"]!["theme"]!.AsText());
         Assert.Equal("My Doc", metadata.GetString("title"));
         Assert.Contains("nullable", metadata.Keys);
         Assert.Contains(metadata.Values, value => value is null);
@@ -67,15 +70,15 @@ public sealed class DocumentMetadataTests
     {
         var first = new DocumentMetadata(
         [
-            new("b", XmlValue.Integer(2)),
-            new("a", XmlValue.Text("one")),
+            new("b", AttributeValue.Integer(2)),
+            new("a", AttributeValue.Text("one")),
             new("nullable", null),
         ]);
         var second = new DocumentMetadata(
         [
             new("nullable", null),
-            new("a", XmlValue.Text("one")),
-            new("b", XmlValue.Integer(2)),
+            new("a", AttributeValue.Text("one")),
+            new("b", AttributeValue.Integer(2)),
         ]);
 
         Assert.Equal(first, second);
@@ -87,19 +90,19 @@ public sealed class DocumentMetadataTests
         Assert.Equal(DocumentMetadata.Empty, DocumentMetadata.From(null));
         Assert.Same(DocumentMetadata.Empty, DocumentMetadata.From(null));
 
-        Assert.Same(first, first.Set("a", XmlValue.Text("one")));
+        Assert.Same(first, first.Set("a", AttributeValue.Text("one")));
         Assert.Same(first, first.Set("nullable", null));
         Assert.Same(first, first.Remove("missing"));
 
-        var changed = first.Set("a", XmlValue.Text("two"));
+        var changed = first.Set("a", AttributeValue.Text("two"));
         Assert.NotSame(first, changed);
         Assert.Equal("one", first.GetString("a"));
         Assert.Equal("two", changed.GetString("a"));
         Assert.False(changed.Equals(second));
 
-        var explicitNull = first.Set("nullable", XmlValue.Boolean(false));
+        var explicitNull = first.Set("nullable", AttributeValue.Boolean(false));
         Assert.True(explicitNull.ContainsKey("nullable"));
-        Assert.Equal(XmlValue.Boolean(false), explicitNull.Get("nullable"));
+        Assert.Equal(AttributeValue.Boolean(false), explicitNull.Get("nullable"));
         var clearedNull = explicitNull.Set("nullable", null);
         Assert.True(clearedNull.ContainsKey("nullable"));
         Assert.Null(clearedNull.Get("nullable"));
@@ -127,11 +130,11 @@ public sealed class DocumentMetadataTests
 
         var duplicate = new DocumentMetadata(
         [
-            new("key", XmlValue.Text("first")),
-            new("key", XmlValue.Text("second")),
+            new("key", AttributeValue.Text("first")),
+            new("key", AttributeValue.Text("second")),
         ]);
         Assert.Equal("second", duplicate.GetString("key"));
-        Assert.Contains("key", duplicate.ToXmlString());
+        Assert.True(duplicate.ContainsKey("key"));
     }
 
     [Fact]
@@ -140,23 +143,23 @@ public sealed class DocumentMetadataTests
         var root = new Node(BlockTypes.Page, children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("A"))]);
         var document = new Document(root);
 
-        var metadata = new DocumentMetadata([new("title", XmlValue.Text("Doc"))]);
+        var metadata = new DocumentMetadata([new("title", AttributeValue.Text("Doc"))]);
         var withMetadata = document.WithMetadata(metadata);
         Assert.Same(root, withMetadata.Root);
         Assert.Same(metadata, withMetadata.Metadata);
         Assert.True(document.Metadata.IsEmpty);
 
-        var equivalent = document.WithMetadata(new Dictionary<string, XmlValue?> { ["title"] = XmlValue.Text("Doc") });
+        var equivalent = document.WithMetadata(new Dictionary<string, AttributeValue?> { ["title"] = AttributeValue.Text("Doc") });
         Assert.Equal(withMetadata.Metadata, equivalent.Metadata);
         Assert.Same(withMetadata, withMetadata.WithMetadata(metadata));
-        Assert.Same(withMetadata, withMetadata.WithMetadata(new DocumentMetadata([new("title", XmlValue.Text("Doc"))])));
+        Assert.Same(withMetadata, withMetadata.WithMetadata(new DocumentMetadata([new("title", AttributeValue.Text("Doc"))])));
         Assert.Same(document, document.WithMetadata(null));
         Assert.Same(document, document.WithMetadata(DocumentMetadata.Empty));
 
-        var set = document.SetMetadata("title", XmlValue.Text("Doc"));
+        var set = document.SetMetadata("title", AttributeValue.Text("Doc"));
         Assert.Same(root, set.Root);
         Assert.Equal(withMetadata.Metadata, set.Metadata);
-        Assert.Same(set, set.SetMetadata("title", XmlValue.Text("Doc")));
+        Assert.Same(set, set.SetMetadata("title", AttributeValue.Text("Doc")));
 
         var explicitNull = set.SetMetadata("nullable", null);
         Assert.NotSame(set, explicitNull);
@@ -182,7 +185,7 @@ public sealed class DocumentMetadataTests
         var root = new Node(BlockTypes.Page, children: [leaf, new Node(BlockTypes.Divider)]);
         var metadata = new DocumentMetadata(
         [
-            new("title", XmlValue.Text("Doc")),
+            new("title", AttributeValue.Text("Doc")),
             new("nullable", null),
         ]);
         var document = new Document(root, metadata);
@@ -224,7 +227,7 @@ public sealed class DocumentMetadataTests
     {
         var document = new Document(
             new Node(BlockTypes.Page, children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("abc"))]),
-            new DocumentMetadata([new("title", XmlValue.Text("Before"))]));
+            new DocumentMetadata([new("title", AttributeValue.Text("Before"))]));
         var selection = DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 1));
         var state = new EditorState(document, selection);
         var pending = Attributes.Empty.Set("bold", true);
@@ -234,7 +237,7 @@ public sealed class DocumentMetadataTests
         state.Apply(marksTransaction);
 
         var transaction = state.CreateTransaction();
-        transaction.SetDocumentMetadata("title", XmlValue.Text("After"));
+        transaction.SetDocumentMetadata("title", AttributeValue.Text("After"));
         transaction.SetPendingMarks(state.PendingMarks);
         transaction.HistoryKind = HistoryKind.Structural;
         Assert.True(state.Apply(transaction));
@@ -264,7 +267,7 @@ public sealed class DocumentMetadataTests
         var document = new Document(new Node(BlockTypes.Page));
         var transaction = new Transaction(document);
 
-        transaction.SetDocumentMetadata("title", XmlValue.Text("Doc"));
+        transaction.SetDocumentMetadata("title", AttributeValue.Text("Doc"));
         transaction.SetDocumentMetadata("nullable", null);
         Assert.Equal(2, transaction.Operations.Count);
         Assert.Equal("Doc", transaction.Document.Metadata.GetString("title"));
@@ -272,11 +275,11 @@ public sealed class DocumentMetadataTests
         Assert.Null(transaction.Document.Metadata.Get("nullable"));
         Assert.True(document.Metadata.IsEmpty);
 
-        transaction.SetDocumentMetadata("title", XmlValue.Text("Doc"));
+        transaction.SetDocumentMetadata("title", AttributeValue.Text("Doc"));
         transaction.RemoveDocumentMetadata("missing");
         Assert.Equal(2, transaction.Operations.Count);
 
-        transaction.SetDocumentMetadata("next", XmlValue.Text("Second"));
+        transaction.SetDocumentMetadata("next", AttributeValue.Text("Second"));
         Assert.Equal(3, transaction.Operations.Count);
         var operation = Assert.IsType<UpdateDocumentMetadataOperation>(transaction.Operations[2]);
         Assert.Equal("Second", operation.NewMetadata.GetString("next"));
@@ -286,7 +289,7 @@ public sealed class DocumentMetadataTests
         Assert.Equal(4, transaction.Operations.Count);
         Assert.False(transaction.Document.Metadata.ContainsKey("nullable"));
 
-        var replaced = new DocumentMetadata([new("only", XmlValue.Boolean(true))]);
+        var replaced = new DocumentMetadata([new("only", AttributeValue.Boolean(true))]);
         transaction.SetDocumentMetadata(replaced);
         Assert.Same(replaced, transaction.Document.Metadata);
         Assert.Equal(5, transaction.Operations.Count);

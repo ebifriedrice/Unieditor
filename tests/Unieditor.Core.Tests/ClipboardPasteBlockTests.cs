@@ -9,9 +9,12 @@ namespace Unieditor.Core.Tests;
 
 public sealed class ClipboardPasteBlockTests
 {
-    private const string TwoBlockRich = """
-        <uneditor version="1"><document><page><paragraph><text>First</text></paragraph><heading level="2"><text>Second</text></heading></page></document></uneditor>
-        """;
+    private static readonly Document TwoBlockRich = ClipboardTestHelpers.Page(
+        ClipboardTestHelpers.Paragraph("First"),
+        new Node(
+            BlockTypes.Heading,
+            ClipboardTestHelpers.Attrs((AttributeKeys.Level, 2)),
+            TextDelta.FromPlainText("Second")));
 
     [Fact]
     public void PasteMultiBlockRichIntoMiddleOfParagraphSplitsAndInsertsBetween()
@@ -115,11 +118,11 @@ public sealed class ClipboardPasteBlockTests
             2,
             new NodePath(2),
             3);
-        const string xml = """
-            <uneditor version="1"><document><page><paragraph><text>A</text></paragraph><paragraph><text>B</text></paragraph></page></document></uneditor>
-            """;
+        var rich = ClipboardTestHelpers.Page(
+            ClipboardTestHelpers.Paragraph("A"),
+            ClipboardTestHelpers.Paragraph("B"));
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("A\nB", xml)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("A\nB", rich)));
 
         Assert.Equal(4, state.Document.Root.Children.Count);
         Assert.Equal("He", state.Document.Root.Children[0].Delta!.PlainText);
@@ -142,13 +145,15 @@ public sealed class ClipboardPasteBlockTests
     [Fact]
     public void PasteClonedBlocksGetFreshIdsAndPreserveChildrenOnEveryPaste()
     {
-        const string xml = """
-            <uneditor version="1"><document><page><paragraph><text>A</text></paragraph><table><cell><text>Cell</text></cell></table></page></document></uneditor>
-            """;
+        var rich = ClipboardTestHelpers.Page(
+            ClipboardTestHelpers.Paragraph("A"),
+            new Node(
+                BlockTypes.Table,
+                children: [new Node(BlockTypes.TableCell, delta: TextDelta.FromPlainText("Cell"))]));
         var document = ClipboardTestHelpers.Page(ClipboardTestHelpers.Paragraph("Base"));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 4);
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("A\nCell", xml)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("A\nCell", rich)));
         Assert.Equal(3, state.Document.Root.Children.Count);
         Assert.Equal("Base", state.Document.Root.Children[0].Delta!.PlainText);
         Assert.Equal("A", state.Document.Root.Children[1].Delta!.PlainText);
@@ -165,7 +170,7 @@ public sealed class ClipboardPasteBlockTests
         var secondState = new EditorState(
             state.Document,
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 4)));
-        Assert.True(ClipboardCommands.Paste(secondState, new ClipboardPayload("A\nCell", xml)));
+        Assert.True(ClipboardCommands.Paste(secondState, new ClipboardPayload("A\nCell", rich)));
         Assert.Equal(5, secondState.Document.Root.Children.Count);
         var secondParagraphId = secondState.Document.Root.Children[1].Id;
         var secondTable = secondState.Document.Root.Children[2];
@@ -186,13 +191,11 @@ public sealed class ClipboardPasteBlockTests
     [Fact]
     public void PasteNonTextRichBlockSplitsCurrentBlockAndHandlesMissingSelectionAtRoot()
     {
-        var dividerXml = """
-            <uneditor version="1"><document><page><divider/></page></document></uneditor>
-            """;
+        var dividerRich = ClipboardTestHelpers.Page(new Node(BlockTypes.Divider));
         var document = ClipboardTestHelpers.Page(ClipboardTestHelpers.Paragraph("Hello"));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 2);
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("", dividerXml)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("", dividerRich)));
 
         Assert.Equal(3, state.Document.Root.Children.Count);
         Assert.Equal("He", state.Document.Root.Children[0].Delta!.PlainText);
@@ -206,10 +209,8 @@ public sealed class ClipboardPasteBlockTests
         var noSelectionDocument = ClipboardTestHelpers.Page(new Node(BlockTypes.Divider));
         var noSelectionState = new EditorState(noSelectionDocument);
         Assert.Null(noSelectionState.Selection);
-        const string paragraphXml = """
-            <uneditor version="1"><document><page><paragraph><text>Hi</text></paragraph></page></document></uneditor>
-            """;
-        Assert.True(ClipboardCommands.Paste(noSelectionState, new ClipboardPayload("Hi", paragraphXml)));
+        var paragraphRich = ClipboardTestHelpers.Page(ClipboardTestHelpers.Paragraph("Hi"));
+        Assert.True(ClipboardCommands.Paste(noSelectionState, new ClipboardPayload("Hi", paragraphRich)));
         Assert.Equal(2, noSelectionState.Document.Root.Children.Count);
         Assert.Equal(BlockTypes.Divider, noSelectionState.Document.Root.Children[0].Type);
         Assert.Equal("Hi", noSelectionState.Document.Root.Children[1].Delta!.PlainText);
@@ -237,13 +238,19 @@ public sealed class ClipboardPasteBlockTests
             EnterMode = EnterMode.SplitTextBlock,
             ContinuationType = "card",
         });
-        const string xml = """
-            <uneditor version="1"><document><page><block type="panel" gap="8"><block type="card" tone="info"/><block type="card"><text>Second</text></block></block></page></document></uneditor>
-            """;
+        var rich = ClipboardTestHelpers.Page(
+            new Node(
+                "panel",
+                ClipboardTestHelpers.Attrs(("gap", 8)),
+                children:
+                [
+                    new Node("card", ClipboardTestHelpers.Attrs(("tone", "info"))),
+                    new Node("card", delta: TextDelta.FromPlainText("Second")),
+                ]));
         var document = ClipboardTestHelpers.Page(new Node(BlockTypes.Paragraph, delta: TextDelta.Empty));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 0, registry);
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Second", xml)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Second", rich)));
 
         var panel = Assert.Single(state.Document.Root.Children);
         Assert.Equal("panel", panel.Type);

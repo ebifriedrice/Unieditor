@@ -53,7 +53,7 @@ public sealed partial class CodeBlockViewModel : TextBlockViewModel
         }
 
         var stored = SyntaxLanguages.NormalizeForStorage(language);
-        XmlValue? value = stored.Length == 0 ? null : XmlValue.From(stored);
+        AttributeValue? value = stored.Length == 0 ? null : AttributeValue.From(stored);
         var patch = Attributes.Empty.Set(AttributeKeys.Language, value);
         return BlockCommands.SetBlockAttributes(Editor.State, Path, patch);
     }

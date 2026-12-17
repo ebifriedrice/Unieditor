@@ -1259,7 +1259,7 @@ public static class TableCommands
         }
 
         var attributes = enabled
-            ? table.Attributes.Set(key, XmlValue.From(true))
+            ? table.Attributes.Set(key, AttributeValue.From(true))
             : table.Attributes.Remove(key);
         var transaction = state.CreateTransaction();
         transaction.SetNode(tablePath, table.WithAttributes(attributes));
@@ -1369,11 +1369,11 @@ public static class TableCommands
     private static Attributes CreateTableAttributes(int rows, int columns)
     {
         return Attributes.Empty
-            .Set(AttributeKeys.ColsLen, XmlValue.From(columns))
-            .Set(AttributeKeys.RowsLen, XmlValue.From(rows))
-            .Set(AttributeKeys.ColDefaultWidth, XmlValue.From(DefaultColumnWidth))
-            .Set(AttributeKeys.RowDefaultHeight, XmlValue.From(DefaultRowHeight))
-            .Set(AttributeKeys.ColMinimumWidth, XmlValue.From(DefaultMinColumnWidth));
+            .Set(AttributeKeys.ColsLen, AttributeValue.From(columns))
+            .Set(AttributeKeys.RowsLen, AttributeValue.From(rows))
+            .Set(AttributeKeys.ColDefaultWidth, AttributeValue.From(DefaultColumnWidth))
+            .Set(AttributeKeys.RowDefaultHeight, AttributeValue.From(DefaultRowHeight))
+            .Set(AttributeKeys.ColMinimumWidth, AttributeValue.From(DefaultMinColumnWidth));
     }
 
     private static Node CreateEmptyCell(int row, int column)
@@ -1381,8 +1381,8 @@ public static class TableCommands
         return new Node(
             BlockTypes.TableCell,
             Attributes.Empty
-                .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-                .Set(AttributeKeys.ColPosition, XmlValue.From(column)),
+                .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+                .Set(AttributeKeys.ColPosition, AttributeValue.From(column)),
             children: [new Node(BlockTypes.Paragraph, delta: TextDelta.Empty)]);
     }
 
@@ -1486,16 +1486,16 @@ public static class TableCommands
     private static Attributes WithDimensions(Attributes attributes, int rows, int columns)
     {
         var result = attributes
-            .Set(AttributeKeys.ColsLen, XmlValue.From(columns))
-            .Set(AttributeKeys.RowsLen, XmlValue.From(rows));
+            .Set(AttributeKeys.ColsLen, AttributeValue.From(columns))
+            .Set(AttributeKeys.RowsLen, AttributeValue.From(rows));
         if (result.ContainsKey(LegacyColCountKey))
         {
-            result = result.Set(LegacyColCountKey, XmlValue.From(columns));
+            result = result.Set(LegacyColCountKey, AttributeValue.From(columns));
         }
 
         if (result.ContainsKey(LegacyRowCountKey))
         {
-            result = result.Set(LegacyRowCountKey, XmlValue.From(rows));
+            result = result.Set(LegacyRowCountKey, AttributeValue.From(rows));
         }
 
         return result;
@@ -1551,8 +1551,8 @@ public static class TableCommands
 
         return cell.WithAttributes(
             attributes
-                .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-                .Set(AttributeKeys.ColPosition, XmlValue.From(column)));
+                .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+                .Set(AttributeKeys.ColPosition, AttributeValue.From(column)));
     }
 
     private static Attributes AdjustWidthsForColumnInsert(
@@ -1737,19 +1737,18 @@ public static class TableCommands
         return string.Equals(child.Type, BlockTypes.Paragraph, StringComparison.Ordinal) &&
             child.Children.Count == 0 &&
             (child.Delta is null || child.Delta.IsEmpty) &&
-            child.Attributes.IsEmpty &&
-            child.ExtraFields.Count == 0;
+            child.Attributes.IsEmpty;
     }
 
-    private static XmlValue CreateWidthArray(IReadOnlyList<double> widths)
+    private static AttributeValue CreateWidthArray(IReadOnlyList<double> widths)
     {
-        var items = new List<XmlValue?>(widths.Count);
+        var items = new List<AttributeValue?>(widths.Count);
         foreach (var width in widths)
         {
-            items.Add(XmlValue.From(width));
+            items.Add(AttributeValue.From(width));
         }
 
-        return XmlValue.List(items);
+        return AttributeValue.List(items);
     }
 
     private static Node RemapSelection(

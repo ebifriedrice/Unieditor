@@ -24,15 +24,6 @@ public sealed class SampleDocumentTests
             Assert.Equal("📔", root.Attributes.GetString(AttributeKeys.PageIcon));
             Assert.Equal("violet", root.Attributes.GetString(AttributeKeys.PageCover));
 
-            var xml = model.SaveXml();
-            Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", xml);
-            Assert.Contains("title=\"Welcome to Unieditor\"", xml);
-            Assert.Contains("icon=\"📔\"", xml);
-            Assert.Contains("cover=\"violet\"", xml);
-            Assert.Equal(
-                "📔",
-                DocumentXml.Deserialize(xml).Root.Attributes.GetString(AttributeKeys.PageIcon));
-
             model.NewDocument();
             Assert.Equal(string.Empty, model.Editor.PageTitle);
             Assert.False(model.Editor.HasPageIcon);
@@ -44,11 +35,6 @@ public sealed class SampleDocumentTests
             Assert.Equal("violet", model.Editor.PageCover);
             Assert.True(model.Editor.HasPageIcon);
             Assert.True(model.Editor.HasPageCover);
-
-            Assert.True(model.LoadXml(xml));
-            Assert.Equal("Welcome to Unieditor", model.Editor.PageTitle);
-            Assert.Equal("📔", model.Editor.PageIcon);
-            Assert.Equal("violet", model.Editor.PageCover);
         }
         finally
         {

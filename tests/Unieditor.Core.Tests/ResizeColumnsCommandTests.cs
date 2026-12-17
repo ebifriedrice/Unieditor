@@ -8,12 +8,12 @@ namespace Unieditor.Core.Tests;
 
 public sealed class ResizeColumnsCommandTests
 {
-    private static Attributes Attrs(params (string Key, XmlValue? Value)[] pairs)
+    private static Attributes Attrs(params (string Key, AttributeValue? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var entries = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (var (key, value) in pairs)
         {
-            entries.Add(new KeyValuePair<string, XmlValue?>(key, value));
+            entries.Add(new KeyValuePair<string, AttributeValue?>(key, value));
         }
 
         return Attributes.From(entries);
@@ -162,7 +162,7 @@ public sealed class ResizeColumnsCommandTests
     [Fact]
     public void ResizeColumnsExplicitEqualWidthsAreNoOpAndKeepStoredAttributes()
     {
-        var explicitEqual = Attrs((AttributeKeys.ColumnWidth, XmlValue.From(0.5d)));
+        var explicitEqual = Attrs((AttributeKeys.ColumnWidth, AttributeValue.From(0.5d)));
         var state = StateWithColumns(columnAttributes: explicitEqual);
         var originalDocument = state.Document;
 
@@ -224,8 +224,8 @@ public sealed class ResizeColumnsCommandTests
     {
         var columns = new[]
         {
-            Column("col-0", Attrs((AttributeKeys.ColumnWidth, XmlValue.From("bad")))),
-            Column("col-1", Attrs((AttributeKeys.ColumnWidth, XmlValue.From(-1)))),
+            Column("col-0", Attrs((AttributeKeys.ColumnWidth, AttributeValue.From("bad")))),
+            Column("col-1", Attrs((AttributeKeys.ColumnWidth, AttributeValue.From(-1)))),
         };
         var state = new EditorState(
             Page(ColumnList("list", columns)),
@@ -242,7 +242,7 @@ public sealed class ResizeColumnsCommandTests
 
         var partialColumns = new[]
         {
-            Column("p-0", Attrs((AttributeKeys.ColumnWidth, XmlValue.From(2d)))),
+            Column("p-0", Attrs((AttributeKeys.ColumnWidth, AttributeValue.From(2d)))),
             Column("p-1"),
         };
         var partialState = new EditorState(

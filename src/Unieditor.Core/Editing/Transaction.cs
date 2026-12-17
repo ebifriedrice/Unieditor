@@ -136,7 +136,7 @@ public sealed class Transaction
         }
     }
 
-    public void SetDocumentMetadata(string key, XmlValue? value)
+    public void SetDocumentMetadata(string key, AttributeValue? value)
     {
         ArgumentNullException.ThrowIfNull(key);
         ApplyDocumentMetadata(_document.Metadata.Set(key, value));

@@ -9,15 +9,15 @@ public sealed class EditingEditorStatePendingMarksTests
 {
     private static Attributes BoldMarks()
     {
-        return Attributes.From([new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, true)]);
+        return Attributes.From([new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, true)]);
     }
 
     private static Attributes MarksWithSuppression()
     {
         return Attributes.From(
             [
-                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, true),
-                new KeyValuePair<string, XmlValue?>(InlineKeys.Italic, null),
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, true),
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.Italic, null),
             ],
             includeNulls: true);
     }

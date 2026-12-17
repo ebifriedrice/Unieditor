@@ -38,14 +38,14 @@ public sealed class DocumentMetadataViewModelTests
             Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
             Assert.Contains(nameof(EditorViewModel.DocumentMetadata), changed);
 
-            Assert.True(editor.SetDocumentMetadata("count", XmlValue.Integer(3)));
+            Assert.True(editor.SetDocumentMetadata("count", AttributeValue.Integer(3)));
             Assert.Equal(3, editor.DocumentMetadata.GetInt("count"));
             Assert.Equal(2, state.History.UndoCount);
             Assert.Equal(selection, state.Selection);
             Assert.Equal(pending, state.PendingMarks);
 
             Assert.False(editor.SetDocumentMetadata("title", "Doc"));
-            Assert.False(editor.SetDocumentMetadata("count", XmlValue.Integer(3)));
+            Assert.False(editor.SetDocumentMetadata("count", AttributeValue.Integer(3)));
             Assert.Equal(2, state.History.UndoCount);
             Assert.Equal(selection, state.Selection);
             Assert.Equal(pending, state.PendingMarks);
@@ -90,9 +90,9 @@ public sealed class DocumentMetadataViewModelTests
     {
         var metadata = new DocumentMetadata(
         [
-            new("existing", XmlValue.Text("keep")),
+            new("existing", AttributeValue.Text("keep")),
             new("nullable", null),
-            new("emptyCandidate", XmlValue.Text("value")),
+            new("emptyCandidate", AttributeValue.Text("value")),
         ]);
         var document = new Document(
             new Node(BlockTypes.Page, children: [TestHelpers.Paragraph("abc")]),
@@ -115,7 +115,7 @@ public sealed class DocumentMetadataViewModelTests
             editor.Redo();
             Assert.False(editor.DocumentMetadata.ContainsKey("nullable"));
 
-            Assert.True(editor.SetDocumentMetadata("emptyCandidate", XmlValue.Text("")));
+            Assert.True(editor.SetDocumentMetadata("emptyCandidate", AttributeValue.Text("")));
             Assert.False(editor.DocumentMetadata.ContainsKey("emptyCandidate"));
             Assert.Equal("keep", editor.GetMetadata("existing")!.AsText());
             Assert.Equal(2, state.History.UndoCount);
@@ -125,7 +125,7 @@ public sealed class DocumentMetadataViewModelTests
             Assert.False(editor.DocumentMetadata.ContainsKey("emptyCandidate"));
 
             Assert.False(editor.SetDocumentMetadata("missing", null));
-            Assert.False(editor.SetDocumentMetadata("missing", XmlValue.Text("")));
+            Assert.False(editor.SetDocumentMetadata("missing", AttributeValue.Text("")));
             Assert.False(editor.RemoveDocumentMetadata("missing"));
             Assert.Equal(2, state.History.UndoCount);
 
@@ -169,13 +169,13 @@ public sealed class DocumentMetadataViewModelTests
             var undoBefore = state.History.UndoCount;
             editor.IsEditable = false;
             Assert.False(editor.SetDocumentMetadata("title", "Locked"));
-            Assert.False(editor.SetDocumentMetadata("count", XmlValue.Integer(1)));
+            Assert.False(editor.SetDocumentMetadata("count", AttributeValue.Integer(1)));
             Assert.False(editor.RemoveDocumentMetadata("existing"));
             Assert.True(editor.DocumentMetadata.IsEmpty);
             Assert.Equal(undoBefore, state.History.UndoCount);
 
             editor.IsEditable = true;
-            Assert.True(editor.SetDocumentMetadata("count", XmlValue.Integer(1)));
+            Assert.True(editor.SetDocumentMetadata("count", AttributeValue.Integer(1)));
             Assert.Equal(1, editor.DocumentMetadata.GetInt("count"));
         }
         finally
@@ -185,16 +185,16 @@ public sealed class DocumentMetadataViewModelTests
     }
 
     [Fact]
-    public void MetadataRoundTripsThroughSaveAndLoadXmlIncludingExplicitNullAndEmptyEntries()
+    public void MetadataPersistsOnDocumentAndLoadsIntoAnotherEditorIncludingExplicitNullAndEmptyEntries()
     {
         var metadata = new DocumentMetadata(
         [
-            new("title", XmlValue.Text("Saved")),
-            new("count", XmlValue.Integer(4)),
-            new("tags", XmlValue.List(XmlValue.Text("a"), XmlValue.Text("b"))),
+            new("title", AttributeValue.Text("Saved")),
+            new("count", AttributeValue.Integer(4)),
+            new("tags", AttributeValue.List(AttributeValue.Text("a"), AttributeValue.Text("b"))),
             new("nullable", null),
-            new("emptyText", XmlValue.Text("")),
-            new("bad key", XmlValue.Text("rated")),
+            new("emptyText", AttributeValue.Text("")),
+            new("bad key", AttributeValue.Text("rated")),
         ]);
         var document = new Document(
             new Node(BlockTypes.Page, children: [TestHelpers.Paragraph("body")]),
@@ -202,18 +202,19 @@ public sealed class DocumentMetadataViewModelTests
         var editor = new EditorViewModel(TestHelpers.Collapsed(document, new NodePath(0), 2));
         try
         {
-            var compact = editor.SaveDocumentXml(indented: false);
-            var indented = editor.SaveDocumentXml();
-            Assert.Contains("<metadata ", compact);
-            Assert.Contains("nullable=\"null\"", compact);
-            Assert.Contains("emptyText=\"\"", compact);
-            Assert.Contains("<meta name=\"bad key\" value=\"rated\"/>", compact);
-            Assert.Contains('\n', indented);
+            Assert.Same(metadata, editor.State.Document.Metadata);
+            Assert.Equal(metadata, editor.DocumentMetadata);
+            Assert.Equal("Saved", editor.GetMetadata("title")!.AsText());
+            Assert.Equal(4, editor.GetMetadata("count")!.GetValue<int>());
+            Assert.True(editor.DocumentMetadata.ContainsKey("nullable"));
+            Assert.Null(editor.GetMetadata("nullable"));
+            Assert.Equal("", editor.GetMetadata("emptyText")!.AsText());
+            Assert.Equal("rated", editor.GetMetadata("bad key")!.AsText());
 
             var loaded = new EditorViewModel(Document.Blank());
             try
             {
-                loaded.LoadDocumentXml(compact);
+                loaded.ReplaceDocument(editor.State.Document);
                 Assert.Equal(metadata, loaded.DocumentMetadata);
                 Assert.Equal(metadata, loaded.State.Document.Metadata);
                 Assert.Equal("Saved", loaded.GetMetadata("title")!.AsText());
@@ -225,8 +226,6 @@ public sealed class DocumentMetadataViewModelTests
                 Assert.False(loaded.CanUndo);
                 var paragraph = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(loaded.Blocks));
                 Assert.Equal("body", paragraph.Content.Text);
-                Assert.Equal(compact, loaded.SaveDocumentXml(indented: false));
-                Assert.Equal(indented, loaded.SaveDocumentXml());
 
                 Assert.True(loaded.SetDocumentMetadata("nullable", null));
                 Assert.False(loaded.DocumentMetadata.ContainsKey("nullable"));
@@ -242,28 +241,17 @@ public sealed class DocumentMetadataViewModelTests
                 loaded.Dispose();
             }
 
-            var loadedIndented = new EditorViewModel(Document.Blank());
-            try
-            {
-                loadedIndented.LoadDocumentXml(indented);
-                Assert.Equal(metadata, loadedIndented.DocumentMetadata);
-                Assert.Equal(indented, loadedIndented.SaveDocumentXml());
-            }
-            finally
-            {
-                loadedIndented.Dispose();
-            }
-
             var created = new EditorViewModel(Document.Blank());
             try
             {
                 Assert.True(created.SetDocumentMetadata("title", "Created"));
-                Assert.True(created.SetDocumentMetadata("count", XmlValue.Integer(2)));
-                var createdXml = created.SaveDocumentXml(indented: false);
+                Assert.True(created.SetDocumentMetadata("count", AttributeValue.Integer(2)));
+                Assert.Equal("Created", created.State.Document.Metadata.GetString("title"));
+                Assert.Equal(2, created.State.Document.Metadata.GetInt("count"));
                 var reloaded = new EditorViewModel(Document.Blank());
                 try
                 {
-                    reloaded.LoadDocumentXml(createdXml);
+                    reloaded.ReplaceDocument(created.State.Document);
                     Assert.Equal(created.State.Document.Metadata, reloaded.DocumentMetadata);
                     Assert.Equal("Created", reloaded.GetMetadata("title")!.AsText());
                     Assert.Equal(2, reloaded.DocumentMetadata.GetInt("count"));

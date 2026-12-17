@@ -56,12 +56,12 @@ public sealed class BlockPrefixShortcutRule : ICharacterShortcutRule
             .Remove(AttributeKeys.Checked);
         if (headingLevel.HasValue)
         {
-            attributes = attributes.Set(AttributeKeys.Level, XmlValue.From(headingLevel.Value));
+            attributes = attributes.Set(AttributeKeys.Level, AttributeValue.From(headingLevel.Value));
         }
 
         if (checkedState.HasValue)
         {
-            attributes = attributes.Set(AttributeKeys.Checked, XmlValue.From(checkedState.Value));
+            attributes = attributes.Set(AttributeKeys.Checked, AttributeValue.From(checkedState.Value));
         }
 
         var converted = node

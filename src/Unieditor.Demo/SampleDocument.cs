@@ -206,19 +206,19 @@ internal static class SampleDocument
 
     private static Attributes Attrs(params (string Key, object Value)[] pairs)
     {
-        var entries = new KeyValuePair<string, XmlValue?>[pairs.Length];
+        var entries = new KeyValuePair<string, AttributeValue?>[pairs.Length];
         for (var i = 0; i < pairs.Length; i++)
         {
             var (key, value) = pairs[i];
-            XmlValue? node = value switch
+            AttributeValue? node = value switch
             {
-                bool boolean => XmlValue.Boolean(boolean),
-                int number => XmlValue.Integer(number),
-                double number => XmlValue.Number(number),
-                string text => XmlValue.Text(text),
+                bool boolean => AttributeValue.Boolean(boolean),
+                int number => AttributeValue.Integer(number),
+                double number => AttributeValue.Number(number),
+                string text => AttributeValue.Text(text),
                 _ => throw new ArgumentException($"Unsupported sample attribute value for '{key}'.", nameof(pairs)),
             };
-            entries[i] = new KeyValuePair<string, XmlValue?>(key, node);
+            entries[i] = new KeyValuePair<string, AttributeValue?>(key, node);
         }
 
         return Attributes.From(entries);

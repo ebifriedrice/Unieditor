@@ -14,7 +14,7 @@ public static class ContentEditablePolicy
 {
     /// <summary>
     /// Returns the explicit <c>contenteditable</c> attribute value of a node, or null when the
-    /// attribute is absent or not a boolean (including string spellings accepted from XML).
+    /// attribute is absent or not a boolean (including boolean string spellings).
     /// </summary>
     public static bool? GetExplicitContentEditable(Node node)
     {
@@ -359,7 +359,7 @@ public static class ContentEditablePolicy
             }
         }
 
-        return ExtraFieldsEqual(left.ExtraFields, right.ExtraFields);
+        return true;
     }
 
     private static bool AttributesEqualIgnoringContentEditable(Attributes left, Attributes right)
@@ -368,24 +368,4 @@ public static class ContentEditablePolicy
             .Equals(right.Remove(AttributeKeys.ContentEditable));
     }
 
-    private static bool ExtraFieldsEqual(
-        IReadOnlyDictionary<string, XmlValue?> left,
-        IReadOnlyDictionary<string, XmlValue?> right)
-    {
-        if (left.Count != right.Count)
-        {
-            return false;
-        }
-
-        foreach (var pair in left)
-        {
-            if (!right.TryGetValue(pair.Key, out var otherValue) ||
-                !XmlValue.AreEqual(pair.Value, otherValue))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 }

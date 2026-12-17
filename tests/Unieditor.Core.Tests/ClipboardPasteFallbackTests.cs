@@ -69,28 +69,19 @@ public sealed class ClipboardPasteFallbackTests
     }
 
     [Fact]
-    public void PasteMalformedOrEmptyRichXmlFallsBackToPlainText()
+    public void PasteEmptyRichDocumentFallsBackToPlainText()
     {
-        string[] malformed =
-        [
-            "not xml",
-            """<uneditor version="1"><document><page><unknown/></page></document></uneditor>""",
-            """<uneditor version="1"><document/></uneditor>""",
-        ];
+        var document = ClipboardTestHelpers.Page(
+            ClipboardTestHelpers.Paragraph("Hello"));
+        var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 5);
+        var emptyRich = new Document(new Node(BlockTypes.Page));
 
-        foreach (var rich in malformed)
-        {
-            var document = ClipboardTestHelpers.Page(
-                ClipboardTestHelpers.Paragraph("Hello"));
-            var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 5);
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Fallback", emptyRich)));
 
-            Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Fallback", rich)));
-
-            Assert.Equal("HelloFallback", state.Document.Root.Children[0].Delta!.PlainText);
-            Assert.Equal(
-                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 13)),
-                state.Selection);
-        }
+        Assert.Equal("HelloFallback", state.Document.Root.Children[0].Delta!.PlainText);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 13)),
+            state.Selection);
     }
 
     [Fact]
@@ -99,11 +90,12 @@ public sealed class ClipboardPasteFallbackTests
         var document = ClipboardTestHelpers.Page(
             ClipboardTestHelpers.Paragraph("Hello"));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 5);
-        const string xml = """
-            <uneditor version="1"><document><paragraph><text bold="true">Bare</text></paragraph></document></uneditor>
-            """;
+        var rich = new Document(
+            ClipboardTestHelpers.TextNode(
+                BlockTypes.Paragraph,
+                ("Bare", ClipboardTestHelpers.Attrs((InlineKeys.Bold, true)))));
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Bare", xml)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Bare", rich)));
 
         var block = Assert.Single(state.Document.Root.Children);
         Assert.Equal("HelloBare", block.Delta!.PlainText);
@@ -122,13 +114,14 @@ public sealed class ClipboardPasteFallbackTests
 
         Assert.False(ClipboardCommands.Paste(state, null));
         Assert.False(ClipboardCommands.Paste(state, new ClipboardPayload(string.Empty)));
-        Assert.False(ClipboardCommands.Paste(state, new ClipboardPayload(string.Empty, "   ")));
         Assert.False(ClipboardCommands.Paste(
             state,
-            new ClipboardPayload(string.Empty, """<uneditor version="1"><document><page/></document></uneditor>""")));
+            new ClipboardPayload(string.Empty, new Document(new Node(BlockTypes.Page)))));
         Assert.False(ClipboardCommands.Paste(
             state,
-            new ClipboardPayload(string.Empty, """<uneditor version="1"><document><page><paragraph/></page></document></uneditor>""")));
+            new ClipboardPayload(
+                string.Empty,
+                new Document(new Node(BlockTypes.Page, children: [new Node(BlockTypes.Paragraph)])))));
 
         Assert.Same(document, state.Document);
         Assert.Equal(0, state.History.UndoCount);

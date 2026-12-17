@@ -35,6 +35,12 @@ public sealed class ColumnResizeTests
         return BlockTestSupport.EditorAt(document, new NodePath(0, 0, 0), 0);
     }
 
+    private static bool HasStoredWidths(EditorViewModel editor)
+    {
+        return editor.State.Document.Root.Children[0].Children
+            .Any(column => column.Attributes.ContainsKey(AttributeKeys.ColumnWidth));
+    }
+
     private static void Pump(Window window)
     {
         Dispatcher.UIThread.RunJobs();
@@ -135,7 +141,7 @@ public sealed class ColumnResizeTests
             var originalDocument = editor.State.Document;
             var originalSelection = editor.Selection;
             Assert.Equal(initialFirst, initialSecond, 1);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
 
             var splitter = SplitterWindowPoint(panel, window);
             MouseDown(window, splitter);
@@ -154,7 +160,7 @@ public sealed class ColumnResizeTests
             Assert.Same(originalDocument, editor.State.Document);
             Assert.Equal(originalSelection, editor.Selection);
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
 
             MouseUp(window, moved);
 
@@ -162,8 +168,7 @@ public sealed class ColumnResizeTests
             Assert.Null(panel.ActiveSplitterIndex);
             Assert.InRange(first.Bounds.Width, previewFirst - 2d, previewFirst + 2d);
             Assert.InRange(second.Bounds.Width, previewSecond - 2d, previewSecond + 2d);
-            var xml = editor.SaveDocumentXml();
-            Assert.Contains("width=", xml);
+            Assert.True(HasStoredWidths(editor));
             Assert.Equal(1, editor.State.History.UndoCount);
             Assert.Equal(originalSelection, editor.Selection);
 
@@ -179,7 +184,7 @@ public sealed class ColumnResizeTests
             Assert.Equal(new[] { 0.5d, 0.5d }, list.ColumnWidths);
             Assert.Equal(initialFirst, first.Bounds.Width, 1);
             Assert.Equal(initialSecond, second.Bounds.Width, 1);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
             Assert.Equal(originalSelection, editor.Selection);
 
             editor.RedoCommand.Execute(null);
@@ -188,7 +193,7 @@ public sealed class ColumnResizeTests
             Assert.True(list.ColumnWidths[0] > 0.5d);
             Assert.InRange(first.Bounds.Width, previewFirst - 2d, previewFirst + 2d);
             Assert.InRange(second.Bounds.Width, previewSecond - 2d, previewSecond + 2d);
-            Assert.Contains("width=", editor.SaveDocumentXml());
+            Assert.True(HasStoredWidths(editor));
             Assert.Equal(originalSelection, editor.Selection);
         }
         finally
@@ -227,8 +232,7 @@ public sealed class ColumnResizeTests
             Assert.InRange(first.Bounds.Width, 95d, 97d);
             Assert.True(second.Bounds.Width > 95d);
             Assert.Equal(1, editor.State.History.UndoCount);
-            var xml = editor.SaveDocumentXml();
-            Assert.Contains("width=", xml);
+            Assert.True(HasStoredWidths(editor));
             var list = Assert.IsType<ColumnListBlockViewModel>(Assert.Single(editor.Blocks));
             Assert.Equal(1d, list.ColumnWidths.Sum(), 9);
         }
@@ -273,12 +277,12 @@ public sealed class ColumnResizeTests
             Assert.Same(originalDocument, editor.State.Document);
             Assert.Equal(originalSelection, editor.Selection);
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
 
             MouseUp(window, moved);
             Assert.Same(originalDocument, editor.State.Document);
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
         }
         finally
         {
@@ -309,12 +313,12 @@ public sealed class ColumnResizeTests
             InputTestSupport.Click(window, splitter);
             Pump(window);
             Assert.Equal(1, editor.State.History.UndoCount);
-            Assert.Contains("width=", editor.SaveDocumentXml());
+            Assert.True(HasStoredWidths(editor));
 
             InputTestSupport.Click(window, splitter);
             Pump(window);
 
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
             Assert.Equal(2, editor.State.History.UndoCount);
             Assert.Equal(first.Bounds.Width, second.Bounds.Width, 1);
             Assert.Equal(selection, editor.Selection);
@@ -323,14 +327,14 @@ public sealed class ColumnResizeTests
 
             editor.UndoCommand.Execute(null);
             Pump(window);
-            Assert.Contains("width=", editor.SaveDocumentXml());
+            Assert.True(HasStoredWidths(editor));
             Assert.Equal(resizedFirst, first.Bounds.Width, 1);
             Assert.Equal(resizedSecond, second.Bounds.Width, 1);
             Assert.True(list.ColumnWidths[0] < list.ColumnWidths[1]);
 
             editor.RedoCommand.Execute(null);
             Pump(window);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
             Assert.Equal(first.Bounds.Width, second.Bounds.Width, 1);
             Assert.Equal(selection, editor.Selection);
         }
@@ -376,7 +380,7 @@ public sealed class ColumnResizeTests
 
             Assert.Same(originalDocument, editor.State.Document);
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
             Assert.InRange(Math.Abs(first.Bounds.X - second.Bounds.X), 0d, 0.5d);
             Assert.True(second.Bounds.Top > first.Bounds.Bottom);
         }
@@ -421,7 +425,7 @@ public sealed class ColumnResizeTests
             Pump(window);
             Assert.Equal("right", secondCell.Content.Text);
             Assert.Equal(5, secondCell.CaretOffset);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
             Assert.All(
                 editor.State.Document.Root.Children[0].Children,
                 column => Assert.False(column.Attributes.ContainsKey(AttributeKeys.ColumnWidth)));
@@ -468,7 +472,7 @@ public sealed class ColumnResizeTests
 
             Assert.False(panel.IsDragging);
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
         }
         finally
         {
@@ -601,7 +605,7 @@ public sealed class ColumnResizeTests
             var list = Assert.IsType<ColumnListBlockViewModel>(Assert.Single(editor.Blocks));
             Assert.Equal(0.05d, list.ColumnWidths[0], 6);
             Assert.Equal(0.95d, list.ColumnWidths[1], 6);
-            Assert.Contains("width=", editor.SaveDocumentXml());
+            Assert.True(HasStoredWidths(editor));
         }
         finally
         {
@@ -639,7 +643,7 @@ public sealed class ColumnResizeTests
             Assert.InRange(second.Bounds.Width, initialSecond - 2d, initialSecond + 2d);
             Assert.Same(originalDocument, editor.State.Document);
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
         }
         finally
         {
@@ -717,7 +721,7 @@ public sealed class ColumnResizeTests
             Assert.InRange(second.Bounds.Width, initialSecond - 2d, initialSecond + 2d);
             Assert.Same(originalDocument, editor.State.Document);
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
 
             MouseUp(window, moved);
             Assert.Same(originalDocument, editor.State.Document);
@@ -763,7 +767,7 @@ public sealed class ColumnResizeTests
             Assert.Equal(0, editor.State.History.UndoCount);
             Assert.Equal(initialFirst, first.Bounds.Width, 1);
             Assert.Equal(initialSecond, second.Bounds.Width, 1);
-            Assert.DoesNotContain("width=", editor.SaveDocumentXml());
+            Assert.False(HasStoredWidths(editor));
         }
         finally
         {

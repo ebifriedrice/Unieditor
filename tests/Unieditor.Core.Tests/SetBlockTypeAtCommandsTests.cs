@@ -8,25 +8,25 @@ namespace Unieditor.Core.Tests;
 
 public sealed class SetBlockTypeAtCommandsTests
 {
-    private static XmlValue? JNode(object? value)
+    private static AttributeValue? JNode(object? value)
     {
         return value switch
         {
             null => null,
-            XmlValue node => node,
-            bool boolean => XmlValue.From(boolean),
-            string text => XmlValue.From(text),
-            int number => XmlValue.From(number),
+            AttributeValue node => node,
+            bool boolean => AttributeValue.From(boolean),
+            string text => AttributeValue.From(text),
+            int number => AttributeValue.From(number),
             _ => throw new ArgumentException("Unsupported test attribute value."),
         };
     }
 
     private static Attributes Attrs(params (string Key, object? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var entries = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (var (key, value) in pairs)
         {
-            entries.Add(new KeyValuePair<string, XmlValue?>(key, JNode(value)));
+            entries.Add(new KeyValuePair<string, AttributeValue?>(key, JNode(value)));
         }
 
         return Attributes.From(entries, includeNulls: true);

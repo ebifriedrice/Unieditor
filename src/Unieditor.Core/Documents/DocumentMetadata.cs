@@ -3,31 +3,31 @@ using System.Collections;
 namespace Unieditor.Core.Documents;
 
 /// <summary>
-/// Immutable map of document-level metadata keys to typed XML values. Unlike node
-/// attributes, an entry may explicitly hold a null value: the presence of a key mapped to
-/// null is distinct from an absent key and survives XML serialization. Instances are
-/// immutable so they can be shared safely between persistent document snapshots.
+/// Immutable map of document-level metadata keys to typed values. Unlike node attributes, an
+/// entry may explicitly hold a null value: the presence of a key mapped to null is distinct
+/// from an absent key and survives copies and persistent updates. Instances are immutable so
+/// they can be shared safely between persistent document snapshots.
 /// </summary>
-public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, IEquatable<DocumentMetadata>
+public sealed record DocumentMetadata : IReadOnlyDictionary<string, AttributeValue?>
 {
-    private readonly Dictionary<string, XmlValue?> _values;
+    private readonly Dictionary<string, AttributeValue?> _values;
 
     public static DocumentMetadata Empty { get; } =
-        new(new Dictionary<string, XmlValue?>(StringComparer.Ordinal), takeOwnership: true);
+        new(new Dictionary<string, AttributeValue?>(StringComparer.Ordinal), takeOwnership: true);
 
-    public DocumentMetadata(IEnumerable<KeyValuePair<string, XmlValue?>>? values = null)
+    public DocumentMetadata(IEnumerable<KeyValuePair<string, AttributeValue?>>? values = null)
         : this(BuildDictionary(values), takeOwnership: true)
     {
     }
 
-    private DocumentMetadata(Dictionary<string, XmlValue?> values, bool takeOwnership)
+    private DocumentMetadata(Dictionary<string, AttributeValue?> values, bool takeOwnership)
     {
         _values = takeOwnership
             ? values
-            : new Dictionary<string, XmlValue?>(values, StringComparer.Ordinal);
+            : new Dictionary<string, AttributeValue?>(values, StringComparer.Ordinal);
     }
 
-    public static DocumentMetadata From(IEnumerable<KeyValuePair<string, XmlValue?>>? values)
+    public static DocumentMetadata From(IEnumerable<KeyValuePair<string, AttributeValue?>>? values)
     {
         if (values is null)
         {
@@ -51,17 +51,17 @@ public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, I
 
     public IEnumerable<string> Keys => _values.Keys;
 
-    public IEnumerable<XmlValue?> Values
+    public IEnumerable<AttributeValue?> Values
     {
         get
         {
-            var copy = new XmlValue?[_values.Count];
+            var copy = new AttributeValue?[_values.Count];
             _values.Values.CopyTo(copy, 0);
             return Array.AsReadOnly(copy);
         }
     }
 
-    public XmlValue? this[string key] => Get(key);
+    public AttributeValue? this[string key] => Get(key);
 
     public bool ContainsKey(string key)
     {
@@ -69,13 +69,13 @@ public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, I
         return _values.ContainsKey(key);
     }
 
-    public bool TryGetValue(string key, out XmlValue? value)
+    public bool TryGetValue(string key, out AttributeValue? value)
     {
         ArgumentNullException.ThrowIfNull(key);
         return _values.TryGetValue(key, out value);
     }
 
-    public XmlValue? Get(string key)
+    public AttributeValue? Get(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
         return _values.TryGetValue(key, out var value) ? value : null;
@@ -146,15 +146,15 @@ public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, I
         return defaultValue;
     }
 
-    public DocumentMetadata Set(string key, XmlValue? value)
+    public DocumentMetadata Set(string key, AttributeValue? value)
     {
         ArgumentNullException.ThrowIfNull(key);
-        if (_values.TryGetValue(key, out var existing) && XmlValue.AreEqual(existing, value))
+        if (_values.TryGetValue(key, out var existing) && AttributeValue.AreEqual(existing, value))
         {
             return this;
         }
 
-        var copy = new Dictionary<string, XmlValue?>(_values, StringComparer.Ordinal)
+        var copy = new Dictionary<string, AttributeValue?>(_values, StringComparer.Ordinal)
         {
             [key] = value,
         };
@@ -169,24 +169,9 @@ public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, I
             return this;
         }
 
-        var copy = new Dictionary<string, XmlValue?>(_values, StringComparer.Ordinal);
+        var copy = new Dictionary<string, AttributeValue?>(_values, StringComparer.Ordinal);
         copy.Remove(key);
         return copy.Count == 0 ? Empty : new DocumentMetadata(copy, takeOwnership: true);
-    }
-
-    /// <summary>
-    /// Returns the deterministic typed lexical form of the metadata map, matching the object
-    /// literal syntax used by <see cref="XmlValue"/>.
-    /// </summary>
-    public string ToXmlString()
-    {
-        var entries = new List<KeyValuePair<string, XmlValue?>>(_values.Count);
-        foreach (var pair in _values)
-        {
-            entries.Add(pair);
-        }
-
-        return XmlValue.Object(entries).ToXmlString();
     }
 
     public bool Equals(DocumentMetadata? other)
@@ -204,7 +189,7 @@ public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, I
         foreach (var pair in _values)
         {
             if (!other._values.TryGetValue(pair.Key, out var otherValue) ||
-                !XmlValue.AreEqual(pair.Value, otherValue))
+                !AttributeValue.AreEqual(pair.Value, otherValue))
             {
                 return false;
             }
@@ -212,8 +197,6 @@ public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, I
 
         return true;
     }
-
-    public override bool Equals(object? obj) => Equals(obj as DocumentMetadata);
 
     public override int GetHashCode()
     {
@@ -231,29 +214,22 @@ public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, I
         return hash.ToHashCode();
     }
 
-    public static bool operator ==(DocumentMetadata? left, DocumentMetadata? right)
-    {
-        return ReferenceEquals(left, right) || (left is not null && left.Equals(right));
-    }
-
-    public static bool operator !=(DocumentMetadata? left, DocumentMetadata? right) => !(left == right);
-
-    public IEnumerator<KeyValuePair<string, XmlValue?>> GetEnumerator()
+    public IEnumerator<KeyValuePair<string, AttributeValue?>> GetEnumerator()
     {
         foreach (var pair in _values)
         {
-            yield return new KeyValuePair<string, XmlValue?>(pair.Key, pair.Value);
+            yield return new KeyValuePair<string, AttributeValue?>(pair.Key, pair.Value);
         }
     }
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    public override string ToString() => ToXmlString();
+    public override string ToString() => $"{nameof(DocumentMetadata)}({Count})";
 
-    private static Dictionary<string, XmlValue?> BuildDictionary(
-        IEnumerable<KeyValuePair<string, XmlValue?>>? values)
+    private static Dictionary<string, AttributeValue?> BuildDictionary(
+        IEnumerable<KeyValuePair<string, AttributeValue?>>? values)
     {
-        var result = new Dictionary<string, XmlValue?>(StringComparer.Ordinal);
+        var result = new Dictionary<string, AttributeValue?>(StringComparer.Ordinal);
         if (values is null)
         {
             return result;

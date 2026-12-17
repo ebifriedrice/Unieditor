@@ -5,7 +5,7 @@ namespace Unieditor.Core.Files;
 /// locator stored in the document (local attachments use a <c>file://</c> URI under the
 /// application attachment folder, remote attachments may use http or https), while the
 /// remaining fields describe the file for display and preview selection. The record contains
-/// no bytes: document snapshots stay small and serializable.
+/// no bytes so document snapshots stay small and cheap to share.
 /// </summary>
 public sealed record StoredFileAttachment(
     string Url,

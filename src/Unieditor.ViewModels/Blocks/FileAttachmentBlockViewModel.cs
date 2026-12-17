@@ -11,10 +11,9 @@ namespace Unieditor.ViewModels.Blocks;
 /// Friendly display properties fill gaps safely (a missing file name falls back to the URL's
 /// last segment and a missing size formats as 0 B) so views never have to parse attributes.
 /// Transient upload state (progress, file name, error) lives on the view model rather than in
-/// the document: it survives no serialization and is cleared on replacement, removal or document
-/// reload. Attachment mutations go through BlockCommands.SetBlockAttributes as one structural
-/// undo step and respect read-only mode, preserving node ids, unrelated attributes and the
-/// editor selection.
+/// the document and is cleared on replacement, removal or document reload. Attachment
+/// mutations go through BlockCommands.SetBlockAttributes as one structural undo step and
+/// respect read-only mode, preserving node ids, unrelated attributes and the editor selection.
 /// </summary>
 public abstract partial class FileAttachmentBlockViewModel : BlockViewModel
 {

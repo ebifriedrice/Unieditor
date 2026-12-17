@@ -13,8 +13,8 @@ public sealed class TableUxViewModelTests
         return new Node(
             BlockTypes.TableCell,
             Attributes.Empty
-                .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-                .Set(AttributeKeys.ColPosition, XmlValue.From(col)),
+                .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+                .Set(AttributeKeys.ColPosition, AttributeValue.From(col)),
             children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText(text))],
             id: id ?? $"c{row}{col}");
     }
@@ -31,12 +31,12 @@ public sealed class TableUxViewModelTests
         }
 
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.ColsLen, XmlValue.From(cols))
-            .Set(AttributeKeys.RowsLen, XmlValue.From(rows));
+            .Set(AttributeKeys.ColsLen, AttributeValue.From(cols))
+            .Set(AttributeKeys.RowsLen, AttributeValue.From(rows));
         if (widths is not null)
         {
-            var list = widths.Select(width => (XmlValue?)XmlValue.From(width)).ToArray();
-            attributes = attributes.Set(AttributeKeys.ColumnWidths, XmlValue.List(list));
+            var list = widths.Select(width => (AttributeValue?)AttributeValue.From(width)).ToArray();
+            attributes = attributes.Set(AttributeKeys.ColumnWidths, AttributeValue.List(list));
         }
 
         return new Node(BlockTypes.Table, attributes, children: cells, id: "table-id");

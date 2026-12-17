@@ -3,25 +3,25 @@ using System.Collections;
 namespace Unieditor.Core.Documents;
 
 /// <summary>
-/// An immutable map of attribute names to typed XML values. Values are immutable so shared
+/// An immutable map of attribute names to typed values. Values are immutable so shared
 /// entries are safe across document snapshots. Null entries are allowed in the map because
 /// delta retain patches use them to express attribute removal; node attributes and text
 /// insert attributes strip null entries at their boundaries.
 /// </summary>
-public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePair<string, XmlValue?>>
+public sealed record Attributes : IEnumerable<KeyValuePair<string, AttributeValue?>>
 {
-    private readonly Dictionary<string, XmlValue?> _values;
+    private readonly Dictionary<string, AttributeValue?> _values;
 
-    public static Attributes Empty { get; } = new(new Dictionary<string, XmlValue?>(StringComparer.Ordinal), takeOwnership: true);
+    public static Attributes Empty { get; } = new(new Dictionary<string, AttributeValue?>(StringComparer.Ordinal), takeOwnership: true);
 
-    public Attributes(IEnumerable<KeyValuePair<string, XmlValue?>>? values = null, bool includeNulls = false)
+    public Attributes(IEnumerable<KeyValuePair<string, AttributeValue?>>? values = null, bool includeNulls = false)
         : this(BuildDictionary(values, includeNulls), takeOwnership: true)
     {
     }
 
-    private Attributes(Dictionary<string, XmlValue?> values, bool takeOwnership)
+    private Attributes(Dictionary<string, AttributeValue?> values, bool takeOwnership)
     {
-        _values = takeOwnership ? values : new Dictionary<string, XmlValue?>(values, StringComparer.Ordinal);
+        _values = takeOwnership ? values : new Dictionary<string, AttributeValue?>(values, StringComparer.Ordinal);
     }
 
     public int Count => _values.Count;
@@ -30,7 +30,7 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
 
     public IEnumerable<string> Keys => _values.Keys;
 
-    public XmlValue? this[string key] => Get(key);
+    public AttributeValue? this[string key] => Get(key);
 
     public bool ContainsKey(string key)
     {
@@ -38,13 +38,13 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
         return _values.ContainsKey(key);
     }
 
-    public static Attributes From(IEnumerable<KeyValuePair<string, XmlValue?>>? values, bool includeNulls = false)
+    public static Attributes From(IEnumerable<KeyValuePair<string, AttributeValue?>>? values, bool includeNulls = false)
     {
         var dictionary = BuildDictionary(values, includeNulls);
         return dictionary.Count == 0 ? Empty : new Attributes(dictionary, takeOwnership: true);
     }
 
-    public bool TryGetValue(string key, out XmlValue? value)
+    public bool TryGetValue(string key, out AttributeValue? value)
     {
         ArgumentNullException.ThrowIfNull(key);
         if (_values.TryGetValue(key, out var stored))
@@ -57,7 +57,7 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
         return false;
     }
 
-    public XmlValue? Get(string key)
+    public AttributeValue? Get(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
         return _values.TryGetValue(key, out var value) ? value : null;
@@ -133,15 +133,15 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
         return defaultValue;
     }
 
-    public Attributes Set(string key, XmlValue? value)
+    public Attributes Set(string key, AttributeValue? value)
     {
         ArgumentNullException.ThrowIfNull(key);
-        if (_values.TryGetValue(key, out var existing) && XmlValue.AreEqual(existing, value))
+        if (_values.TryGetValue(key, out var existing) && AttributeValue.AreEqual(existing, value))
         {
             return this;
         }
 
-        var copy = new Dictionary<string, XmlValue?>(_values, StringComparer.Ordinal);
+        var copy = new Dictionary<string, AttributeValue?>(_values, StringComparer.Ordinal);
         copy[key] = value;
         return new Attributes(copy, takeOwnership: true);
     }
@@ -154,7 +154,7 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
             return this;
         }
 
-        var copy = new Dictionary<string, XmlValue?>(_values, StringComparer.Ordinal);
+        var copy = new Dictionary<string, AttributeValue?>(_values, StringComparer.Ordinal);
         copy.Remove(key);
         return copy.Count == 0 ? Empty : new Attributes(copy, takeOwnership: true);
     }
@@ -176,7 +176,7 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
             return this;
         }
 
-        var copy = new Dictionary<string, XmlValue?>(StringComparer.Ordinal);
+        var copy = new Dictionary<string, AttributeValue?>(StringComparer.Ordinal);
         foreach (var pair in _values)
         {
             if (pair.Value is not null)
@@ -200,28 +200,13 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
             return this;
         }
 
-        var copy = new Dictionary<string, XmlValue?>(_values, StringComparer.Ordinal);
+        var copy = new Dictionary<string, AttributeValue?>(_values, StringComparer.Ordinal);
         foreach (var pair in newer._values)
         {
             copy[pair.Key] = pair.Value;
         }
 
         return new Attributes(copy, takeOwnership: true);
-    }
-
-    /// <summary>
-    /// Returns the deterministic typed lexical form of the attribute map, matching the object
-    /// literal syntax used by <see cref="XmlValue"/>.
-    /// </summary>
-    public string ToXmlString()
-    {
-        var entries = new List<KeyValuePair<string, XmlValue?>>(_values.Count);
-        foreach (var pair in _values)
-        {
-            entries.Add(pair);
-        }
-
-        return XmlValue.Object(entries).ToXmlString();
     }
 
     public bool Equals(Attributes? other)
@@ -239,7 +224,7 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
         foreach (var pair in _values)
         {
             if (!other._values.TryGetValue(pair.Key, out var otherValue) ||
-                !XmlValue.AreEqual(pair.Value, otherValue))
+                !AttributeValue.AreEqual(pair.Value, otherValue))
             {
                 return false;
             }
@@ -247,8 +232,6 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
 
         return true;
     }
-
-    public override bool Equals(object? obj) => Equals(obj as Attributes);
 
     public override int GetHashCode()
     {
@@ -266,32 +249,25 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
         return hash.ToHashCode();
     }
 
-    public static bool operator ==(Attributes? left, Attributes? right)
-    {
-        return ReferenceEquals(left, right) || (left is not null && left.Equals(right));
-    }
+    public static bool ValueEquals(AttributeValue? left, AttributeValue? right) => AttributeValue.AreEqual(left, right);
 
-    public static bool operator !=(Attributes? left, Attributes? right) => !(left == right);
-
-    public static bool ValueEquals(XmlValue? left, XmlValue? right) => XmlValue.AreEqual(left, right);
-
-    public IEnumerator<KeyValuePair<string, XmlValue?>> GetEnumerator()
+    public IEnumerator<KeyValuePair<string, AttributeValue?>> GetEnumerator()
     {
         foreach (var pair in _values)
         {
-            yield return new KeyValuePair<string, XmlValue?>(pair.Key, pair.Value);
+            yield return new KeyValuePair<string, AttributeValue?>(pair.Key, pair.Value);
         }
     }
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    public override string ToString() => ToXmlString();
+    public override string ToString() => $"{nameof(Attributes)}({Count})";
 
-    private static Dictionary<string, XmlValue?> BuildDictionary(
-        IEnumerable<KeyValuePair<string, XmlValue?>>? values,
+    private static Dictionary<string, AttributeValue?> BuildDictionary(
+        IEnumerable<KeyValuePair<string, AttributeValue?>>? values,
         bool includeNulls)
     {
-        var result = new Dictionary<string, XmlValue?>(StringComparer.Ordinal);
+        var result = new Dictionary<string, AttributeValue?>(StringComparer.Ordinal);
         if (values is null)
         {
             return result;

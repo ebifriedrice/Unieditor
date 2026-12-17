@@ -16,8 +16,8 @@ public sealed class TableUxCommandsTests
     private static Node Cell(int row, int col, string text, string? id = null, Attributes? extra = null)
     {
         var attributes = (extra ?? Attributes.Empty)
-            .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-            .Set(AttributeKeys.ColPosition, XmlValue.From(col));
+            .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+            .Set(AttributeKeys.ColPosition, AttributeValue.From(col));
         return new Node(
             BlockTypes.TableCell,
             attributes,
@@ -40,13 +40,13 @@ public sealed class TableUxCommandsTests
         }
 
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.ColsLen, XmlValue.From(cols))
-            .Set(AttributeKeys.RowsLen, XmlValue.From(rows));
+            .Set(AttributeKeys.ColsLen, AttributeValue.From(cols))
+            .Set(AttributeKeys.RowsLen, AttributeValue.From(rows));
         if (widths is not null)
         {
             attributes = attributes.Set(
                 AttributeKeys.ColumnWidths,
-                XmlValue.List(widths.Select(width => (XmlValue?)XmlValue.From(width)).ToArray()));
+                AttributeValue.List(widths.Select(width => (AttributeValue?)AttributeValue.From(width)).ToArray()));
         }
 
         return new Node(BlockTypes.Table, attributes, children: cells, id: "table-id");
@@ -117,7 +117,7 @@ public sealed class TableUxCommandsTests
             [210d, 270d],
             cells:
             [
-                Cell(0, 0, "A", "a", Attributes.Empty.Set("keep", XmlValue.From(true))),
+                Cell(0, 0, "A", "a", Attributes.Empty.Set("keep", AttributeValue.From(true))),
                 Cell(0, 1, "B", "b"),
                 Cell(1, 0, "C", "c"),
                 Cell(1, 1, "D", "d"),
@@ -126,8 +126,8 @@ public sealed class TableUxCommandsTests
             ]);
         table = table
             .WithAttributes(table.Attributes
-                .Set(AttributeKeys.HeaderRow, XmlValue.From(true))
-                .Set("tableExtra", XmlValue.From("keep")));
+                .Set(AttributeKeys.HeaderRow, AttributeValue.From(true))
+                .Set("tableExtra", AttributeValue.From("keep")));
         var state = State(table, new NodePath(0, 0, 0), 1);
 
         Assert.True(TableCommands.MoveRow(state, new NodePath(0), 0, 2));
@@ -181,7 +181,7 @@ public sealed class TableUxCommandsTests
 
         var locked = new EditorState(
             new Document(new Node(BlockTypes.Page, children: [table.WithAttributes(
-                table.Attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(false)))])));
+                table.Attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(false)))])));
         Assert.False(TableCommands.MoveRow(locked, new NodePath(0), 0, 1));
         Assert.Equal(0, locked.History.UndoCount);
     }
@@ -257,7 +257,7 @@ public sealed class TableUxCommandsTests
         Assert.Equal([220d, 220d], LayoutWidths(implicitState.Document.Root.Children[0]));
 
         var locked = new EditorState(new Document(new Node(BlockTypes.Page, children: [ratios.WithAttributes(
-            ratios.Attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(false)))])));
+            ratios.Attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(false)))])));
         Assert.False(TableCommands.MoveColumn(locked, new NodePath(0), 0, 1));
     }
 
@@ -267,9 +267,9 @@ public sealed class TableUxCommandsTests
         var richCell = new Node(
             BlockTypes.TableCell,
             Attributes.Empty
-                .Set(AttributeKeys.RowPosition, XmlValue.From(0))
-                .Set(AttributeKeys.ColPosition, XmlValue.From(0))
-                .Set("custom", XmlValue.From("keep")),
+                .Set(AttributeKeys.RowPosition, AttributeValue.From(0))
+                .Set(AttributeKeys.ColPosition, AttributeValue.From(0))
+                .Set("custom", AttributeValue.From("keep")),
             children:
             [
                 Paragraph("First", "p1"),
@@ -374,7 +374,7 @@ public sealed class TableUxCommandsTests
             [210d, 260d],
             cells:
             [
-                Cell(0, 0, "A", "a", Attributes.Empty.Set("custom", XmlValue.From("keep"))),
+                Cell(0, 0, "A", "a", Attributes.Empty.Set("custom", AttributeValue.From("keep"))),
                 Cell(0, 1, "B", "b"),
                 Cell(1, 0, "C", "c"),
                 Cell(1, 1, "D", "d"),
@@ -402,7 +402,7 @@ public sealed class TableUxCommandsTests
             state.Selection);
 
         var locked = new EditorState(new Document(new Node(BlockTypes.Page, children: [
-            table.WithAttributes(table.Attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(false))),
+            table.WithAttributes(table.Attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(false))),
         ])));
         Assert.False(TableCommands.ClearRowContents(locked, new NodePath(0), 0));
         Assert.Equal(0, locked.History.UndoCount);
@@ -445,8 +445,8 @@ public sealed class TableUxCommandsTests
         var legacy = new Node(
             BlockTypes.Table,
             Attributes.Empty
-                .Set(AttributeKeys.ColsLen, XmlValue.From(1))
-                .Set(AttributeKeys.RowsLen, XmlValue.From(2)),
+                .Set(AttributeKeys.ColsLen, AttributeValue.From(1))
+                .Set(AttributeKeys.RowsLen, AttributeValue.From(2)),
             children:
             [
                 new Node(BlockTypes.TableCell, delta: TextDelta.FromPlainText("legacy"), id: "legacy-cell"),
@@ -549,10 +549,10 @@ public sealed class TableUxCommandsTests
     {
         var table = TableWithWidths(2, 2, [200d, 300d]);
         var nonEditableCell = table.Children[0].WithAttributes(
-            table.Children[0].Attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(true)));
+            table.Children[0].Attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(true)));
         table = table.WithChildren([nonEditableCell, table.Children[1], table.Children[2], table.Children[3]]);
         var lockedTable = table.WithAttributes(
-            table.Attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(false)));
+            table.Attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(false)));
         var state = State(lockedTable, new NodePath(0, 0, 0), 0);
         var before = state.Document;
 
@@ -572,16 +572,19 @@ public sealed class TableUxCommandsTests
     }
 
     [Fact]
-    public void PixelColumnWidthsRoundTripXmlAndLegacyRatiosConvertOnRead()
+    public void PixelColumnWidthsPersistOnTableNodeAndLegacyRatiosConvertOnRead()
     {
         var table = TableWithWidths(1, 2, [180d, 260d]);
         var document = new Document(new Node(BlockTypes.Page, children: [table]));
-        var xml = DocumentXml.Serialize(document, indented: false);
-        Assert.Contains("columnWidths=\"[180.0, 260.0]\"", xml);
-        var reloaded = DocumentXml.Deserialize(xml);
-        var reloadedTable = reloaded.Root.Children[0];
-        Assert.Equal([180d, 260d], LayoutWidths(reloadedTable));
-        Assert.True(reloadedTable.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
+        var tableNode = document.Root.Children[0];
+
+        Assert.Equal([180d, 260d], LayoutWidths(tableNode));
+        Assert.True(tableNode.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
+        var storedWidths = tableNode.Attributes.Get(AttributeKeys.ColumnWidths);
+        Assert.True(storedWidths is { IsList: true });
+        Assert.Equal(2, storedWidths!.Count);
+        Assert.Equal(180d, storedWidths[0]!.GetValue<double>());
+        Assert.Equal(260d, storedWidths[1]!.GetValue<double>());
 
         var legacy = TableWithWidths(1, 3, [0.25d, 0.5d, 0.25d]);
         Assert.Equal([165d, 330d, 165d], LayoutWidths(legacy));

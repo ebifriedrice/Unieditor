@@ -1,8 +1,8 @@
 namespace Unieditor.Core.Documents;
 
 /// <summary>
-/// Block type identifiers used by the document model. XML serialization maps the built-in types
-/// to semantic element names in <see cref="DocumentXml"/>.
+/// Block type identifiers used by the document model. Built-in blocks share semantic type
+/// names; custom blocks can use any non-empty string and remain generic tree nodes.
 /// </summary>
 public static class BlockTypes
 {

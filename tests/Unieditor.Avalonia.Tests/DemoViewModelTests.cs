@@ -1,3 +1,5 @@
+using Unieditor.Core.Documents;
+using Unieditor.Core.Text;
 using Unieditor.Demo;
 using Xunit;
 
@@ -28,10 +30,6 @@ public sealed class DemoViewModelTests
             Assert.Contains("restored", model.Status);
             Assert.True(model.HasStatus);
 
-            Assert.False(model.LoadXml("not xml"));
-            Assert.Contains("Could not open XML", model.Status);
-            Assert.True(model.HasStatus);
-
             model.Status = string.Empty;
             Assert.False(model.HasStatus);
         }
@@ -57,7 +55,7 @@ public sealed class DemoViewModelTests
             Assert.True(model.Editor.IsFullWidth);
             Assert.Equal("Default width", model.FullWidthActionLabel);
             Assert.Contains(nameof(DemoViewModel.FullWidthActionLabel), changed);
-            Assert.Contains("full_width=\"true\"", model.SaveXml());
+            Assert.True(model.Editor.State.Document.Root.Attributes.GetBool(AttributeKeys.FullWidth));
 
             changed.Clear();
             model.ResetSample();
@@ -66,8 +64,11 @@ public sealed class DemoViewModelTests
             Assert.Contains(nameof(DemoViewModel.FullWidthActionLabel), changed);
 
             changed.Clear();
-            Assert.True(model.LoadXml(
-                """<uneditor version="1"><document><page full_width="true"><paragraph><text>Wide</text></paragraph></page></document></uneditor>"""));
+            var wideDocument = new Document(new Node(
+                BlockTypes.Page,
+                Attributes.Empty.Set(AttributeKeys.FullWidth, AttributeValue.From(true)),
+                children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Wide"))]));
+            model.Editor.ReplaceDocument(wideDocument);
             Assert.True(model.Editor.IsFullWidth);
             Assert.Equal("Default width", model.FullWidthActionLabel);
             Assert.Contains(nameof(DemoViewModel.FullWidthActionLabel), changed);

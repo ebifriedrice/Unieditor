@@ -15,11 +15,11 @@ public static class FileAttachmentAttributes
     {
         ArgumentNullException.ThrowIfNull(attachment);
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.Url, XmlValue.From(attachment.Url ?? string.Empty))
-            .Set(AttributeKeys.FileName, XmlValue.From(attachment.FileName ?? string.Empty))
-            .Set(AttributeKeys.FileSize, XmlValue.From(Math.Max(0, attachment.FileSize)))
-            .Set(AttributeKeys.MimeType, XmlValue.From(attachment.MimeType ?? string.Empty))
-            .Set(AttributeKeys.MediaKind, XmlValue.From(attachment.MediaKind.ToAttributeValue()));
+            .Set(AttributeKeys.Url, AttributeValue.From(attachment.Url ?? string.Empty))
+            .Set(AttributeKeys.FileName, AttributeValue.From(attachment.FileName ?? string.Empty))
+            .Set(AttributeKeys.FileSize, AttributeValue.From(Math.Max(0, attachment.FileSize)))
+            .Set(AttributeKeys.MimeType, AttributeValue.From(attachment.MimeType ?? string.Empty))
+            .Set(AttributeKeys.MediaKind, AttributeValue.From(attachment.MediaKind.ToAttributeValue()));
         return attributes;
     }
 
@@ -30,7 +30,7 @@ public static class FileAttachmentAttributes
     public static Attributes CreateRemovalPatch()
     {
         return Attributes.From(
-            new KeyValuePair<string, XmlValue?>[]
+            new KeyValuePair<string, AttributeValue?>[]
             {
                 new(AttributeKeys.Url, null),
                 new(AttributeKeys.FileName, null),

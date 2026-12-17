@@ -26,16 +26,16 @@ public sealed class ScopedSelectAllTests
     private static Node Cell(int row, int column, params Node[] children)
     {
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-            .Set(AttributeKeys.ColPosition, XmlValue.From(column));
+            .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+            .Set(AttributeKeys.ColPosition, AttributeValue.From(column));
         return new Node(BlockTypes.TableCell, attributes, children: children);
     }
 
     private static Node Table(int rows, int columns, params Node[] cells)
     {
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.ColsLen, XmlValue.From(columns))
-            .Set(AttributeKeys.RowsLen, XmlValue.From(rows));
+            .Set(AttributeKeys.ColsLen, AttributeValue.From(columns))
+            .Set(AttributeKeys.RowsLen, AttributeValue.From(rows));
         return new Node(BlockTypes.Table, attributes, children: cells);
     }
 

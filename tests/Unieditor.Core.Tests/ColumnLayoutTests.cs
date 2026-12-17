@@ -6,7 +6,7 @@ namespace Unieditor.Core.Tests;
 
 public sealed class ColumnLayoutTests
 {
-    private static Node Column(XmlValue? width = null, string? id = null)
+    private static Node Column(AttributeValue? width = null, string? id = null)
     {
         var attributes = width is null
             ? Attributes.Empty
@@ -26,7 +26,7 @@ public sealed class ColumnLayoutTests
     [Fact]
     public void ResolveWidthsNormalizesStoredSharesToSumToOne()
     {
-        var list = ColumnList(Column(XmlValue.From(1)), Column(XmlValue.From(3)));
+        var list = ColumnList(Column(AttributeValue.From(1)), Column(AttributeValue.From(3)));
 
         var widths = ColumnLayout.ResolveWidths(list);
 
@@ -36,9 +36,9 @@ public sealed class ColumnLayoutTests
         Assert.Equal(1d, widths.Sum(), 10);
 
         var three = ColumnLayout.ResolveWidths(ColumnList(
-            Column(XmlValue.From(0.1d)),
-            Column(XmlValue.From(0.2d)),
-            Column(XmlValue.From(0.7d))));
+            Column(AttributeValue.From(0.1d)),
+            Column(AttributeValue.From(0.2d)),
+            Column(AttributeValue.From(0.7d))));
         Assert.Equal(3, three.Count);
         Assert.Equal(0.1d, three[0], 10);
         Assert.Equal(0.2d, three[1], 10);
@@ -46,19 +46,19 @@ public sealed class ColumnLayoutTests
     }
 
     [Fact]
-    public void ResolveWidthsAcceptsNumericXmlValueRepresentations()
+    public void ResolveWidthsAcceptsIntegerAndFloatingValueRepresentations()
     {
-        var integer = ColumnList(Column(XmlValue.From(2)), Column(XmlValue.From(2)));
+        var integer = ColumnList(Column(AttributeValue.From(2)), Column(AttributeValue.From(2)));
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(integer));
 
-        var floating = ColumnList(Column(XmlValue.From(0.25f)), Column(XmlValue.From(0.75f)));
+        var floating = ColumnList(Column(AttributeValue.From(0.25f)), Column(AttributeValue.From(0.75f)));
         Assert.Equal(0.25d, ColumnLayout.ResolveWidths(floating)[0], 6);
         Assert.Equal(0.75d, ColumnLayout.ResolveWidths(floating)[1], 6);
 
-        var parsed = NodeFromXml("""<column-list><column width="1"/><column width="3"/></column-list>""");
-        var parsedWidths = ColumnLayout.ResolveWidths(parsed);
-        Assert.Equal(0.25d, parsedWidths[0], 10);
-        Assert.Equal(0.75d, parsedWidths[1], 10);
+        var weighted = ColumnList(Column(AttributeValue.From(1)), Column(AttributeValue.From(3)));
+        var weightedWidths = ColumnLayout.ResolveWidths(weighted);
+        Assert.Equal(0.25d, weightedWidths[0], 10);
+        Assert.Equal(0.75d, weightedWidths[1], 10);
     }
 
     [Fact]
@@ -66,24 +66,24 @@ public sealed class ColumnLayoutTests
     {
         Assert.Empty(ColumnLayout.ResolveWidths(null));
         Assert.Empty(ColumnLayout.ResolveWidths(ColumnList()));
-        Assert.Equal(new[] { 1d }, ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From(2)))));
+        Assert.Equal(new[] { 1d }, ColumnLayout.ResolveWidths(ColumnList(Column(AttributeValue.From(2)))));
 
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(ColumnList(Column(), Column())));
         Assert.Equal(
             new[] { 0.5d, 0.5d },
-            ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From(2)), Column())));
+            ColumnLayout.ResolveWidths(ColumnList(Column(AttributeValue.From(2)), Column())));
         Assert.Equal(
             new[] { 0.5d, 0.5d },
-            ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From("0.75")), Column(XmlValue.From(0.25d)))));
+            ColumnLayout.ResolveWidths(ColumnList(Column(AttributeValue.From("0.75")), Column(AttributeValue.From(0.25d)))));
         Assert.Equal(
             new[] { 0.5d, 0.5d },
-            ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From(0)), Column(XmlValue.From(1)))));
+            ColumnLayout.ResolveWidths(ColumnList(Column(AttributeValue.From(0)), Column(AttributeValue.From(1)))));
         Assert.Equal(
             new[] { 0.5d, 0.5d },
-            ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From(-2)), Column(XmlValue.From(3)))));
+            ColumnLayout.ResolveWidths(ColumnList(Column(AttributeValue.From(-2)), Column(AttributeValue.From(3)))));
         Assert.Equal(
             new[] { 0.5d, 0.5d },
-            ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From(true)), Column(XmlValue.From(1)))));
+            ColumnLayout.ResolveWidths(ColumnList(Column(AttributeValue.From(true)), Column(AttributeValue.From(1)))));
     }
 
     [Fact]
@@ -91,21 +91,21 @@ public sealed class ColumnLayoutTests
     {
         var wrongType = new Node(
             BlockTypes.Page,
-            children: [Column(XmlValue.From(1)), Column(XmlValue.From(3))]);
+            children: [Column(AttributeValue.From(1)), Column(AttributeValue.From(3))]);
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(wrongType));
 
         var nonColumnChild = new Node(
             BlockTypes.ColumnList,
             children:
             [
-                Column(XmlValue.From(1)),
-                new Node(BlockTypes.Paragraph, Attributes.Empty.Set(AttributeKeys.ColumnWidth, XmlValue.From(3)), delta: TextDelta.Empty),
+                Column(AttributeValue.From(1)),
+                new Node(BlockTypes.Paragraph, Attributes.Empty.Set(AttributeKeys.ColumnWidth, AttributeValue.From(3)), delta: TextDelta.Empty),
             ]);
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(nonColumnChild));
 
         var three = ColumnList(
-            Column(XmlValue.From(1)),
-            Column(XmlValue.From(1)),
+            Column(AttributeValue.From(1)),
+            Column(AttributeValue.From(1)),
             Column());
         Assert.Equal(new[] { 1d / 3d, 1d / 3d, 1d / 3d }, ColumnLayout.ResolveWidths(three));
     }
@@ -113,17 +113,17 @@ public sealed class ColumnLayoutTests
     [Fact]
     public void TryGetStoredWidthRequiresPositiveFiniteNumbers()
     {
-        Assert.True(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From(0.4d)), out var parsed));
+        Assert.True(ColumnLayout.TryGetStoredWidth(Column(AttributeValue.From(0.4d)), out var parsed));
         Assert.Equal(0.4d, parsed);
-        Assert.True(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From(3)), out parsed));
+        Assert.True(ColumnLayout.TryGetStoredWidth(Column(AttributeValue.From(3)), out parsed));
         Assert.Equal(3d, parsed);
 
         Assert.False(ColumnLayout.TryGetStoredWidth(null, out _));
         Assert.False(ColumnLayout.TryGetStoredWidth(Column(), out _));
-        Assert.False(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From("0.4")), out _));
-        Assert.False(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From(0)), out _));
-        Assert.False(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From(-1)), out _));
-        Assert.False(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From(false)), out _));
+        Assert.False(ColumnLayout.TryGetStoredWidth(Column(AttributeValue.From("0.4")), out _));
+        Assert.False(ColumnLayout.TryGetStoredWidth(Column(AttributeValue.From(0)), out _));
+        Assert.False(ColumnLayout.TryGetStoredWidth(Column(AttributeValue.From(-1)), out _));
+        Assert.False(ColumnLayout.TryGetStoredWidth(Column(AttributeValue.From(false)), out _));
     }
 
     [Fact]
@@ -167,10 +167,5 @@ public sealed class ColumnLayoutTests
         var thirds = ColumnLayout.EqualWidths(3);
         Assert.Equal(3, thirds.Length);
         Assert.Equal(1d, thirds.Sum(), 10);
-    }
-
-    private static Node NodeFromXml(string xml)
-    {
-        return DocumentXml.DeserializeNode(xml);
     }
 }

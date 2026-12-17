@@ -46,7 +46,7 @@ public sealed partial class CalloutBlockViewModel : TextBlockViewModel
             return false;
         }
 
-        var value = string.IsNullOrEmpty(icon) ? null : XmlValue.From(icon);
+        var value = string.IsNullOrEmpty(icon) ? null : AttributeValue.From(icon);
         var patch = Attributes.Empty.Set(AttributeKeys.Icon, value);
         return BlockCommands.SetBlockAttributes(Editor.State, Path, patch);
     }

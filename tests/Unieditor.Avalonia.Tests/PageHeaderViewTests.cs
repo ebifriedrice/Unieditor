@@ -480,9 +480,9 @@ public sealed class PageHeaderViewTests
 
             var other = new EditorViewModel(
                 HeaderDocument("Loaded page", "🔥", "blue", BlockTestSupport.TextBlock(BlockTypes.Paragraph, "loaded")));
-            var xml = other.SaveDocumentXml();
+            var loadedDocument = other.State.Document;
             other.Dispose();
-            editor.LoadDocumentXml(xml);
+            editor.ReplaceDocument(loadedDocument);
             Pump(window);
             Assert.Equal("Loaded page", editor.PageTitle);
             Assert.Equal("Loaded page", titleBox.Text);

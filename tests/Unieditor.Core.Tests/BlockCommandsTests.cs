@@ -9,25 +9,25 @@ namespace Unieditor.Core.Tests;
 
 public sealed class BlockCommandsTests
 {
-    private static XmlValue? JNode(object? value)
+    private static AttributeValue? JNode(object? value)
     {
         return value switch
         {
             null => null,
-            XmlValue node => node,
-            bool boolean => XmlValue.From(boolean),
-            string text => XmlValue.From(text),
-            int number => XmlValue.From(number),
+            AttributeValue node => node,
+            bool boolean => AttributeValue.From(boolean),
+            string text => AttributeValue.From(text),
+            int number => AttributeValue.From(number),
             _ => throw new ArgumentException("Unsupported test attribute value."),
         };
     }
 
     private static Attributes Attrs(params (string Key, object? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var entries = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (var (key, value) in pairs)
         {
-            entries.Add(new KeyValuePair<string, XmlValue?>(key, JNode(value)));
+            entries.Add(new KeyValuePair<string, AttributeValue?>(key, JNode(value)));
         }
 
         return Attributes.From(entries);
@@ -114,7 +114,7 @@ public sealed class BlockCommandsTests
     [Fact]
     public void SetBlockTypeConvertsParagraphAndHeadingPreservingIdentityChildrenAndUnknownAttributes()
     {
-        var unknown = XmlValue.Parse("""{"nested":true}""")!;
+        var unknown = AttributeValue.Object(("nested", true));
         var attributes = Attrs(
             (AttributeKeys.Align, "center"),
             (AttributeKeys.TextDirection, "rtl"),
@@ -136,7 +136,7 @@ public sealed class BlockCommandsTests
         Assert.Equal(1, heading.Attributes.GetInt(AttributeKeys.Level));
         Assert.Equal("center", heading.Attributes.GetString(AttributeKeys.Align));
         Assert.Equal("rtl", heading.Attributes.GetString(AttributeKeys.TextDirection));
-        Assert.True(XmlValue.AreEqual(unknown, heading.Attributes.Get("unknown")));
+        Assert.True(AttributeValue.AreEqual(unknown, heading.Attributes.Get("unknown")));
         Assert.Equal(selection, state.Selection);
         Assert.Equal(1, state.History.UndoCount);
         Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
@@ -158,7 +158,7 @@ public sealed class BlockCommandsTests
         Assert.False(paragraph.Attributes.ContainsKey(AttributeKeys.Level));
         Assert.Equal("center", paragraph.Attributes.GetString(AttributeKeys.Align));
         Assert.Equal("rtl", paragraph.Attributes.GetString(AttributeKeys.TextDirection));
-        Assert.True(XmlValue.AreEqual(unknown, paragraph.Attributes.Get("unknown")));
+        Assert.True(AttributeValue.AreEqual(unknown, paragraph.Attributes.Get("unknown")));
         Assert.Equal("block-id", paragraph.Id);
         Assert.Same(child, paragraph.Children[0]);
         Assert.Equal(selection, state.Selection);

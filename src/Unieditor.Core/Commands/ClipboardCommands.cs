@@ -8,10 +8,10 @@ namespace Unieditor.Core.Commands;
 
 /// <summary>
 /// Copy, cut and paste commands operating on <see cref="EditorState"/>. Rich clipboard data is
-/// a serialized page document trimmed to the selected range using the state's block registry,
-/// while plain text is always derived from the same selected text slices so external
-/// applications receive a lossless fallback. Paste prefers valid rich data and falls back to
-/// plain text when rich XML is absent or malformed.
+/// an immutable page document trimmed to the selected range, while plain text is always
+/// derived from the same selected text slices so external applications receive a lossless
+/// fallback. Paste prefers usable rich data and falls back to plain text when rich content is
+/// absent, empty or unusable.
 /// </summary>
 public static class ClipboardCommands
 {
@@ -52,12 +52,12 @@ public static class ClipboardCommands
     }
 
     /// <summary>
-    /// Inserts a clipboard payload at the current selection. Valid rich XML is preferred: a
-    /// single childless text block is pasted inline with its run attributes preserved, while
+    /// Inserts a clipboard payload at the current selection. Usable rich content is preferred:
+    /// a single childless text block is pasted inline with its run attributes preserved, while
     /// any other block payload replaces the selection and inserts cloned blocks between the
-    /// surviving prefix and suffix of the current text block. When rich data is missing or
-    /// malformed, normalized plain text is inserted through the text editing commands.
-    /// Returns false when the payload is empty or nothing changed.
+    /// surviving prefix and suffix of the current text block. When rich data is missing,
+    /// empty or unusable, normalized plain text is inserted through the text editing
+    /// commands. Returns false when the payload is empty or nothing changed.
     /// </summary>
     public static bool Paste(EditorState state, ClipboardPayload? payload)
     {
@@ -69,15 +69,15 @@ public static class ClipboardCommands
         }
 
         var plainText = payload.PlainText ?? string.Empty;
-        var richXml = payload.RichXml;
-        if (string.IsNullOrEmpty(plainText) && string.IsNullOrWhiteSpace(richXml))
+        var richDocument = payload.RichDocument;
+        if (string.IsNullOrEmpty(plainText) && richDocument is null)
         {
             return false;
         }
 
-        if (!string.IsNullOrWhiteSpace(richXml))
+        if (richDocument is not null)
         {
-            var outcome = TryPasteRich(state, richXml!);
+            var outcome = TryPasteRich(state, richDocument);
             if (outcome == RichPasteOutcome.Applied)
             {
                 return true;
@@ -118,8 +118,7 @@ public static class ClipboardCommands
 
         var plainText = string.Join('\n', texts);
         var page = new Node(BlockTypes.Page, children: blocks);
-        var richXml = DocumentXml.Serialize(new Document(page), state.BlockRegistry, indented: false);
-        return new ClipboardPayload(plainText, richXml);
+        return new ClipboardPayload(plainText, new Document(page));
     }
 
     private enum RichPasteOutcome
@@ -129,19 +128,9 @@ public static class ClipboardCommands
         Invalid,
     }
 
-    private static RichPasteOutcome TryPasteRich(EditorState state, string richXml)
+    private static RichPasteOutcome TryPasteRich(EditorState state, Document richDocument)
     {
-        Document parsed;
-        try
-        {
-            parsed = DocumentXml.Deserialize(richXml, state.BlockRegistry);
-        }
-        catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidOperationException)
-        {
-            return RichPasteOutcome.Invalid;
-        }
-
-        var root = parsed.Root;
+        var root = richDocument.Root;
         IReadOnlyList<Node> rawBlocks;
         if (string.Equals(root.Type, BlockTypes.Page, StringComparison.Ordinal))
         {
@@ -457,7 +446,7 @@ public static class ClipboardCommands
 
         if (definition.IsChecklist || continuationDefinition.IsChecklist)
         {
-            attributes = attributes.Set(AttributeKeys.Checked, XmlValue.From(false));
+            attributes = attributes.Set(AttributeKeys.Checked, AttributeValue.From(false));
         }
 
         return new Node(continuationType, attributes, NormalizeDelta(suffix));

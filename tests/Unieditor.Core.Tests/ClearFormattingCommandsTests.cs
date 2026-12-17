@@ -8,25 +8,25 @@ namespace Unieditor.Core.Tests;
 
 public sealed class ClearFormattingCommandsTests
 {
-    private static XmlValue? JNode(object? value)
+    private static AttributeValue? JNode(object? value)
     {
         return value switch
         {
             null => null,
-            XmlValue node => node,
-            bool boolean => XmlValue.From(boolean),
-            string text => XmlValue.From(text),
-            int number => XmlValue.From(number),
+            AttributeValue node => node,
+            bool boolean => AttributeValue.From(boolean),
+            string text => AttributeValue.From(text),
+            int number => AttributeValue.From(number),
             _ => throw new ArgumentException("Unsupported test attribute value."),
         };
     }
 
     private static Attributes Attrs(params (string Key, object? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var entries = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (var (key, value) in pairs)
         {
-            entries.Add(new KeyValuePair<string, XmlValue?>(key, JNode(value)));
+            entries.Add(new KeyValuePair<string, AttributeValue?>(key, JNode(value)));
         }
 
         return Attributes.From(entries);
@@ -190,9 +190,9 @@ public sealed class ClearFormattingCommandsTests
 
         var pending = Attributes.From(
             [
-                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, JNode(true)),
-                new KeyValuePair<string, XmlValue?>(InlineKeys.FontColor, JNode("red")),
-                new KeyValuePair<string, XmlValue?>(InlineKeys.BgColor, JNode(false)),
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, JNode(true)),
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.FontColor, JNode("red")),
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.BgColor, JNode(false)),
             ],
             includeNulls: true);
         var transaction = state.CreateTransaction();

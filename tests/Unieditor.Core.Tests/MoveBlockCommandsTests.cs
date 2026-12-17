@@ -10,18 +10,18 @@ public sealed class MoveBlockCommandsTests
 {
     private static Attributes Attrs(params (string Key, object? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var entries = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (var (key, value) in pairs)
         {
-            XmlValue? node = value switch
+            AttributeValue? node = value switch
             {
                 null => null,
-                string text => XmlValue.From(text),
-                int number => XmlValue.From(number),
-                bool boolean => XmlValue.From(boolean),
+                string text => AttributeValue.From(text),
+                int number => AttributeValue.From(number),
+                bool boolean => AttributeValue.From(boolean),
                 _ => throw new ArgumentException("Unsupported test attribute value."),
             };
-            entries.Add(new KeyValuePair<string, XmlValue?>(key, node));
+            entries.Add(new KeyValuePair<string, AttributeValue?>(key, node));
         }
 
         return Attributes.From(entries, includeNulls: true);

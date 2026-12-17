@@ -205,7 +205,7 @@ public static class ColumnLayout
         return true;
     }
 
-    private static bool TryReadNumber(XmlValue? node, out double value)
+    private static bool TryReadNumber(AttributeValue? node, out double value)
     {
         if (node is not null && node.TryGetDouble(out var number))
         {

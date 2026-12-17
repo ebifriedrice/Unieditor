@@ -173,7 +173,7 @@ public partial class EditorViewModel
                 "Heading level must be between 1 and 6.");
         }
 
-        attributes = Attributes.Empty.Set(AttributeKeys.Level, XmlValue.From(level));
+        attributes = Attributes.Empty.Set(AttributeKeys.Level, AttributeValue.From(level));
         return true;
     }
 

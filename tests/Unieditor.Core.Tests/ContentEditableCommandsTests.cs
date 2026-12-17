@@ -163,7 +163,7 @@ public sealed class ContentEditableCommandsTests
     }
 
     [Fact]
-    public void XmlRoundTripPreservesContentEditableOnPageBlockAndContainer()
+    public void PersistentUpdatesPreserveContentEditableOnPageBlockAndContainer()
     {
         var nested = Paragraph("nested", contentEditable: false, id: "nested-id");
         var column = new Node(
@@ -182,19 +182,20 @@ public sealed class ContentEditableCommandsTests
                 ],
                 id: "page-id"));
 
-        var xml = DocumentXml.Serialize(document);
+        var updated = document.UpdateNode(
+            new NodePath(0),
+            node => node.WithDelta(TextDelta.FromPlainText("changed")));
 
-        Assert.Contains("contenteditable=\"false\"", xml);
-        Assert.Contains("contenteditable=\"true\"", xml);
-        Assert.DoesNotContain("readonly", xml);
-        var roundTripped = DocumentXml.Deserialize(xml);
-        Assert.False(roundTripped.Root.Attributes.GetBool(AttributeKeys.ContentEditable, defaultValue: true));
-        Assert.False(roundTripped.Root.Children[0].Attributes.GetBool(AttributeKeys.ContentEditable, defaultValue: true));
-        Assert.False(roundTripped.Root.Children[1].Attributes.ContainsKey(AttributeKeys.ContentEditable));
-        Assert.True(roundTripped.Root.Children[1].Children[0].Attributes.GetBool(AttributeKeys.ContentEditable));
-        Assert.False(roundTripped.Root.Children[1].Children[0].Children[0].Attributes.GetBool(AttributeKeys.ContentEditable, defaultValue: true));
-        Assert.True(ContentEditablePolicy.IsContentEditable(roundTripped, new NodePath(1, 0)));
-        Assert.False(ContentEditablePolicy.IsContentEditable(roundTripped, new NodePath(1, 0, 0)));
+        Assert.False(updated.Root.Attributes.GetBool(AttributeKeys.ContentEditable, defaultValue: true));
+        Assert.False(updated.Root.Children[0].Attributes.GetBool(AttributeKeys.ContentEditable, defaultValue: true));
+        Assert.Equal("changed", updated.Root.Children[0].Delta!.PlainText);
+        Assert.False(updated.Root.Children[1].Attributes.ContainsKey(AttributeKeys.ContentEditable));
+        Assert.True(updated.Root.Children[1].Children[0].Attributes.GetBool(AttributeKeys.ContentEditable));
+        Assert.False(updated.Root.Children[1].Children[0].Children[0].Attributes.GetBool(AttributeKeys.ContentEditable, defaultValue: true));
+        Assert.True(ContentEditablePolicy.IsContentEditable(updated, new NodePath(1, 0)));
+        Assert.False(ContentEditablePolicy.IsContentEditable(updated, new NodePath(1, 0, 0)));
+        Assert.True(ContentEditablePolicy.IsContentEditable(document, new NodePath(1, 0)));
+        Assert.False(ContentEditablePolicy.IsContentEditable(document, new NodePath(1, 0, 0)));
     }
 
     [Fact]

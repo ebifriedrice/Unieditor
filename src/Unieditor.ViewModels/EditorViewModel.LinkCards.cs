@@ -121,9 +121,9 @@ public partial class EditorViewModel
 
     private static Attributes BuildLinkCardPatch(LinkCardData data, string normalizedUrl)
     {
-        var entries = new KeyValuePair<string, XmlValue?>[]
+        var entries = new KeyValuePair<string, AttributeValue?>[]
         {
-            new(AttributeKeys.Url, XmlValue.From(normalizedUrl)),
+            new(AttributeKeys.Url, AttributeValue.From(normalizedUrl)),
             PatchEntry(AttributeKeys.Title, data.Title),
             PatchEntry(AttributeKeys.Description, data.Description),
             PatchEntry(AttributeKeys.SiteName, data.SiteName),
@@ -134,9 +134,9 @@ public partial class EditorViewModel
         return Attributes.From(entries, includeNulls: true);
     }
 
-    private static KeyValuePair<string, XmlValue?> PatchEntry(string key, string? value)
+    private static KeyValuePair<string, AttributeValue?> PatchEntry(string key, string? value)
     {
-        XmlValue? node = string.IsNullOrWhiteSpace(value) ? null : XmlValue.From(value.Trim());
-        return new KeyValuePair<string, XmlValue?>(key, node);
+        AttributeValue? node = string.IsNullOrWhiteSpace(value) ? null : AttributeValue.From(value.Trim());
+        return new KeyValuePair<string, AttributeValue?>(key, node);
     }
 }
