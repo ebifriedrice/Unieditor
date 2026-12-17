@@ -1883,6 +1883,13 @@ public partial class UnieditorView : UserControl
             return;
         }
 
+        var hitSource = e.Source as Visual ?? PART_Surface.InputHitTest(current.Position) as Visual;
+        if (hitSource is not null &&
+            hitSource.GetSelfAndVisualAncestors().Any(visual => visual is TableCellView))
+        {
+            return;
+        }
+
         var block = PART_Surface.HitTestBlock(current.Position);
         if (block is null)
         {

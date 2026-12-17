@@ -12,12 +12,14 @@ public enum TableActionTarget
     Row,
     Column,
     Table,
+    Cell,
 }
 
 /// <summary>Semantic table action executed by desktop menus and mobile bottom sheets.</summary>
 internal enum TableActionKind
 {
     ToggleHeader,
+    ToggleContentEditable,
     InsertBefore,
     InsertAfter,
     Duplicate,
@@ -37,7 +39,7 @@ internal sealed record TableActionEntry(
 {
     public IReadOnlyList<string> SearchKeywords => Keywords ?? Array.Empty<string>();
 
-    public bool IsToggle => Kind == TableActionKind.ToggleHeader;
+    public bool IsToggle => Kind is TableActionKind.ToggleHeader or TableActionKind.ToggleContentEditable;
 }
 
 /// <summary>
@@ -134,6 +136,15 @@ internal static class TableActionCatalog
                     IsDestructive: true,
                     Keywords: ["delete", "remove", "trash", "column"]),
             ],
+            TableActionTarget.Cell =>
+            [
+                new(
+                    TableActionKind.ToggleContentEditable,
+                    "cell-content-editable",
+                    "Content editable",
+                    "pencil",
+                    Keywords: ["contenteditable", "content editable", "editable", "edit", "lock", "unlock", "non-editable", "cell"]),
+            ],
             _ =>
             [
                 new(
@@ -173,6 +184,126 @@ internal static class TableActionCatalog
             table.IsDocumentSubtreeContentEditable;
     }
 
+    /// <summary>Row-major cell slot used as the index for <see cref="TableActionTarget.Cell"/>.</summary>
+    public static int CellIndex(TableBlockViewModel table, TableCellBlockViewModel cell)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(cell);
+        return cell.Row * table.Columns + cell.Column;
+    }
+
+    /// <summary>Resolves the cell targeted by a cell action index.</summary>
+    public static bool TryGetCellTarget(
+        TableBlockViewModel? table,
+        TableActionTarget target,
+        int index,
+        out TableCellBlockViewModel? cell,
+        out int row,
+        out int column)
+    {
+        cell = null;
+        row = -1;
+        column = -1;
+        if (table is null ||
+            target != TableActionTarget.Cell ||
+            table.Columns <= 0 ||
+            table.Rows <= 0 ||
+            index < 0)
+        {
+            return false;
+        }
+
+        row = index / table.Columns;
+        column = index % table.Columns;
+        if (row >= table.Rows)
+        {
+            row = -1;
+            column = -1;
+            return false;
+        }
+
+        cell = table.CellAt(row, column);
+        if (cell is null)
+        {
+            row = -1;
+            column = -1;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Resolves the targeted cell view model, or null for other targets.</summary>
+    public static TableCellBlockViewModel? GetCellTarget(
+        TableBlockViewModel? table,
+        TableActionTarget target,
+        int index)
+    {
+        return TryGetCellTarget(table, target, index, out var cell, out _, out _) ? cell : null;
+    }
+
+    /// <summary>Returns whether a toggle action is currently on.</summary>
+    public static bool GetToggleChecked(
+        EditorViewModel? editor,
+        TableBlockViewModel? table,
+        TableActionTarget target,
+        int index,
+        TableActionEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (entry.Kind == TableActionKind.ToggleContentEditable)
+        {
+            return TryGetCellTarget(table, target, index, out var cell, out _, out _) &&
+                cell is not null &&
+                cell.IsContentEditable;
+        }
+
+        var isColumn = IsColumnHeaderToggle(target, entry);
+        if (table is null)
+        {
+            return false;
+        }
+
+        return isColumn ? table.HeaderColumn : table.HeaderRow;
+    }
+
+    /// <summary>Builds the dynamic icon key for a toggle row.</summary>
+    public static string GetToggleIconKey(TableActionEntry entry, bool isChecked)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (entry.Kind == TableActionKind.ToggleContentEditable)
+        {
+            return isChecked ? "pencil" : "pencil-off";
+        }
+
+        return entry.IconKey;
+    }
+
+    /// <summary>Builds the accessible state description for a toggle row.</summary>
+    public static string GetToggleHelpText(
+        TableActionTarget target,
+        TableActionEntry entry,
+        bool isChecked)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (entry.Kind == TableActionKind.ToggleContentEditable)
+        {
+            return isChecked
+                ? "Currently editable. Click to make this cell non-editable."
+                : "Currently non-editable. Click to make this cell editable.";
+        }
+
+        var isColumn = IsColumnHeaderToggle(target, entry);
+        return $"Toggle header {(isColumn ? "column" : "row")}";
+    }
+
+    private static bool IsColumnHeaderToggle(TableActionTarget target, TableActionEntry entry)
+    {
+        return target == TableActionTarget.Column ||
+            (target == TableActionTarget.Table &&
+                string.Equals(entry.Key, "header-column", StringComparison.Ordinal));
+    }
+
     public static bool CanExecute(
         EditorViewModel? editor,
         TableBlockViewModel? table,
@@ -180,12 +311,19 @@ internal static class TableActionCatalog
         int index,
         TableActionEntry entry)
     {
-        if (!IsEditable(editor, table))
+        if (editor is null || table is null)
         {
             return false;
         }
 
-        if (table is null)
+        if (target == TableActionTarget.Cell)
+        {
+            return editor.IsEditable &&
+                entry.Kind == TableActionKind.ToggleContentEditable &&
+                TryGetCellTarget(table, target, index, out _, out _, out _);
+        }
+
+        if (!IsEditable(editor, table))
         {
             return false;
         }
@@ -234,6 +372,12 @@ internal static class TableActionCatalog
         if (!CanExecute(editor, table, target, index, entry))
         {
             return false;
+        }
+
+        if (entry.Kind == TableActionKind.ToggleContentEditable)
+        {
+            return TryGetCellTarget(table, target, index, out _, out var row, out var column) &&
+                editor.ToggleTableCellContentEditable(table.Path, row, column);
         }
 
         return entry.Kind switch
@@ -346,6 +490,18 @@ internal static class TableActionCatalog
         if (table is null)
         {
             return string.Empty;
+        }
+
+        if (target == TableActionTarget.Cell)
+        {
+            if (!TryGetCellTarget(table, target, index, out var cell, out var row, out var column) ||
+                cell is null)
+            {
+                return string.Empty;
+            }
+
+            var words = CountCellWords(cell);
+            return $"Row {row + 1} · Column {column + 1} · {words} {Plural(words, "word", "words")}";
         }
 
         if (target == TableActionTarget.Row)
