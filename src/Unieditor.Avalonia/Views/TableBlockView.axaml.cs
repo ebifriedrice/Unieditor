@@ -868,7 +868,7 @@ public partial class TableBlockView : UserControl
         button.AddHandler(
             PointerCaptureLostEvent,
             (_, e) => OnHandleCaptureLost(kind, index, button, e),
-            RoutingStrategies.Tunnel,
+            RoutingStrategies.Direct,
             handledEventsToo: true);
         PART_HandleLayer.Children.Add(button);
         return button;
@@ -1731,7 +1731,8 @@ public partial class TableBlockView : UserControl
         Button button,
         PointerCaptureLostEventArgs e)
     {
-        if (!ReferenceEquals(_pressedHandleButton, button))
+        if (!ReferenceEquals(_pressedHandleButton, button) ||
+            ReferenceEquals(e.Pointer.Captured, this))
         {
             return;
         }
