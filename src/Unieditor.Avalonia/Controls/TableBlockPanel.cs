@@ -11,20 +11,21 @@ using Unieditor.ViewModels.Blocks;
 namespace Unieditor.Avalonia.Controls;
 
 /// <summary>
-/// Lays <see cref="TableCellView"/> children out as a grid with proportional column widths
-/// and auto-height rows, keeping at least <see cref="MinColumnWidth"/> per column and
-/// drawing crisp hairline gridlines by exposing its gridline brush through the gap between
-/// cells. The panel fills <see cref="ViewportWidth"/> when known (or the available finite
-/// width), expands beyond it when the minimum column widths need more room, and leaves the
-/// enclosing ScrollViewer to provide horizontal scrolling on narrow screens.
+/// Lays <see cref="TableCellView"/> children out as a grid with intrinsic pixel column widths
+/// and auto-height rows, drawing crisp hairline gridlines by exposing its gridline brush
+/// through the gap between cells. The table is exactly as wide as its columns plus gaps and
+/// expands freely left-to-right when columns are widened or added; the enclosing horizontal
+/// ScrollViewer scrolls the overflow instead of squeezing columns. Height grows with row
+/// content with no inner vertical scrolling.
 ///
 /// In mouse input mode, column boundaries act as splitter hit zones: hovering shows a
-/// vertical indicator line and the horizontal resize cursor, dragging previews new ratio
-/// widths live, releasing raises <see cref="ResizeCommitted"/> with normalized widths and
-/// double-clicking a splitter raises <see cref="ResetRequested"/>. Touch input never grabs
-/// splitters so cell taps, selection and scrolling keep working on mobile. Gap, minimum
-/// widths, splitter colors and thickness are styled properties so styles can bind them to
-/// theme tokens without constants in views.
+/// vertical indicator line and the horizontal resize cursor, dragging changes that column's
+/// width while its neighbours stay fixed (changing the total table width) with live preview,
+/// releasing raises <see cref="ResizeCommitted"/> with pixel widths and double-clicking a
+/// splitter raises <see cref="ResetRequested"/>. Touch input never grabs splitters so cell
+/// taps, selection and horizontal panning keep working on mobile. Gap, minimum widths,
+/// splitter colors and thickness are styled properties so styles can bind them to theme
+/// tokens without constants in views.
 /// </summary>
 public class TableBlockPanel : Panel
 {
@@ -36,6 +37,9 @@ public class TableBlockPanel : Panel
 
     public static readonly StyledProperty<IReadOnlyList<double>?> ColumnWidthsProperty =
         AvaloniaProperty.Register<TableBlockPanel, IReadOnlyList<double>?>(nameof(ColumnWidths));
+
+    public static readonly StyledProperty<double> DefaultColumnWidthProperty =
+        AvaloniaProperty.Register<TableBlockPanel, double>(nameof(DefaultColumnWidth), 220d);
 
     public static readonly StyledProperty<double> MinColumnWidthProperty =
         AvaloniaProperty.Register<TableBlockPanel, double>(nameof(MinColumnWidth), 120d);
@@ -72,16 +76,18 @@ public class TableBlockPanel : Panel
     private int _layoutColumns;
     private int _layoutRows;
     private double[] _layoutCellWidths = Array.Empty<double>();
+    private double[] _layoutColumnLefts = Array.Empty<double>();
     private double[] _layoutRowHeights = Array.Empty<double>();
+    private double[] _layoutRowTops = Array.Empty<double>();
     private double[] _layoutBoundaries = Array.Empty<double>();
     private double _layoutHeight;
-    private double _layoutContentWidth;
+    private double _layoutWidth;
+    private double _layoutGap;
     private IPointer? _dragPointer;
     private int _dragSplitterIndex = -1;
-    private double[]? _dragStartRatios;
+    private double[]? _dragStartWidths;
     private Point _dragStartPoint;
-    private double _dragContentWidth;
-    private bool _dragMoved;
+    private bool _dragHasMoved;
     private int? _hoveredSplitterIndex;
     private bool _splitterCursorActive;
     private Cursor? _cursorBeforeSplitter;
@@ -142,16 +148,16 @@ public class TableBlockPanel : Panel
     }
 
     /// <summary>
-    /// Raised when a splitter drag is released with changed widths. The event carries
-    /// normalized final shares; the panel keeps the preview visible until the owner updates
-    /// <see cref="ColumnWidths"/>, then falls back to committed widths if the update is
-    /// rejected.
+    /// Raised when a splitter drag is released with changed pixel widths: the dragged column
+    /// resized while its neighbours kept their width, so the total table width changed. The
+    /// panel keeps the preview visible until the owner updates <see cref="ColumnWidths"/>, then
+    /// falls back to committed widths if the update is rejected.
     /// </summary>
     public event EventHandler<ColumnResizeEventArgs>? ResizeCommitted;
 
     /// <summary>
     /// Raised when a splitter is double-clicked, asking the owner to return the columns to
-    /// equal widths.
+    /// their equal default width.
     /// </summary>
     public event EventHandler? ResetRequested;
 
@@ -168,13 +174,21 @@ public class TableBlockPanel : Panel
     }
 
     /// <summary>
-    /// Optional normalized or raw width shares for the columns. Null, empty, mismatched,
-    /// non-finite or non-positive lists fall back to equal shares.
+    /// Optional intrinsic pixel widths for the columns. Null, empty, mismatched, non-finite or
+    /// non-positive lists fall back to equal <see cref="DefaultColumnWidth"/> widths; valid
+    /// values are clamped to <see cref="MinColumnWidth"/> without stretching to the viewport.
     /// </summary>
     public IReadOnlyList<double>? ColumnWidths
     {
         get => GetValue(ColumnWidthsProperty);
         set => SetValue(ColumnWidthsProperty, value);
+    }
+
+    /// <summary>Fallback intrinsic width for a column without a stored width. Defaults to 220 DIP.</summary>
+    public double DefaultColumnWidth
+    {
+        get => GetValue(DefaultColumnWidthProperty);
+        set => SetValue(DefaultColumnWidthProperty, value);
     }
 
     /// <summary>
@@ -202,9 +216,8 @@ public class TableBlockPanel : Panel
     }
 
     /// <summary>
-    /// Available viewport width in DIP. When finite and positive the panel fills at least this
-    /// width (and expands when minimum column widths require scrolling). NaN falls back to
-    /// the available measure width or the minimum table width.
+    /// Available viewport width in DIP, kept for hosts and tests that mirror the scroll
+    /// viewport. Layout uses intrinsic column widths instead of stretching to this value.
     /// </summary>
     public double ViewportWidth
     {
@@ -244,8 +257,8 @@ public class TableBlockPanel : Panel
     }
 
     /// <summary>
-    /// The ratios currently used for layout, including a live drag preview when one is
-    /// active. Malformed committed widths fall back to equal shares.
+    /// Effective pixel column widths used for layout, including a live drag preview when one
+    /// is active. Malformed committed widths fall back to equal default width columns.
     /// </summary>
     public IReadOnlyList<double> EffectiveWidths
     {
@@ -270,6 +283,230 @@ public class TableBlockPanel : Panel
 
     /// <summary>Arranged height of the cell grid after the last arrange pass.</summary>
     public double LayoutHeight => _layoutHeight;
+
+    /// <summary>Arranged intrinsic width of the cell grid after the last arrange pass.</summary>
+    public double LayoutWidth => _layoutWidth;
+
+    /// <summary>Column count from the last arrange pass.</summary>
+    public int LayoutColumns => _layoutColumns;
+
+    /// <summary>Row count from the last arrange pass.</summary>
+    public int LayoutRows => _layoutRows;
+
+    /// <summary>Gap used by the last arrange pass.</summary>
+    public double LayoutGap => _layoutGap;
+
+    /// <summary>
+    /// Returns the arranged rectangle of <paramref name="column"/> spanning the full table
+    /// height in panel coordinates, or null before layout or for an invalid index.
+    /// </summary>
+    public Rect? GetColumnBounds(int column)
+    {
+        if (!_layoutReady || column < 0 || column >= _layoutColumns || column >= _layoutCellWidths.Length)
+        {
+            return null;
+        }
+
+        return new Rect(
+            _layoutColumnLefts[column],
+            0d,
+            _layoutCellWidths[column],
+            Math.Max(0d, _layoutHeight));
+    }
+
+    /// <summary>
+    /// Returns the arranged rectangle of <paramref name="row"/> spanning the full table width
+    /// in panel coordinates, or null before layout or for an invalid index.
+    /// </summary>
+    public Rect? GetRowBounds(int row)
+    {
+        if (!_layoutReady || row < 0 || row >= _layoutRows || row >= _layoutRowHeights.Length)
+        {
+            return null;
+        }
+
+        return new Rect(
+            0d,
+            _layoutRowTops[row],
+            Math.Max(0d, _layoutWidth),
+            _layoutRowHeights[row]);
+    }
+
+    /// <summary>
+    /// Finds the column whose horizontal extent contains <paramref name="x"/>. Points in the
+    /// gap between columns snap to the closest column; points outside the table return false.
+    /// </summary>
+    public bool TryGetColumnAtX(double x, out int column)
+    {
+        column = -1;
+        if (!_layoutReady || _layoutColumns <= 0 || !double.IsFinite(x) || x < 0d || x > _layoutWidth)
+        {
+            return false;
+        }
+
+        var closest = -1;
+        var closestDistance = double.PositiveInfinity;
+        for (var i = 0; i < _layoutColumns && i < _layoutCellWidths.Length; i++)
+        {
+            var left = _layoutColumnLefts[i];
+            var right = left + _layoutCellWidths[i];
+            if (x >= left && x <= right)
+            {
+                column = i;
+                return true;
+            }
+
+            var distance = x < left ? left - x : x - right;
+            if (distance < closestDistance)
+            {
+                closestDistance = distance;
+                closest = i;
+            }
+        }
+
+        if (closest >= 0)
+        {
+            column = closest;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Finds the row whose vertical extent contains <paramref name="y"/>. Points in the gap
+    /// between rows snap to the closest row; points outside the table return false.
+    /// </summary>
+    public bool TryGetRowAtY(double y, out int row)
+    {
+        row = -1;
+        if (!_layoutReady || _layoutRows <= 0 || !double.IsFinite(y) || y < 0d || y > _layoutHeight)
+        {
+            return false;
+        }
+
+        var closest = -1;
+        var closestDistance = double.PositiveInfinity;
+        for (var i = 0; i < _layoutRows && i < _layoutRowHeights.Length; i++)
+        {
+            var top = _layoutRowTops[i];
+            var bottom = top + _layoutRowHeights[i];
+            if (y >= top && y <= bottom)
+            {
+                row = i;
+                return true;
+            }
+
+            var distance = y < top ? top - y : y - bottom;
+            if (distance < closestDistance)
+            {
+                closestDistance = distance;
+                closest = i;
+            }
+        }
+
+        if (closest >= 0)
+        {
+            row = closest;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Computes the row insertion boundary (0 through row count) nearest to
+    /// <paramref name="y"/> by counting row centers above the pointer.
+    /// </summary>
+    public int GetRowInsertionIndex(double y)
+    {
+        if (!_layoutReady || _layoutRows <= 0)
+        {
+            return 0;
+        }
+
+        var index = 0;
+        for (var i = 0; i < _layoutRows && i < _layoutRowTops.Length && i < _layoutRowHeights.Length; i++)
+        {
+            var center = _layoutRowTops[i] + _layoutRowHeights[i] / 2d;
+            if (y > center)
+            {
+                index++;
+            }
+        }
+
+        return Math.Clamp(index, 0, _layoutRows);
+    }
+
+    /// <summary>
+    /// Computes the column insertion boundary (0 through column count) nearest to
+    /// <paramref name="x"/> by counting column centers left of the pointer.
+    /// </summary>
+    public int GetColumnInsertionIndex(double x)
+    {
+        if (!_layoutReady || _layoutColumns <= 0)
+        {
+            return 0;
+        }
+
+        var index = 0;
+        for (var i = 0; i < _layoutColumns && i < _layoutColumnLefts.Length && i < _layoutCellWidths.Length; i++)
+        {
+            var center = _layoutColumnLefts[i] + _layoutCellWidths[i] / 2d;
+            if (x > center)
+            {
+                index++;
+            }
+        }
+
+        return Math.Clamp(index, 0, _layoutColumns);
+    }
+
+    /// <summary>Y coordinate of the row insertion boundary at <paramref name="index"/>.</summary>
+    public double GetRowInsertionCoordinate(int index)
+    {
+        if (!_layoutReady || _layoutRows <= 0)
+        {
+            return 0d;
+        }
+
+        var clamped = Math.Clamp(index, 0, _layoutRows);
+        if (clamped <= 0)
+        {
+            return Math.Max(0d, _layoutRowTops[0] - _layoutGap / 2d);
+        }
+
+        if (clamped >= _layoutRows)
+        {
+            var last = _layoutRows - 1;
+            return _layoutRowTops[last] + _layoutRowHeights[last] + _layoutGap / 2d;
+        }
+
+        return _layoutRowTops[clamped] - _layoutGap / 2d;
+    }
+
+    /// <summary>X coordinate of the column insertion boundary at <paramref name="index"/>.</summary>
+    public double GetColumnInsertionCoordinate(int index)
+    {
+        if (!_layoutReady || _layoutColumns <= 0)
+        {
+            return 0d;
+        }
+
+        var clamped = Math.Clamp(index, 0, _layoutColumns);
+        if (clamped <= 0)
+        {
+            return Math.Max(0d, _layoutColumnLefts[0] - _layoutGap / 2d);
+        }
+
+        if (clamped >= _layoutColumns)
+        {
+            var last = _layoutColumns - 1;
+            return _layoutColumnLefts[last] + _layoutCellWidths[last] + _layoutGap / 2d;
+        }
+
+        return _layoutColumnLefts[clamped] - _layoutGap / 2d;
+    }
 
     /// <summary>
     /// Hit-tests a point in panel coordinates against the column boundary zones. Returns
@@ -340,14 +577,11 @@ public class TableBlockPanel : Panel
         }
 
         var gap = EffectiveGap;
-        var ratios = ResolveEffectiveWidths(layout.Columns);
-        var minWidth = EffectiveMinColumnWidth;
-        var minTableWidth = ComputeMinimumTableWidth(layout.Columns, gap, minWidth);
-        var targetWidth = ResolveTargetWidth(availableSize.Width, minTableWidth);
-        var widths = ComputeColumnWidths(targetWidth, layout.Columns, ratios, gap, minWidth, out var actualWidth);
-        var rowHeights = MeasureRowHeights(layout, widths, gap);
+        var widths = ResolveEffectiveWidths(layout.Columns);
+        var rowHeights = MeasureRowHeights(layout, widths);
+        var totalWidth = SumWithGaps(widths, gap);
         var totalHeight = SumWithGaps(rowHeights, gap);
-        return new Size(actualWidth, totalHeight);
+        return new Size(totalWidth, totalHeight);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -361,17 +595,7 @@ public class TableBlockPanel : Panel
         }
 
         var gap = EffectiveGap;
-        var ratios = ResolveEffectiveWidths(layout.Columns);
-        var minWidth = EffectiveMinColumnWidth;
-        var minTableWidth = ComputeMinimumTableWidth(layout.Columns, gap, minWidth);
-        var finiteFinal = double.IsFinite(finalSize.Width) && finalSize.Width > 0d;
-        var targetWidth = ResolveTargetWidth(finiteFinal ? finalSize.Width : double.PositiveInfinity, minTableWidth);
-        if (finiteFinal)
-        {
-            targetWidth = Math.Max(finalSize.Width, minTableWidth);
-        }
-
-        var widths = ComputeColumnWidths(targetWidth, layout.Columns, ratios, gap, minWidth, out var actualWidth);
+        var widths = ResolveEffectiveWidths(layout.Columns);
         var rowHeights = new double[layout.Rows];
         for (var row = 0; row < rowHeights.Length; row++)
         {
@@ -392,21 +616,25 @@ public class TableBlockPanel : Panel
             }
         }
 
-        var boundaries = new double[Math.Max(0, layout.Columns - 1)];
+        var columnLefts = new double[layout.Columns];
         double x = 0d;
         for (var column = 0; column < layout.Columns; column++)
         {
-            if (column < boundaries.Length)
-            {
-                boundaries[column] = x + widths[column] + gap / 2d;
-            }
-
+            columnLefts[column] = x;
             x += widths[column] + gap;
         }
 
+        var boundaries = new double[Math.Max(0, layout.Columns - 1)];
+        for (var column = 0; column < boundaries.Length; column++)
+        {
+            boundaries[column] = columnLefts[column] + widths[column] + gap / 2d;
+        }
+
+        var rowTops = new double[layout.Rows];
         double y = 0d;
         for (var row = 0; row < rowHeights.Length; row++)
         {
+            rowTops[row] = y;
             foreach (var (cell, cellRow, column) in layout.Cells)
             {
                 if (cellRow != row || column < 0 || column >= widths.Length)
@@ -414,29 +642,27 @@ public class TableBlockPanel : Panel
                     continue;
                 }
 
-                double cellX = 0d;
-                for (var index = 0; index < column; index++)
-                {
-                    cellX += widths[index] + gap;
-                }
-
-                cell.Arrange(new Rect(cellX, y, widths[column], rowHeights[row]));
+                cell.Arrange(new Rect(columnLefts[column], y, widths[column], rowHeights[row]));
             }
 
             y += rowHeights[row] + gap;
         }
 
+        var totalWidth = SumWithGaps(widths, gap);
         var totalHeight = SumWithGaps(rowHeights, gap);
         _layoutReady = true;
         _layoutColumns = layout.Columns;
         _layoutRows = layout.Rows;
         _layoutCellWidths = widths;
+        _layoutColumnLefts = columnLefts;
         _layoutRowHeights = rowHeights;
+        _layoutRowTops = rowTops;
         _layoutBoundaries = boundaries;
         _layoutHeight = totalHeight;
-        _layoutContentWidth = widths.Sum();
-        ArrangeSplitterIndicator(Math.Max(actualWidth, finiteFinal ? finalSize.Width : 0d), totalHeight);
-        return new Size(Math.Max(actualWidth, finiteFinal ? finalSize.Width : 0d), totalHeight);
+        _layoutWidth = totalWidth;
+        _layoutGap = gap;
+        ArrangeSplitterIndicator(totalWidth, totalHeight);
+        return new Size(totalWidth, totalHeight);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -453,7 +679,6 @@ public class TableBlockPanel : Panel
 
             return;
         }
-
 
         if (change.Property == ColumnWidthsProperty)
         {
@@ -473,9 +698,9 @@ public class TableBlockPanel : Panel
         else if (change.Property == GapProperty ||
             change.Property == MinColumnWidthProperty ||
             change.Property == MinRowHeightProperty ||
+            change.Property == DefaultColumnWidthProperty ||
             change.Property == ColumnsProperty ||
-            change.Property == RowsProperty ||
-            change.Property == ViewportWidthProperty)
+            change.Property == RowsProperty)
         {
             CancelActiveDrag(releaseCapture: true, invalidate: false);
             ClearHover(invalidate: false);
@@ -542,18 +767,16 @@ public class TableBlockPanel : Panel
         var position = e.GetCurrentPoint(this).Position;
         UpdateDragPreview(position);
 
-        double[]? normalized = null;
-        var moved = _dragMoved;
+        double[]? candidate = null;
+        var moved = _dragHasMoved;
         var preview = _previewWidths;
-        var start = _dragStartRatios;
+        var start = _dragStartWidths;
         if (moved &&
             preview is not null &&
             start is not null &&
-            ColumnLayout.TryNormalizeWidths(preview, out var candidate) &&
-            ColumnLayout.TryNormalizeWidths(start, out var startNormalized) &&
-            !ColumnLayout.WidthsAreEquivalent(candidate, startNormalized))
+            !ColumnLayout.WidthsAreEquivalent(preview, start, tolerance: 1e-9d))
         {
-            normalized = candidate;
+            candidate = preview.ToArray();
         }
 
         ResetDragState(releaseCapture: true);
@@ -563,7 +786,7 @@ public class TableBlockPanel : Panel
             _lastSplitterClickTime = DateTime.MinValue;
         }
 
-        if (normalized is null)
+        if (candidate is null)
         {
             _previewWidths = null;
             InvalidateMeasure();
@@ -572,10 +795,10 @@ public class TableBlockPanel : Panel
             return;
         }
 
-        _previewWidths = normalized;
+        _previewWidths = candidate;
         InvalidateMeasure();
         var versionBefore = _committedWidthsVersion;
-        ResizeCommitted?.Invoke(this, new ColumnResizeEventArgs(normalized));
+        ResizeCommitted?.Invoke(this, new ColumnResizeEventArgs(candidate));
         if (_committedWidthsVersion == versionBefore)
         {
             _previewWidths = null;
@@ -634,25 +857,22 @@ public class TableBlockPanel : Panel
         if (!_layoutReady ||
             count < 2 ||
             index < 0 ||
-            index > count - 2 ||
-            !double.IsFinite(_layoutContentWidth) ||
-            _layoutContentWidth <= 0d)
+            index > count - 2)
         {
             return;
         }
 
-        var ratios = ResolveEffectiveWidths(count);
-        if (ratios.Length != count)
+        var widths = ResolveEffectiveWidths(count);
+        if (widths.Length != count)
         {
             return;
         }
 
         _dragPointer = pointer;
         _dragSplitterIndex = index;
-        _dragStartRatios = ratios;
+        _dragStartWidths = widths;
         _dragStartPoint = position;
-        _dragContentWidth = _layoutContentWidth;
-        _dragMoved = false;
+        _dragHasMoved = false;
         _previewWidths = null;
         _hoveredSplitterIndex = null;
         ApplySplitterCursor(true);
@@ -664,24 +884,15 @@ public class TableBlockPanel : Panel
     private void UpdateDragPreview(Point position)
     {
         if (_dragPointer is null ||
-            _dragStartRatios is null ||
+            _dragStartWidths is null ||
             _dragSplitterIndex < 0 ||
-            _dragSplitterIndex + 1 >= _dragStartRatios.Length ||
-            !double.IsFinite(_dragContentWidth) ||
-            _dragContentWidth <= 0d)
+            _dragSplitterIndex >= _dragStartWidths.Length)
         {
             return;
         }
 
-        var start = _dragStartRatios;
+        var start = _dragStartWidths;
         var leftIndex = _dragSplitterIndex;
-        var rightIndex = leftIndex + 1;
-        var combined = start[leftIndex] + start[rightIndex];
-        if (!double.IsFinite(combined) || combined <= 0d)
-        {
-            return;
-        }
-
         var dx = position.X - _dragStartPoint.X;
         if (Math.Abs(dx) <= 1e-9d)
         {
@@ -691,47 +902,13 @@ public class TableBlockPanel : Panel
                 InvalidateMeasure();
             }
 
-            _dragMoved = false;
-            return;
-        }
-
-        var candidateLeft = start[leftIndex] + dx / _dragContentWidth;
-        if (!double.IsFinite(candidateLeft))
-        {
+            _dragHasMoved = false;
             return;
         }
 
         var minWidth = EffectiveMinColumnWidth;
-        var combinedWidth = combined * _dragContentWidth;
-        if (!double.IsFinite(combinedWidth) || combinedWidth <= 0d)
-        {
-            return;
-        }
-
-        var effectiveMinWidth = Math.Min(minWidth, combinedWidth / 2d);
-        var minRatio = effectiveMinWidth / _dragContentWidth;
-        var halfCombined = combined / 2d;
-        if (!double.IsFinite(minRatio) || minRatio < 0d || minRatio > halfCombined)
-        {
-            minRatio = halfCombined;
-        }
-
-        var left = Math.Clamp(candidateLeft, minRatio, combined - minRatio);
-        var right = combined - left;
-        if (!double.IsFinite(left) || !double.IsFinite(right) || left < 0d || right < 0d)
-        {
-            return;
-        }
-
-        var preview = new double[start.Length];
-        for (var i = 0; i < start.Length; i++)
-        {
-            preview[i] = start[i];
-        }
-
-        preview[leftIndex] = left;
-        preview[rightIndex] = right;
-        if (WidthsEqualExactly(preview, start))
+        var left = Math.Max(minWidth, start[leftIndex] + dx);
+        if (!double.IsFinite(left) || Math.Abs(left - start[leftIndex]) <= 1e-9d)
         {
             if (_previewWidths is not null)
             {
@@ -739,12 +916,15 @@ public class TableBlockPanel : Panel
                 InvalidateMeasure();
             }
 
-            _dragMoved = false;
+            _dragHasMoved = false;
             return;
         }
 
+        var preview = new double[start.Length];
+        Array.Copy(start, preview, start.Length);
+        preview[leftIndex] = left;
         _previewWidths = preview;
-        _dragMoved = true;
+        _dragHasMoved = true;
         InvalidateMeasure();
     }
 
@@ -753,9 +933,8 @@ public class TableBlockPanel : Panel
         var pointer = _dragPointer;
         _dragPointer = null;
         _dragSplitterIndex = -1;
-        _dragStartRatios = null;
-        _dragContentWidth = 0d;
-        _dragMoved = false;
+        _dragStartWidths = null;
+        _dragHasMoved = false;
         UnhookEscape();
         if (releaseCapture &&
             pointer is not null &&
@@ -931,10 +1110,12 @@ public class TableBlockPanel : Panel
         _layoutColumns = 0;
         _layoutRows = 0;
         _layoutCellWidths = Array.Empty<double>();
+        _layoutColumnLefts = Array.Empty<double>();
         _layoutRowHeights = Array.Empty<double>();
+        _layoutRowTops = Array.Empty<double>();
         _layoutBoundaries = Array.Empty<double>();
         _layoutHeight = 0d;
-        _layoutContentWidth = 0d;
+        _layoutWidth = 0d;
         if (!cancelInteraction)
         {
             return;
@@ -1028,9 +1209,23 @@ public class TableBlockPanel : Panel
         }
     }
 
+    private double EffectiveDefaultColumnWidth
+    {
+        get
+        {
+            var width = DefaultColumnWidth;
+            return double.IsFinite(width) && width > 0d ? width : 220d;
+        }
+    }
+
     private int GetEffectiveColumnCount()
     {
         if (_layoutColumns > 0)
+        {
+            return _layoutColumns;
+        }
+
+        if (_layoutReady && _layoutColumns > 0)
         {
             return _layoutColumns;
         }
@@ -1046,90 +1241,71 @@ public class TableBlockPanel : Panel
 
     private double[] ResolveEffectiveWidths(int count)
     {
+        var minWidth = EffectiveMinColumnWidth;
+        double[] candidate;
         if (_previewWidths is { Length: var previewCount } preview &&
             previewCount == count &&
-            ColumnLayout.TryNormalizeWidths(preview, out var normalizedPreview))
+            IsValidWidthList(preview))
         {
-            return normalizedPreview;
+            candidate = preview.ToArray();
         }
-
-        var widths = ColumnWidths;
-        if (widths is not null &&
+        else if (ColumnWidths is { } widths &&
             widths.Count == count &&
-            ColumnLayout.TryNormalizeWidths(widths, out var normalized))
+            IsValidWidthList(widths))
         {
-            return normalized;
-        }
-
-        return ColumnLayout.EqualWidths(count);
-    }
-
-    private static double ComputeMinimumTableWidth(int columns, double gap, double minColumnWidth)
-    {
-        return columns * minColumnWidth + gap * Math.Max(0, columns - 1);
-    }
-
-    private double ResolveTargetWidth(double availableWidth, double minTableWidth)
-    {
-        var viewport = ViewportWidth;
-        if (double.IsFinite(viewport) && viewport > 0d)
-        {
-            return Math.Max(viewport, minTableWidth);
-        }
-
-        if (double.IsFinite(availableWidth) && availableWidth > 0d)
-        {
-            return Math.Max(availableWidth, minTableWidth);
-        }
-
-        return minTableWidth;
-    }
-
-    private static double[] ComputeColumnWidths(
-        double targetWidth,
-        int columns,
-        double[] ratios,
-        double gap,
-        double minWidth,
-        out double actualWidth)
-    {
-        var totalGap = gap * Math.Max(0, columns - 1);
-        var contentWidth = Math.Max(0d, targetWidth - totalGap);
-        if (!double.IsFinite(contentWidth))
-        {
-            contentWidth = 0d;
-        }
-
-        var widths = new double[columns];
-        double sum = 0d;
-        for (var i = 0; i < columns; i++)
-        {
-            var ratio = i < ratios.Length ? ratios[i] : 0d;
-            var width = contentWidth * ratio;
-            if (!double.IsFinite(width) || width < 0d)
+            candidate = new double[count];
+            for (var i = 0; i < count; i++)
             {
-                width = 0d;
+                candidate[i] = widths[i];
             }
-
-            if (width < minWidth)
-            {
-                width = minWidth;
-            }
-
-            widths[i] = width;
-            sum += width;
         }
-
-        actualWidth = Math.Max(targetWidth, sum + totalGap);
-        if (!double.IsFinite(actualWidth))
+        else
         {
-            actualWidth = sum + totalGap;
+            candidate = new double[count];
+            Array.Fill(candidate, EffectiveDefaultColumnWidth);
         }
 
-        return widths;
+        for (var i = 0; i < candidate.Length; i++)
+        {
+            if (candidate[i] < minWidth)
+            {
+                candidate[i] = minWidth;
+            }
+        }
+
+        return candidate;
     }
 
-    private double[] MeasureRowHeights(CellLayout layout, double[] widths, double gap)
+    private static bool IsValidWidthList(IReadOnlyList<double> widths)
+    {
+        for (var i = 0; i < widths.Count; i++)
+        {
+            if (!double.IsFinite(widths[i]) || widths[i] <= 0d)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static double SumWithGaps(double[] sizes, double gap)
+    {
+        if (sizes.Length == 0)
+        {
+            return 0d;
+        }
+
+        double total = gap * Math.Max(0, sizes.Length - 1);
+        foreach (var size in sizes)
+        {
+            total += size;
+        }
+
+        return double.IsFinite(total) ? Math.Max(0d, total) : 0d;
+    }
+
+    private double[] MeasureRowHeights(CellLayout layout, double[] widths)
     {
         var rowHeights = new double[layout.Rows];
         for (var row = 0; row < rowHeights.Length; row++)
@@ -1139,7 +1315,7 @@ public class TableBlockPanel : Panel
 
         foreach (var (cell, row, column) in layout.Cells)
         {
-            if (row < 0 || row >= rowHeights.Length || column < 0 || column >= widths.Length)
+            if (row < 0 || row >= rowHeights.Length || column < 2 || column >= widths.Length)
             {
                 continue;
             }
@@ -1153,22 +1329,6 @@ public class TableBlockPanel : Panel
         }
 
         return rowHeights;
-    }
-
-    private static double SumWithGaps(double[] heights, double gap)
-    {
-        if (heights.Length == 0)
-        {
-            return 0d;
-        }
-
-        double total = gap * Math.Max(0, heights.Length - 1);
-        foreach (var height in heights)
-        {
-            total += height;
-        }
-
-        return double.IsFinite(total) ? Math.Max(0d, total) : 0d;
     }
 
     private CellLayout BuildCellLayout()
@@ -1239,24 +1399,6 @@ public class TableBlockPanel : Panel
         var rows = Math.Max(Math.Max(1, Rows), maxRow + 1);
         var columns = Math.Max(Math.Max(1, Columns), maxColumn + 1);
         return new CellLayout(placed, rows, columns);
-    }
-
-    private static bool WidthsEqualExactly(IReadOnlyList<double> left, IReadOnlyList<double> right)
-    {
-        if (left.Count != right.Count)
-        {
-            return false;
-        }
-
-        for (var i = 0; i < left.Count; i++)
-        {
-            if (Math.Abs(left[i] - right[i]) > 1e-12d)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private readonly record struct CellLayout(
