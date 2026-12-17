@@ -1229,6 +1229,123 @@ public sealed class TableBlockViewTests
     }
 
     [AvaloniaFact]
+    public void CellSelectionFollowsMovedRowAndColumnWithoutPageJump()
+    {
+        const int leading = 24;
+        const int tableIndex = leading;
+        var tableNode = BuildTable(
+            3,
+            3,
+            ["A", "B", "C", "D", "E", "F", "G", "H", "I"],
+            widths: [180d, 220d, 200d]);
+        var selectionPath = new NodePath(tableIndex, 1 * 3 + 1, 0);
+        var (window, surface, editor, tableView, table) = ShowScrolledTable(
+            tableNode,
+            leading,
+            selectionPath,
+            selectionOffset: 1);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            Pump(window);
+            var outer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            var before = ScrollTableIntoView(window, surface, tableView);
+            var selectionBefore = editor.Selection;
+            Assert.Equal(
+                selectionBefore,
+                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 1, 1).Path, 1)));
+
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            HoverRowLeftEdge(window, tableView, 0);
+            var rowStart = HandleCenterWindow(tableView, window, row: true, 0);
+            var tableBounds = tableView.TableBoundsInView;
+            var row2Bounds = Assert.IsType<Rect>(panel.GetRowBounds(2));
+            var rowTarget = ToWindow(
+                tableView,
+                new Point(
+                    tableBounds.X + 100d,
+                    tableBounds.Y + row2Bounds.Y + row2Bounds.Height * 0.8d),
+                window);
+            var rowMid = new Point((rowStart.X + rowTarget.X) / 2d, (rowStart.Y + rowTarget.Y) / 2d);
+
+            window.MouseDown(rowStart, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            window.MouseMove(rowMid, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            window.MouseMove(rowTarget, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            window.MouseUp(rowTarget, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.False(tableView.IsHandleDragging);
+            Assert.Equal("D", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("E", CellParagraph(table, 0, 1).Content.Text);
+            Assert.Equal("A", CellParagraph(table, 2, 0).Content.Text);
+            Assert.Equal(2, table.SelectedRow);
+            AssertOuterOffsetPreserved(outer, before, "row drop");
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 0, 1).Path, 1)),
+                editor.Selection);
+            Assert.Equal("cell-1-1", table.CellAt(0, 1)!.Id);
+            Assert.True(surface.IsFocused);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal(selectionBefore, editor.Selection);
+            AssertOuterOffsetPreserved(outer, before, "row undo");
+
+            HoverColumnTopEdge(window, tableView, 1);
+            var columnStart = HandleCenterWindow(tableView, window, row: false, 1);
+            var tableBoundsAfterUndo = tableView.TableBoundsInView;
+            var col2Bounds = Assert.IsType<Rect>(panel.GetColumnBounds(2));
+            var columnTarget = ToWindow(
+                tableView,
+                new Point(
+                    tableBoundsAfterUndo.X + col2Bounds.X + col2Bounds.Width * 0.85d,
+                    tableBoundsAfterUndo.Y + 12d),
+                window);
+            var columnMid = new Point(
+                (columnStart.X + columnTarget.X) / 2d,
+                (columnStart.Y + columnTarget.Y) / 2d);
+
+            window.MouseDown(columnStart, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            window.MouseMove(columnMid, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            window.MouseMove(columnTarget, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            window.MouseUp(columnTarget, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.False(tableView.IsHandleDragging);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("C", CellParagraph(table, 0, 1).Content.Text);
+            Assert.Equal("B", CellParagraph(table, 0, 2).Content.Text);
+            Assert.Equal(2, table.SelectedColumn);
+            AssertOuterOffsetPreserved(outer, before, "column drop");
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 1, 2).Path, 1)),
+                editor.Selection);
+            Assert.Equal("cell-1-1", table.CellAt(1, 2)!.Id);
+            Assert.True(surface.IsFocused);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal(selectionBefore, editor.Selection);
+            AssertOuterOffsetPreserved(outer, before, "column undo");
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void ColumnHandleDragReordersContentWidthsCancelsOnEscapeAndRejectsLockedDrag()
     {
         var tableNode = BuildTable(2, 3, ["A", "B", "C", "D", "E", "F"], widths: [200d, 300d, 150d]);
