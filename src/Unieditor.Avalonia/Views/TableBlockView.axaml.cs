@@ -77,6 +77,8 @@ public partial class TableBlockView : UserControl
     private bool _handleMoved;
     private bool _handlePressWasTouch;
     private bool _isHandleDragging;
+    private bool _completingHandleInteraction;
+    private IDisposable? _editorPointerInteractionScope;
     private bool _dragIsRow;
     private int _dragFromIndex;
     private int _dragTargetIndex;
@@ -868,7 +870,7 @@ public partial class TableBlockView : UserControl
         button.AddHandler(
             PointerCaptureLostEvent,
             (_, e) => OnHandleCaptureLost(kind, index, button, e),
-            RoutingStrategies.Tunnel,
+            RoutingStrategies.Direct,
             handledEventsToo: true);
         PART_HandleLayer.Children.Add(button);
         return button;
@@ -1590,6 +1592,7 @@ public partial class TableBlockView : UserControl
         _hasPointerViewPoint = true;
         _handleMoved = false;
         _handlePressWasTouch = e.Pointer.Type == PointerType.Touch;
+        BeginEditorPointerInteraction();
         if (kind == HandleKind.Row)
         {
             _viewModel.SelectRow(index);
@@ -1666,63 +1669,72 @@ public partial class TableBlockView : UserControl
             return;
         }
 
-        _lastPointerViewPoint = point;
-        _hasPointerViewPoint = true;
-        var wasDragging = _isHandleDragging;
-        if (wasDragging)
+        _completingHandleInteraction = true;
+        try
         {
-            UpdateHandleDrag(point);
-            var target = _dragTargetIndex;
-            var from = _dragFromIndex;
-            var wasRow = _dragIsRow;
-            var editable = CanEditTable();
-            EndHandleDragVisuals();
+            _lastPointerViewPoint = point;
+            _hasPointerViewPoint = true;
+            var wasDragging = _isHandleDragging;
+            if (wasDragging)
+            {
+                UpdateHandleDrag(point);
+                var target = _dragTargetIndex;
+                var from = _dragFromIndex;
+                var wasRow = _dragIsRow;
+                var editable = CanEditTable();
+                EndHandleDragVisuals();
+                ReleasePointerCapture(button, e.Pointer);
+                _pressedHandle = null;
+                _pressedHandleButton = null;
+                _pressedPointer = null;
+                _handleMoved = false;
+                if (editable && target != from && _viewModel is not null)
+                {
+                    var moved = wasRow
+                        ? _viewModel.Editor.MoveTableRow(_viewModel.Path, from, target)
+                        : _viewModel.Editor.MoveTableColumn(_viewModel.Path, from, target);
+                    if (moved)
+                    {
+                        if (wasRow)
+                        {
+                            _viewModel.SelectRow(target);
+                        }
+                        else
+                        {
+                            _viewModel.SelectColumn(target);
+                        }
+                    }
+                }
+
+                _hoveredHandle = new HandleRef(button, wasRow ? HandleKind.Row : HandleKind.Column, target);
+                UpdateHandleOverlay();
+                RestoreEditorFocus();
+                return;
+            }
+
+            var movedBeyondThreshold = _handleMoved;
             ReleasePointerCapture(button, e.Pointer);
             _pressedHandle = null;
             _pressedHandleButton = null;
             _pressedPointer = null;
             _handleMoved = false;
-            if (editable && target != from && _viewModel is not null)
+            if (movedBeyondThreshold)
             {
-                var moved = wasRow
-                    ? _viewModel.Editor.MoveTableRow(_viewModel.Path, from, target)
-                    : _viewModel.Editor.MoveTableColumn(_viewModel.Path, from, target);
-                if (moved)
-                {
-                    if (wasRow)
-                    {
-                        _viewModel.SelectRow(target);
-                    }
-                    else
-                    {
-                        _viewModel.SelectColumn(target);
-                    }
-                }
+                UpdateHandleOverlay();
+                return;
             }
 
-            _hoveredHandle = new HandleRef(button, wasRow ? HandleKind.Row : HandleKind.Column, target);
+            var anchorRect = GetHandleRect(pressed.Kind == HandleKind.Row, pressed.Index) ??
+                new Rect(point, new Size(0d, 0d));
+            _hoveredHandle = new HandleRef(button, pressed.Kind, pressed.Index);
             UpdateHandleOverlay();
-            RestoreEditorFocus();
-            return;
+            OpenHandleAction(pressed.Kind, pressed.Index, anchorRect);
         }
-
-        var movedBeyondThreshold = _handleMoved;
-        ReleasePointerCapture(button, e.Pointer);
-        _pressedHandle = null;
-        _pressedHandleButton = null;
-        _pressedPointer = null;
-        _handleMoved = false;
-        if (movedBeyondThreshold)
+        finally
         {
-            UpdateHandleOverlay();
-            return;
+            _completingHandleInteraction = false;
+            EndEditorPointerInteraction();
         }
-
-        var anchorRect = GetHandleRect(pressed.Kind == HandleKind.Row, pressed.Index) ??
-            new Rect(point, new Size(0d, 0d));
-        _hoveredHandle = new HandleRef(button, pressed.Kind, pressed.Index);
-        UpdateHandleOverlay();
-        OpenHandleAction(pressed.Kind, pressed.Index, anchorRect);
     }
 
     private void OnHandleCaptureLost(
@@ -1731,11 +1743,31 @@ public partial class TableBlockView : UserControl
         Button button,
         PointerCaptureLostEventArgs e)
     {
-        if (!ReferenceEquals(_pressedHandleButton, button))
+        if (!ReferenceEquals(_pressedHandleButton, button) ||
+            _completingHandleInteraction ||
+            ReferenceEquals(e.Pointer.Captured, this))
         {
             return;
         }
 
+        ResetHandlePressState();
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (_completingHandleInteraction ||
+            _pressedHandle is null ||
+            !ReferenceEquals(e.Pointer, _pressedPointer))
+        {
+            return;
+        }
+
+        ResetHandlePressState();
+    }
+
+    private void ResetHandlePressState()
+    {
         if (_isHandleDragging)
         {
             EndHandleDragVisuals();
@@ -1745,7 +1777,12 @@ public partial class TableBlockView : UserControl
         _pressedHandleButton = null;
         _pressedPointer = null;
         _handleMoved = false;
-        UpdateHandleOverlay();
+        if (_isAttached)
+        {
+            UpdateHandleOverlay();
+        }
+
+        EndEditorPointerInteraction();
     }
 
     private void StartHandleDrag(Point point)
@@ -1834,6 +1871,7 @@ public partial class TableBlockView : UserControl
         _pressedPointer = null;
         _handleMoved = false;
         _hoveredHandle = null;
+        EndEditorPointerInteraction();
         if (clearSelection)
         {
             _viewModel?.ClearSelection();
@@ -2352,6 +2390,30 @@ public partial class TableBlockView : UserControl
         }
 
         return false;
+    }
+
+    private void BeginEditorPointerInteraction()
+    {
+        if (_editorPointerInteractionScope is not null)
+        {
+            return;
+        }
+
+        var surface = _editorSurface ?? this.GetVisualAncestors().OfType<EditorSurface>().FirstOrDefault();
+        if (surface is null)
+        {
+            return;
+        }
+
+        _editorSurface = surface;
+        _editorPointerInteractionScope = surface.BeginExternalPointerInteraction();
+    }
+
+    private void EndEditorPointerInteraction()
+    {
+        var scope = _editorPointerInteractionScope;
+        _editorPointerInteractionScope = null;
+        scope?.Dispose();
     }
 
     private void RestoreEditorFocus()

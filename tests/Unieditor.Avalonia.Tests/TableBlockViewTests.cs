@@ -114,6 +114,71 @@ public sealed class TableBlockViewTests
         return (window, surface, editor, tableView, tableViewModel);
     }
 
+    private static (
+        Window Window,
+        EditorSurface Surface,
+        EditorViewModel Editor,
+        TableBlockView TableView,
+        TableBlockViewModel Table) ShowScrolledTable(
+            Node table,
+            int leadingParagraphs,
+            NodePath selectionPath,
+            int selectionOffset = 0,
+            double width = 900,
+            double height = 500,
+            int trailingParagraphs = 20)
+    {
+        var nodes = new List<Node>();
+        for (var i = 0; i < leadingParagraphs; i++)
+        {
+            nodes.Add(BlockTestSupport.TextBlock(BlockTypes.Paragraph, $"before {i}"));
+        }
+
+        nodes.Add(table);
+        for (var i = 0; i < trailingParagraphs; i++)
+        {
+            nodes.Add(BlockTestSupport.TextBlock(BlockTypes.Paragraph, $"after {i}"));
+        }
+
+        var editor = BlockTestSupport.EditorAt(
+            BlockTestSupport.Page(nodes.ToArray()),
+            selectionPath,
+            selectionOffset);
+        var window = TestThemeSupport.ShowEditor(editor, width: width, height: height);
+        var surface = Assert.IsType<EditorSurface>(window.Content);
+        Pump(window);
+        var tableViewModel = Assert.IsType<TableBlockViewModel>(editor.Blocks[leadingParagraphs]);
+        var tableView = Assert.IsType<TableBlockView>(surface.FindBlockView(tableViewModel));
+        return (window, surface, editor, tableView, tableViewModel);
+    }
+
+    private static Vector ScrollTableIntoView(
+        Window window,
+        EditorSurface surface,
+        TableBlockView tableView,
+        double topTarget = 120d)
+    {
+        var outer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+        var tableTop = tableView.TranslatePoint(default, window)!.Value.Y;
+        var desired = outer.Offset.Y + tableTop - topTarget;
+        outer.Offset = new Vector(
+            0,
+            Math.Clamp(desired, 0d, Math.Max(0d, outer.Extent.Height - outer.Viewport.Height)));
+        Pump(window);
+        var scrolledTop = tableView.TranslatePoint(default, window)!.Value.Y;
+        Assert.True(outer.Offset.Y > 50d, $"Expected outer scroll down, got {outer.Offset.Y}.");
+        Assert.InRange(scrolledTop, 0d, window.ClientSize.Height - 120d);
+        return outer.Offset;
+    }
+
+    private static void AssertOuterOffsetPreserved(ScrollViewer outer, Vector expected, string stage)
+    {
+        Assert.True(
+            Math.Abs(outer.Offset.X - expected.X) <= 0.5d &&
+            Math.Abs(outer.Offset.Y - expected.Y) <= 0.5d,
+            $"Outer scroll offset changed at {stage}: expected {expected}, got {outer.Offset}.");
+    }
+
     private static TableCellView CellView(TableBlockView tableView, int row, int column)
     {
         return Assert.Single(
@@ -983,6 +1048,9 @@ public sealed class TableBlockViewTests
             Assert.Equal(1, editor.State.History.UndoCount);
             Assert.Equal(2, table.SelectedRow);
             Assert.True(tableView.SelectionOutline.IsVisible);
+            var outerScroll = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            Assert.Equal(0d, outerScroll.Offset.Y);
+            Assert.True(surface.IsFocused);
 
             editor.UndoCommand.Execute(null);
             Pump(window);
@@ -994,6 +1062,281 @@ public sealed class TableBlockViewTests
             Pump(window);
             Assert.Equal("C", CellParagraph(table, 0, 0).Content.Text);
             Assert.Equal("A", CellParagraph(table, 2, 0).Content.Text);
+            Assert.Equal(0d, outerScroll.Offset.Y);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RowHandleDragBelowFoldPreservesOuterScrollFocusAndSelection()
+    {
+        const int leading = 24;
+        var tableNode = BuildTable(3, 2, ["A", "B", "C", "D", "E", "F"]);
+        var selectionPath = new NodePath(0);
+        var (window, surface, editor, tableView, table) = ShowScrolledTable(
+            tableNode,
+            leading,
+            selectionPath,
+            selectionOffset: 2);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            Pump(window);
+            var outer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            var before = ScrollTableIntoView(window, surface, tableView);
+            var selectionBefore = editor.Selection;
+            Assert.Equal(selectionBefore, DocumentSelection.Collapsed(
+                new DocumentPosition(selectionPath, 2)));
+
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            HoverRowLeftEdge(window, tableView, 0);
+            var start = HandleCenterWindow(tableView, window, row: true, 0);
+            var tableBounds = tableView.TableBoundsInView;
+            var row2Bounds = Assert.IsType<Rect>(panel.GetRowBounds(2));
+            var target = ToWindow(
+                tableView,
+                new Point(
+                    tableBounds.X + 100d,
+                    tableBounds.Y + row2Bounds.Y + row2Bounds.Height * 0.8d),
+                window);
+            var mid = new Point((start.X + target.X) / 2d, (start.Y + target.Y) / 2d);
+
+            window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            AssertOuterOffsetPreserved(outer, before, "press");
+            Assert.Equal(selectionBefore, editor.Selection);
+
+            window.MouseMove(mid, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            AssertOuterOffsetPreserved(outer, before, "drag start");
+            Assert.Equal(selectionBefore, editor.Selection);
+
+            window.MouseMove(target, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            Assert.Equal(2, tableView.DragTargetIndex);
+            AssertOuterOffsetPreserved(outer, before, "drag move");
+            Assert.Equal(selectionBefore, editor.Selection);
+
+            window.MouseUp(target, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.False(tableView.IsHandleDragging);
+            Assert.Equal("C", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("A", CellParagraph(table, 2, 0).Content.Text);
+            Assert.Equal(2, table.SelectedRow);
+            Assert.True(tableView.SelectionOutline.IsVisible);
+            AssertOuterOffsetPreserved(outer, before, "drop");
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.True(surface.IsFocused);
+            Assert.Same(surface, TopLevel.GetTopLevel(surface)!.FocusManager!.GetFocusedElement());
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("E", CellParagraph(table, 2, 0).Content.Text);
+            AssertOuterOffsetPreserved(outer, before, "undo");
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.True(surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ColumnHandleDragBelowFoldPreservesOuterScrollFocusAndSelection()
+    {
+        const int leading = 24;
+        var tableNode = BuildTable(2, 3, ["A", "B", "C", "D", "E", "F"], widths: [200d, 300d, 150d]);
+        var selectionPath = new NodePath(0);
+        var (window, surface, editor, tableView, table) = ShowScrolledTable(
+            tableNode,
+            leading,
+            selectionPath,
+            selectionOffset: 1);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            Pump(window);
+            var outer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            var before = ScrollTableIntoView(window, surface, tableView);
+            var selectionBefore = editor.Selection;
+
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            HoverColumnTopEdge(window, tableView, 0);
+            var start = HandleCenterWindow(tableView, window, row: false, 0);
+            var tableBounds = tableView.TableBoundsInView;
+            var col2Bounds = Assert.IsType<Rect>(panel.GetColumnBounds(2));
+            var target = ToWindow(
+                tableView,
+                new Point(
+                    tableBounds.X + col2Bounds.X + col2Bounds.Width * 0.85d,
+                    tableBounds.Y + 12d),
+                window);
+            var mid = new Point((start.X + target.X) / 2d, (start.Y + target.Y) / 2d);
+
+            window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            AssertOuterOffsetPreserved(outer, before, "press");
+            Assert.Equal(selectionBefore, editor.Selection);
+
+            window.MouseMove(mid, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            AssertOuterOffsetPreserved(outer, before, "drag start");
+            Assert.Equal(selectionBefore, editor.Selection);
+
+            window.MouseMove(target, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            AssertOuterOffsetPreserved(outer, before, "drag move");
+
+            window.MouseUp(target, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.False(tableView.IsHandleDragging);
+            Assert.Equal("B", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("C", CellParagraph(table, 0, 1).Content.Text);
+            Assert.Equal("A", CellParagraph(table, 0, 2).Content.Text);
+            Assert.Equal([300d, 150d, 200d], table.ColumnWidths.ToArray());
+            Assert.Equal(2, table.SelectedColumn);
+            AssertOuterOffsetPreserved(outer, before, "drop");
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.True(surface.IsFocused);
+            Assert.Same(surface, TopLevel.GetTopLevel(surface)!.FocusManager!.GetFocusedElement());
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal([200d, 300d, 150d], table.ColumnWidths.ToArray());
+            AssertOuterOffsetPreserved(outer, before, "undo");
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.True(surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void CellSelectionFollowsMovedRowAndColumnWithoutPageJump()
+    {
+        const int leading = 24;
+        const int tableIndex = leading;
+        var tableNode = BuildTable(
+            3,
+            3,
+            ["A", "B", "C", "D", "E", "F", "G", "H", "I"],
+            widths: [180d, 220d, 200d]);
+        var selectionPath = new NodePath(tableIndex, 1 * 3 + 1, 0);
+        var (window, surface, editor, tableView, table) = ShowScrolledTable(
+            tableNode,
+            leading,
+            selectionPath,
+            selectionOffset: 1);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            Pump(window);
+            var outer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            var before = ScrollTableIntoView(window, surface, tableView);
+            var selectionBefore = editor.Selection;
+            Assert.Equal(
+                selectionBefore,
+                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 1, 1).Path, 1)));
+
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            HoverRowLeftEdge(window, tableView, 0);
+            var rowStart = HandleCenterWindow(tableView, window, row: true, 0);
+            var tableBounds = tableView.TableBoundsInView;
+            var row2Bounds = Assert.IsType<Rect>(panel.GetRowBounds(2));
+            var rowTarget = ToWindow(
+                tableView,
+                new Point(
+                    tableBounds.X + 100d,
+                    tableBounds.Y + row2Bounds.Y + row2Bounds.Height * 0.8d),
+                window);
+            var rowMid = new Point((rowStart.X + rowTarget.X) / 2d, (rowStart.Y + rowTarget.Y) / 2d);
+
+            window.MouseDown(rowStart, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            window.MouseMove(rowMid, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            window.MouseMove(rowTarget, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            window.MouseUp(rowTarget, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.False(tableView.IsHandleDragging);
+            Assert.Equal("D", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("E", CellParagraph(table, 0, 1).Content.Text);
+            Assert.Equal("A", CellParagraph(table, 2, 0).Content.Text);
+            Assert.Equal(2, table.SelectedRow);
+            AssertOuterOffsetPreserved(outer, before, "row drop");
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 0, 1).Path, 1)),
+                editor.Selection);
+            Assert.Equal("cell-1-1", table.CellAt(0, 1)!.Id);
+            Assert.True(surface.IsFocused);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal(selectionBefore, editor.Selection);
+            AssertOuterOffsetPreserved(outer, before, "row undo");
+
+            HoverColumnTopEdge(window, tableView, 1);
+            var columnStart = HandleCenterWindow(tableView, window, row: false, 1);
+            var tableBoundsAfterUndo = tableView.TableBoundsInView;
+            var col2Bounds = Assert.IsType<Rect>(panel.GetColumnBounds(2));
+            var columnTarget = ToWindow(
+                tableView,
+                new Point(
+                    tableBoundsAfterUndo.X + col2Bounds.X + col2Bounds.Width * 0.85d,
+                    tableBoundsAfterUndo.Y + 12d),
+                window);
+            var columnMid = new Point(
+                (columnStart.X + columnTarget.X) / 2d,
+                (columnStart.Y + columnTarget.Y) / 2d);
+
+            window.MouseDown(columnStart, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            window.MouseMove(columnMid, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            window.MouseMove(columnTarget, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            window.MouseUp(columnTarget, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.False(tableView.IsHandleDragging);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("C", CellParagraph(table, 0, 1).Content.Text);
+            Assert.Equal("B", CellParagraph(table, 0, 2).Content.Text);
+            Assert.Equal(2, table.SelectedColumn);
+            AssertOuterOffsetPreserved(outer, before, "column drop");
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 1, 2).Path, 1)),
+                editor.Selection);
+            Assert.Equal("cell-1-1", table.CellAt(1, 2)!.Id);
+            Assert.True(surface.IsFocused);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal(selectionBefore, editor.Selection);
+            AssertOuterOffsetPreserved(outer, before, "column undo");
         }
         finally
         {
@@ -1048,6 +1391,9 @@ public sealed class TableBlockViewTests
             Assert.Equal(2, table.CellAt(0, 2)!.Column);
             Assert.Equal(1, editor.State.History.UndoCount);
             Assert.Equal(2, table.SelectedColumn);
+            var outerScroll = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
+            Assert.Equal(0d, outerScroll.Offset.Y);
+            Assert.True(surface.IsFocused);
 
             editor.UndoCommand.Execute(null);
             Pump(window);
@@ -1070,6 +1416,8 @@ public sealed class TableBlockViewTests
             Assert.Null(table.SelectedColumn);
             Assert.Equal(0, editor.State.History.UndoCount);
             Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal(0d, outerScroll.Offset.Y);
+            Assert.True(surface.IsFocused);
             window.MouseUp(cancelTarget, MouseButton.Left, RawInputModifiers.None);
             Pump(window);
             Assert.Equal(0, editor.State.History.UndoCount);
