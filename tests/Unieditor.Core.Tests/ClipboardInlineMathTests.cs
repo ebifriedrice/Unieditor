@@ -38,7 +38,7 @@ public sealed class ClipboardInlineMathTests
         Assert.NotNull(payload);
         Assert.Equal("see $x^2$ here", payload.PlainText);
 
-        var rich = ClipboardTestHelpers.ParseRich(payload);
+        var rich = ClipboardTestHelpers.Rich(payload);
         var copied = Assert.Single(rich.Root.Children);
         Assert.Equal("see \uFFFC here", copied.Delta!.PlainText);
         Assert.Equal(3, copied.Delta.Runs.Count);
@@ -65,7 +65,7 @@ public sealed class ClipboardInlineMathTests
 
         Assert.NotNull(payload);
         Assert.Equal("e $x^2$ he", payload.PlainText);
-        var rich = ClipboardTestHelpers.ParseRich(payload);
+        var rich = ClipboardTestHelpers.Rich(payload);
         var copied = Assert.Single(rich.Root.Children);
         Assert.Equal("e \uFFFC he", copied.Delta!.PlainText);
         Assert.Equal("x^2", copied.Delta.Runs[1].Attributes.GetString(InlineKeys.InlineMath));
@@ -143,7 +143,7 @@ public sealed class ClipboardInlineMathTests
 
         Assert.NotNull(payload);
         Assert.Equal("Before\ncell $a^2$\nAfter", payload.PlainText);
-        var rich = ClipboardTestHelpers.ParseRich(payload);
+        var rich = ClipboardTestHelpers.Rich(payload);
         var copiedCell = rich.Root.Children[1].Children[0];
         Assert.Equal("cell \uFFFC", copiedCell.Delta!.PlainText);
         Assert.Equal("a^2", copiedCell.Delta.Runs[1].Attributes.GetString(InlineKeys.InlineMath));

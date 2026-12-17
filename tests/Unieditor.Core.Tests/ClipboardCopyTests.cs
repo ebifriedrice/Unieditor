@@ -29,7 +29,7 @@ public sealed class ClipboardCopyTests
         Assert.Equal("llo Wo", payload.PlainText);
         Assert.True(payload.HasRichContent);
 
-        var rich = ClipboardTestHelpers.ParseRich(payload);
+        var rich = ClipboardTestHelpers.Rich(payload);
         Assert.Equal(BlockTypes.Page, rich.Root.Type);
         var copied = Assert.Single(rich.Root.Children);
         Assert.Equal(BlockTypes.Paragraph, copied.Type);
@@ -38,8 +38,6 @@ public sealed class ClipboardCopyTests
         Assert.False(copied.Delta.Runs[0].Attributes.ContainsKey(InlineKeys.Bold));
         Assert.Equal("Wo", copied.Delta.Runs[1].Text);
         Assert.True(copied.Delta.Runs[1].Attributes.GetBool(InlineKeys.Bold));
-        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?><uneditor version=\"1\">", payload.RichXml);
-        Assert.DoesNotContain(" id=", payload.RichXml);
     }
 
     [Fact]
@@ -60,7 +58,7 @@ public sealed class ClipboardCopyTests
 
         Assert.NotNull(payload);
         Assert.Equal("llo\nMiddle\nWor", payload.PlainText);
-        var rich = ClipboardTestHelpers.ParseRich(payload);
+        var rich = ClipboardTestHelpers.Rich(payload);
         Assert.Equal(3, rich.Root.Children.Count);
         Assert.Equal("llo", rich.Root.Children[0].Delta!.PlainText);
         Assert.Equal("Middle", rich.Root.Children[1].Delta!.PlainText);
@@ -81,7 +79,7 @@ public sealed class ClipboardCopyTests
             5));
         Assert.NotNull(wholeBlocks);
         Assert.Equal("Hello\nWorld", wholeBlocks.PlainText);
-        Assert.Equal(2, ClipboardTestHelpers.ParseRich(wholeBlocks).Root.Children.Count);
+        Assert.Equal(2, ClipboardTestHelpers.Rich(wholeBlocks).Root.Children.Count);
 
         var endingAtStart = ClipboardCommands.Copy(ClipboardTestHelpers.State(
             document,
@@ -91,7 +89,7 @@ public sealed class ClipboardCopyTests
             0));
         Assert.NotNull(endingAtStart);
         Assert.Equal("llo", endingAtStart.PlainText);
-        var endingRich = ClipboardTestHelpers.ParseRich(endingAtStart);
+        var endingRich = ClipboardTestHelpers.Rich(endingAtStart);
         var onlyFirst = Assert.Single(endingRich.Root.Children);
         Assert.Equal("llo", onlyFirst.Delta!.PlainText);
 
@@ -103,7 +101,7 @@ public sealed class ClipboardCopyTests
             2));
         Assert.NotNull(startingAtEnd);
         Assert.Equal("Wo", startingAtEnd.PlainText);
-        var startingRich = ClipboardTestHelpers.ParseRich(startingAtEnd);
+        var startingRich = ClipboardTestHelpers.Rich(startingAtEnd);
         var onlySecond = Assert.Single(startingRich.Root.Children);
         Assert.Equal("Wo", onlySecond.Delta!.PlainText);
     }
@@ -134,7 +132,7 @@ public sealed class ClipboardCopyTests
 
         Assert.NotNull(payload);
         Assert.Equal("llo\nCell A\nCell B\nW", payload.PlainText);
-        var rich = ClipboardTestHelpers.ParseRich(payload);
+        var rich = ClipboardTestHelpers.Rich(payload);
         Assert.Equal(4, rich.Root.Children.Count);
         Assert.Equal(BlockTypes.Paragraph, rich.Root.Children[0].Type);
         Assert.Equal(BlockTypes.Divider, rich.Root.Children[1].Type);
@@ -171,7 +169,7 @@ public sealed class ClipboardCopyTests
 
         Assert.NotNull(payload);
         Assert.Equal("ll A\nCel", payload.PlainText);
-        var rich = ClipboardTestHelpers.ParseRich(payload);
+        var rich = ClipboardTestHelpers.Rich(payload);
         Assert.Equal(2, rich.Root.Children.Count);
         Assert.Equal(BlockTypes.TableCell, rich.Root.Children[0].Type);
         Assert.Equal("ll A", rich.Root.Children[0].Delta!.PlainText);
@@ -196,7 +194,7 @@ public sealed class ClipboardCopyTests
 
         Assert.NotNull(payload);
         Assert.Equal("A\n\nC", payload.PlainText);
-        var rich = ClipboardTestHelpers.ParseRich(payload);
+        var rich = ClipboardTestHelpers.Rich(payload);
         Assert.Equal(3, rich.Root.Children.Count);
         Assert.Equal(TextDelta.Empty, rich.Root.Children[1].Delta);
     }
@@ -247,7 +245,7 @@ public sealed class ClipboardCopyTests
 
         Assert.NotNull(payload);
         Assert.Equal("llo Wo", payload.PlainText);
-        var rich = ClipboardTestHelpers.ParseRich(payload, registry);
+        var rich = ClipboardTestHelpers.Rich(payload);
         var copied = Assert.Single(rich.Root.Children);
         Assert.Equal("card", copied.Type);
         Assert.Equal("llo Wo", copied.Delta!.PlainText);

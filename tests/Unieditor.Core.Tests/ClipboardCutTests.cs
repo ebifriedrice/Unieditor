@@ -32,7 +32,10 @@ public sealed class ClipboardCutTests
         Assert.NotNull(expected);
         Assert.NotNull(payload);
         Assert.Equal(expected.PlainText, payload.PlainText);
-        Assert.Equal(expected.RichXml, payload.RichXml);
+        Assert.NotNull(expected.RichDocument);
+        Assert.NotNull(payload.RichDocument);
+        Assert.Equal(expected.RichDocument.Root.Type, payload.RichDocument.Root.Type);
+        Assert.Equal(expected.RichDocument.Root.Children, payload.RichDocument.Root.Children);
         Assert.Equal("llo\nWor", payload.PlainText);
 
         Assert.Single(cutState.Document.Root.Children);
@@ -75,7 +78,7 @@ public sealed class ClipboardCutTests
 
         Assert.NotNull(payload);
         Assert.Equal("llo\nW", payload.PlainText);
-        var rich = ClipboardTestHelpers.ParseRich(payload);
+        var rich = ClipboardTestHelpers.Rich(payload);
         Assert.Equal(3, rich.Root.Children.Count);
         Assert.Equal(BlockTypes.Divider, rich.Root.Children[1].Type);
         Assert.Single(state.Document.Root.Children);

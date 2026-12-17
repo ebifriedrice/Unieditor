@@ -8,9 +8,11 @@ namespace Unieditor.Core.Tests;
 
 public sealed class ClipboardPasteInlineTests
 {
-    private const string RichBoldParagraph = """
-        <uneditor version="1"><document><page><paragraph><text>Hi </text><text bold="true">bold</text></paragraph></page></document></uneditor>
-        """;
+    private static readonly Document RichBoldParagraph = ClipboardTestHelpers.Page(
+        ClipboardTestHelpers.TextNode(
+            BlockTypes.Paragraph,
+            ("Hi ", null),
+            ("bold", ClipboardTestHelpers.Attrs((InlineKeys.Bold, true)))));
 
     [Fact]
     public void PasteSingleRichTextBlockInsertsInlineRunsWithPastedAttributes()
@@ -58,11 +60,12 @@ public sealed class ClipboardPasteInlineTests
             2,
             new NodePath(0),
             8);
-        const string xml = """
-            <uneditor version="1"><document><page><paragraph><text italic="true">X</text></paragraph></page></document></uneditor>
-            """;
+        var rich = ClipboardTestHelpers.Page(
+            ClipboardTestHelpers.TextNode(
+                BlockTypes.Paragraph,
+                ("X", ClipboardTestHelpers.Attrs((InlineKeys.Italic, true)))));
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("ignored", xml)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("ignored", rich)));
 
         var block = Assert.Single(state.Document.Root.Children);
         Assert.Equal("HeXrld", block.Delta!.PlainText);
@@ -88,11 +91,12 @@ public sealed class ClipboardPasteInlineTests
             2,
             new NodePath(1),
             3);
-        const string xml = """
-            <uneditor version="1"><document><page><paragraph><text bold="true">XY</text></paragraph></page></document></uneditor>
-            """;
+        var rich = ClipboardTestHelpers.Page(
+            ClipboardTestHelpers.TextNode(
+                BlockTypes.Paragraph,
+                ("XY", ClipboardTestHelpers.Attrs((InlineKeys.Bold, true)))));
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("XY", xml)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("XY", rich)));
 
         var block = Assert.Single(state.Document.Root.Children);
         Assert.Equal("HeXYld", block.Delta!.PlainText);
@@ -113,16 +117,17 @@ public sealed class ClipboardPasteInlineTests
     }
 
     [Fact]
-    public void PasteSingleRichTextBlockDecodesXmlEscapesAndRunAttributes()
+    public void PasteSingleRichTextBlockPreservesSpecialCharactersAndRunAttributes()
     {
         var document = ClipboardTestHelpers.Page(
             ClipboardTestHelpers.Paragraph("ab"));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 1);
-        const string xml = """
-            <uneditor version="1"><document><page><paragraph><text underline="true">Z &amp; &lt;ok&gt;</text></paragraph></page></document></uneditor>
-            """;
+        var rich = ClipboardTestHelpers.Page(
+            ClipboardTestHelpers.TextNode(
+                BlockTypes.Paragraph,
+                ("Z & <ok>", ClipboardTestHelpers.Attrs((InlineKeys.Underline, true)))));
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Z & <ok>", xml)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Z & <ok>", rich)));
 
         var block = state.Document.Root.Children[0];
         Assert.Equal("aZ & <ok>b", block.Delta!.PlainText);

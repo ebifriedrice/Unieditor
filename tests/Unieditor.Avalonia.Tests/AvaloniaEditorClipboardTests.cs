@@ -1,5 +1,6 @@
 using Unieditor.Avalonia.Input;
 using Unieditor.Core.Commands;
+using Unieditor.Core.Documents;
 using Xunit;
 
 namespace Unieditor.Avalonia.Tests;
@@ -17,7 +18,7 @@ public sealed class AvaloniaEditorClipboardTests
                 systemText = text;
                 return Task.CompletedTask;
             });
-        var payload = new ClipboardPayload("hello", "<uneditor version=\"1\"/>");
+        var payload = new ClipboardPayload("hello", new Document(new Node(BlockTypes.Page)));
 
         await clipboard.SetAsync(payload, TestContext.Current.CancellationToken);
 
@@ -37,14 +38,15 @@ public sealed class AvaloniaEditorClipboardTests
                 systemText = text;
                 return Task.CompletedTask;
             });
-        await clipboard.SetAsync(new ClipboardPayload("mine", "<uneditor version=\"1\"/>"), TestContext.Current.CancellationToken);
+        await clipboard.SetAsync(new ClipboardPayload("mine", new Document(new Node(BlockTypes.Page))), TestContext.Current.CancellationToken);
         systemText = "changed outside";
 
         var restored = await clipboard.GetAsync(TestContext.Current.CancellationToken);
 
         Assert.NotNull(restored);
         Assert.Equal("changed outside", restored!.PlainText);
-        Assert.Null(restored.RichXml);
+        Assert.Null(restored.RichDocument);
+        Assert.False(restored.HasRichContent);
     }
 
     [Fact]

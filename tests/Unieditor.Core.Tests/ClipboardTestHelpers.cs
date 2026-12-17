@@ -89,9 +89,9 @@ internal static class ClipboardTestHelpers
             registry);
     }
 
-    public static Document ParseRich(ClipboardPayload payload, BlockRegistry? registry = null)
+    public static Document Rich(ClipboardPayload payload)
     {
-        Assert.False(string.IsNullOrWhiteSpace(payload.RichXml));
-        return DocumentXml.Deserialize(payload.RichXml!, registry ?? BlockRegistry.CreateDefault());
+        Assert.NotNull(payload.RichDocument);
+        return payload.RichDocument!;
     }
 }
