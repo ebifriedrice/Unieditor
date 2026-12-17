@@ -5,8 +5,10 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Input.TextInput;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
@@ -1928,6 +1930,435 @@ public sealed class TableBlockViewTests
             Assert.Equal(wrappingRow.Height, wrappingCell.Bounds.Height, precision: 1);
             Assert.True(wrappingCell.Bounds.Height > shortCell.Bounds.Height);
             Assert.True(wrappingLine.Bounds.Height > 60d);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RightClickTableCellOpensCellActionMenuAndToggleLocksOnlyThatCell()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, width: 900, height: 800);
+        try
+        {
+            var selectionBefore = editor.Selection;
+            var line = CellLine(surface, table, 0, 1);
+            var point = LinePointInWindow(line, window, 0.3d);
+            window.MouseDown(point, MouseButton.Right, RawInputModifiers.None);
+            window.MouseUp(point, MouseButton.Right, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.False(tableView.IsActionSheetOpen);
+            Assert.Equal(TableActionTarget.Cell, tableView.ActionMenuTarget);
+            Assert.Equal(1, tableView.ActionMenuIndex);
+            var menu = tableView.ActionMenuView;
+            Assert.Equal(table.CellAt(0, 1), menu.TargetCell);
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.Equal(["Content editable"], MenuRowNames(tableView));
+            Assert.Equal("Row 1 · Column 2 · 1 word", menu.FooterText);
+
+            var toggle = MenuToggle(tableView, "Content editable");
+            Assert.True(toggle.IsEnabled);
+            Assert.True(toggle.IsChecked ?? false);
+            Assert.Equal("pencil", Assert.Single(toggle.GetVisualDescendants().OfType<Icon>()).IconKey);
+            Assert.Contains("Currently editable", AutomationProperties.GetHelpText(toggle));
+            Assert.Equal(AutomationProperties.GetHelpText(toggle), ToolTip.GetTip(toggle));
+
+            menu.SearchBox.Text = "zzzz";
+            Pump(window);
+            Assert.Equal(["No results"], MenuRowNames(tableView));
+            menu.SearchBox.Text = "editable";
+            Pump(window);
+            Assert.Equal(["Content editable"], MenuRowNames(tableView));
+
+            toggle = MenuToggle(tableView, "Content editable");
+            toggle.IsChecked = false;
+            Pump(window);
+
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.False(editor.IsContentEditable(new NodePath(0, 1, 0)));
+            Assert.True(editor.IsContentEditable(new NodePath(0, 0, 0)));
+            Assert.False(editor.State.Document.GetNode(new NodePath(0, 1)).Attributes.GetBool(
+                AttributeKeys.ContentEditable,
+                defaultValue: true));
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.Equal(TableActionTarget.Cell, tableView.ActionMenuTarget);
+            var lockedToggle = MenuToggle(tableView, "Content editable");
+            Assert.False(lockedToggle.IsChecked ?? false);
+            Assert.Equal("pencil-off", Assert.Single(lockedToggle.GetVisualDescendants().OfType<Icon>()).IconKey);
+            Assert.Contains("Currently non-editable", AutomationProperties.GetHelpText(lockedToggle));
+
+            lockedToggle.IsChecked = true;
+            Pump(window);
+
+            Assert.True(editor.IsContentEditable(new NodePath(0, 1, 0)));
+            Assert.False(editor.State.Document.GetNode(new NodePath(0, 1)).Attributes.ContainsKey(AttributeKeys.ContentEditable));
+            Assert.Equal(2, editor.State.History.UndoCount);
+            var unlockedToggle = MenuToggle(tableView, "Content editable");
+            Assert.True(unlockedToggle.IsChecked ?? false);
+            Assert.Equal("pencil", Assert.Single(unlockedToggle.GetVisualDescendants().OfType<Icon>()).IconKey);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ContextRequestedOnTableCellOpensCellActionMenu()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, width: 900, height: 800);
+        try
+        {
+            var cellView = CellView(tableView, 1, 0);
+            var args = new ContextRequestedEventArgs
+            {
+                RoutedEvent = InputElement.ContextRequestedEvent,
+            };
+            cellView.RaiseEvent(args);
+            Pump(window);
+
+            Assert.True(args.Handled);
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.Equal(TableActionTarget.Cell, tableView.ActionMenuTarget);
+            Assert.Equal(2, tableView.ActionMenuIndex);
+            Assert.Equal(table.CellAt(1, 0), tableView.ActionMenuView.TargetCell);
+            Assert.Equal("Row 2 · Column 1 · 1 word", tableView.ActionMenuView.FooterText);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void HostedEditorRightClickOnTableCellOpensCellMenuInsteadOfBlockMenu()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var editor = BlockTestSupport.EditorAt(
+            BlockTestSupport.Page(tableNode),
+            new NodePath(0, 0, 0),
+            0);
+        var view = new UnieditorView { Editor = editor };
+        var window = TestThemeSupport.ShowView(view, width: 900, height: 800);
+        try
+        {
+            Pump(window);
+            var surface = view.Surface;
+            var table = Assert.IsType<TableBlockViewModel>(Assert.Single(editor.Blocks));
+            var tableView = Assert.IsType<TableBlockView>(surface.FindBlockView(table));
+            var line = CellLine(surface, table, 0, 1);
+            var point = LinePointInWindow(line, window, 0.3d);
+
+            window.MouseDown(point, MouseButton.Right, RawInputModifiers.None);
+            window.MouseUp(point, MouseButton.Right, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.False(view.IsBlockActionsMenuOpen);
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.Equal(TableActionTarget.Cell, tableView.ActionMenuTarget);
+            Assert.Equal(table.CellAt(0, 1), tableView.ActionMenuView.TargetCell);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void CellActionMenuToggleStaysEnabledForLockedTableAndDisablesForReadOnlyHost()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, width: 900, height: 800);
+        try
+        {
+            Assert.True(editor.SetBlockContentEditable(new NodePath(0), false));
+            Pump(window);
+
+            var line = CellLine(surface, table, 0, 1);
+            var point = LinePointInWindow(line, window, 0.3d);
+            window.MouseDown(point, MouseButton.Right, RawInputModifiers.None);
+            window.MouseUp(point, MouseButton.Right, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.Equal(TableActionTarget.Cell, tableView.ActionMenuTarget);
+            var toggle = MenuToggle(tableView, "Content editable");
+            Assert.True(toggle.IsEnabled);
+            Assert.False(toggle.IsChecked ?? false);
+            Assert.Equal("pencil-off", Assert.Single(toggle.GetVisualDescendants().OfType<Icon>()).IconKey);
+            Assert.Contains("Currently non-editable", AutomationProperties.GetHelpText(toggle));
+            Assert.Equal(1, editor.State.History.UndoCount);
+
+            toggle.IsChecked = true;
+            Pump(window);
+
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.True(editor.IsContentEditable(new NodePath(0, 1, 0)));
+            Assert.False(editor.IsContentEditable(new NodePath(0, 0, 0)));
+            Assert.True(editor.State.Document.GetNode(new NodePath(0, 1)).Attributes.GetBool(AttributeKeys.ContentEditable));
+            Assert.False(editor.State.Document.GetNode(new NodePath(0)).Attributes.GetBool(
+                AttributeKeys.ContentEditable,
+                defaultValue: true));
+            Assert.Equal(2, editor.State.History.UndoCount);
+            var unlockedToggle = MenuToggle(tableView, "Content editable");
+            Assert.True(unlockedToggle.IsEnabled);
+            Assert.True(unlockedToggle.IsChecked ?? false);
+            Assert.Equal("pencil", Assert.Single(unlockedToggle.GetVisualDescendants().OfType<Icon>()).IconKey);
+
+            editor.IsEditable = false;
+            Pump(window);
+
+            Assert.True(tableView.IsActionMenuOpen);
+            var readOnlyToggle = MenuToggle(tableView, "Content editable");
+            Assert.False(readOnlyToggle.IsEnabled);
+            Assert.Equal(2, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void LockedTableCellHidesCaretRejectsInputAndUnlockRestoresEditing()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(
+            tableNode,
+            width: 900,
+            height: 800,
+            caretRow: 0,
+            caretCol: 0,
+            caretOffset: 1);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+            Pump(window);
+            Assert.True(CellParagraph(table, 0, 0).HasCaret);
+            Assert.True(surface.IsCaretVisible);
+
+            Assert.True(editor.SetTableCellContentEditable(table.Path, 0, 0, false));
+            Pump(window);
+
+            var cell = table.CellAt(0, 0)!;
+            var block = CellParagraph(table, 0, 0);
+            var line = CellLine(surface, table, 0, 0);
+            Assert.False(cell.IsContentEditable);
+            Assert.False(cell.IsDocumentContentEditable);
+            Assert.False(block.IsContentEditable);
+            Assert.False(block.HasCaret);
+            Assert.False(line.HasCaret);
+            Assert.False(surface.IsCaretVisible);
+            Assert.Contains("contenteditable-false", CellView(tableView, 0, 0).Classes);
+            var blockView = Assert.IsAssignableFrom<Control>(surface.FindBlockView(block));
+            Assert.Contains("contenteditable-false", blockView.Classes);
+            Assert.Equal(
+                Color.Parse("#FFF0EFED"),
+                BrushColor(CellView(tableView, 0, 0).CellSurface.Background));
+            Assert.Equal(1, editor.State.History.UndoCount);
+
+            InputTestSupport.TypeText(window, "x");
+            InputTestSupport.PressKey(window, Key.Back);
+            InputTestSupport.PressKey(window, Key.Delete);
+            InputTestSupport.PressKey(window, Key.Enter);
+            Pump(window);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.False(surface.IsCaretVisible);
+
+            var request = new TextInputMethodClientRequestedEventArgs
+            {
+                RoutedEvent = InputElement.TextInputMethodClientRequestedEvent,
+            };
+            surface.RaiseEvent(request);
+            Assert.Null(request.Client);
+
+            editor.SetCaret(new DocumentPosition(CellParagraph(table, 0, 1).Path, 1));
+            InputTestSupport.TypeText(window, "Y");
+            Pump(window);
+            Assert.Equal("BY", CellParagraph(table, 0, 1).Content.Text);
+            Assert.True(CellParagraph(table, 0, 1).HasCaret);
+            Assert.True(surface.IsCaretVisible);
+            Assert.Contains("contenteditable-false", CellView(tableView, 0, 0).Classes);
+            Assert.DoesNotContain("contenteditable-false", CellView(tableView, 0, 1).Classes);
+
+            editor.SetCaret(new DocumentPosition(CellParagraph(table, 0, 0).Path, 1));
+            Pump(window);
+            Assert.False(surface.IsCaretVisible);
+            Assert.True(editor.SetTableCellContentEditable(table.Path, 0, 0, true));
+            Pump(window);
+
+            block = CellParagraph(table, 0, 0);
+            line = CellLine(surface, table, 0, 0);
+            Assert.True(cell.IsContentEditable);
+            Assert.True(block.IsContentEditable);
+            Assert.True(block.HasCaret);
+            Assert.True(line.HasCaret);
+            Assert.True(surface.IsCaretVisible);
+            Assert.DoesNotContain("contenteditable-false", CellView(tableView, 0, 0).Classes);
+            Assert.False(editor.State.Document.GetNode(new NodePath(0, 0)).Attributes.ContainsKey(AttributeKeys.ContentEditable));
+            InputTestSupport.TypeText(window, "Z");
+            Pump(window);
+            Assert.Equal("AZ", CellParagraph(table, 0, 0).Content.Text);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void MobileToolbarCellEditableButtonTracksActiveCellAndTogglesOnlyIt()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(
+            tableNode,
+            width: 390,
+            height: 844,
+            caretRow: 0,
+            caretCol: 0,
+            caretOffset: 0);
+        try
+        {
+            Pump(window);
+            Assert.True(tableView.IsMobileLayout);
+            Assert.True(tableView.MobileToolbar.IsVisible);
+            var button = tableView.CellEditableButton;
+            Assert.True(button.IsVisible);
+            Assert.True(button.IsEnabled);
+            Assert.Equal("pencil", Assert.Single(button.GetVisualDescendants().OfType<Icon>()).IconKey);
+            Assert.Equal("Cell content editable: on", AutomationProperties.GetName(button));
+            Assert.Equal("Cell content editable: on", ToolTip.GetTip(button));
+            Assert.Contains("cell-editable-on", button.Classes);
+            var selectionBefore = editor.Selection;
+
+            TouchTap(window, ControlCenterInWindow(button, window));
+            Pump(window);
+
+            Assert.False(table.CellAt(0, 0)!.IsContentEditable);
+            Assert.True(table.CellAt(0, 1)!.IsContentEditable);
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.True(surface.IsFocused);
+            Assert.Equal("pencil-off", Assert.Single(tableView.CellEditableButton.GetVisualDescendants().OfType<Icon>()).IconKey);
+            Assert.Equal("Cell content editable: off", AutomationProperties.GetName(tableView.CellEditableButton));
+            Assert.Equal("Cell content editable: off", ToolTip.GetTip(tableView.CellEditableButton));
+            Assert.Contains("cell-editable-off", tableView.CellEditableButton.Classes);
+
+            var lineB = CellLine(surface, table, 0, 1);
+            TouchTap(window, LinePointInWindow(lineB, window, 0.25d));
+            Pump(window);
+            Assert.Equal(1, tableView.ActiveCellColumn);
+            Assert.True(tableView.CellEditableButton.IsVisible);
+            Assert.True(tableView.CellEditableButton.IsEnabled);
+            Assert.Equal("pencil", Assert.Single(tableView.CellEditableButton.GetVisualDescendants().OfType<Icon>()).IconKey);
+            Assert.Equal("Cell content editable: on", AutomationProperties.GetName(tableView.CellEditableButton));
+
+            Assert.True(editor.SetBlockContentEditable(new NodePath(0), false));
+            Pump(window);
+            Assert.False(table.CellAt(0, 1)!.IsContentEditable);
+            Assert.True(tableView.CellEditableButton.IsEnabled);
+            Assert.Equal("pencil-off", Assert.Single(tableView.CellEditableButton.GetVisualDescendants().OfType<Icon>()).IconKey);
+            Assert.Equal("Cell content editable: off", AutomationProperties.GetName(tableView.CellEditableButton));
+
+            TouchTap(window, ControlCenterInWindow(tableView.CellEditableButton, window));
+            Pump(window);
+
+            var island = table.CellAt(0, 1)!;
+            Assert.True(island.IsContentEditable);
+            Assert.False(table.CellAt(0, 0)!.IsContentEditable);
+            Assert.True(editor.State.Document.GetNode(new NodePath(0, 1)).Attributes.GetBool(AttributeKeys.ContentEditable));
+            Assert.False(editor.State.Document.GetNode(new NodePath(0)).Attributes.GetBool(
+                AttributeKeys.ContentEditable,
+                defaultValue: true));
+            Assert.Equal("pencil", Assert.Single(tableView.CellEditableButton.GetVisualDescendants().OfType<Icon>()).IconKey);
+            Assert.Equal("Cell content editable: on", AutomationProperties.GetName(tableView.CellEditableButton));
+            Assert.True(surface.IsFocused);
+
+            editor.IsEditable = false;
+            Pump(window);
+            Assert.True(tableView.CellEditableButton.IsVisible);
+            Assert.False(tableView.CellEditableButton.IsEnabled);
+            Assert.Equal("pencil-off", Assert.Single(tableView.CellEditableButton.GetVisualDescendants().OfType<Icon>()).IconKey);
+            editor.IsEditable = true;
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TableActionSheetCellTargetTogglesThatCellOnly()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var editor = BlockTestSupport.EditorAt(
+            BlockTestSupport.Page(tableNode),
+            new NodePath(0, 1, 0),
+            0);
+        var table = Assert.IsType<TableBlockViewModel>(Assert.Single(editor.Blocks));
+        var cell = Assert.IsType<TableCellBlockViewModel>(table.CellAt(0, 1));
+        var sheet = new TableActionSheetView();
+        var window = new Window
+        {
+            Width = 390,
+            Height = 844,
+            RequestedThemeVariant = ThemeVariant.Light,
+            Content = sheet,
+        };
+        TestThemeSupport.ApplyTheme(window);
+        window.Show();
+        try
+        {
+            Pump(window);
+            sheet.Open(editor, table, cell);
+            Pump(window);
+
+            Assert.Equal(TableActionTarget.Cell, sheet.Target);
+            Assert.Equal(cell, sheet.TargetCell);
+            Assert.Equal("Actions", sheet.Title);
+            Assert.Equal(
+                ["Content editable"],
+                sheet.RowControls.Select(control => AutomationProperties.GetName(control)).ToList());
+            var toggle = Assert.IsType<ToggleButton>(Assert.Single(sheet.RowControls));
+            Assert.True(toggle.IsEnabled);
+            Assert.True(toggle.IsChecked ?? false);
+            Assert.Equal("pencil", Assert.Single(toggle.GetVisualDescendants().OfType<Icon>()).IconKey);
+            Assert.Contains("Currently editable", AutomationProperties.GetHelpText(toggle));
+
+            toggle.IsChecked = false;
+            Pump(window);
+
+            Assert.False(cell.IsContentEditable);
+            Assert.True(table.CellAt(0, 0)!.IsContentEditable);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            toggle = Assert.IsType<ToggleButton>(Assert.Single(sheet.RowControls));
+            Assert.False(toggle.IsChecked ?? false);
+            Assert.Equal("pencil-off", Assert.Single(toggle.GetVisualDescendants().OfType<Icon>()).IconKey);
+            Assert.Contains("Currently non-editable", AutomationProperties.GetHelpText(toggle));
+
+            toggle.IsChecked = true;
+            Pump(window);
+            Assert.True(cell.IsContentEditable);
+            Assert.False(editor.State.Document.GetNode(new NodePath(0, 1)).Attributes.ContainsKey(AttributeKeys.ContentEditable));
+            Assert.Equal(2, editor.State.History.UndoCount);
+            toggle = Assert.IsType<ToggleButton>(Assert.Single(sheet.RowControls));
+            Assert.True(toggle.IsChecked ?? false);
+            Assert.Equal("pencil", Assert.Single(toggle.GetVisualDescendants().OfType<Icon>()).IconKey);
         }
         finally
         {

@@ -921,6 +921,107 @@ public static class TableCommands
     }
 
     /// <summary>
+    /// Sets the table cell at <paramref name="row"/> and <paramref name="column"/> editable or
+    /// non-editable using the nearest-explicit <c>contenteditable</c> attribute model. Making a
+    /// cell non-editable writes an explicit <c>contenteditable=false</c> on the cell node;
+    /// making it editable removes its explicit false marker when the parent is editable or
+    /// writes an explicit <c>contenteditable=true</c> override when the surrounding table or
+    /// page is non-editable. Cell identity, content, descendants, unrelated attributes,
+    /// selection and pending marks are preserved and the change records one structural undo
+    /// step. Non-editable ancestors never block toggling the cell itself. Returns false for
+    /// missing tables/cells, invalid coordinates or when the cell is already in the requested
+    /// effective state.
+    /// </summary>
+    public static bool SetCellContentEditable(
+        EditorState state,
+        NodePath tablePath,
+        int row,
+        int column,
+        bool contentEditable)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetTable(state, tablePath, out _, out var layout) ||
+            layout.IsEmpty ||
+            !layout.TryGetCell(row, column, out var cell) ||
+            cell is null)
+        {
+            return false;
+        }
+
+        var cellPath = tablePath.Append(cell.ChildIndex);
+        if (!IsCellNode(state, cellPath))
+        {
+            return false;
+        }
+
+        return BlockCommands.SetBlockContentEditable(state, cellPath, contentEditable);
+    }
+
+    /// <summary>
+    /// Sets the cell addressed by <paramref name="cellPath"/> editable or non-editable. The
+    /// path may address the <c>table/cell</c> node itself or any descendant inside it; the
+    /// nearest enclosing cell is resolved. Uses the same explicit-attribute semantics,
+    /// preservation rules and structural undo step as the table-coordinate overload.
+    /// </summary>
+    public static bool SetCellContentEditable(
+        EditorState state,
+        NodePath cellPath,
+        bool contentEditable)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryResolveCellPath(state, cellPath, out var resolved))
+        {
+            return false;
+        }
+
+        return BlockCommands.SetBlockContentEditable(state, resolved, contentEditable);
+    }
+
+    /// <summary>
+    /// Flips the effective editability of the table cell at <paramref name="row"/> and
+    /// <paramref name="column"/>. Returns false for invalid targets or a missing cell.
+    /// </summary>
+    public static bool ToggleCellContentEditable(
+        EditorState state,
+        NodePath tablePath,
+        int row,
+        int column)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetTable(state, tablePath, out _, out var layout) ||
+            layout.IsEmpty ||
+            !layout.TryGetCell(row, column, out var cell) ||
+            cell is null)
+        {
+            return false;
+        }
+
+        var cellPath = tablePath.Append(cell.ChildIndex);
+        if (!IsCellNode(state, cellPath))
+        {
+            return false;
+        }
+
+        return BlockCommands.ToggleBlockContentEditable(state, cellPath);
+    }
+
+    /// <summary>
+    /// Flips the effective editability of the cell addressed by <paramref name="cellPath"/>,
+    /// which may address the cell or any descendant inside it. Returns false when no cell
+    /// resolves.
+    /// </summary>
+    public static bool ToggleCellContentEditable(EditorState state, NodePath cellPath)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryResolveCellPath(state, cellPath, out var resolved))
+        {
+            return false;
+        }
+
+        return BlockCommands.ToggleBlockContentEditable(state, resolved);
+    }
+
+    /// <summary>
     /// Enables or disables the header row flag (<c>headerRow</c>) on the table at
     /// <paramref name="tablePath"/>. The attribute is stored as true only when enabled and
     /// removed when disabled. Cell content, attributes and selection are preserved. Returns
@@ -1323,6 +1424,32 @@ public static class TableCommands
         table = node;
         layout = TableLayout.Resolve(node);
         return true;
+    }
+
+    private static bool TryResolveCellPath(
+        EditorState state,
+        NodePath path,
+        out NodePath cellPath)
+    {
+        cellPath = default;
+        if (path.IsRoot ||
+            !TableLayout.TryGetTablePosition(state.Document, path, out var position) ||
+            position.CellPath.IsRoot ||
+            !IsCellNode(state, position.CellPath))
+        {
+            return false;
+        }
+
+        cellPath = position.CellPath;
+        return true;
+    }
+
+    private static bool IsCellNode(EditorState state, NodePath path)
+    {
+        return !path.IsRoot &&
+            state.Document.TryGetNode(path, out var node) &&
+            node is not null &&
+            string.Equals(node.Type, BlockTypes.TableCell, StringComparison.Ordinal);
     }
 
     private static bool IsEmptyPlainParagraph(Node node)

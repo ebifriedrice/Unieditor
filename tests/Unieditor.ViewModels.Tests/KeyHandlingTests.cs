@@ -22,6 +22,16 @@ public sealed class KeyHandlingTests
         return Assert.IsAssignableFrom<TextBlockViewModel>(editor.Blocks[0]).Content.Text;
     }
 
+    private static Node TableCell(int row, int column, string text)
+    {
+        return TestHelpers.NonTextBlock(
+            BlockTypes.TableCell,
+            TestHelpers.Attrs(
+                (AttributeKeys.RowPosition, row),
+                (AttributeKeys.ColPosition, column)),
+            children: [TestHelpers.Paragraph(text)]);
+    }
+
     [Fact]
     public void UnmappedAndVerticalGesturesReturnFalseWithoutChangingSelection()
     {
@@ -79,6 +89,57 @@ public sealed class KeyHandlingTests
         var first = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
         Assert.Equal(-1, first.SelectionStart);
         Assert.False(first.HasCaret);
+    }
+
+    [Fact]
+    public void CtrlAExpandsFromTableCellToTableToDocument()
+    {
+        var table = TestHelpers.NonTextBlock(
+            BlockTypes.Table,
+            TestHelpers.Attrs(
+                (AttributeKeys.ColsLen, 2),
+                (AttributeKeys.RowsLen, 2)),
+            children:
+            [
+                TableCell(0, 0, "A"),
+                TableCell(0, 1, "BC"),
+                TableCell(1, 0, "D"),
+                TableCell(1, 1, "E"),
+            ]);
+        var document = TestHelpers.Page(
+            TestHelpers.Paragraph("before"),
+            table,
+            TestHelpers.Paragraph("after"));
+        var cellPath = new NodePath(1, 1, 0);
+        var state = TestHelpers.Collapsed(document, cellPath, 1);
+        var editor = new EditorViewModel(state);
+        try
+        {
+            Assert.True(editor.HandleKey(new KeyGesture(EditorKey.A, KeyModifiers.Control)));
+            Assert.Equal(
+                new DocumentSelection(
+                    new DocumentPosition(cellPath, 0),
+                    new DocumentPosition(cellPath, 2)),
+                state.Selection);
+
+            Assert.True(editor.HandleKey(new KeyGesture(EditorKey.A, KeyModifiers.Control)));
+            Assert.Equal(
+                new DocumentSelection(
+                    new DocumentPosition(new NodePath(1, 0, 0), 0),
+                    new DocumentPosition(new NodePath(1, 3, 0), 1)),
+                state.Selection);
+
+            Assert.True(editor.HandleKey(new KeyGesture(EditorKey.A, KeyModifiers.Control)));
+            Assert.Equal(
+                new DocumentSelection(
+                    new DocumentPosition(new NodePath(0), 0),
+                    new DocumentPosition(new NodePath(2), 5)),
+                state.Selection);
+        }
+        finally
+        {
+            editor.Dispose();
+        }
     }
 
     [Fact]

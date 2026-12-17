@@ -55,6 +55,10 @@ public partial class TableActionMenuView : UserControl
 
     public int TargetIndex { get; private set; }
 
+    /// <summary>Resolved cell when <see cref="Target"/> is <see cref="TableActionTarget.Cell"/>.</summary>
+    public TableCellBlockViewModel? TargetCell =>
+        TableActionCatalog.GetCellTarget(Table, Target, TargetIndex);
+
     /// <summary>The rounded menu surface carrying search, rows and footer.</summary>
     public Border MenuSurface => PART_MenuSurface;
 
@@ -110,6 +114,18 @@ public partial class TableActionMenuView : UserControl
 
         _selectedIndex = -1;
         RebuildRows(resetSelection: true);
+    }
+
+    /// <summary>Binds the menu to a single table cell target with an empty search query.</summary>
+    public void Open(
+        EditorViewModel editor,
+        TableBlockViewModel table,
+        TableCellBlockViewModel cell)
+    {
+        ArgumentNullException.ThrowIfNull(editor);
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(cell);
+        Open(editor, table, TableActionTarget.Cell, TableActionCatalog.CellIndex(table, cell));
     }
 
     /// <summary>Rebuilds rows and footer for the current table state, keeping the query.</summary>
@@ -256,14 +272,13 @@ public partial class TableActionMenuView : UserControl
         TableBlockViewModel table,
         bool enabled)
     {
-        var isColumn = Target == TableActionTarget.Column ||
-            (Target == TableActionTarget.Table &&
-                string.Equals(entry.Key, "header-column", StringComparison.Ordinal));
-        var isChecked = isColumn ? table.HeaderColumn : table.HeaderRow;
+        var isChecked = TableActionCatalog.GetToggleChecked(editor, table, Target, TargetIndex, entry);
+        var iconKey = TableActionCatalog.GetToggleIconKey(entry, isChecked);
+        var helpText = TableActionCatalog.GetToggleHelpText(Target, entry, isChecked);
         var toggle = new ToggleButton
         {
             Classes = { "table-action-row", "table-action-toggle-row" },
-            Content = CreateRowContent(entry, isToggle: true),
+            Content = CreateRowContent(entry, isToggle: true, iconKey: iconKey),
             Focusable = false,
             IsEnabled = enabled,
             IsChecked = isChecked,
@@ -272,12 +287,13 @@ public partial class TableActionMenuView : UserControl
             Tag = entry,
         };
         AutomationProperties.SetName(toggle, entry.Label);
-        AutomationProperties.SetHelpText(toggle, $"Toggle header {(isColumn ? "column" : "row")}");
+        AutomationProperties.SetHelpText(toggle, helpText);
+        ToolTip.SetTip(toggle, helpText);
         toggle.IsCheckedChanged += OnHeaderToggleChanged;
         return toggle;
     }
 
-    private Control CreateRowContent(TableActionEntry entry, bool isToggle)
+    private Control CreateRowContent(TableActionEntry entry, bool isToggle, string? iconKey = null)
     {
         var grid = new Grid
         {
@@ -290,7 +306,7 @@ public partial class TableActionMenuView : UserControl
         var icon = new Icon
         {
             Classes = { "table-action-row-icon" },
-            IconKey = entry.IconKey,
+            IconKey = iconKey ?? entry.IconKey,
         };
         Grid.SetColumn(icon, 0);
         grid.Children.Add(icon);
@@ -373,14 +389,12 @@ public partial class TableActionMenuView : UserControl
             var executed = ExecuteEntry(entry, toggle, isToggle: true);
             if (!executed)
             {
-                var table = Table;
-                var isColumn = Target == TableActionTarget.Column ||
-                    (Target == TableActionTarget.Table &&
-                        string.Equals(entry.Key, "header-column", StringComparison.Ordinal));
-                if (table is not null)
-                {
-                    toggle.IsChecked = isColumn ? table.HeaderColumn : table.HeaderRow;
-                }
+                toggle.IsChecked = TableActionCatalog.GetToggleChecked(
+                    Editor,
+                    Table,
+                    Target,
+                    TargetIndex,
+                    entry);
             }
         }
         finally

@@ -83,6 +83,17 @@
             <controls:Icon Classes="table-mobile-toolbar-icon"
                            IconKey="fit-to-width" />
           </Button>
+          <Button x:Name="PART_CellEditableButton"
+                  Classes="table-mobile-toolbar-button cell-editable-button"
+                  Focusable="False"
+                  IsVisible="False"
+                  AutomationProperties.Name="Cell content editable"
+                  ToolTip.Tip="Cell content editable"
+                  Click="OnCellEditableClick">
+            <controls:Icon x:Name="PART_CellEditableIcon"
+                           Classes="table-mobile-toolbar-icon"
+                           IconKey="pencil" />
+          </Button>
           <Button x:Name="PART_MoreButton"
                   Classes="table-mobile-toolbar-button more-button"
                   Focusable="False"
