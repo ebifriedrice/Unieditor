@@ -343,7 +343,7 @@ public sealed class MobileBackTests
             BlockOverlayTestSupport.HoverBlock(window, view, source);
             var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, view.GutterDragHandle).Center;
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
-            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
             var selection = editor.Selection;
             var textsBefore = BlockTexts(editor);
             var undoBefore = editor.State.History.UndoCount;
@@ -400,7 +400,7 @@ public sealed class MobileBackTests
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
-            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
             var textsBefore = BlockTexts(editor);
             var undoBefore = editor.State.History.UndoCount;
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);

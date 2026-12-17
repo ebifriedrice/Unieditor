@@ -77,7 +77,7 @@ public sealed class DragReorderTests
             BlockOverlayTestSupport.HoverBlock(window, view, source);
             var handleCenter = HandleCenterInView(view);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
-            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
             var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
 
             MouseDown(window, view, handleCenter);
@@ -153,7 +153,7 @@ public sealed class DragReorderTests
             BlockOverlayTestSupport.HoverBlock(window, view, source);
             var handleCenter = HandleCenterInView(view);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
-            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 6d);
+            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Bottom - 6d);
 
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, dropPoint);
@@ -325,7 +325,7 @@ public sealed class DragReorderTests
             HoverBlockTopText(window, view, parentBlock);
             var handleCenter = HandleCenterInView(view);
             var gammaRect = BlockOverlayTestSupport.BlockRectInView(view, gammaBlock);
-            var afterGamma = new Point(gammaRect.Left + 100d, gammaRect.Bottom - 6d);
+            var afterGamma = new Point(gammaRect.Left + 4d, gammaRect.Bottom - 6d);
 
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, afterGamma);
@@ -351,7 +351,7 @@ public sealed class DragReorderTests
             var betaRect = BlockOverlayTestSupport.BlockRectInView(view, betaBlock);
             var childRect = BlockOverlayTestSupport.BlockRectInView(view, childBlock);
             Assert.True(childRect.Height > 0d);
-            var dropBeforeBeta = new Point(betaRect.Left + 100d, betaRect.Top + 8d);
+            var dropBeforeBeta = new Point(betaRect.Left + 4d, betaRect.Top + 8d);
             HoverBlockTopText(window, view, restoredParent);
 
             // Now drag the nested child to root before beta.
@@ -362,7 +362,7 @@ public sealed class DragReorderTests
             var betaRectAgain = BlockOverlayTestSupport.BlockRectInView(view, betaAgain);
             var childRectAgain = BlockOverlayTestSupport.BlockRectInView(view, childAgain);
             Assert.True(childRectAgain.Height > 0d);
-            var dragToBetaTop = new Point(betaRectAgain.Left + 100d, betaRectAgain.Top + 8d);
+            var dragToBetaTop = new Point(betaRectAgain.Left + 4d, betaRectAgain.Top + 8d);
             // Move pointer over the nested child so the gutter targets it.
             BlockOverlayTestSupport.MoveMouse(
                 window,
@@ -452,7 +452,7 @@ public sealed class DragReorderTests
             BlockOverlayTestSupport.HoverBlock(window, view, source);
             var handleCenter = HandleCenterInView(view);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
-            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
 
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, dropPoint);
@@ -483,7 +483,7 @@ public sealed class DragReorderTests
             BlockOverlayTestSupport.HoverBlock(window, view, source);
             var handleCenter = HandleCenterInView(view);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
-            var dropPoint = new Point(targetRect.Left + 120d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
 
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, dropPoint);
@@ -564,7 +564,7 @@ public sealed class DragReorderTests
             BlockOverlayTestSupport.HoverBlock(window, view, source);
             var handle = HandleCenterInView(view);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
-            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 4d);
+            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Bottom - 4d);
 
             MouseDown(window, view, handle);
             MouseDrag(window, view, dropPoint);
@@ -595,6 +595,392 @@ public sealed class DragReorderTests
             Assert.Equal(movedRect.Width, highlightRect.Width, precision: 1);
             Assert.Equal(movedRect.Height, highlightRect.Height, precision: 1);
             Assert.False(view.DropHighlightRow!.DropHighlight.IsHitTestVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DragRightIntoNestsBlockAsLastChildWithIndentedPlaceholderGuideAndHighlight()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo", "charlie"]);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var sourceRect = BlockOverlayTestSupport.BlockRectInView(view, source);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var targetRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(target));
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+            var dropPoint = new Point(targetRect.Left + 60d, targetRect.Top + 8d);
+
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, dropPoint);
+
+            Assert.Same(targetRow, view.DropTargetRow);
+            Assert.Same(target, view.DropTargetBlock);
+            Assert.Equal(BlockDropIntent.Into, view.DropIntent);
+            Assert.Equal(BlockDropIntent.Into, targetRow.DropIntent);
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.True(view.IsDropPlaceholderVisible);
+            Assert.True(view.IsDropGuideVisible);
+            Assert.False(view.DropIndicatorBefore);
+            Assert.Contains("row-drop-into", targetRow.Classes);
+            Assert.Contains("row-drop-target", targetRow.Classes);
+            Assert.DoesNotContain("row-drop-before", targetRow.Classes);
+            Assert.DoesNotContain("row-drop-after", targetRow.Classes);
+
+            var expectedLeft = targetRect.Left + 32d;
+            var expectedWidth = targetRect.Width - 32d;
+            Assert.Equal(expectedLeft, view.DropIndentX, precision: 1);
+            Assert.Equal(expectedWidth, view.DropPlaceholderWidth, precision: 1);
+            var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropIndicator);
+            Assert.Equal(expectedLeft, indicatorRect.Left, precision: 1);
+            Assert.Equal(expectedWidth, indicatorRect.Width, precision: 1);
+            Assert.Equal(targetRect.Bottom, indicatorRect.Top, precision: 1);
+            Assert.True(indicatorRect.Width < targetRect.Width - 10d);
+            var placeholderRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropPlaceholder);
+            Assert.Equal(expectedLeft, placeholderRect.Left, precision: 1);
+            Assert.Equal(expectedWidth, placeholderRect.Width, precision: 1);
+            Assert.Equal(targetRect.Bottom, placeholderRect.Top, precision: 1);
+            Assert.Equal(sourceRect.Height, placeholderRect.Height, precision: 1);
+            var guideRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropGuide);
+            Assert.Equal(expectedLeft, guideRect.Left, precision: 1);
+            Assert.Equal(3d, guideRect.Width, precision: 1);
+            Assert.Equal(targetRect.Top, guideRect.Top, precision: 1);
+            Assert.Equal(targetRect.Height + sourceRect.Height, guideRect.Height, precision: 1);
+            Assert.False(targetRow.DropPlaceholder.IsHitTestVisible);
+            Assert.False(targetRow.DropGuide.IsHitTestVisible);
+
+            MouseUp(window, view, dropPoint);
+
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropGuideVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.Equal(BlockDropIntent.None, view.DropIntent);
+            Assert.Equal(
+                ["alpha", "bravo"],
+                editor.Blocks.Select(block => ((TextBlockViewModel)block).Content.Text));
+            var movedParent = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var moved = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(movedParent.Children));
+            Assert.Equal("charlie", moved.Content.Text);
+            Assert.Equal(new NodePath(0, 0), moved.Path);
+            Assert.Equal(1, moved.Depth);
+            Assert.Equal(new NodePath(0, 0), editor.Selection!.Start.Path);
+            Assert.Equal(0, editor.Selection.Start.Offset);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.True(view.IsDropHighlightVisible);
+            var movedRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(moved));
+            Assert.Same(movedRow, view.DropHighlightRow);
+
+            editor.UndoCommand.Execute(null);
+            window.UpdateLayout();
+            Assert.Equal(
+                ["alpha", "bravo", "charlie"],
+                editor.Blocks.Select(block => ((TextBlockViewModel)block).Content.Text));
+            Assert.Empty(Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]).Children);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DragLeftFromNestedChildOutdentsAfterAncestorWithOuterIndentIndicator()
+    {
+        var parent = BlockTestSupport.TextBlock(
+            BlockTypes.Paragraph,
+            "parent",
+            children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "child")]);
+        var document = BlockTestSupport.Page(
+            parent,
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "tail"));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(document, new NodePath(0, 0), 0);
+        try
+        {
+            var parentBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var childBlock = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(parentBlock.Children));
+            var parentRect = BlockOverlayTestSupport.BlockRectInView(view, parentBlock);
+            var childRect = BlockOverlayTestSupport.BlockRectInView(view, childBlock);
+            var parentRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(parentBlock));
+            Assert.True(childRect.Left > parentRect.Left + 10d);
+            HoverBlockTopText(window, view, childBlock);
+            var handleCenter = HandleCenterInView(view);
+            var dropPoint = new Point(parentRect.Left + 4d, childRect.Center.Y);
+
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, dropPoint);
+
+            Assert.Same(parentRow, view.DropTargetRow);
+            Assert.Same(parentBlock, view.DropTargetBlock);
+            Assert.Equal(BlockDropIntent.After, view.DropIntent);
+            Assert.Equal(BlockDropIntent.After, parentRow.DropIntent);
+            Assert.False(view.DropIndicatorBefore);
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.True(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropGuideVisible);
+            Assert.Contains("row-drop-after", parentRow.Classes);
+            Assert.Contains("row-drop-target", parentRow.Classes);
+            Assert.DoesNotContain("row-drop-into", parentRow.Classes);
+            Assert.Equal(parentRect.Left, view.DropIndentX, precision: 1);
+            Assert.Equal(parentRect.Width, view.DropPlaceholderWidth, precision: 1);
+            var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, parentRow.DropIndicator);
+            Assert.Equal(parentRect.Left, indicatorRect.Left, precision: 1);
+            Assert.Equal(parentRect.Width, indicatorRect.Width, precision: 1);
+            Assert.Equal(parentRect.Bottom, indicatorRect.Top, precision: 1);
+            Assert.True(indicatorRect.Left < childRect.Left - 10d);
+            var placeholderRect = BlockOverlayTestSupport.ControlRectInView(view, parentRow.DropPlaceholder);
+            Assert.Equal(parentRect.Left, placeholderRect.Left, precision: 1);
+            Assert.Equal(parentRect.Width, placeholderRect.Width, precision: 1);
+            Assert.Equal(parentRect.Bottom, placeholderRect.Top, precision: 1);
+            Assert.Equal(childRect.Height, placeholderRect.Height, precision: 1);
+
+            MouseUp(window, view, dropPoint);
+
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.Equal(
+                ["parent", "child", "tail"],
+                editor.Blocks.Select(block => ((TextBlockViewModel)block).Content.Text));
+            Assert.Empty(Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]).Children);
+            var moved = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            Assert.Equal("child", moved.Content.Text);
+            Assert.Equal(new NodePath(1), moved.Path);
+            Assert.Equal(0, moved.Depth);
+            Assert.Equal(new NodePath(1), editor.Selection!.Start.Path);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.True(view.IsDropHighlightVisible);
+            Assert.Same(view.Surface.FindBlockRow(moved), view.DropHighlightRow);
+
+            editor.UndoCommand.Execute(null);
+            window.UpdateLayout();
+            Assert.Equal(
+                ["parent", "tail"],
+                editor.Blocks.Select(block => ((TextBlockViewModel)block).Content.Text));
+            Assert.Equal(
+                "child",
+                Assert.IsType<ParagraphBlockViewModel>(
+                    Assert.Single(Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]).Children)).Content.Text);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DraggingRightIntoLeafClearsIndicatorWhileSameLevelDropStillMoves()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "alpha"),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "bravo"),
+            BlockTestSupport.NonTextBlock(BlockTypes.Divider));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(document, new NodePath(0), 0);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var divider = Assert.IsType<DividerBlockViewModel>(editor.Blocks[2]);
+            var dividerRect = BlockOverlayTestSupport.BlockRectInView(view, divider);
+            var dividerRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(divider));
+            HoverBlockTopText(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+            var intoPoint = new Point(dividerRect.Left + 60d, dividerRect.Center.Y);
+
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, intoPoint);
+
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropGuideVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.Equal(BlockDropIntent.None, view.DropIntent);
+            Assert.DoesNotContain("row-drop-target", dividerRow.Classes);
+            MouseUp(window, view, intoPoint);
+            Assert.Equal(0, editor.State.History.UndoCount);
+            Assert.Equal(
+                ["alpha", "bravo", string.Empty],
+                editor.State.Document.Root.Children.Select(node => node.Delta?.PlainText ?? string.Empty));
+
+            HoverBlockTopText(window, view, source);
+            handleCenter = HandleCenterInView(view);
+            var beforePoint = new Point(dividerRect.Left + 4d, dividerRect.Top + 4d);
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, beforePoint);
+
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.True(view.IsDropPlaceholderVisible);
+            Assert.Same(dividerRow, view.DropTargetRow);
+            Assert.Equal(BlockDropIntent.Before, view.DropIntent);
+            Assert.Contains("row-drop-before", dividerRow.Classes);
+            MouseUp(window, view, beforePoint);
+
+            Assert.Equal(
+                ["bravo", "alpha", string.Empty],
+                editor.State.Document.Root.Children.Select(node => node.Delta?.PlainText ?? string.Empty));
+            Assert.Equal(BlockTypes.Divider, editor.State.Document.Root.Children[2].Type);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DragIntoNestedListItemCreatesDeeperListLevel()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(
+                BlockTypes.BulletedList,
+                "one",
+                children: [BlockTestSupport.TextBlock(BlockTypes.BulletedList, "one a")]),
+            BlockTestSupport.TextBlock(BlockTypes.BulletedList, "two"));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(document, new NodePath(0), 0);
+        try
+        {
+            var parent = Assert.IsType<BulletedListBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<BulletedListBlockViewModel>(Assert.Single(parent.Children));
+            var source = Assert.IsType<BulletedListBlockViewModel>(editor.Blocks[1]);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var targetRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(target));
+            HoverBlockTopText(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+            var dropPoint = new Point(targetRect.Left + 60d, targetRect.Center.Y);
+
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, dropPoint);
+
+            Assert.Same(targetRow, view.DropTargetRow);
+            Assert.Equal(BlockDropIntent.Into, view.DropIntent);
+            Assert.True(view.IsDropGuideVisible);
+            Assert.Equal(targetRect.Left + 32d, view.DropIndentX, precision: 1);
+            Assert.Equal(targetRect.Width - 32d, view.DropPlaceholderWidth, precision: 1);
+
+            MouseUp(window, view, dropPoint);
+
+            var movedParent = Assert.IsType<BulletedListBlockViewModel>(editor.Blocks[0]);
+            var movedTarget = Assert.IsType<BulletedListBlockViewModel>(Assert.Single(movedParent.Children));
+            var movedSource = Assert.IsType<BulletedListBlockViewModel>(Assert.Single(movedTarget.Children));
+            Assert.Equal("two", movedSource.Content.Text);
+            Assert.Equal(new NodePath(0, 0, 0), movedSource.Path);
+            Assert.Equal(2, movedSource.Depth);
+            Assert.Equal(new NodePath(0, 0, 0), editor.Selection!.Start.Path);
+            Assert.Equal(1, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DragRootBlockIntoColumnBeforeTargetWorksAcrossParents()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "root"),
+            new Node(
+                BlockTypes.ColumnList,
+                children:
+                [
+                    new Node(
+                        BlockTypes.Column,
+                        children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "left")]),
+                    new Node(
+                        BlockTypes.Column,
+                        children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "right")]),
+                ]));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(document, new NodePath(0), 0);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var columnList = Assert.IsType<ColumnListBlockViewModel>(editor.Blocks[1]);
+            var leftColumn = Assert.IsType<ColumnBlockViewModel>(columnList.Children[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(leftColumn.Children));
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            HoverBlockTopText(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 4d);
+
+            MouseDown(window, view, handleCenter);
+            MouseDrag(window, view, dropPoint);
+
+            Assert.Same(view.Surface.FindBlockRow(target), view.DropTargetRow);
+            Assert.Equal(BlockDropIntent.Before, view.DropIntent);
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.Equal(targetRect.Left, view.DropIndentX, precision: 1);
+            Assert.Equal(targetRect.Width, view.DropPlaceholderWidth, precision: 1);
+
+            MouseUp(window, view, dropPoint);
+
+            Assert.Single(editor.Blocks);
+            var movedList = Assert.IsType<ColumnListBlockViewModel>(editor.Blocks[0]);
+            var movedColumn = Assert.IsType<ColumnBlockViewModel>(movedList.Children[0]);
+            Assert.Equal(
+                ["root", "left"],
+                movedColumn.Children.Select(block => Assert.IsAssignableFrom<TextBlockViewModel>(block).Content.Text));
+            Assert.Equal(new NodePath(0, 0, 0), movedColumn.Children[0].Path);
+            Assert.Equal(2, movedColumn.Children[0].Depth);
+            Assert.Equal(new NodePath(0, 0, 0), editor.Selection!.Start.Path);
+            Assert.Equal(1, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void AutoScrollRefreshesDropTargetWhileDragging()
+    {
+        var lines = new string[60];
+        for (var i = 0; i < lines.Length; i++)
+        {
+            lines[i] = $"row {i}";
+        }
+
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(lines, width: 920, height: 320);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handleCenter = HandleCenterInView(view);
+            var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
+            Assert.Equal(0d, scrollViewer.Offset.Y);
+
+            MouseDown(window, view, handleCenter);
+            var bottomPoint = new Point(view.Bounds.Width / 2d, view.Bounds.Height - 6d);
+            MouseDrag(window, view, bottomPoint);
+
+            Assert.True(scrollViewer.Offset.Y > 0d);
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.NotNull(view.DropTargetRow);
+            var firstTargetPath = view.DropTargetRow!.Block!.Path;
+            var afterFirstScroll = scrollViewer.Offset.Y;
+
+            MouseDrag(window, view, new Point(view.Bounds.Width / 2d + 4d, view.Bounds.Height - 10d));
+            window.UpdateLayout();
+
+            Assert.True(scrollViewer.Offset.Y > afterFirstScroll);
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.NotNull(view.DropTargetRow);
+            var secondTargetPath = view.DropTargetRow!.Block!.Path;
+            Assert.NotEqual(firstTargetPath, secondTargetPath);
+            Assert.Same(view.DropTargetRow, view.Surface.FindBlockRow(view.DropTargetRow.Block!));
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.Null(view.DropTargetRow);
         }
         finally
         {

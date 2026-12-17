@@ -61,6 +61,9 @@
           <SolidColorBrush x:Key="UnieditorGutterHoverForegroundBrush" Color="#FF2C2C2B" />
           <SolidColorBrush x:Key="UnieditorGutterPressedBackgroundBrush" Color="#2937352F" />
           <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+          <SolidColorBrush x:Key="UnieditorDropPlaceholderBrush" Color="#242383E2" />
+          <SolidColorBrush x:Key="UnieditorDropPlaceholderBorderBrush" Color="#992383E2" />
+          <SolidColorBrush x:Key="UnieditorDropGuideBrush" Color="#FF2383E2" />
           <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
           <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
           <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
@@ -87,6 +90,9 @@
           <SolidColorBrush x:Key="UnieditorGutterHoverForegroundBrush" Color="#FF2C2C2B" />
           <SolidColorBrush x:Key="UnieditorGutterPressedBackgroundBrush" Color="#2937352F" />
           <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+          <SolidColorBrush x:Key="UnieditorDropPlaceholderBrush" Color="#242383E2" />
+          <SolidColorBrush x:Key="UnieditorDropPlaceholderBorderBrush" Color="#992383E2" />
+          <SolidColorBrush x:Key="UnieditorDropGuideBrush" Color="#FF2383E2" />
           <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
           <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
           <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
@@ -113,6 +119,9 @@
           <SolidColorBrush x:Key="UnieditorGutterHoverForegroundBrush" Color="#FFF0EFED" />
           <SolidColorBrush x:Key="UnieditorGutterPressedBackgroundBrush" Color="#1AFFFFFF" />
           <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+          <SolidColorBrush x:Key="UnieditorDropPlaceholderBrush" Color="#2E8AB4F8" />
+          <SolidColorBrush x:Key="UnieditorDropPlaceholderBorderBrush" Color="#B35C9EE6" />
+          <SolidColorBrush x:Key="UnieditorDropGuideBrush" Color="#FF5C9EE6" />
           <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
           <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
           <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
@@ -153,6 +162,9 @@
       <x:Double x:Key="UnieditorGutterButtonSize">24</x:Double>
       <x:Double x:Key="UnieditorGutterIconSize">16</x:Double>
       <x:Double x:Key="UnieditorDropIndicatorThickness">2</x:Double>
+      <x:Double x:Key="UnieditorDropGuideThickness">3</x:Double>
+      <Thickness x:Key="UnieditorDropPlaceholderBorderThickness">1</Thickness>
+      <CornerRadius x:Key="UnieditorDropPlaceholderCornerRadius">6</CornerRadius>
       <x:Double x:Key="UnieditorDragSourceOpacity">0.55</x:Double>
       <x:Double x:Key="UnieditorOverlayActionMenuMaxHeight">560</x:Double>
       <x:Double x:Key="UnieditorOverlayActionRowHeight">28</x:Double>
@@ -588,6 +600,17 @@
   <Style Selector="Border.drop-indicator">
     <Setter Property="Background" Value="{DynamicResource UnieditorDropIndicatorBrush}" />
     <Setter Property="Height" Value="{DynamicResource UnieditorDropIndicatorThickness}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Border.drop-placeholder">
+    <Setter Property="Background" Value="{DynamicResource UnieditorDropPlaceholderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorDropPlaceholderBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorDropPlaceholderBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorDropPlaceholderCornerRadius}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Border.drop-guide">
+    <Setter Property="Background" Value="{DynamicResource UnieditorDropGuideBrush}" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
   <Style Selector="Border.drop-highlight">

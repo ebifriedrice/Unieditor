@@ -376,4 +376,108 @@ public sealed class BlockRowTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void DropPlacementShowsIndentedPlaceholderLineAndGuideWithTokenOverrides()
+    {
+        var (window, _, row, content) = ShowRow(new Border { Height = 40 });
+        try
+        {
+            var contentRect = RectIn(content, window);
+            row.SetDropPlacement(BlockDropIntent.Into, indentOffset: 32d, placeholderHeight: 44d);
+            Pump(window);
+
+            Assert.Equal(BlockDropIntent.Into, row.DropIntent);
+            Assert.True(row.IsDropIndicatorVisible);
+            Assert.True(row.IsDropPlaceholderVisible);
+            Assert.True(row.IsDropGuideVisible);
+            Assert.False(row.DropIndicatorBefore);
+            Assert.Contains("row-drop-into", row.Classes);
+            Assert.Contains("row-drop-target", row.Classes);
+            Assert.DoesNotContain("row-drop-before", row.Classes);
+            Assert.DoesNotContain("row-drop-after", row.Classes);
+            Assert.Equal(52d + 32d, row.DropIndentX, precision: 1);
+            Assert.Equal(300d - 32d, row.DropWidth, precision: 1);
+
+            var placeholderRect = RectIn(row.DropPlaceholder, window);
+            Assert.Equal(contentRect.Left + 32d, placeholderRect.Left, precision: 1);
+            Assert.Equal(contentRect.Width - 32d, placeholderRect.Width, precision: 1);
+            Assert.Equal(contentRect.Bottom, placeholderRect.Top, precision: 1);
+            Assert.Equal(44d, placeholderRect.Height, precision: 1);
+            var indicatorRect = RectIn(row.DropIndicator, window);
+            Assert.Equal(placeholderRect.Left, indicatorRect.Left, precision: 1);
+            Assert.Equal(placeholderRect.Width, indicatorRect.Width, precision: 1);
+            Assert.Equal(contentRect.Bottom, indicatorRect.Top, precision: 1);
+            Assert.Equal(2d, indicatorRect.Height, precision: 1);
+            var guideRect = RectIn(row.DropGuide, window);
+            Assert.Equal(placeholderRect.Left, guideRect.Left, precision: 1);
+            Assert.Equal(3d, guideRect.Width, precision: 1);
+            Assert.Equal(contentRect.Top, guideRect.Top, precision: 1);
+            Assert.Equal(contentRect.Height + 44d, guideRect.Height, precision: 1);
+            Assert.False(row.DropPlaceholder.IsHitTestVisible);
+            Assert.False(row.DropGuide.IsHitTestVisible);
+
+            window.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                ["UnieditorDropPlaceholderBrush"] = new SolidColorBrush(Color.Parse("#2200FF00")),
+                ["UnieditorDropPlaceholderBorderBrush"] = new SolidColorBrush(Color.Parse("#FF00AA00")),
+                ["UnieditorDropPlaceholderBorderThickness"] = new Thickness(2),
+                ["UnieditorDropPlaceholderCornerRadius"] = new CornerRadius(4),
+                ["UnieditorDropGuideBrush"] = new SolidColorBrush(Color.Parse("#FFFF8800")),
+                ["UnieditorDropGuideThickness"] = 5d,
+            });
+            Pump(window);
+            Assert.Equal(
+                Color.Parse("#2200FF00"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.DropPlaceholder.Background).Color);
+            Assert.Equal(
+                Color.Parse("#FF00AA00"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.DropPlaceholder.BorderBrush).Color);
+            Assert.Equal(new Thickness(2), row.DropPlaceholder.BorderThickness);
+            Assert.Equal(new CornerRadius(4), row.DropPlaceholder.CornerRadius);
+            Assert.Equal(
+                Color.Parse("#FFFF8800"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.DropGuide.Background).Color);
+            Assert.Equal(5d, RectIn(row.DropGuide, window).Width, precision: 1);
+
+            row.SetDropPlacement(BlockDropIntent.Before, indentOffset: 0d, placeholderHeight: 30d);
+            Pump(window);
+            placeholderRect = RectIn(row.DropPlaceholder, window);
+            Assert.Equal(contentRect.Left, placeholderRect.Left, precision: 1);
+            Assert.Equal(contentRect.Width, placeholderRect.Width, precision: 1);
+            Assert.Equal(contentRect.Top - 30d, placeholderRect.Top, precision: 1);
+            Assert.Equal(30d, placeholderRect.Height, precision: 1);
+            indicatorRect = RectIn(row.DropIndicator, window);
+            Assert.Equal(contentRect.Top, indicatorRect.Top, precision: 1);
+            Assert.Equal(contentRect.Width, indicatorRect.Width, precision: 1);
+            Assert.False(row.IsDropGuideVisible);
+            Assert.Contains("row-drop-before", row.Classes);
+            Assert.DoesNotContain("row-drop-into", row.Classes);
+            Assert.True(row.DropIndicatorBefore);
+
+            row.SetDropPlacement(BlockDropIntent.After, indentOffset: 0d, placeholderHeight: 30d);
+            Pump(window);
+            placeholderRect = RectIn(row.DropPlaceholder, window);
+            Assert.Equal(contentRect.Bottom, placeholderRect.Top, precision: 1);
+            Assert.Equal(contentRect.Bottom, RectIn(row.DropIndicator, window).Top, precision: 1);
+            Assert.Contains("row-drop-after", row.Classes);
+            Assert.DoesNotContain("row-drop-before", row.Classes);
+            Assert.False(row.DropIndicatorBefore);
+
+            row.SetDropPlacement(BlockDropIntent.None, indentOffset: 0d, placeholderHeight: 0d);
+            Pump(window);
+            Assert.Equal(BlockDropIntent.None, row.DropIntent);
+            Assert.False(row.IsDropIndicatorVisible);
+            Assert.False(row.IsDropPlaceholderVisible);
+            Assert.False(row.IsDropGuideVisible);
+            Assert.DoesNotContain("row-drop-target", row.Classes);
+            Assert.DoesNotContain("row-drop-into", row.Classes);
+            Assert.DoesNotContain("row-drop-after", row.Classes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
 }

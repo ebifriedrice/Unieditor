@@ -212,6 +212,9 @@
       <SolidColorBrush x:Key="UnieditorContentEditableOffBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorContentEditableOffBackgroundBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorDropPlaceholderBrush" Color="#242383E2" />
+      <SolidColorBrush x:Key="UnieditorDropPlaceholderBorderBrush" Color="#992383E2" />
+      <SolidColorBrush x:Key="UnieditorDropGuideBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
       <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
@@ -501,6 +504,9 @@
       <SolidColorBrush x:Key="UnieditorContentEditableOffBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorContentEditableOffBackgroundBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorDropPlaceholderBrush" Color="#242383E2" />
+      <SolidColorBrush x:Key="UnieditorDropPlaceholderBorderBrush" Color="#992383E2" />
+      <SolidColorBrush x:Key="UnieditorDropGuideBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
       <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
@@ -788,6 +794,9 @@
       <SolidColorBrush x:Key="UnieditorContentEditableOffBrush" Color="#FFADA9A3" />
       <SolidColorBrush x:Key="UnieditorContentEditableOffBackgroundBrush" Color="#FF2B2B2A" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorDropPlaceholderBrush" Color="#2E8AB4F8" />
+      <SolidColorBrush x:Key="UnieditorDropPlaceholderBorderBrush" Color="#B35C9EE6" />
+      <SolidColorBrush x:Key="UnieditorDropGuideBrush" Color="#FF5C9EE6" />
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
       <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
@@ -1169,10 +1178,15 @@
   <x:Double x:Key="UnieditorBlockRowControlsActiveOpacity">1</x:Double>
   <x:Double x:Key="UnieditorBlockRowControlsPinnedOpacity">1</x:Double>
   <x:Double x:Key="UnieditorBlockRowDropIndicatorOpacity">1</x:Double>
+  <x:Double x:Key="UnieditorBlockRowDropPlaceholderOpacity">1</x:Double>
+  <x:Double x:Key="UnieditorBlockRowDropGuideOpacity">1</x:Double>
   <x:Double x:Key="UnieditorBlockRowDropHighlightOpacity">1</x:Double>
   <x:Double x:Key="UnieditorBlockRowDropHighlightDuration">420</x:Double>
   <CornerRadius x:Key="UnieditorOverlayGutterCornerRadius">6</CornerRadius>
   <x:Double x:Key="UnieditorDropIndicatorThickness">2</x:Double>
+  <x:Double x:Key="UnieditorDropGuideThickness">3</x:Double>
+  <Thickness x:Key="UnieditorDropPlaceholderBorderThickness">1</Thickness>
+  <CornerRadius x:Key="UnieditorDropPlaceholderCornerRadius">6</CornerRadius>
   <CornerRadius x:Key="UnieditorTooltipCornerRadius">6</CornerRadius>
   <Thickness x:Key="UnieditorTooltipBorderThickness">1</Thickness>
   <Thickness x:Key="UnieditorTooltipPadding">10,8</Thickness>

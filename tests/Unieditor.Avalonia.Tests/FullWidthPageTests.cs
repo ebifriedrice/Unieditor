@@ -926,7 +926,7 @@ public sealed class FullWidthPageTests
             Assert.True(plusRect.Left >= 0d);
             Assert.InRange(plusRect.Right, 0d, DesktopWidth);
 
-            var dropPoint = new Point(secondRect.Left + 200d, secondRect.Top + 8d);
+            var dropPoint = new Point(secondRect.Left + 4d, secondRect.Bottom - 4d);
             window.MouseDown(
                 BlockOverlayTestSupport.WindowPoint(view, window, dragRect.Center),
                 MouseButton.Left,
@@ -941,7 +941,7 @@ public sealed class FullWidthPageTests
             var indicatorRect = RectIn(view.DropTargetRow!.DropIndicator, view);
             Assert.Equal(secondRect.Left, indicatorRect.Left, precision: 1);
             Assert.Equal(secondRect.Width, indicatorRect.Width, precision: 1);
-            Assert.Equal(secondRect.Top, indicatorRect.Top, precision: 1);
+            Assert.Equal(secondRect.Bottom, indicatorRect.Top, precision: 1);
             Assert.Equal(2d, indicatorRect.Height, precision: 1);
             Assert.True(indicatorRect.Right <= DesktopWidth + 0.5d);
 

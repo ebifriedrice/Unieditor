@@ -69,6 +69,12 @@
   <Style Selector="Border.block-row-drop-indicator">
     <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowDropIndicatorOpacity}" />
   </Style>
+  <Style Selector="Border.block-row-drop-placeholder">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowDropPlaceholderOpacity}" />
+  </Style>
+  <Style Selector="Border.block-row-drop-guide">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowDropGuideOpacity}" />
+  </Style>
   <Style Selector="Border.block-row-drop-highlight">
     <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowDropHighlightOpacity}" />
   </Style>
