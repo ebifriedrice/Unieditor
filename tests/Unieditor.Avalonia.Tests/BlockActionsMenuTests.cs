@@ -92,6 +92,7 @@ public sealed class BlockActionsMenuTests
                     "Duplicate",
                     "Move up",
                     "Move down",
+                    "Contenteditable",
                     "Delete",
                 ],
                 rows.Select(row => AutomationProperties.GetName(row)));
@@ -189,7 +190,7 @@ public sealed class BlockActionsMenuTests
             BlockOverlayTestSupport.OpenActionsByHandle(window, view, block);
             var menuRect = BlockOverlayTestSupport.ControlRectInView(view, view.ActionsMenuView);
             var rows = BlockOverlayTestSupport.MenuRows(view);
-            Assert.Equal(15, rows.Count);
+            Assert.Equal(16, rows.Count);
             Assert.All(rows, row =>
             {
                 var rowRect = BlockOverlayTestSupport.ControlRectInView(view, row);

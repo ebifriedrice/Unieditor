@@ -32,6 +32,7 @@ public partial class BlockActionsMenuView : UserControl
         Duplicate,
         MoveUp,
         MoveDown,
+        ToggleContentEditable,
         Delete,
     }
 
@@ -54,6 +55,8 @@ public partial class BlockActionsMenuView : UserControl
         public BlockMenuItem? Conversion { get; init; }
 
         public bool IsDestructive { get; init; }
+
+        public bool IsChecked { get; init; }
     }
 
     public static readonly StyledProperty<EditorViewModel?> EditorProperty =
@@ -61,8 +64,6 @@ public partial class BlockActionsMenuView : UserControl
 
     public static readonly StyledProperty<BlockViewModel?> TargetBlockProperty =
         AvaloniaProperty.Register<BlockActionsMenuView, BlockViewModel?>(nameof(TargetBlock));
-
-    private static readonly IReadOnlyList<ActionEntry> ActionEntries = CreateActionEntries();
 
     private readonly List<(ActionEntry Entry, Button Row, bool IsEnabled)> _rows = new();
     private bool _suppressRebuild;
@@ -296,7 +297,7 @@ public partial class BlockActionsMenuView : UserControl
 
         var query = PART_SearchBox.Text ?? string.Empty;
         var filtered = !string.IsNullOrWhiteSpace(query);
-        var entries = GetMatchingEntries(query);
+        var entries = GetMatchingEntries(query, CreateActionEntries(block));
         PART_Rows.Children.Add(CreateSectionHeader(filtered ? "Filtered results" : "Text"));
         if (entries.Count == 0)
         {
@@ -314,17 +315,19 @@ public partial class BlockActionsMenuView : UserControl
         UpdateSelectionClasses();
     }
 
-    private List<ActionEntry> GetMatchingEntries(string query)
+    private List<ActionEntry> GetMatchingEntries(
+        string query,
+        IReadOnlyList<ActionEntry> entries)
     {
         var trimmed = query.Trim();
         if (trimmed.Length == 0)
         {
-            return ActionEntries.ToList();
+            return entries.ToList();
         }
 
         var tokens = trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var matches = new List<ActionEntry>();
-        foreach (var entry in ActionEntries)
+        foreach (var entry in entries)
         {
             if (MatchesAllTokens(entry, tokens))
             {
@@ -443,6 +446,16 @@ public partial class BlockActionsMenuView : UserControl
             Grid.SetColumn(shortcut, 2);
             grid.Children.Add(shortcut);
         }
+        else if (entry.IsChecked)
+        {
+            var check = new Icon
+            {
+                Classes = { "menu-check" },
+                IconKey = "check",
+            };
+            Grid.SetColumn(check, 2);
+            grid.Children.Add(check);
+        }
 
         var row = new Button
         {
@@ -538,6 +551,9 @@ public partial class BlockActionsMenuView : UserControl
             case ActionKind.MoveDown:
                 editor.MoveBlockDown(block.Path);
                 break;
+            case ActionKind.ToggleContentEditable:
+                editor.ToggleBlockContentEditable(block.Path);
+                break;
             case ActionKind.Delete:
                 editor.DeleteBlock(block.Path);
                 break;
@@ -556,12 +572,22 @@ public partial class BlockActionsMenuView : UserControl
         EditorViewModel editor,
         BlockViewModel block)
     {
-        if (!editor.IsEditable || block.Path.IsRoot)
+        if (block.Path.IsRoot)
         {
             return false;
         }
 
         if (!editor.State.Document.TryGetNode(block.Path, out var node) || node is null)
+        {
+            return false;
+        }
+
+        if (entry.Kind == ActionKind.ToggleContentEditable)
+        {
+            return BlockMenuRules.CanToggleContentEditable(editor, block);
+        }
+
+        if (!editor.IsEditable || !block.IsContentEditable)
         {
             return false;
         }
@@ -572,16 +598,18 @@ public partial class BlockActionsMenuView : UserControl
                 .Any(item => BlockMenuRules.IsConversionAvailable(editor, block, item)),
             ActionKind.Conversion => entry.Conversion is not null &&
                 BlockMenuRules.IsConversionAvailable(editor, block, entry.Conversion),
-            ActionKind.Duplicate => true,
+            ActionKind.Duplicate => editor.IsParentContentEditable(block.Path),
             ActionKind.MoveUp => BlockMenuRules.CanMove(editor, block.Path, -1),
             ActionKind.MoveDown => BlockMenuRules.CanMove(editor, block.Path, 1),
-            ActionKind.Delete => true,
+            ActionKind.Delete => editor.IsSubtreeContentEditable(block.Path) &&
+                editor.IsParentContentEditable(block.Path),
             _ => false,
         };
     }
 
-    private static IReadOnlyList<ActionEntry> CreateActionEntries()
+    private static IReadOnlyList<ActionEntry> CreateActionEntries(BlockViewModel block)
     {
+        var editable = block.IsContentEditable;
         var entries = new List<ActionEntry>
         {
             new()
@@ -636,6 +664,18 @@ public partial class BlockActionsMenuView : UserControl
             Description = "Move this block down.",
             IconKey = "move-down",
             Keywords = ["move", "down", "later", "next"],
+        });
+        entries.Add(new ActionEntry
+        {
+            Kind = ActionKind.ToggleContentEditable,
+            Key = "contenteditable",
+            Label = "Contenteditable",
+            Description = editable
+                ? "Currently editable. Click to make this block non-editable."
+                : "Currently non-editable. Click to make this block editable.",
+            IconKey = editable ? "pencil" : "pencil-off",
+            Keywords = ["contenteditable", "content editable", "editable", "edit", "non-editable"],
+            IsChecked = editable,
         });
         entries.Add(new ActionEntry
         {

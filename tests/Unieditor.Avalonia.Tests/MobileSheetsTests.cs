@@ -266,7 +266,7 @@ public sealed class MobileSheetsTests
             Assert.Equal("Close", AutomationProperties.GetName(view.MobileSheetView.CloseButton));
             Assert.True(view.Surface.IsFocused);
 
-            Assert.Equal(["Text"], MobileTestSupport.SheetSectionHeaders(view));
+            Assert.Equal(["Text", "Block"], MobileTestSupport.SheetSectionHeaders(view));
             Assert.Equal(
                 [
                     "Turn into",
@@ -275,6 +275,7 @@ public sealed class MobileSheetsTests
                     "Duplicate",
                     "Move up",
                     "Move down",
+                    "Contenteditable",
                     "Delete",
                 ],
                 RowNames(view));

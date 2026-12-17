@@ -63,6 +63,8 @@ public partial class MobileToolbarView : UserControl
 
     public Button TurnIntoButton => PART_TurnIntoButton;
 
+    public Border ContentEditableIndicator => PART_ContentEditableIndicator;
+
     public Button LinkButton => PART_LinkButton;
 
     public Button ColorButton => PART_ColorButton;

@@ -25,6 +25,14 @@
             <controls:Icon Classes="gutter-icon plus-icon"
                            IconKey="plus" />
           </Button>
+          <Button x:Name="PART_GutterContentEditableButton"
+                  Classes="gutter-button contenteditable-button"
+                  Focusable="False"
+                  IsVisible="False"
+                  Click="OnGutterContentEditableButtonClick">
+            <controls:Icon Classes="gutter-icon contenteditable-off-icon"
+                           IconKey="pencil-off" />
+          </Button>
           <Button x:Name="PART_GutterDragHandle"
                   Classes="gutter-button drag-handle"
                   Focusable="False">

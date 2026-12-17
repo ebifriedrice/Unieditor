@@ -184,9 +184,14 @@ public partial class UnieditorView : UserControl
     {
         var plusHint = TooltipHint.CreateGutterPlus();
         var dragHint = TooltipHint.CreateGutterDragHandle();
+        var nonEditableHint = TooltipHint.CreateGutterContentEditableOff();
         ToolTip.SetTip(PART_GutterPlusButton, plusHint);
+        ToolTip.SetTip(PART_GutterContentEditableButton, nonEditableHint);
         ToolTip.SetTip(PART_GutterDragHandle, dragHint);
         AutomationProperties.SetName(PART_GutterPlusButton, TooltipHint.AccessibleNameOf(plusHint));
+        AutomationProperties.SetName(
+            PART_GutterContentEditableButton,
+            TooltipHint.AccessibleNameOf(nonEditableHint));
         AutomationProperties.SetName(PART_GutterDragHandle, TooltipHint.AccessibleNameOf(dragHint));
     }
 
@@ -251,6 +256,8 @@ public partial class UnieditorView : UserControl
     public Border GutterPanel => PART_GutterPanel;
 
     public Button GutterPlusButton => PART_GutterPlusButton;
+
+    public Button GutterContentEditableButton => PART_GutterContentEditableButton;
 
     public Button GutterDragHandle => PART_GutterDragHandle;
 
@@ -353,9 +360,17 @@ public partial class UnieditorView : UserControl
             return;
         }
 
+        var dragPoint = e.GetPosition(this);
+        if (!IsFileDropTargetAllowed(editor, dragPoint))
+        {
+            e.DragEffects = DragDropEffects.None;
+            ClearFileDragState();
+            return;
+        }
+
         e.DragEffects = DragDropEffects.Copy;
         e.Handled = true;
-        UpdateFileDragVisuals(files.Count, e.GetPosition(this));
+        UpdateFileDragVisuals(files.Count, dragPoint);
     }
 
     private void OnFileDragLeave(object? sender, DragEventArgs e)
@@ -380,9 +395,16 @@ public partial class UnieditorView : UserControl
             return;
         }
 
+        var point = e.GetPosition(this);
+        if (!IsFileDropTargetAllowed(editor, point))
+        {
+            e.DragEffects = DragDropEffects.None;
+            ClearFileDragState();
+            return;
+        }
+
         e.DragEffects = DragDropEffects.Copy;
         e.Handled = true;
-        var point = e.GetPosition(this);
         ClearFileDragState();
         _ = ImportDroppedStorageFilesAsync(storageFiles, point);
     }
@@ -460,6 +482,12 @@ public partial class UnieditorView : UserControl
             hit = PART_Surface.HitTestBlock(pointInSurface);
         }
 
+        if (hit is not null && !IsFileHitEditable(editor, hit))
+        {
+            ClearFileDragState();
+            return;
+        }
+
         if (hit is FileAttachmentBlockViewModel attachment)
         {
             _fileDragBlock = attachment;
@@ -480,6 +508,54 @@ public partial class UnieditorView : UserControl
 
         PART_FileDropOverlayText.Text = "Drop files to upload";
         PART_FileDropOverlay.IsVisible = true;
+    }
+
+    private bool IsFileDropTargetAllowed(EditorViewModel editor, Point pointInView)
+    {
+        if (!editor.IsEditable)
+        {
+            return false;
+        }
+
+        BlockViewModel? hit = null;
+        if (TryTranslatePointToSurface(pointInView, out var pointInSurface))
+        {
+            hit = PART_Surface.HitTestBlock(pointInSurface);
+        }
+
+        if (hit is not null)
+        {
+            return IsFileHitEditable(editor, hit);
+        }
+
+        if (!editor.IsPageContentEditable)
+        {
+            return false;
+        }
+
+        var children = editor.State.Document.Root.Children;
+        if (children.Count == 0)
+        {
+            return true;
+        }
+
+        var lastPath = new NodePath(children.Count - 1);
+        return editor.IsContentEditable(lastPath) && editor.IsParentContentEditable(lastPath);
+    }
+
+    private static bool IsFileHitEditable(EditorViewModel editor, BlockViewModel hit)
+    {
+        if (!hit.IsContentEditable)
+        {
+            return false;
+        }
+
+        if (hit is FileAttachmentBlockViewModel)
+        {
+            return true;
+        }
+
+        return editor.IsParentContentEditable(hit.Path);
     }
 
     internal async Task<FileImportResult> HandleFileDropAsync(
@@ -510,6 +586,18 @@ public partial class UnieditorView : UserControl
         }
 
         FileImportResult result;
+        if (hit is not null && !IsFileHitEditable(editor, hit))
+        {
+            return new FileImportResult(
+                files.Select(file => new FileImportItemResult(
+                    file.FileName,
+                    false,
+                    false,
+                    null,
+                    null,
+                    "The block is not editable.")).ToList());
+        }
+
         if (hit is FileAttachmentBlockViewModel attachment)
         {
             result = await service.ImportIntoBlockAsync(editor, attachment.Path, files);
@@ -955,7 +1043,7 @@ public partial class UnieditorView : UserControl
 
             CancelDrag(releaseCapture: true, hideGutter: false);
             HideGutterCore();
-            CloseMobileOverlaysForReadOnly();
+            CloseMobileOverlaysForHostReadOnly();
         }
 
         UpdateMobileToolbarVisibility();
@@ -1588,7 +1676,12 @@ public partial class UnieditorView : UserControl
         _gutterPlusPressedModifiers = KeyModifiers.None;
         var editor = Editor;
         var block = _hoveredBlock;
-        if (editor is null || block is null || !editor.IsEditable || editor.Slash.IsOpen)
+        if (editor is null ||
+            block is null ||
+            !editor.IsEditable ||
+            !block.IsContentEditable ||
+            !editor.IsParentContentEditable(block.Path) ||
+            editor.Slash.IsOpen)
         {
             return;
         }
@@ -1605,6 +1698,19 @@ public partial class UnieditorView : UserControl
         }
 
         OpenGutterInsertMenu(editor, block, blockRectInView);
+    }
+
+    private void OnGutterContentEditableButtonClick(object? sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        var editor = Editor;
+        var block = _hoveredBlock;
+        if (editor is null || block is null || !IsBlockStillPresent(block, editor))
+        {
+            return;
+        }
+
+        OpenActionsMenu(block);
     }
 
     private void InsertParagraphAbove(EditorViewModel editor, BlockViewModel block)
@@ -1693,6 +1799,7 @@ public partial class UnieditorView : UserControl
         var editor = Editor;
         if (editor is null ||
             !editor.IsEditable ||
+            IsBlockDragDisabled(e.Block) ||
             editor.Slash.IsOpen ||
             _menuOpen ||
             _actionsMenuOpen ||
@@ -2171,7 +2278,7 @@ public partial class UnieditorView : UserControl
     /// <summary>Opens the compact mobile color picker above the toolbar.</summary>
     public void ShowMobileColorPicker()
     {
-        if (Editor is not { IsEditable: true } editor)
+        if (Editor is not { IsEditable: true } editor || !editor.CanEditSelection)
         {
             return;
         }
@@ -2194,7 +2301,7 @@ public partial class UnieditorView : UserControl
     /// <summary>Opens the compact mobile link editor above the toolbar.</summary>
     public void ShowMobileLinkEditor()
     {
-        if (Editor is not { IsEditable: true } editor)
+        if (Editor is not { IsEditable: true } editor || !editor.CanEditSelection)
         {
             return;
         }
@@ -2328,7 +2435,7 @@ public partial class UnieditorView : UserControl
         HideMobileColorPickerCore(focusEditor: false);
     }
 
-    private void CloseMobileOverlaysForReadOnly()
+    private void CloseMobileOverlaysForHostReadOnly()
     {
         if (Editor?.MobileToolbar.IsLinkEditorOpen == true)
         {
@@ -2377,7 +2484,7 @@ public partial class UnieditorView : UserControl
 
         if (Editor is { IsEditable: false })
         {
-            CloseMobileOverlaysForReadOnly();
+            CloseMobileOverlaysForHostReadOnly();
         }
         else
         {
@@ -2540,7 +2647,35 @@ public partial class UnieditorView : UserControl
         _gutterVisible = true;
         PART_GutterOverlay.IsVisible = true;
         PART_GutterPanel.IsVisible = true;
+        UpdateGutterBlockState(block);
         RequestGutterPositionUpdate();
+    }
+
+    private void UpdateGutterBlockState(BlockViewModel block)
+    {
+        var nonEditable = !block.IsContentEditable;
+        PART_GutterPlusButton.IsVisible = !nonEditable;
+        PART_GutterContentEditableButton.IsVisible = nonEditable;
+        if (nonEditable)
+        {
+            if (!PART_GutterPanel.Classes.Contains("contenteditable-off"))
+            {
+                PART_GutterPanel.Classes.Add("contenteditable-off");
+            }
+
+            var nonEditableHint = TooltipHint.CreateGutterContentEditableOff();
+            ToolTip.SetTip(PART_GutterDragHandle, nonEditableHint);
+            AutomationProperties.SetName(
+                PART_GutterDragHandle,
+                TooltipHint.AccessibleNameOf(nonEditableHint));
+        }
+        else
+        {
+            PART_GutterPanel.Classes.Remove("contenteditable-off");
+            var dragHint = TooltipHint.CreateGutterDragHandle();
+            ToolTip.SetTip(PART_GutterDragHandle, dragHint);
+            AutomationProperties.SetName(PART_GutterDragHandle, TooltipHint.AccessibleNameOf(dragHint));
+        }
     }
 
     private void HideGutterCore()
@@ -2637,11 +2772,14 @@ public partial class UnieditorView : UserControl
 
         PART_GutterPanel.Measure(Size.Infinity);
         var desired = PART_GutterPanel.DesiredSize;
-        var plusSize = PART_GutterPlusButton.DesiredSize;
+        var leftButton = PART_GutterPlusButton.IsVisible
+            ? PART_GutterPlusButton
+            : PART_GutterContentEditableButton;
+        var plusSize = leftButton.DesiredSize;
         var dragSize = PART_GutterDragHandle.DesiredSize;
         double plusWidth = plusSize.Width > 0d ? plusSize.Width : 24d;
         double dragWidth = dragSize.Width > 0d ? dragSize.Width : 24d;
-        double panelWidth = desired.Width > 0d ? desired.Width : plusWidth + dragWidth;
+        double panelWidth = plusWidth + dragWidth;
         double panelHeight = desired.Height > 0d
             ? desired.Height
             : Math.Max(plusSize.Height, 24d);
@@ -2750,6 +2888,14 @@ public partial class UnieditorView : UserControl
         if (_hoveredBlock is not null && !IsBlockStillPresent(_hoveredBlock, editor))
         {
             HideGutterCore();
+        }
+        else if (_hoveredBlock is not null && editor is not null)
+        {
+            UpdateGutterBlockState(_hoveredBlock);
+            if (_gutterVisible)
+            {
+                RequestGutterPositionUpdate();
+            }
         }
     }
 
@@ -3048,9 +3194,22 @@ public partial class UnieditorView : UserControl
         RefreshGutterFromLastPointer();
     }
 
+    private bool IsBlockDragDisabled(BlockViewModel block)
+    {
+        var editor = Editor;
+        if (!block.IsContentEditable)
+        {
+            return true;
+        }
+
+        return editor is null ||
+            !editor.IsSubtreeContentEditable(block.Path) ||
+            !editor.IsParentContentEditable(block.Path);
+    }
+
     private void HandleDragPointerMoved(PointerEventArgs e, Point pointInView)
     {
-        if (_dragSource is null)
+        if (_dragSource is null || IsBlockDragDisabled(_dragSource))
         {
             CancelDrag(releaseCapture: true, hideGutter: false);
             return;
@@ -3090,6 +3249,7 @@ public partial class UnieditorView : UserControl
         if (editor is null ||
             source is null ||
             !editor.IsEditable ||
+            IsBlockDragDisabled(source) ||
             !EditorSurface.IsHandleEligible(source) ||
             !IsBlockStillPresent(source, editor))
         {
@@ -3207,8 +3367,9 @@ public partial class UnieditorView : UserControl
         indicator.IsVisible = true;
     }
 
-    private static bool IsValidDropTarget(BlockViewModel source, BlockViewModel target)
+    private bool IsValidDropTarget(BlockViewModel source, BlockViewModel target)
     {
+        var editor = Editor;
         if (ReferenceEquals(source, target) ||
             source.Path == target.Path ||
             source.Path.IsRoot ||
@@ -3219,7 +3380,14 @@ public partial class UnieditorView : UserControl
             return false;
         }
 
-        return true;
+        if (editor is null || IsBlockDragDisabled(source))
+        {
+            return false;
+        }
+
+        return target.IsContentEditable &&
+            editor.IsContentEditable(target.Path) &&
+            editor.IsParentContentEditable(target.Path);
     }
 
     private void ClearDropIndicator()
