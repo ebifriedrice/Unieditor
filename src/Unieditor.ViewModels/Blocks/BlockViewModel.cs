@@ -26,6 +26,11 @@ public partial class BlockViewModel : ObservableObject
     [ObservableProperty]
     private int _depth;
 
+    private bool _isContentEditable = true;
+    private bool _isDocumentContentEditable = true;
+    private bool _isSubtreeContentEditable = true;
+    private bool _isDocumentSubtreeContentEditable = true;
+
     public BlockViewModel(EditorViewModel editor, Node node, NodePath path, int depth)
     {
         ArgumentNullException.ThrowIfNull(editor);
@@ -40,6 +45,7 @@ public partial class BlockViewModel : ObservableObject
         Type = node.Type;
         Path = path;
         Depth = depth;
+        RefreshContentEditableState();
     }
 
     public string Id { get; }
@@ -52,6 +58,28 @@ public partial class BlockViewModel : ObservableObject
 
     public bool IsTextBlock => this is TextBlockViewModel;
 
+    /// <summary>
+    /// Effective editability for this block, resolving nearest-explicit
+    /// <c>contenteditable</c> inheritance and the host-level <see cref="EditorViewModel.IsEditable"/>
+    /// master switch.
+    /// </summary>
+    public bool IsContentEditable => _isContentEditable;
+
+    /// <summary>
+    /// Document-level editability for this block ignoring the host editable flag. Views use
+    /// it when they preserve host read-only interaction semantics separately.
+    /// </summary>
+    public bool IsDocumentContentEditable => _isDocumentContentEditable;
+
+    /// <summary>
+    /// True only when this block and every descendant are effectively editable. Container
+    /// views use this to disable structure controls when a nested child is non-editable.
+    /// </summary>
+    public bool IsSubtreeContentEditable => _isSubtreeContentEditable;
+
+    /// <summary>Document-level subtree editability ignoring the host flag.</summary>
+    public bool IsDocumentSubtreeContentEditable => _isDocumentSubtreeContentEditable;
+
     internal void UpdateFromNode(Node node, NodePath path, int depth)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -59,7 +87,39 @@ public partial class BlockViewModel : ObservableObject
         Type = node.Type;
         Path = path;
         Depth = depth;
+        RefreshContentEditableState();
         OnNodeUpdated(node);
+    }
+
+    internal void RefreshContentEditableState()
+    {
+        var isContentEditable = Editor.IsContentEditable(Path);
+        var isDocumentContentEditable = Editor.IsDocumentContentEditable(Path);
+        var isSubtreeContentEditable = Editor.IsSubtreeContentEditable(Path);
+        var isDocumentSubtreeContentEditable = Editor.IsDocumentSubtreeContentEditable(Path);
+        if (_isContentEditable != isContentEditable)
+        {
+            _isContentEditable = isContentEditable;
+            OnPropertyChanged(nameof(IsContentEditable));
+        }
+
+        if (_isDocumentContentEditable != isDocumentContentEditable)
+        {
+            _isDocumentContentEditable = isDocumentContentEditable;
+            OnPropertyChanged(nameof(IsDocumentContentEditable));
+        }
+
+        if (_isSubtreeContentEditable != isSubtreeContentEditable)
+        {
+            _isSubtreeContentEditable = isSubtreeContentEditable;
+            OnPropertyChanged(nameof(IsSubtreeContentEditable));
+        }
+
+        if (_isDocumentSubtreeContentEditable != isDocumentSubtreeContentEditable)
+        {
+            _isDocumentSubtreeContentEditable = isDocumentSubtreeContentEditable;
+            OnPropertyChanged(nameof(IsDocumentSubtreeContentEditable));
+        }
     }
 
     /// <summary>
