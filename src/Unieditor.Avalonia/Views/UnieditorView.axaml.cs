@@ -3449,7 +3449,8 @@ public partial class UnieditorView : UserControl
             source.Path,
             pointInView.X,
             pointInView.Y,
-            indentStep);
+            indentStep,
+            _dragPressPoint.X);
         if (!resolution.HasValue ||
             !rowsByPath.TryGetValue(resolution.Value.TargetPath, out var targetRow) ||
             targetRow.Block is not { } targetBlock)

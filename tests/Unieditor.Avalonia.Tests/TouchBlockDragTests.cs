@@ -105,7 +105,7 @@ public sealed class TouchBlockDragTests
             var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
-            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
 
@@ -207,7 +207,7 @@ public sealed class TouchBlockDragTests
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
-            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Bottom - 6d);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 6d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
@@ -470,7 +470,7 @@ public sealed class TouchBlockDragTests
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
-            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
@@ -517,7 +517,7 @@ public sealed class TouchBlockDragTests
             window.UpdateLayout();
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
-            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
             using var touch = window.TouchBegin(
                 WindowPoint(view, window, startInView),
                 RawInputModifiers.None);
@@ -561,7 +561,7 @@ public sealed class TouchBlockDragTests
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
-            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             var touch = window.TouchBegin(start, RawInputModifiers.None);
@@ -609,7 +609,7 @@ public sealed class TouchBlockDragTests
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, divider);
-            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Bottom - 6d);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 6d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
@@ -699,7 +699,7 @@ public sealed class TouchBlockDragTests
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, empty);
-            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Bottom - 6d);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 6d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
@@ -741,7 +741,7 @@ public sealed class TouchBlockDragTests
             var target = Assert.IsType<ParagraphBlockViewModel>(firstEditor.Blocks[2]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
-            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             var touch = window.TouchBegin(start, RawInputModifiers.None);
@@ -785,7 +785,7 @@ public sealed class TouchBlockDragTests
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
-            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             var touch = window.TouchBegin(start, RawInputModifiers.None);
@@ -848,7 +848,7 @@ public sealed class TouchBlockDragTests
             var second = Assert.IsType<ParagraphBlockViewModel>(leftColumn.Children[1]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, second);
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, first);
-            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Bottom - 4d);
+            var dropPoint = new Point(startInView.X, targetRect.Bottom - 4d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
@@ -1098,7 +1098,7 @@ public sealed class TouchBlockDragTests
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var targetRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(target));
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
-            var dropPoint = new Point(targetRect.Left + 60d, targetRect.Top + 8d);
+            var dropPoint = new Point(startInView.X + 40d, targetRect.Top + 8d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
@@ -1176,7 +1176,7 @@ public sealed class TouchBlockDragTests
             var childRect = BlockOverlayTestSupport.BlockRectInView(view, childBlock);
             var parentRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(parentBlock));
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, childBlock);
-            var dropPoint = new Point(parentRect.Left + 4d, childRect.Center.Y);
+            var dropPoint = new Point(startInView.X - 40d, childRect.Center.Y);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);

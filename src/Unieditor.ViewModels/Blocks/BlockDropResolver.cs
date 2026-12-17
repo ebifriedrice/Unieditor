@@ -62,27 +62,38 @@ public readonly record struct BlockDropResolution(
 
 /// <summary>
 /// Resolves a drag pointer against realized block rows into a Before, After or Into placement.
-/// The row under the pointer is selected geometrically (row bounds include the leading gutter,
-/// so dragging from a row margin works without relying on visual hit testing). Horizontal
-/// pointer displacement from the target's content left selects the indentation level: dragging
-/// right by at least half an indent step requests nesting Into the target when it accepts
-/// children, dragging left by at least half a step outdents to the nearest valid ancestor at
-/// the requested depth, and staying within the band drops at the target's own level. Vertical
-/// position above or below the selected row's own midpoint chooses Before or After. Invalid
-/// placements, self/descendant targets and no-op moves resolve to null so callers can clear the
-/// indication instead of performing a surprising move.
+/// Drag starts from different grab points (mouse drag handle in the gutter, touch center of the
+/// block), so horizontal intent is judged from the dragged block's displacement rather than the
+/// raw pointer X. The pointer is normalized to where the dragged content edge would sit using
+/// <c>normalizedX = pointerX - (dragStartX - sourceContentLeft)</c>; when the source row is not
+/// realized the raw pointer X is used as a fallback. The row is then selected by vertical
+/// position plus horizontal content containment of the normalized edge (row bounds include the
+/// leading gutter so dragging from a row margin still resolves), preferring the deepest row
+/// whose content slot contains the normalized edge. Offset within one indent step stays at the
+/// target's own level, offset of at least one full step right requests nesting Into, and offset
+/// of at least one full step left outdents to the nearest valid ancestor. Vertical position
+/// above or below the selected row's own midpoint chooses Before or After. Invalid placements,
+/// self/descendant targets and no-op moves resolve to null so callers can clear the indication
+/// instead of performing a surprising move.
 /// </summary>
 public static class BlockDropResolver
 {
     private const double VerticalGapTolerance = 12d;
     private const double Epsilon = 0.5d;
 
+    /// <param name="dragStartX">
+    /// Pointer X where the drag began, in the same coordinate space as <paramref name="pointerX"/>
+    /// and the row bounds. Combined with the source row's realized content left to remove the
+    /// grab offset so a vertical drag from the gutter handle or touch center keeps the dragged
+    /// content edge at its original indentation.
+    /// </param>
     public static BlockDropResolution? Resolve(
         IReadOnlyList<BlockDropRow> rows,
         NodePath sourcePath,
         double pointerX,
         double pointerY,
-        double indentStep)
+        double indentStep,
+        double dragStartX)
     {
         ArgumentNullException.ThrowIfNull(rows);
         if (sourcePath.IsRoot ||
@@ -95,7 +106,14 @@ public static class BlockDropResolver
             return null;
         }
 
-        if (!TryFindTargetRow(rows, pointerX, pointerY, out var target))
+        var normalizedX = pointerX;
+        if (double.IsFinite(dragStartX) && FindRow(rows, sourcePath) is { } sourceRow)
+        {
+            var startOffset = dragStartX - sourceRow.ContentLeft;
+            normalizedX = pointerX - startOffset;
+        }
+
+        if (!TryFindTargetRow(rows, normalizedX, pointerX, pointerY, out var target))
         {
             return null;
         }
@@ -105,16 +123,15 @@ public static class BlockDropResolver
             return null;
         }
 
-        var offset = pointerX - target.ContentLeft;
-        var halfStep = indentStep / 2d;
-        if (offset >= halfStep)
+        var offset = normalizedX - target.ContentLeft;
+        if (offset >= indentStep)
         {
             return ResolveInto(rows, sourcePath, target, indentStep);
         }
 
-        if (offset <= -halfStep)
+        if (offset <= -indentStep)
         {
-            var requestedDepth = ResolveOutdentDepth(rows, target, pointerX, offset, indentStep);
+            var requestedDepth = ResolveOutdentDepth(rows, target, normalizedX, offset, indentStep);
             return ResolveOutdent(rows, sourcePath, target, requestedDepth, pointerY);
         }
 
@@ -124,7 +141,7 @@ public static class BlockDropResolver
     private static int ResolveOutdentDepth(
         IReadOnlyList<BlockDropRow> rows,
         BlockDropRow target,
-        double pointerX,
+        double normalizedX,
         double offset,
         double indentStep)
     {
@@ -136,7 +153,7 @@ public static class BlockDropResolver
         // Real layouts add block padding and marker columns on top of the nominal indent
         // token, so snap to the realized ancestor content left when one is available. This
         // keeps deeply nested lists and paragraphs intuitive while the token still decides
-        // whether the pointer crossed into outdent territory.
+        // whether the normalized edge crossed into outdent territory.
         var bestDepth = -1;
         var bestDistance = double.PositiveInfinity;
         for (var depth = 0; depth < target.Depth; depth++)
@@ -147,7 +164,7 @@ public static class BlockDropResolver
                 continue;
             }
 
-            var distance = Math.Abs(pointerX - ancestor.Value.ContentLeft);
+            var distance = Math.Abs(normalizedX - ancestor.Value.ContentLeft);
             if (distance < bestDistance - Epsilon ||
                 (Math.Abs(distance - bestDistance) <= Epsilon && depth > bestDepth))
             {
@@ -161,7 +178,23 @@ public static class BlockDropResolver
 
     private static bool TryFindTargetRow(
         IReadOnlyList<BlockDropRow> rows,
+        double normalizedX,
         double pointerX,
+        double pointerY,
+        out BlockDropRow target)
+    {
+        if (TryFindTargetRowCore(rows, normalizedX, pointerY, out target))
+        {
+            return true;
+        }
+
+        return Math.Abs(pointerX - normalizedX) > Epsilon &&
+            TryFindTargetRowCore(rows, pointerX, pointerY, out target);
+    }
+
+    private static bool TryFindTargetRowCore(
+        IReadOnlyList<BlockDropRow> rows,
+        double candidateX,
         double pointerY,
         out BlockDropRow target)
     {
@@ -169,6 +202,7 @@ public static class BlockDropResolver
         var found = false;
         var bestContaining = false;
         var bestVerticalDistance = double.PositiveInfinity;
+        var bestContentContains = false;
         var bestDepth = -1;
         var bestContentDistance = double.PositiveInfinity;
         var bestArea = double.PositiveInfinity;
@@ -176,8 +210,8 @@ public static class BlockDropResolver
         foreach (var row in rows)
         {
             if (!row.IsHandleEligible ||
-                pointerX < row.RowLeft - Epsilon ||
-                pointerX > row.RowRight + Epsilon)
+                candidateX < row.RowLeft - Epsilon ||
+                candidateX > row.RowRight + Epsilon)
             {
                 continue;
             }
@@ -202,10 +236,13 @@ public static class BlockDropResolver
                 continue;
             }
 
-            var contentDistance = pointerX < row.ContentLeft
-                ? row.ContentLeft - pointerX
-                : pointerX > row.ContentLeft + row.ContentWidth
-                    ? pointerX - (row.ContentLeft + row.ContentWidth)
+            var contentContains =
+                candidateX >= row.ContentLeft - Epsilon &&
+                candidateX <= row.ContentLeft + row.ContentWidth + Epsilon;
+            var contentDistance = candidateX < row.ContentLeft
+                ? row.ContentLeft - candidateX
+                : candidateX > row.ContentLeft + row.ContentWidth
+                    ? candidateX - (row.ContentLeft + row.ContentWidth)
                     : 0d;
             var area = Math.Max(0d, row.ContentWidth) * Math.Max(0d, row.Bottom - row.Top);
 
@@ -214,11 +251,13 @@ public static class BlockDropResolver
                 (containing == bestContaining &&
                     (verticalDistance < bestVerticalDistance - Epsilon ||
                      (Math.Abs(verticalDistance - bestVerticalDistance) <= Epsilon &&
-                      (row.Depth > bestDepth ||
-                       (row.Depth == bestDepth &&
-                        (contentDistance < bestContentDistance - Epsilon ||
-                         (Math.Abs(contentDistance - bestContentDistance) <= Epsilon &&
-                          area < bestArea)))))));
+                      ((contentContains && !bestContentContains) ||
+                       (contentContains == bestContentContains &&
+                        (row.Depth > bestDepth ||
+                         (row.Depth == bestDepth &&
+                          (contentDistance < bestContentDistance - Epsilon ||
+                           (Math.Abs(contentDistance - bestContentDistance) <= Epsilon &&
+                            area < bestArea)))))))));
             if (!better)
             {
                 continue;
@@ -227,6 +266,7 @@ public static class BlockDropResolver
             found = true;
             bestContaining = containing;
             bestVerticalDistance = verticalDistance;
+            bestContentContains = contentContains;
             bestDepth = row.Depth;
             bestContentDistance = contentDistance;
             bestArea = area;
