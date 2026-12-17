@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
@@ -19,9 +21,104 @@ public partial class SelectionToolbarView : UserControl
     public static readonly StyledProperty<SelectionToolbarViewModel?> ToolbarProperty =
         AvaloniaProperty.Register<SelectionToolbarView, SelectionToolbarViewModel?>(nameof(Toolbar));
 
+    private TopLevel? _hookedTopLevel;
+    private bool _dismissedByOutsidePointer;
+
     public SelectionToolbarView()
     {
         InitializeComponent();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        HookTopLevel();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        UnhookTopLevel();
+        _dismissedByOutsidePointer = false;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void HookTopLevel()
+    {
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (ReferenceEquals(_hookedTopLevel, topLevel))
+        {
+            return;
+        }
+
+        UnhookTopLevel();
+        _hookedTopLevel = topLevel;
+        _hookedTopLevel?.AddHandler(
+            PointerPressedEvent,
+            OnTopLevelPointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+    }
+
+    private void UnhookTopLevel()
+    {
+        if (_hookedTopLevel is null)
+        {
+            return;
+        }
+
+        _hookedTopLevel.RemoveHandler(PointerPressedEvent, OnTopLevelPointerPressed);
+        _hookedTopLevel = null;
+    }
+
+    private void OnTopLevelPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Pointer.Type == PointerType.Touch || _dismissedByOutsidePointer)
+        {
+            return;
+        }
+
+        if (!BlockTypePopover.IsOpen && !ColorPopover.IsOpen && !LinkPopover.IsOpen)
+        {
+            return;
+        }
+
+        if (!IsInsideOpenPopover(e.Source as Visual))
+        {
+            _dismissedByOutsidePointer = true;
+        }
+    }
+
+    private bool IsInsideOpenPopover(Visual? source)
+    {
+        if (source is null)
+        {
+            return false;
+        }
+
+        foreach (var popup in new[] { BlockTypePopover, ColorPopover, LinkPopover })
+        {
+            if (popup.IsOpen &&
+                popup.Child is Visual child &&
+                IsVisualWithin(source, child))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsVisualWithin(Visual source, Visual ancestor)
+    {
+        for (Visual? current = source; current is not null; current = current.GetVisualParent())
+        {
+            if (ReferenceEquals(current, ancestor))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public SelectionToolbarViewModel? Toolbar
@@ -69,6 +166,7 @@ public partial class SelectionToolbarView : UserControl
 
     private void OnPopoverOpened(object? sender, EventArgs e)
     {
+        _dismissedByOutsidePointer = false;
         RestoreEditorFocus();
     }
 
@@ -79,12 +177,16 @@ public partial class SelectionToolbarView : UserControl
             return;
         }
 
+        _dismissedByOutsidePointer = false;
         if (!LinkUrlTextBox.Focus())
         {
             Dispatcher.UIThread.Post(
                 () =>
                 {
-                    if (LinkPopover.IsOpen && LinkUrlTextBox is not null && !LinkUrlTextBox.IsFocused)
+                    if (LinkPopover.IsOpen &&
+                        !_dismissedByOutsidePointer &&
+                        LinkUrlTextBox is not null &&
+                        !LinkUrlTextBox.IsFocused)
                     {
                         LinkUrlTextBox.Focus();
                     }
@@ -95,7 +197,12 @@ public partial class SelectionToolbarView : UserControl
 
     private void OnPopoverClosed(object? sender, EventArgs e)
     {
-        RestoreEditorFocus();
+        var dismissedByOutsidePointer = _dismissedByOutsidePointer;
+        _dismissedByOutsidePointer = false;
+        if (!dismissedByOutsidePointer)
+        {
+            RestoreEditorFocus();
+        }
     }
 
     private void RestoreEditorFocus()
