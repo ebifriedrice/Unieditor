@@ -38,7 +38,8 @@ public static class BlockCommands
 
         var isHeading = level.HasValue;
         var selection = state.Selection;
-        if (selection is null)
+        if (selection is null ||
+            !ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
         {
             return false;
         }
@@ -107,7 +108,8 @@ public static class BlockCommands
         if (path.IsRoot ||
             !state.Document.TryGetNode(path, out var node) ||
             node is null ||
-            node.Delta is null)
+            node.Delta is null ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, path))
         {
             return false;
         }
@@ -129,6 +131,98 @@ public static class BlockCommands
         transaction.SetNode(path, node.WithType(type).WithAttributes(attributes));
         transaction.HistoryKind = HistoryKind.Structural;
         return state.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Sets or clears the page root's explicit <c>contenteditable</c> attribute. Setting it
+    /// false makes the whole page non-editable unless a descendant explicitly opts back in;
+    /// setting it true removes the root attribute so the default editable state applies. The
+    /// root id, children and unrelated attributes are preserved, selection and pending marks
+    /// are kept, and the change records one structural undo step. Returns false when the page
+    /// is already effectively in the requested state.
+    /// </summary>
+    public static bool SetPageContentEditable(EditorState state, bool contentEditable)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var root = state.Document.Root;
+        var current = ContentEditablePolicy.IsPageContentEditable(state.Document, editorEditable: true);
+        if (current == contentEditable)
+        {
+            return false;
+        }
+
+        var attributes = contentEditable
+            ? root.Attributes.Remove(AttributeKeys.ContentEditable)
+            : root.Attributes.Set(AttributeKeys.ContentEditable, JsonValue.Create(false));
+        var transaction = state.CreateTransaction();
+        transaction.SetNode(NodePath.Root, root.WithAttributes(attributes));
+        transaction.SetPendingMarks(state.PendingMarks);
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Sets the block at <paramref name="path"/> to editable or non-editable using the
+    /// nearest-explicit-attribute model. Making a block non-editable writes an explicit
+    /// <c>contenteditable=false</c>. Making it editable removes its explicit false marker when
+    /// the parent is editable, or writes an explicit <c>contenteditable=true</c> override when
+    /// the parent is non-editable. Node ids, delta, children, unrelated attributes, selection
+    /// and pending marks are preserved and the change records one structural undo step.
+    /// Returns false for the root, missing paths or when the effective state is already the
+    /// requested one.
+    /// </summary>
+    public static bool SetBlockContentEditable(EditorState state, NodePath path, bool contentEditable)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (path.IsRoot ||
+            !state.Document.TryGetNode(path, out var node) ||
+            node is null)
+        {
+            return false;
+        }
+
+        var current = ContentEditablePolicy.IsContentEditable(state.Document, path, editorEditable: true);
+        if (current == contentEditable)
+        {
+            return false;
+        }
+
+        Attributes attributes;
+        if (!contentEditable)
+        {
+            attributes = node.Attributes.Set(AttributeKeys.ContentEditable, JsonValue.Create(false));
+        }
+        else if (ContentEditablePolicy.IsParentContentEditable(state.Document, path, editorEditable: true))
+        {
+            attributes = node.Attributes.Remove(AttributeKeys.ContentEditable);
+        }
+        else
+        {
+            attributes = node.Attributes.Set(AttributeKeys.ContentEditable, JsonValue.Create(true));
+        }
+
+        var transaction = state.CreateTransaction();
+        transaction.SetNode(path, node.WithAttributes(attributes));
+        transaction.SetPendingMarks(state.PendingMarks);
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Flips the effective editability of the block at <paramref name="path"/> through
+    /// <see cref="SetBlockContentEditable"/>. Returns false for the root or a missing path.
+    /// </summary>
+    public static bool ToggleBlockContentEditable(EditorState state, NodePath path)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (path.IsRoot ||
+            !state.Document.TryGetNode(path, out _))
+        {
+            return false;
+        }
+
+        var current = ContentEditablePolicy.IsContentEditable(state.Document, path, editorEditable: true);
+        return SetBlockContentEditable(state, path, !current);
     }
 
     /// <summary>
@@ -157,7 +251,8 @@ public static class BlockCommands
     public static bool ToggleTodo(EditorState state, NodePath path)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!CanToggleTodo(state, path))
+        if (!CanToggleTodo(state, path) ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, path))
         {
             return false;
         }
@@ -312,7 +407,9 @@ public static class BlockCommands
 
         if (anchorPath.IsRoot ||
             !state.Document.TryGetNode(anchorPath, out var anchor) ||
-            anchor is null)
+            anchor is null ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, anchorPath) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, anchorPath))
         {
             return null;
         }
@@ -354,7 +451,9 @@ public static class BlockCommands
 
         if (anchorPath.IsRoot ||
             !state.Document.TryGetNode(anchorPath, out var anchor) ||
-            anchor is null)
+            anchor is null ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, anchorPath) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, anchorPath))
         {
             return null;
         }
@@ -395,7 +494,9 @@ public static class BlockCommands
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
         if (anchorPath.IsRoot ||
             !state.Document.TryGetNode(anchorPath, out var anchor) ||
-            anchor is null)
+            anchor is null ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, anchorPath) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, anchorPath))
         {
             return null;
         }
@@ -458,7 +559,8 @@ public static class BlockCommands
         }
 
         var selection = state.Selection;
-        if (selection is null)
+        if (selection is null ||
+            !ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
         {
             return null;
         }
@@ -466,7 +568,8 @@ public static class BlockCommands
         var caretPath = selection.Start.Path;
         if (caretPath.IsRoot ||
             !state.Document.TryGetNode(caretPath, out var current) ||
-            current is null)
+            current is null ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, caretPath))
         {
             return null;
         }
@@ -534,7 +637,9 @@ public static class BlockCommands
             var anchorPathValue = anchorPath.Value;
             if (anchorPathValue.IsRoot ||
                 !state.Document.TryGetNode(anchorPathValue, out var anchor) ||
-                anchor is null)
+                anchor is null ||
+                !ContentEditablePolicy.IsContentEditable(state.Document, anchorPathValue) ||
+                !ContentEditablePolicy.IsParentContentEditable(state.Document, anchorPathValue))
             {
                 return null;
             }
@@ -547,7 +652,8 @@ public static class BlockCommands
         else
         {
             var selection = state.Selection;
-            if (selection is null)
+            if (selection is null ||
+                !ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
             {
                 return null;
             }
@@ -555,7 +661,8 @@ public static class BlockCommands
             var caretPath = selection.Start.Path;
             if (caretPath.IsRoot ||
                 !state.Document.TryGetNode(caretPath, out var current) ||
-                current is null)
+                current is null ||
+                !ContentEditablePolicy.IsParentContentEditable(state.Document, caretPath))
             {
                 return null;
             }
@@ -606,7 +713,11 @@ public static class BlockCommands
         if (!state.Document.TryGetNode(sourcePath, out var source) ||
             source is null ||
             !state.Document.TryGetNode(targetPath, out var target) ||
-            target is null)
+            target is null ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, sourcePath) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, sourcePath) ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, targetPath) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, targetPath))
         {
             return false;
         }
@@ -665,7 +776,9 @@ public static class BlockCommands
         ArgumentNullException.ThrowIfNull(state);
         if (path.IsRoot ||
             !state.Document.TryGetNode(path, out var source) ||
-            source is null)
+            source is null ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, path) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, path))
         {
             return false;
         }
@@ -695,7 +808,9 @@ public static class BlockCommands
         ArgumentNullException.ThrowIfNull(state);
         if (path.IsRoot ||
             !state.Document.TryGetNode(path, out var node) ||
-            node is null)
+            node is null ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, path) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, path))
         {
             return false;
         }
@@ -777,7 +892,8 @@ public static class BlockCommands
         ArgumentNullException.ThrowIfNull(attributes);
         if (path.IsRoot ||
             !state.Document.TryGetNode(path, out var node) ||
-            node is null)
+            node is null ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, path))
         {
             return false;
         }
@@ -814,7 +930,8 @@ public static class BlockCommands
         ArgumentNullException.ThrowIfNull(widths);
         if (!TryGetColumnList(state, columnListPath, out var columnList) ||
             columnList.Children.Count != widths.Count ||
-            !ColumnLayout.TryNormalizeWidths(widths, out var normalized))
+            !ColumnLayout.TryNormalizeWidths(widths, out var normalized) ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, columnListPath))
         {
             return false;
         }
@@ -855,7 +972,8 @@ public static class BlockCommands
     public static bool ResetColumnWidths(EditorState state, NodePath columnListPath)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!TryGetColumnList(state, columnListPath, out var columnList))
+        if (!TryGetColumnList(state, columnListPath, out var columnList) ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, columnListPath))
         {
             return false;
         }
@@ -1308,6 +1426,21 @@ public static class BlockCommands
             return false;
         }
 
+        var previousPath = run.ParentPath.Append(run.FirstIndex - 1);
+        if (!ContentEditablePolicy.IsContentEditable(state.Document, run.ParentPath) ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, previousPath))
+        {
+            return false;
+        }
+
+        foreach (var slice in run.Slices)
+        {
+            if (!ContentEditablePolicy.IsSubtreeContentEditable(state.Document, slice.Path))
+            {
+                return false;
+            }
+        }
+
         var previous = parent.Children[run.FirstIndex - 1];
         return state.BlockRegistry.Get(previous.Type).IsTextBlock;
     }
@@ -1333,6 +1466,20 @@ public static class BlockCommands
         if (run.FirstIndex + run.Slices.Count > parent.Children.Count)
         {
             return false;
+        }
+
+        if (!ContentEditablePolicy.IsContentEditable(state.Document, run.ParentPath) ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, grandparent.Value))
+        {
+            return false;
+        }
+
+        foreach (var slice in run.Slices)
+        {
+            if (!ContentEditablePolicy.IsSubtreeContentEditable(state.Document, slice.Path))
+            {
+                return false;
+            }
         }
 
         if (string.Equals(parent.Type, BlockTypes.Column, StringComparison.Ordinal))
