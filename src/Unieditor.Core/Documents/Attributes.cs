@@ -3,12 +3,12 @@ using System.Collections;
 namespace Unieditor.Core.Documents;
 
 /// <summary>
-/// An immutable map of attribute names to typed XML values. Values are immutable so shared
+/// An immutable map of attribute names to typed values. Values are immutable so shared
 /// entries are safe across document snapshots. Null entries are allowed in the map because
 /// delta retain patches use them to express attribute removal; node attributes and text
 /// insert attributes strip null entries at their boundaries.
 /// </summary>
-public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePair<string, XmlValue?>>
+public sealed record Attributes : IEnumerable<KeyValuePair<string, XmlValue?>>
 {
     private readonly Dictionary<string, XmlValue?> _values;
 
@@ -248,8 +248,6 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
         return true;
     }
 
-    public override bool Equals(object? obj) => Equals(obj as Attributes);
-
     public override int GetHashCode()
     {
         var keys = new List<string>(_values.Keys);
@@ -265,13 +263,6 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
 
         return hash.ToHashCode();
     }
-
-    public static bool operator ==(Attributes? left, Attributes? right)
-    {
-        return ReferenceEquals(left, right) || (left is not null && left.Equals(right));
-    }
-
-    public static bool operator !=(Attributes? left, Attributes? right) => !(left == right);
 
     public static bool ValueEquals(XmlValue? left, XmlValue? right) => XmlValue.AreEqual(left, right);
 
