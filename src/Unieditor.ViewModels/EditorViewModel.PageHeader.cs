@@ -17,6 +17,9 @@ public partial class EditorViewModel
     [NotifyPropertyChangedFor(nameof(HasPageCover))]
     private string _pageCover = string.Empty;
 
+    [ObservableProperty]
+    private bool _isFullWidth;
+
     /// <summary>
     /// Whether the page root carries a non-empty icon attribute.
     /// </summary>
@@ -57,6 +60,49 @@ public partial class EditorViewModel
         return SetPageHeaderAttribute(AttributeKeys.PageCover, cover, HistoryKind.Structural);
     }
 
+    /// <summary>
+    /// Enables or disables full-width page presentation through the page root's
+    /// <c>full_width</c> attribute. Enabling stores <c>true</c>; disabling removes the key.
+    /// Each change is one structural history step that preserves selection, caret and block
+    /// identity. Returns false when the editor or page is non-editable, or when the effective
+    /// state is unchanged.
+    /// </summary>
+    public bool SetFullWidth(bool fullWidth)
+    {
+        if (!IsEditable || !IsPageContentEditable)
+        {
+            return false;
+        }
+
+        if (IsFullWidth == fullWidth)
+        {
+            return false;
+        }
+
+        var root = State.Document.Root;
+        var updatedAttributes = fullWidth
+            ? root.Attributes.Set(AttributeKeys.FullWidth, XmlValue.From(true))
+            : root.Attributes.Remove(AttributeKeys.FullWidth);
+        if (updatedAttributes.Equals(root.Attributes))
+        {
+            return false;
+        }
+
+        var transaction = State.CreateTransaction();
+        transaction.SetNode(NodePath.Root, root.WithAttributes(updatedAttributes));
+        transaction.HistoryKind = HistoryKind.Structural;
+        return State.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Flips the page root's full-width presentation attribute as one structural undo step.
+    /// Returns false when the editor or page is non-editable or the change was rejected.
+    /// </summary>
+    public bool ToggleFullWidth()
+    {
+        return SetFullWidth(!IsFullWidth);
+    }
+
     private bool SetPageHeaderAttribute(string key, string? value, HistoryKind historyKind)
     {
         if (!IsEditable || !IsPageContentEditable)
@@ -85,5 +131,6 @@ public partial class EditorViewModel
         PageTitle = attributes.GetString(AttributeKeys.PageTitle, string.Empty) ?? string.Empty;
         PageIcon = attributes.GetString(AttributeKeys.PageIcon, string.Empty) ?? string.Empty;
         PageCover = attributes.GetString(AttributeKeys.PageCover, string.Empty) ?? string.Empty;
+        IsFullWidth = attributes.GetBool(AttributeKeys.FullWidth, false);
     }
 }
