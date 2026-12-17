@@ -10,16 +10,15 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
-using Unieditor.Core.Documents;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Blocks;
 
 namespace Unieditor.Avalonia.Views;
 
 /// <summary>
-/// Hosts a Notion-like editable table: an intrinsically sized horizontal grid of
-/// <see cref="TableCellView"/> views that scrolls horizontally when columns outgrow the
-/// content column, framed by hairline borders and overlaid with hover/selection handles,
+/// Hosts a Notion-like editable table: a horizontal grid of <see cref="TableCellView"/> views
+/// that fills the available block width by default and scrolls horizontally when columns
+/// outgrow that width, framed by hairline borders and overlaid with hover/selection handles,
 /// row/column outline feedback, drag-reorder indicators and a mobile action pill. Desktop
 /// mouse hover reveals a grip on the hovered column's top edge or row's left edge; clicking a
 /// grip selects the row/column and opens the searchable <see cref="TableActionMenuView"/>
@@ -232,7 +231,6 @@ public partial class TableBlockView : UserControl
         UpdateViewModelSubscription();
         EnsurePanelWired();
         UpdateControlState();
-        UpdateFrameWidth();
         UpdateViewportWidth();
         UpdateResponsiveMode();
         UpdateActiveCellHighlight();
@@ -285,7 +283,6 @@ public partial class TableBlockView : UserControl
         UpdateViewModelSubscription();
         EnsurePanelWired();
         UpdateControlState();
-        UpdateFrameWidth();
         UpdateViewportWidth();
         UpdateResponsiveMode();
         UpdateActiveCellHighlight();
@@ -300,7 +297,6 @@ public partial class TableBlockView : UserControl
         }
 
         EnsurePanelWired();
-        UpdateFrameWidth();
         UpdateViewportWidth();
         UpdateResponsiveMode();
         UpdateActiveCellHighlight();
@@ -484,7 +480,6 @@ public partial class TableBlockView : UserControl
             }
 
             UpdatePanelProperties();
-            UpdateFrameWidth();
             UpdateControlState();
             UpdateHandleOverlay();
             return;
@@ -493,7 +488,6 @@ public partial class TableBlockView : UserControl
         if (e.PropertyName is nameof(TableBlockViewModel.ColumnWidths))
         {
             UpdatePanelProperties();
-            UpdateFrameWidth();
             UpdateHandleOverlay();
             return;
         }
@@ -651,7 +645,6 @@ public partial class TableBlockView : UserControl
             return;
         }
 
-        UpdateFrameWidth();
         UpdateHandleOverlay();
     }
 
@@ -663,49 +656,7 @@ public partial class TableBlockView : UserControl
             return;
         }
 
-        UpdateFrameWidth();
         UpdateHandleOverlay();
-    }
-
-    private void UpdateFrameWidth()
-    {
-        if (!_isAttached || _viewModel is null)
-        {
-            return;
-        }
-
-        var columns = _viewModel.Columns;
-        var widths = _panel?.EffectiveWidths ?? _viewModel.ColumnWidths;
-        var gap = _panel?.Gap ?? 1d;
-        if (!double.IsFinite(gap) || gap < 0d)
-        {
-            gap = 0d;
-        }
-
-        double total = 0d;
-        var count = Math.Min(columns, widths.Count);
-        for (var i = 0; i < count; i++)
-        {
-            total += widths[i];
-        }
-
-        if (count > 0)
-        {
-            total += gap * (count - 1);
-        }
-
-        var border = PART_Frame.BorderThickness.Left + PART_Frame.BorderThickness.Right;
-        var available = Bounds.Width - PART_Frame.Margin.Left - PART_Frame.Margin.Right;
-        if (!double.IsFinite(available) || available <= 0d)
-        {
-            return;
-        }
-
-        var desired = Math.Clamp(total + border, 0d, available);
-        if (double.IsNaN(PART_Frame.Width) || Math.Abs(PART_Frame.Width - desired) > 0.25d)
-        {
-            PART_Frame.Width = desired;
-        }
     }
 
     private bool TryComputeGeometry()
@@ -864,7 +815,6 @@ public partial class TableBlockView : UserControl
 
         _mobile = mobile;
         Classes.Set("table-mobile", mobile);
-        UpdateFrameWidth();
         UpdateHandleOverlay();
     }
 
@@ -1912,7 +1862,12 @@ public partial class TableBlockView : UserControl
         }
 
         var border = PART_Frame.BorderThickness.Left + PART_Frame.BorderThickness.Right;
-        var available = Bounds.Width - PART_Frame.Margin.Left - PART_Frame.Margin.Right - border;
+        var available = PART_Scroll.Bounds.Width;
+        if (!double.IsFinite(available) || available <= 0d)
+        {
+            available = Bounds.Width - PART_Frame.Margin.Left - PART_Frame.Margin.Right - border;
+        }
+
         if (!double.IsFinite(available) || available <= 0d)
         {
             return;
@@ -1925,7 +1880,6 @@ public partial class TableBlockView : UserControl
         }
 
         editor.FitTableColumnsToWidth(table.Path, available, gap);
-        UpdateFrameWidth();
         UpdateHandleOverlay();
         RestoreEditorFocus();
     }
