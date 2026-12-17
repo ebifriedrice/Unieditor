@@ -1703,6 +1703,33 @@ public sealed class TableBlockViewTests
     }
 
     [AvaloniaFact]
+    public void LongCellTextWrapsAndGrowsItsRowHeight()
+    {
+        var tableNode = BuildTable(
+            2,
+            2,
+            ["short", "B", "This is a long cell text that wraps across several lines and must grow its row height instead of clipping.", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, width: 900, height: 800);
+        try
+        {
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            var shortCell = CellView(tableView, 0, 0);
+            var wrappingCell = CellView(tableView, 1, 0);
+            var wrappingLine = CellLine(surface, table, 1, 0);
+            var wrappingRow = Assert.IsType<Rect>(panel.GetRowBounds(1));
+            Assert.True(wrappingRow.Height > 70d, $"Expected wrapped row > 70 DIP, got {wrappingRow.Height}.");
+            Assert.Equal(wrappingRow.Height, wrappingCell.Bounds.Height, precision: 1);
+            Assert.True(wrappingCell.Bounds.Height > shortCell.Bounds.Height);
+            Assert.True(wrappingLine.Bounds.Height > 60d);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void LegacyTableRendersFallbackTextWithoutCrashing()
     {
         var legacy = new Node(
