@@ -49,6 +49,10 @@ public partial class TableActionSheetView : UserControl
 
     public int TargetIndex { get; private set; }
 
+    /// <summary>Resolved cell when <see cref="Target"/> is <see cref="TableActionTarget.Cell"/>.</summary>
+    public TableCellBlockViewModel? TargetCell =>
+        TableActionCatalog.GetCellTarget(Table, Target, TargetIndex);
+
     /// <summary>Full-window dimmed backdrop behind the sheet.</summary>
     public Border Backdrop => PART_Backdrop;
 
@@ -94,6 +98,18 @@ public partial class TableActionSheetView : UserControl
         RebuildRows();
     }
 
+    /// <summary>Binds the sheet to a single table cell target and rebuilds rows.</summary>
+    public void Open(
+        EditorViewModel editor,
+        TableBlockViewModel table,
+        TableCellBlockViewModel cell)
+    {
+        ArgumentNullException.ThrowIfNull(editor);
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(cell);
+        Open(editor, table, TableActionTarget.Cell, TableActionCatalog.CellIndex(table, cell));
+    }
+
     /// <summary>Rebuilds rows for the current table state while keeping the sheet open.</summary>
     public void Refresh()
     {
@@ -135,7 +151,7 @@ public partial class TableActionSheetView : UserControl
 
             var enabled = TableActionCatalog.CanExecute(editor, table, Target, TargetIndex, entry);
             var control = entry.IsToggle
-                ? CreateToggleRow(entry, table, enabled)
+                ? CreateToggleRow(entry, editor, table, enabled)
                 : CreateActionRow(entry, enabled);
             PART_Rows.Children.Add(control);
             _rows.Add(new RowRecord
@@ -177,17 +193,17 @@ public partial class TableActionSheetView : UserControl
 
     private Control CreateToggleRow(
         TableActionEntry entry,
+        EditorViewModel editor,
         TableBlockViewModel table,
         bool enabled)
     {
-        var isColumn = Target == TableActionTarget.Column ||
-            (Target == TableActionTarget.Table &&
-                string.Equals(entry.Key, "header-column", StringComparison.Ordinal));
-        var isChecked = isColumn ? table.HeaderColumn : table.HeaderRow;
+        var isChecked = TableActionCatalog.GetToggleChecked(editor, table, Target, TargetIndex, entry);
+        var iconKey = TableActionCatalog.GetToggleIconKey(entry, isChecked);
+        var helpText = TableActionCatalog.GetToggleHelpText(Target, entry, isChecked);
         var toggle = new ToggleButton
         {
             Classes = { "table-sheet-row", "table-toggle-row" },
-            Content = CreateRowContent(entry, isToggle: true, isChecked: isChecked),
+            Content = CreateRowContent(entry, isToggle: true, isChecked: isChecked, iconKey: iconKey),
             Focusable = false,
             IsEnabled = enabled,
             IsChecked = isChecked,
@@ -201,12 +217,17 @@ public partial class TableActionSheetView : UserControl
         }
 
         AutomationProperties.SetName(toggle, entry.Label);
-        AutomationProperties.SetHelpText(toggle, $"Toggle header {(isColumn ? "column" : "row")}");
+        AutomationProperties.SetHelpText(toggle, helpText);
+        ToolTip.SetTip(toggle, helpText);
         toggle.IsCheckedChanged += OnHeaderToggleChanged;
         return toggle;
     }
 
-    private Control CreateRowContent(TableActionEntry entry, bool isToggle, bool isChecked)
+    private Control CreateRowContent(
+        TableActionEntry entry,
+        bool isToggle,
+        bool isChecked,
+        string? iconKey = null)
     {
         var grid = new Grid
         {
@@ -219,7 +240,7 @@ public partial class TableActionSheetView : UserControl
         var icon = new Icon
         {
             Classes = { "table-sheet-row-icon" },
-            IconKey = entry.IconKey,
+            IconKey = iconKey ?? entry.IconKey,
         };
         Grid.SetColumn(icon, 0);
         grid.Children.Add(icon);
@@ -307,10 +328,12 @@ public partial class TableActionSheetView : UserControl
             }
             else
             {
-                var isColumn = Target == TableActionTarget.Column ||
-                    (Target == TableActionTarget.Table &&
-                        string.Equals(entry.Key, "header-column", StringComparison.Ordinal));
-                toggle.IsChecked = isColumn ? table.HeaderColumn : table.HeaderRow;
+                toggle.IsChecked = TableActionCatalog.GetToggleChecked(
+                    editor,
+                    table,
+                    Target,
+                    TargetIndex,
+                    entry);
             }
         }
         finally
