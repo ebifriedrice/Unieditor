@@ -37,7 +37,7 @@ public partial class MobileSheetView : UserControl
 
     public Border Surface => PART_Surface;
 
-    public StackPanel RowsPanel => PART_Rows;
+    public FlexPanel RowsPanel => PART_Rows;
 
     public ScrollViewer RowsScrollViewer => PART_ScrollViewer;
 
@@ -172,12 +172,14 @@ public partial class MobileSheetView : UserControl
         return row;
     }
 
-    private static StackPanel CreateTrailing(MobileSheetItem item)
+    private static FlexPanel CreateTrailing(MobileSheetItem item)
     {
-        var trailing = new StackPanel
+        var trailing = new FlexPanel
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = TrailingGap,
+            Direction = FlexDirection.Row,
+            Wrap = FlexWrap.NoWrap,
+            AlignItems = FlexAlignItems.Center,
+            ColumnSpacing = TrailingGap,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Right,
         };

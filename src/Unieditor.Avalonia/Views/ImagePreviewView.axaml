@@ -12,20 +12,20 @@
     <Border x:Name="PART_Loading"
             Classes="file-preview-loading"
             IsVisible="False">
-      <StackPanel Classes="file-loading-layout">
+      <FlexPanel Classes="file-loading-layout">
         <ProgressBar Classes="file-loading-progress" IsIndeterminate="True" />
         <TextBlock Classes="file-loading-text" Text="Loading preview…" />
-      </StackPanel>
+      </FlexPanel>
     </Border>
     <Border x:Name="PART_Error"
             Classes="file-preview-error"
             IsVisible="False">
-      <StackPanel Classes="file-error-layout">
+      <FlexPanel Classes="file-error-layout">
         <controls:Icon Classes="file-error-icon" IconKey="image" />
         <TextBlock x:Name="PART_ErrorText"
                    Classes="file-error-text"
                    Text="Couldn't load this image." />
-      </StackPanel>
+      </FlexPanel>
     </Border>
   </Grid>
 </UserControl>

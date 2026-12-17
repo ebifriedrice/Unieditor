@@ -76,7 +76,7 @@ public sealed class BlockActionsMenuTests
             Assert.True(menuRect.Bottom <= view.Bounds.Height - 8d + 0.5d);
 
             Assert.Equal(["Text"], BlockOverlayTestSupport.SectionHeaders(view));
-            Assert.Equal(1d, menuView.RowsPanel.Spacing);
+            Assert.Equal(1d, menuView.RowsPanel.RowSpacing);
             var rows = BlockOverlayTestSupport.MenuRows(view);
             Assert.Equal(
                 [

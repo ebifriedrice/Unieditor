@@ -7,11 +7,10 @@
              x:DataType="vm:EditorViewModel"
              x:Name="Root"
              Classes="page-header-view">
-  <Grid x:Name="HeaderRoot" Classes="page-header">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-    </Grid.RowDefinitions>
+  <!-- Two composition rows own the cover and title. The icon shares the cover row and is
+       bottom-aligned there, so its center sits on the cover bottom edge without a negative
+       margin; the cover reserves the overlap band through its bottom margin token. -->
+  <Grid x:Name="HeaderRoot" Classes="page-header" RowDefinitions="Auto,Auto" UseLayoutRounding="False">
     <Border Grid.Row="0"
             x:Name="Cover"
             Classes="page-cover"
@@ -20,33 +19,40 @@
             ToolTip.Tip="Change cover"
             PointerPressed="OnCoverPointerPressed"
             PointerReleased="OnCoverPointerReleased" />
+    <Button Grid.Row="0"
+            x:Name="IconButton"
+            Classes="page-icon-button"
+            IsVisible="{Binding HasPageIcon}"
+            HorizontalAlignment="Left"
+            AutomationProperties.Name="Change page icon"
+            ToolTip.Tip="Change page icon"
+            Click="OnIconButtonClick">
+      <Button.Flyout>
+        <Flyout Placement="BottomEdgeAlignedLeft"
+                FlyoutPresenterClasses="emoji-picker-flyout"
+                Opened="OnEmojiFlyoutOpened">
+          <views:EmojiPickerView EmojiSelected="OnEmojiSelected" />
+        </Flyout>
+      </Button.Flyout>
+      <TextBlock Classes="page-icon" Text="{Binding PageIcon}" />
+    </Button>
     <Border Grid.Row="1" Classes="page-header-body">
-      <StackPanel Classes="page-header-content">
-        <Button x:Name="IconButton"
-                Classes="page-icon-button"
-                IsVisible="{Binding HasPageIcon}"
-                AutomationProperties.Name="Change page icon"
-                ToolTip.Tip="Change page icon"
-                Click="OnIconButtonClick">
-          <Button.Flyout>
-            <Flyout Placement="BottomEdgeAlignedLeft"
-                    FlyoutPresenterClasses="emoji-picker-flyout"
-                    Opened="OnEmojiFlyoutOpened">
-              <views:EmojiPickerView EmojiSelected="OnEmojiSelected" />
-            </Flyout>
-          </Button.Flyout>
-          <TextBlock Classes="page-icon" Text="{Binding PageIcon}" />
-        </Button>
-        <TextBox x:Name="TitleBox"
-                 Classes="page-title"
-                 PlaceholderText="Untitled"
-                 AcceptsReturn="False"
-                 AutomationProperties.Name="Page title"
-                 TextChanged="OnTitleTextChanged"
-                 KeyDown="OnTitleKeyDown" />
-      </StackPanel>
+      <TextBox x:Name="TitleBox"
+               Classes="page-title"
+               PlaceholderText="Untitled"
+               AcceptsReturn="False"
+               AutomationProperties.Name="Page title"
+               TextChanged="OnTitleTextChanged"
+               KeyDown="OnTitleKeyDown" />
     </Border>
-    <WrapPanel Grid.RowSpan="2" x:Name="Controls" Classes="page-controls">
+    <FlexPanel Grid.RowSpan="2"
+               x:Name="Controls"
+               Classes="page-controls"
+               Direction="Row"
+               Wrap="Wrap"
+               JustifyContent="FlexEnd"
+               AlignItems="FlexStart"
+               AlignContent="FlexStart">
       <Button x:Name="AddCoverButton"
               Classes="page-control add-cover-button"
               IsVisible="{Binding !HasPageCover}"
@@ -128,6 +134,6 @@
                      Text="Full width" />
         </views:PageControlContent>
       </Button>
-    </WrapPanel>
+    </FlexPanel>
   </Grid>
 </UserControl>

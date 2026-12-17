@@ -4,10 +4,12 @@
              xmlns:controls="using:Unieditor.Avalonia.Controls"
              x:Class="Unieditor.Avalonia.Views.QuoteBlockView"
              x:DataType="blocks:QuoteBlockViewModel"
-             Classes="block-view quote-block">
+             Classes="block-view quote-block"
+             Classes.has-children="{Binding HasChildren}">
   <Border Classes="quote-chrome">
-    <StackPanel Classes="block-layout">
-      <controls:RichTextLine Classes="block-line"
+    <Grid Classes="block-layout" RowDefinitions="Auto,Auto" UseLayoutRounding="False">
+      <controls:RichTextLine Grid.Row="0"
+                             Classes="block-line"
                              Content="{Binding Content}"
                              ShowPlaceholder="{Binding HasCaret}"
                              PlaceholderText="Quote"
@@ -17,9 +19,10 @@
                              CaretOffset="{Binding CaretOffset}"
                              CompositionStart="{Binding CompositionStart}"
                              CompositionLength="{Binding CompositionLength}" />
-      <controls:BlockListView Classes="block-children"
+      <controls:BlockListView Grid.Row="1"
+                              Classes="block-children"
                               Blocks="{Binding Children}"
                               IsVisible="{Binding HasChildren}" />
-    </StackPanel>
+    </Grid>
   </Border>
 </UserControl>

@@ -21,7 +21,7 @@
                     HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto"
                     Focusable="False">
-        <StackPanel x:Name="PART_Rows"
+        <FlexPanel x:Name="PART_Rows"
                     Classes="table-action-rows" />
       </ScrollViewer>
       <Border x:Name="PART_Footer"

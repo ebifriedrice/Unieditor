@@ -4,11 +4,13 @@
              xmlns:controls="using:Unieditor.Avalonia.Controls"
              x:Class="Unieditor.Avalonia.Views.DividerBlockView"
              x:DataType="blocks:DividerBlockViewModel"
-             Classes="block-view divider-block">
-  <StackPanel Classes="block-layout">
-    <Border Classes="divider-rule" />
-    <controls:BlockListView Classes="block-children"
+             Classes="block-view divider-block"
+             Classes.has-children="{Binding HasChildren}">
+  <Grid Classes="block-layout" RowDefinitions="Auto,Auto" UseLayoutRounding="False">
+    <Border Grid.Row="0" Classes="divider-rule" />
+    <controls:BlockListView Grid.Row="1"
+                            Classes="block-children"
                             Blocks="{Binding Children}"
                             IsVisible="{Binding HasChildren}" />
-  </StackPanel>
+  </Grid>
 </UserControl>

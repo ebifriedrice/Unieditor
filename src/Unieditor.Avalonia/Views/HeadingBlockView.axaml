@@ -5,9 +5,11 @@
              xmlns:views="using:Unieditor.Avalonia.Views"
              x:Class="Unieditor.Avalonia.Views.HeadingBlockView"
              x:DataType="blocks:HeadingBlockViewModel"
-             Classes="block-view heading-block">
-  <StackPanel Classes="block-layout">
-    <controls:RichTextLine Classes="block-line"
+             Classes="block-view heading-block"
+             Classes.has-children="{Binding HasChildren}">
+  <Grid Classes="block-layout" RowDefinitions="Auto,Auto" UseLayoutRounding="False">
+    <controls:RichTextLine Grid.Row="0"
+                           Classes="block-line"
                            Content="{Binding Content}"
                            ShowPlaceholder="{Binding HasCaret}"
                            PlaceholderText="{Binding Level, Converter={x:Static views:HeadingPlaceholderConverter.Instance}}"
@@ -17,8 +19,9 @@
                            CaretOffset="{Binding CaretOffset}"
                            CompositionStart="{Binding CompositionStart}"
                            CompositionLength="{Binding CompositionLength}" />
-    <controls:BlockListView Classes="block-children"
+    <controls:BlockListView Grid.Row="1"
+                            Classes="block-children"
                             Blocks="{Binding Children}"
                             IsVisible="{Binding HasChildren}" />
-  </StackPanel>
+  </Grid>
 </UserControl>

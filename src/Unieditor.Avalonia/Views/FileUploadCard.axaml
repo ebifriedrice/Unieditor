@@ -32,14 +32,14 @@
                              Classes="file-upload-icon"
                              IconKey="file" />
             </Border>
-            <StackPanel Grid.Column="1" Classes="file-upload-text">
+            <FlexPanel Grid.Column="1" Classes="file-upload-text">
               <TextBlock x:Name="PART_Title"
                          Classes="file-upload-title"
                          Text="Upload a file" />
               <TextBlock x:Name="PART_Subtitle"
                          Classes="file-upload-subtitle"
                          Text="Click to browse or drag and drop" />
-            </StackPanel>
+            </FlexPanel>
           </Grid>
         </Button>
         <Button x:Name="PART_BrowseButton"
@@ -60,7 +60,7 @@
         <Border Grid.Column="0" Classes="file-upload-icon-tile">
           <controls:Icon Classes="file-upload-icon" IconKey="upload" />
         </Border>
-        <StackPanel Grid.Column="1" Classes="file-upload-progress-layout">
+        <FlexPanel Grid.Column="1" Classes="file-upload-progress-layout">
           <Grid Classes="file-upload-progress-header">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
@@ -79,7 +79,7 @@
                        Minimum="0"
                        Maximum="1"
                        Value="{Binding UploadProgress}" />
-        </StackPanel>
+        </FlexPanel>
         <Button x:Name="PART_CancelButton"
                 Grid.Column="2"
                 Classes="file-upload-cancel-button"
@@ -98,16 +98,15 @@
         <Border Grid.Column="0" Classes="file-upload-error-icon-tile">
           <controls:Icon Classes="file-upload-error-icon" IconKey="file" />
         </Border>
-        <StackPanel Grid.Column="1" Classes="file-upload-text">
+        <FlexPanel Grid.Column="1" Classes="file-upload-text">
           <TextBlock x:Name="PART_ErrorMessage"
                      Classes="file-upload-error-title"
                      Text="{Binding UploadError}" />
           <TextBlock Classes="file-upload-subtitle"
                      Text="{Binding UploadFileName}" />
-        </StackPanel>
-        <StackPanel Grid.Column="2"
-                    Classes="file-upload-error-actions"
-                    Orientation="Horizontal">
+        </FlexPanel>
+        <FlexPanel Grid.Column="2"
+                    Classes="file-upload-error-actions">
           <Button x:Name="PART_RetryButton"
                   Classes="file-upload-retry-button"
                   Content="Retry"
@@ -120,7 +119,7 @@
                   Click="OnBrowseClicked"
                   IsEnabled="{Binding IsContentEditable}"
                   AutomationProperties.Name="Choose another file" />
-        </StackPanel>
+        </FlexPanel>
       </Grid>
     </Panel>
   </Border>

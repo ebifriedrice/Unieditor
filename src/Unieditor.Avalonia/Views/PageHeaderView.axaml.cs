@@ -202,6 +202,8 @@ public partial class PageHeaderView : UserControl
                 UpdateEditabilityState();
                 SyncTitleFromEditor();
                 break;
+            case nameof(EditorViewModel.PageIcon):
+            case nameof(EditorViewModel.HasPageIcon):
             case nameof(EditorViewModel.PageCover):
             case nameof(EditorViewModel.HasPageCover):
                 UpdateHeaderClasses();
@@ -312,21 +314,32 @@ public partial class PageHeaderView : UserControl
     {
         if (HeaderRoot is not null)
         {
-            var hasCover = ActiveEditor?.HasPageCover == true;
-            if (hasCover)
-            {
-                if (!HeaderRoot.Classes.Contains("has-cover"))
-                {
-                    HeaderRoot.Classes.Add("has-cover");
-                }
-            }
-            else
-            {
-                HeaderRoot.Classes.Remove("has-cover");
-            }
+            SetHeaderClass("has-cover", ActiveEditor?.HasPageCover == true);
+            SetHeaderClass("has-icon", ActiveEditor?.HasPageIcon == true);
+            SetHeaderClass("no-icon", ActiveEditor?.HasPageIcon != true);
         }
 
         UpdateCoverClasses();
+    }
+
+    private void SetHeaderClass(string className, bool enabled)
+    {
+        if (HeaderRoot is null)
+        {
+            return;
+        }
+
+        if (enabled)
+        {
+            if (!HeaderRoot.Classes.Contains(className))
+            {
+                HeaderRoot.Classes.Add(className);
+            }
+        }
+        else
+        {
+            HeaderRoot.Classes.Remove(className);
+        }
     }
 
     private void UpdateCoverClasses()

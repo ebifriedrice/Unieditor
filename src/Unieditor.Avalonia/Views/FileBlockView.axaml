@@ -7,7 +7,7 @@
              x:Name="Root"
              x:DataType="blocks:FileBlockViewModel"
              Classes="block-view file-block-view">
-  <StackPanel Classes="file-block-layout">
+  <FlexPanel Classes="file-block-layout">
     <views:FileUploadCard x:Name="PART_UploadCard"
                           Title="Upload a file"
                           Subtitle="Click to browse or drag and drop"
@@ -17,10 +17,10 @@
                           BrowseRequested="OnBrowseRequested"
                           RetryRequested="OnRetryRequested"
                           CancelRequested="OnCancelRequested" />
-    <StackPanel Classes="file-loaded-layout"
+    <FlexPanel Classes="file-loaded-layout"
                 IsVisible="{Binding ShowLoadedContent}">
       <!-- Video player -->
-      <StackPanel Classes="video-attachment"
+      <FlexPanel Classes="video-attachment"
                   IsVisible="{Binding IsVideo}">
         <Border Classes="video-card">
           <controls:AspectRatioDecorator Ratio="1.7777778">
@@ -29,11 +29,11 @@
               <Image x:Name="VideoFrameImage"
                      Classes="video-frame-image"
                      IsVisible="False" />
-              <StackPanel x:Name="VideoPlaceholder"
+              <FlexPanel x:Name="VideoPlaceholder"
                           Classes="video-placeholder">
                 <controls:Icon Classes="video-placeholder-icon" IconKey="file" />
-              </StackPanel>
-              <StackPanel x:Name="VideoUnavailable"
+              </FlexPanel>
+              <FlexPanel x:Name="VideoUnavailable"
                           Classes="video-unavailable"
                           IsVisible="False">
                 <controls:Icon Classes="video-unavailable-icon" IconKey="file" />
@@ -44,14 +44,14 @@
                         Content="Open externally"
                         Click="OnOpenClick"
                         AutomationProperties.Name="Open video externally" />
-              </StackPanel>
+              </FlexPanel>
               <Border x:Name="VideoLoading"
                       Classes="video-loading"
                       IsVisible="False">
-                <StackPanel Classes="video-message-layout">
+                <FlexPanel Classes="video-message-layout">
                   <ProgressBar Classes="video-loading-progress" IsIndeterminate="True" />
                   <TextBlock Classes="video-message-text" Text="Loading video…" />
-                </StackPanel>
+                </FlexPanel>
               </Border>
               <Button x:Name="VideoBigPlayButton"
                       Classes="video-big-play"
@@ -122,14 +122,13 @@
           <Border Grid.Column="0" Classes="file-icon-tile">
             <controls:Icon Classes="file-icon" IconKey="file" />
           </Border>
-          <StackPanel Grid.Column="1" Classes="file-meta-text">
+          <FlexPanel Grid.Column="1" Classes="file-meta-text">
             <TextBlock Classes="file-title" Text="{Binding DisplayFileName}" />
             <TextBlock x:Name="VideoMetaText"
                        Classes="file-meta-detail" />
-          </StackPanel>
-          <StackPanel Grid.Column="2"
-                      Classes="file-action-buttons"
-                      Orientation="Horizontal">
+          </FlexPanel>
+          <FlexPanel Grid.Column="2"
+                      Classes="file-action-buttons">
             <Button Classes="file-action-button"
                     Click="OnReplaceClick"
                     IsEnabled="{Binding IsContentEditable}"
@@ -144,12 +143,12 @@
                     ToolTip.Tip="Remove">
               <controls:Icon Classes="file-action-icon" IconKey="trash" />
             </Button>
-          </StackPanel>
+          </FlexPanel>
         </Grid>
-      </StackPanel>
+      </FlexPanel>
 
       <!-- PDF preview -->
-      <StackPanel Classes="pdf-attachment"
+      <FlexPanel Classes="pdf-attachment"
                   IsVisible="{Binding IsPdf}">
         <Border Classes="pdf-card">
           <Grid>
@@ -168,27 +167,27 @@
                   <Border x:Name="PdfLoading"
                           Classes="file-preview-loading"
                           IsVisible="False">
-                    <StackPanel Classes="file-loading-layout">
+                    <FlexPanel Classes="file-loading-layout">
                       <ProgressBar Classes="file-loading-progress" IsIndeterminate="True" />
                       <TextBlock Classes="file-loading-text" Text="Rendering preview…" />
-                    </StackPanel>
+                    </FlexPanel>
                   </Border>
-                  <StackPanel x:Name="PdfErrorState"
+                  <FlexPanel x:Name="PdfErrorState"
                               Classes="file-error-layout"
                               IsVisible="False">
                     <controls:Icon Classes="file-error-icon" IconKey="file-text" />
                     <TextBlock x:Name="PdfErrorText"
                                Classes="file-error-text"
                                Text="Couldn't render PDF preview." />
-                  </StackPanel>
+                  </FlexPanel>
                 </Grid>
               </Border>
             </Button>
             <Border Classes="media-toolbar"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top">
-              <StackPanel Classes="media-toolbar-actions"
-                          Orientation="Horizontal">
+              <FlexPanel Classes="media-toolbar-actions"
+                         >
                 <Button Classes="media-toolbar-button"
                         Click="OnOpenClick"
                         AutomationProperties.Name="Open PDF externally"
@@ -209,7 +208,7 @@
                         ToolTip.Tip="Remove">
                   <controls:Icon Classes="media-toolbar-icon" IconKey="trash" />
                 </Button>
-              </StackPanel>
+              </FlexPanel>
             </Border>
           </Grid>
         </Border>
@@ -221,16 +220,16 @@
           <Border Grid.Column="0" Classes="file-icon-tile">
             <controls:Icon Classes="file-icon" IconKey="file-text" />
           </Border>
-          <StackPanel Grid.Column="1" Classes="file-meta-text">
+          <FlexPanel Grid.Column="1" Classes="file-meta-text">
             <TextBlock Classes="file-title" Text="{Binding DisplayFileName}" />
             <TextBlock x:Name="PdfMetaText"
                        Classes="file-meta-detail" />
-          </StackPanel>
+          </FlexPanel>
         </Grid>
-      </StackPanel>
+      </FlexPanel>
 
       <!-- Image uploaded into a file block reuses the image preview -->
-      <StackPanel Classes="image-attachment"
+      <FlexPanel Classes="image-attachment"
                   IsVisible="{Binding IsImage}">
         <Border Classes="media-card image-media-card">
           <Grid>
@@ -238,8 +237,8 @@
             <Border Classes="media-toolbar"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top">
-              <StackPanel Classes="media-toolbar-actions"
-                          Orientation="Horizontal">
+              <FlexPanel Classes="media-toolbar-actions"
+                         >
                 <Button Classes="media-toolbar-button"
                         Click="OnOpenClick"
                         AutomationProperties.Name="Open image externally"
@@ -260,7 +259,7 @@
                         ToolTip.Tip="Remove">
                   <controls:Icon Classes="media-toolbar-icon" IconKey="trash" />
                 </Button>
-              </StackPanel>
+              </FlexPanel>
             </Border>
           </Grid>
         </Border>
@@ -272,13 +271,13 @@
           <Border Grid.Column="0" Classes="file-icon-tile">
             <controls:Icon Classes="file-icon" IconKey="image" />
           </Border>
-          <StackPanel Grid.Column="1" Classes="file-meta-text">
+          <FlexPanel Grid.Column="1" Classes="file-meta-text">
             <TextBlock Classes="file-title" Text="{Binding DisplayFileName}" />
             <TextBlock x:Name="FileImageMetaText"
                        Classes="file-meta-detail" />
-          </StackPanel>
+          </FlexPanel>
         </Grid>
-      </StackPanel>
+      </FlexPanel>
 
       <!-- Generic attachment row -->
       <Border Classes="file-attachment-card"
@@ -306,16 +305,15 @@
                              Text="TXT" />
                 </Panel>
               </Border>
-              <StackPanel Grid.Column="1" Classes="file-meta-text">
+              <FlexPanel Grid.Column="1" Classes="file-meta-text">
                 <TextBlock Classes="file-title" Text="{Binding DisplayFileName}" />
                 <TextBlock x:Name="GenericMetaText"
                            Classes="file-meta-detail" />
-              </StackPanel>
+              </FlexPanel>
             </Grid>
           </Button>
-          <StackPanel Grid.Column="1"
-                      Classes="file-action-buttons"
-                      Orientation="Horizontal">
+          <FlexPanel Grid.Column="1"
+                      Classes="file-action-buttons">
             <Button Classes="file-action-button"
                     Click="OnOpenClick"
                     AutomationProperties.Name="Open file"
@@ -336,7 +334,7 @@
                     ToolTip.Tip="Remove">
               <controls:Icon Classes="file-action-icon" IconKey="trash" />
             </Button>
-          </StackPanel>
+          </FlexPanel>
         </Grid>
       </Border>
 
@@ -359,6 +357,6 @@
                   AutomationProperties.Name="Retry upload" />
         </Grid>
       </Border>
-    </StackPanel>
-  </StackPanel>
+    </FlexPanel>
+  </FlexPanel>
 </UserControl>
