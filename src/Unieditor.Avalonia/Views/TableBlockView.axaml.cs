@@ -47,6 +47,7 @@ public partial class TableBlockView : UserControl
     private const double MenuGap = 6d;
     private const double ViewportInset = 8d;
 
+    private readonly HashSet<TableCellBlockViewModel> _subscribedCells = new();
     private TableBlockViewModel? _viewModel;
     private TableBlockPanel? _panel;
     private EditorViewModel? _subscribedEditor;
@@ -112,6 +113,11 @@ public partial class TableBlockView : UserControl
             OnTableViewPointerReleased,
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
+        AddHandler(
+            ContextRequestedEvent,
+            OnTableViewContextRequested,
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
         InitializePopups();
         PART_ActionMenuView.ActionApplied += OnActionMenuApplied;
         PART_ActionMenuView.DismissRequested += OnActionMenuDismissRequested;
@@ -159,6 +165,8 @@ public partial class TableBlockView : UserControl
     public Border MobileToolbar => PART_MobileToolbar;
 
     public Button FitToWidthButton => PART_FitToWidthButton;
+
+    public Button CellEditableButton => PART_CellEditableButton;
 
     public Button MoreButton => PART_MoreButton;
 
@@ -416,11 +424,13 @@ public partial class TableBlockView : UserControl
             _viewModel.Cells.CollectionChanged -= OnCellsCollectionChanged;
         }
 
+        ClearCellSubscriptions();
         _viewModel = viewModel;
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.Cells.CollectionChanged += OnCellsCollectionChanged;
+            RefreshCellSubscriptions();
         }
 
         UpdateEditorSubscription(_viewModel?.Editor);
@@ -436,7 +446,65 @@ public partial class TableBlockView : UserControl
 
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _viewModel.Cells.CollectionChanged -= OnCellsCollectionChanged;
+        ClearCellSubscriptions();
         _viewModel = null;
+    }
+
+    private void RefreshCellSubscriptions()
+    {
+        var desired = new HashSet<TableCellBlockViewModel>();
+        if (_viewModel is not null)
+        {
+            foreach (var child in _viewModel.Cells)
+            {
+                if (child is TableCellBlockViewModel cell)
+                {
+                    desired.Add(cell);
+                }
+            }
+        }
+
+        foreach (var cell in _subscribedCells.ToList())
+        {
+            if (!desired.Contains(cell))
+            {
+                cell.PropertyChanged -= OnCellPropertyChanged;
+                _subscribedCells.Remove(cell);
+            }
+        }
+
+        foreach (var cell in desired)
+        {
+            if (_subscribedCells.Add(cell))
+            {
+                cell.PropertyChanged += OnCellPropertyChanged;
+            }
+        }
+    }
+
+    private void ClearCellSubscriptions()
+    {
+        foreach (var cell in _subscribedCells)
+        {
+            cell.PropertyChanged -= OnCellPropertyChanged;
+        }
+
+        _subscribedCells.Clear();
+    }
+
+    private void OnCellPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(BlockViewModel.IsContentEditable)
+            or nameof(BlockViewModel.IsDocumentContentEditable)
+            or nameof(BlockViewModel.IsSubtreeContentEditable)
+            or nameof(BlockViewModel.IsDocumentSubtreeContentEditable)
+            or null
+            or "")
+        {
+            UpdateMobileToolbar();
+            RefreshOpenSurfaces();
+            UpdateHandleOverlay();
+        }
     }
 
     private void UpdateEditorSubscription(EditorViewModel? editor)
@@ -521,6 +589,7 @@ public partial class TableBlockView : UserControl
 
     private void OnCellsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        RefreshCellSubscriptions();
         EnsureHandleButtons();
         UpdatePanelProperties();
         UpdateActiveCellHighlight();
@@ -1156,13 +1225,15 @@ public partial class TableBlockView : UserControl
         }
 
         PART_FitToWidthButton.IsEnabled = CanEditTable();
+        UpdateCellEditableButton();
         PART_MoreButton.Classes.Set("active", IsActionSheetOpen && _sheetTarget == TableActionTarget.Table);
         PART_MobileToolbar.Measure(Size.Infinity);
         var width = PART_MobileToolbar.DesiredSize.Width;
         if (!double.IsFinite(width) || width <= 0d)
         {
-            width = ResourceDouble("UnieditorTableMobileToolbarButtonSize", 32d) * 2d +
-                ResourceDouble("UnieditorTableMobileToolbarPadding", 2d) * 2d + 2d;
+            width = ResourceDouble("UnieditorTableMobileToolbarButtonSize", 32d) * 3d +
+                ResourceDouble("UnieditorTableMobileToolbarSpacing", 2d) * 2d +
+                ResourceDouble("UnieditorTableMobileToolbarPadding", 2d) * 2d;
         }
 
         var height = PART_MobileToolbar.DesiredSize.Height;
@@ -1176,6 +1247,130 @@ public partial class TableBlockView : UserControl
         var y = ClampHandleAxis(_tableBoundsInView.Top - height - 6d, height, Bounds.Height);
         Canvas.SetLeft(PART_MobileToolbar, x);
         Canvas.SetTop(PART_MobileToolbar, y);
+    }
+
+    private void UpdateCellEditableButton()
+    {
+        var table = _viewModel;
+        var cell = _hasActiveCell && table is not null
+            ? table.CellAt(_activeRow, _activeColumn)
+            : null;
+        PART_CellEditableButton.IsVisible = cell is not null;
+        PART_CellEditableButton.IsEnabled =
+            table is not null &&
+            cell is not null &&
+            table.Editor.IsEditable;
+        var editable = cell is not null && cell.IsContentEditable;
+        PART_CellEditableIcon.IconKey = editable ? "pencil" : "pencil-off";
+        var name = editable
+            ? "Cell content editable: on"
+            : "Cell content editable: off";
+        AutomationProperties.SetName(PART_CellEditableButton, name);
+        ToolTip.SetTip(PART_CellEditableButton, name);
+        PART_CellEditableButton.Classes.Set("cell-editable-on", editable);
+        PART_CellEditableButton.Classes.Set("cell-editable-off", cell is not null && !editable);
+    }
+
+    private void OnCellEditableClick(object? sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        var table = _viewModel;
+        var editor = table?.Editor;
+        if (table is null || editor is null || !editor.IsEditable || !_hasActiveCell)
+        {
+            return;
+        }
+
+        var cell = table.CellAt(_activeRow, _activeColumn);
+        if (cell is null)
+        {
+            return;
+        }
+
+        editor.ToggleTableCellContentEditable(table.Path, _activeRow, _activeColumn);
+        UpdateMobileToolbar();
+        UpdateHandleOverlay();
+        RestoreEditorFocus();
+    }
+
+    private void OnTableViewContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (!_isAttached || _viewModel is not { } table || table.Editor is not { } editor)
+        {
+            return;
+        }
+
+        var cell = FindCellView(e.Source as Visual)?.DataContext as TableCellBlockViewModel;
+        if (cell is null && e.TryGetPosition(this, out var position))
+        {
+            cell = FindCellAtPoint(position);
+        }
+
+        if (cell is null)
+        {
+            return;
+        }
+
+        var index = TableActionCatalog.CellIndex(table, cell);
+        if (IsActionMenuOpen && _menuTarget == TableActionTarget.Cell && _menuIndex == index)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        var anchor = new Rect(_tableBoundsInView.Left, _tableBoundsInView.Top, 1d, 1d);
+        if (e.TryGetPosition(this, out var pointerPosition))
+        {
+            anchor = new Rect(pointerPosition, new Size(1d, 1d));
+        }
+        else if (FindCellView(e.Source as Visual) is { } cellView)
+        {
+            var origin = cellView.TranslatePoint(default, this) ?? new Point(_tableBoundsInView.Left, _tableBoundsInView.Top);
+            anchor = new Rect(origin, cellView.Bounds.Size);
+        }
+
+        OpenActionMenu(editor, table, TableActionTarget.Cell, index, anchor);
+        e.Handled = true;
+    }
+
+    private static TableCellView? FindCellView(Visual? source)
+    {
+        for (var current = source; current is not null; current = current.GetVisualParent())
+        {
+            if (current is TableCellView cellView)
+            {
+                return cellView;
+            }
+        }
+
+        return null;
+    }
+
+    private TableCellBlockViewModel? FindCellAtPointer(PointerPressedEventArgs e, Point pointInView)
+    {
+        if (FindCellView(e.Source as Visual)?.DataContext is TableCellBlockViewModel fromView)
+        {
+            return fromView;
+        }
+
+        return FindCellAtPoint(pointInView);
+    }
+
+    private TableCellBlockViewModel? FindCellAtPoint(Point pointInView)
+    {
+        var panel = _panel;
+        var table = _viewModel;
+        if (panel is null ||
+            table is null ||
+            !_tableBoundsInView.Contains(pointInView) ||
+            this.TranslatePoint(pointInView, panel) is not { } panelPoint ||
+            !panel.TryGetColumnAtX(panelPoint.X, out var column) ||
+            !panel.TryGetRowAtY(panelPoint.Y, out var row))
+        {
+            return null;
+        }
+
+        return table.CellAt(row, column);
     }
 
     private void UpdateDragVisuals()
@@ -1263,8 +1458,9 @@ public partial class TableBlockView : UserControl
             UpdateResponsiveMode();
         }
 
+        var pointerPoint = e.GetPosition(this);
         _hasPointerViewPoint = true;
-        _lastPointerViewPoint = e.GetPosition(this);
+        _lastPointerViewPoint = pointerPoint;
         if (_pressedHandle is not null || _isHandleDragging)
         {
             return;
@@ -1274,6 +1470,27 @@ public partial class TableBlockView : UserControl
             (HasAncestorWithClass<Button>(source, "table-handle") ||
                 HasAncestorWithClass<Button>(source, "table-mobile-toolbar-button")))
         {
+            return;
+        }
+
+        var currentPoint = e.GetCurrentPoint(this);
+        if (e.Pointer.Type != PointerType.Touch &&
+            (currentPoint.Properties.IsRightButtonPressed ||
+                currentPoint.Properties.PointerUpdateKind == PointerUpdateKind.RightButtonPressed))
+        {
+            if (_viewModel is { } cellTable &&
+                cellTable.Editor is { } cellEditor &&
+                FindCellAtPointer(e, pointerPoint) is { } cell)
+            {
+                OpenActionMenu(
+                    cellEditor,
+                    cellTable,
+                    TableActionTarget.Cell,
+                    TableActionCatalog.CellIndex(cellTable, cell),
+                    new Rect(pointerPoint, new Size(1d, 1d)));
+                e.Handled = true;
+            }
+
             return;
         }
 
@@ -2022,6 +2239,20 @@ public partial class TableBlockView : UserControl
             if (x + menuWidth > viewport.Width - ViewportInset)
             {
                 x = anchor.Left - MenuGap - menuWidth;
+            }
+        }
+        else if (_menuTarget == TableActionTarget.Cell)
+        {
+            x = anchor.Left;
+            y = anchor.Bottom + MenuGap;
+            if (x + menuWidth > viewport.Width - ViewportInset)
+            {
+                x = anchor.Right - menuWidth;
+            }
+
+            if (y + menuHeight > viewport.Height - ViewportInset)
+            {
+                y = anchor.Top - MenuGap - menuHeight;
             }
         }
         else
