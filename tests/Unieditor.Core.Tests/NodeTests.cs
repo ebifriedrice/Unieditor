@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Text;
 using Xunit;
@@ -45,10 +44,10 @@ public sealed class NodeTests
     {
         var attributes = Attributes.From(
             [
-                new KeyValuePair<string, JsonNode?>("level", JsonValue.Create(2)),
-                new KeyValuePair<string, JsonNode?>("checked", null),
-                new KeyValuePair<string, JsonNode?>("delta", new JsonArray()),
-                new KeyValuePair<string, JsonNode?>("custom", JsonValue.Create("kept")),
+                new KeyValuePair<string, XmlValue?>("level", XmlValue.From(2)),
+                new KeyValuePair<string, XmlValue?>("checked", null),
+                new KeyValuePair<string, XmlValue?>("delta", XmlValue.List()),
+                new KeyValuePair<string, XmlValue?>("custom", XmlValue.From("kept")),
             ],
             includeNulls: true);
 
@@ -87,7 +86,7 @@ public sealed class NodeTests
             BlockTypes.Page,
             Attributes.Empty.Set("align", "left"),
             children: [child, new Node(BlockTypes.Divider)],
-            extraFields: new Dictionary<string, JsonNode?> { ["customField"] = JsonValue.Create(1) });
+            extraFields: new Dictionary<string, XmlValue?> { ["customField"] = XmlValue.From(1) });
 
         var clone = root.CloneWithNewIds();
 

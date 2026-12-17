@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<uneditor version="1">
+  <document>
+    <page>
+      <paragraph align="left" customBlockMeta="{tags: [intro, welcome], version: 2}" extraArray="[1, 2, {nested: true}]">
+        <text>Welcome to </text>
+        <text bold="true" font_color="#2F80ED">Unieditor</text>
+        <text> — </text>
+        <text bg_color="#FFF2CC" italic="true">italic</text>
+        <text> and </text>
+        <text code="true" font_family="JetBrains Mono">code()</text>
+        <text> with </text>
+        <text href="https://example.com/docs" strikethrough="false" underline="true">a link</text>
+        <text custom_inline="{weight: 1}"> and 你好</text>
+      </paragraph>
+      <heading level="1">
+        <text>Getting Started</text>
+      </heading>
+      <heading level="3">
+        <text>Details</text>
+      </heading>
+      <todo-list checked="true">
+        <text>Read the </text>
+        <text font_color="#0B8043" underline="true">docs</text>
+      </todo-list>
+      <todo-list checked="false">
+        <text>Write tests</text>
+      </todo-list>
+      <bulleted-list>
+        <text>Parent bullet</text>
+        <bulleted-list>
+          <text italic="true">Nested bullet</text>
+        </bulleted-list>
+      </bulleted-list>
+      <numbered-list>
+        <text>First</text>
+      </numbered-list>
+      <numbered-list>
+        <text>Second</text>
+      </numbered-list>
+      <quote bgColor="#F5F5F5">
+        <text>Quoted </text>
+        <text bold="true" font_size="&quot;14&quot;">text</text>
+      </quote>
+      <divider/>
+      <image align="center" bgColor="#FFFFFF" coordinates="[1.25, -3.5]" customMeta="{filters: [none, soft], source: upload}" height="480" url="https://example.com/image.png" width="640">
+        <extension name="extraNodeField" value="{note: kept}"/>
+      </image>
+      <table col_count="2" column_widths="[200, 300]" row_count="1">
+        <cell>
+          <text code="true">Cell A</text>
+        </cell>
+        <cell>
+          <text>Cell B</text>
+        </cell>
+      </table>
+    </page>
+  </document>
+</uneditor>

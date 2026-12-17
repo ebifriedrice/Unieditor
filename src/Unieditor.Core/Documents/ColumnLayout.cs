@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 
 namespace Unieditor.Core.Documents;
 
@@ -206,56 +205,15 @@ public static class ColumnLayout
         return true;
     }
 
-    private static bool TryReadNumber(JsonNode? node, out double value)
+    private static bool TryReadNumber(XmlValue? node, out double value)
     {
+        if (node is not null && node.TryGetDouble(out var number))
+        {
+            value = number;
+            return true;
+        }
+
         value = 0d;
-        if (node is not JsonValue jsonValue)
-        {
-            return false;
-        }
-
-        if (jsonValue.TryGetValue<double>(out var doubleValue))
-        {
-            value = doubleValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<float>(out var floatValue))
-        {
-            value = floatValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<int>(out var intValue))
-        {
-            value = intValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<long>(out var longValue))
-        {
-            value = longValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<decimal>(out var decimalValue))
-        {
-            value = (double)decimalValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<short>(out var shortValue))
-        {
-            value = shortValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<byte>(out var byteValue))
-        {
-            value = byteValue;
-            return true;
-        }
-
         return false;
     }
 }

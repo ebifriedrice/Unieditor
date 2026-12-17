@@ -25,12 +25,12 @@
                     AutomationProperties.Name="New"
                     Click="OnNewClick" />
             <Button Classes="host-action"
-                    Content="Open JSON"
-                    AutomationProperties.Name="Open JSON"
+                    Content="Open XML"
+                    AutomationProperties.Name="Open XML"
                     Click="OnOpenClick" />
             <Button Classes="host-action"
-                    Content="Save JSON"
-                    AutomationProperties.Name="Save JSON"
+                    Content="Save XML"
+                    AutomationProperties.Name="Save XML"
                     Click="OnSaveClick" />
             <Button Classes="host-action"
                     Content="Insert"

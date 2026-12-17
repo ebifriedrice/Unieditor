@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Text;
@@ -439,7 +438,7 @@ public sealed class EditingUndoManagerTests
         var selection = DocumentSelection.Create(new NodePath(0), 1, 3);
         var before = new EditorSnapshot(document, selection, new DocumentPosition(new NodePath(0), 1), Attributes.Empty);
         var afterAnchor = new EditorSnapshot(document, selection, new DocumentPosition(new NodePath(0), 3), Attributes.Empty);
-        var marks = Attributes.From([new KeyValuePair<string, JsonNode?>(InlineKeys.Bold, true)]);
+        var marks = Attributes.From([new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, true)]);
         var afterMarks = new EditorSnapshot(document, selection, new DocumentPosition(new NodePath(0), 1), marks);
         var manager = new UndoManager();
 

@@ -410,7 +410,7 @@ public sealed class FileAttachmentBlockViewModelTests
     }
 
     [Fact]
-    public void FileAttributesRoundTripThroughDocumentJson()
+    public void FileAttributesRoundTripThroughDocumentXml()
     {
         var attachment = Attachment("doc.pdf", "application/pdf", 6789, FileMediaKind.Pdf);
         var document = TestHelpers.Page(
@@ -418,14 +418,14 @@ public sealed class FileAttachmentBlockViewModelTests
         var editor = new EditorViewModel(document);
         try
         {
-            var json = editor.SaveDocumentJson(indented: true);
-            Assert.Contains("file_size", json);
-            Assert.Contains("mime_type", json);
-            Assert.Contains("media_kind", json);
-            Assert.Contains("application/pdf", json);
+            var xml = editor.SaveDocumentXml(indented: true);
+            Assert.Contains("file_size", xml);
+            Assert.Contains("mime_type", xml);
+            Assert.Contains("media_kind", xml);
+            Assert.Contains("application/pdf", xml);
 
             var reopened = new EditorViewModel(document);
-            reopened.LoadDocumentJson(json);
+            reopened.LoadDocumentXml(xml);
             var block = Assert.IsType<FileBlockViewModel>(reopened.Blocks[0]);
             Assert.True(block.IsPdf);
             Assert.Equal(attachment.Url, block.Url);

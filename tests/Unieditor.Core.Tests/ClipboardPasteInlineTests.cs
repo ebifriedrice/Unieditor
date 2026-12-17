@@ -9,7 +9,7 @@ namespace Unieditor.Core.Tests;
 public sealed class ClipboardPasteInlineTests
 {
     private const string RichBoldParagraph = """
-        {"document":{"type":"page","children":[{"type":"paragraph","data":{"delta":[{"insert":"Hi "},{"insert":"bold","attributes":{"bold":true}}]}}]}}
+        <uneditor version="1"><document><page><paragraph><text>Hi </text><text bold="true">bold</text></paragraph></page></document></uneditor>
         """;
 
     [Fact]
@@ -58,11 +58,11 @@ public sealed class ClipboardPasteInlineTests
             2,
             new NodePath(0),
             8);
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"paragraph","data":{"delta":[{"insert":"X","attributes":{"italic":true}}]}}]}}
+        const string xml = """
+            <uneditor version="1"><document><page><paragraph><text italic="true">X</text></paragraph></page></document></uneditor>
             """;
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("ignored", json)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("ignored", xml)));
 
         var block = Assert.Single(state.Document.Root.Children);
         Assert.Equal("HeXrld", block.Delta!.PlainText);
@@ -88,11 +88,11 @@ public sealed class ClipboardPasteInlineTests
             2,
             new NodePath(1),
             3);
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"paragraph","data":{"delta":[{"insert":"XY","attributes":{"bold":true}}]}}]}}
+        const string xml = """
+            <uneditor version="1"><document><page><paragraph><text bold="true">XY</text></paragraph></page></document></uneditor>
             """;
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("XY", json)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("XY", xml)));
 
         var block = Assert.Single(state.Document.Root.Children);
         Assert.Equal("HeXYld", block.Delta!.PlainText);
@@ -113,22 +113,24 @@ public sealed class ClipboardPasteInlineTests
     }
 
     [Fact]
-    public void PasteSingleRichTextBlockNormalizesNonInsertOnlyDeltaToItsRuns()
+    public void PasteSingleRichTextBlockDecodesXmlEscapesAndRunAttributes()
     {
         var document = ClipboardTestHelpers.Page(
             ClipboardTestHelpers.Paragraph("ab"));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 1);
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"paragraph","data":{"delta":[{"retain":1},{"insert":"Z","attributes":{"underline":true}}]}}]}}
+        const string xml = """
+            <uneditor version="1"><document><page><paragraph><text underline="true">Z &amp; &lt;ok&gt;</text></paragraph></page></document></uneditor>
             """;
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Z", json)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Z & <ok>", xml)));
 
         var block = state.Document.Root.Children[0];
-        Assert.Equal("aZb", block.Delta!.PlainText);
+        Assert.Equal("aZ & <ok>b", block.Delta!.PlainText);
+        Assert.Equal(3, block.Delta.Runs.Count);
+        Assert.Equal("Z & <ok>", block.Delta.Runs[1].Text);
         Assert.True(block.Delta.Runs[1].Attributes.GetBool(InlineKeys.Underline));
         Assert.Equal(
-            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 2)),
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 9)),
             state.Selection);
     }
 }

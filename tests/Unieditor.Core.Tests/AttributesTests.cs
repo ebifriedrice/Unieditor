@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Xunit;
 
@@ -6,51 +5,64 @@ namespace Unieditor.Core.Tests;
 
 public sealed class AttributesTests
 {
-    [Fact]
-    public void JsonObjectRoundTripPreservesUntypedAndNestedValues()
+    private static Attributes ParseAttributes(string literal)
     {
-        var source = JsonNode.Parse(
-            """
-            {
-              "bold": true,
-              "level": 2,
-              "font_color": "#ff0000",
-              "meta": { "tags": ["a", "b"], "nested": { "ok": true } },
-              "items": [1, 2, { "x": null }]
-            }
-            """)!.AsObject();
+        var parsed = XmlValue.Parse(literal);
+        Assert.NotNull(parsed);
+        Assert.True(parsed!.IsObject);
+        return Attributes.From(parsed.Members);
+    }
 
-        var attributes = Attributes.FromJsonObject(source);
+    [Fact]
+    public void TypedValuesRoundTripAndRemainStructured()
+    {
+        var attributes = ParseAttributes(
+            """{bold: true, level: 2, ratio: 0.25, font_color: "#ff0000", meta: {tags: [a, b], nested: {ok: true}}, items: [1, 2, {x: null}]}""");
 
         Assert.True(attributes.GetBool("bold"));
         Assert.Equal(2, attributes.GetInt("level"));
+        Assert.Equal(2L, attributes.GetLong("level"));
+        Assert.Equal(0.25d, attributes.GetDouble("ratio"));
         Assert.Equal("#ff0000", attributes.GetString("font_color"));
         Assert.Null(attributes.GetString("missing"));
         Assert.Equal("fallback", attributes.GetString("missing", "fallback"));
         Assert.True(attributes.GetBool("missing", true));
         Assert.Equal(7, attributes.GetInt("missing", 7));
+        Assert.Equal(3.5d, attributes.GetDouble("missing", 3.5d));
 
-        var serialized = attributes.ToJsonObject();
-        Assert.True(JsonNode.DeepEquals(source, serialized));
+        Assert.Equal("b", attributes["meta"]!["tags"]![1]!.GetValue<string>());
+        Assert.True(attributes.Get("meta")!["nested"]!["ok"]!.GetValue<bool>());
+        Assert.Null(attributes["items"]![2]!["x"]);
+        Assert.True(attributes["items"]![2]!.Members.ContainsKey("x"));
+
+        var serialized = attributes.ToXmlString();
+        Assert.Equal(
+            """{bold: true, font_color: #ff0000, items: [1, 2, {x: null}], level: 2, meta: {nested: {ok: true}, tags: [a, b]}, ratio: 0.25}""",
+            serialized);
+        var reparsed = ParseAttributes(serialized);
+        Assert.Equal(attributes, reparsed);
     }
 
     [Fact]
-    public void ValuesAreClonedOnInputAndOutput()
+    public void ValuesAreImmutableAndCopiedOnInput()
     {
-        var source = JsonNode.Parse("""{"meta":{"count":1},"bold":true}""")!.AsObject();
-        var attributes = Attributes.FromJsonObject(source);
+        var sourceList = new List<XmlValue?> { XmlValue.Integer(1) };
+        var list = XmlValue.List(sourceList);
+        sourceList.Add(XmlValue.Integer(99));
+        Assert.Single(list.Items);
 
-        source["meta"]!.AsObject()["count"] = 99;
-        source["bold"] = false;
-        source["extra"] = "changed";
+        var entries = new List<KeyValuePair<string, XmlValue?>>
+        {
+            new("meta", XmlValue.Object(("count", 1))),
+            new("bold", true),
+        };
+        var attributes = Attributes.From(entries);
+        entries.Add(new KeyValuePair<string, XmlValue?>("extra", "changed"));
+        entries[0] = new KeyValuePair<string, XmlValue?>("meta", XmlValue.Object(("count", 99)));
 
-        Assert.Equal(1, attributes.Get("meta")!["count"]!.GetValue<int>());
+        Assert.Equal(1, attributes["meta"]!["count"]!.GetValue<int>());
         Assert.True(attributes.GetBool("bold"));
         Assert.False(attributes.ContainsKey("extra"));
-
-        var fetched = attributes.Get("meta")!.AsObject();
-        fetched["count"] = 42;
-        Assert.Equal(1, attributes.Get("meta")!["count"]!.GetValue<int>());
     }
 
     [Fact]
@@ -80,8 +92,8 @@ public sealed class AttributesTests
 
         var patch = Attributes.From(
             [
-                new KeyValuePair<string, JsonNode?>("bold", JsonValue.Create(false)),
-                new KeyValuePair<string, JsonNode?>("italic", null),
+                new KeyValuePair<string, XmlValue?>("bold", false),
+                new KeyValuePair<string, XmlValue?>("italic", null),
             ],
             includeNulls: true);
 
@@ -96,43 +108,48 @@ public sealed class AttributesTests
     [Fact]
     public void NullEntriesAreOmittedByDefaultAndCanBeKeptForPatches()
     {
-        var source = JsonNode.Parse("""{"present":1,"removed":null}""")!.AsObject();
+        var source = new[]
+        {
+            new KeyValuePair<string, XmlValue?>("present", 1),
+            new KeyValuePair<string, XmlValue?>("removed", null),
+        };
 
-        var stripped = Attributes.FromJsonObject(source);
+        var stripped = Attributes.From(source);
         Assert.False(stripped.ContainsKey("removed"));
         Assert.Equal(1, stripped.GetInt("present"));
 
-        var kept = Attributes.FromJsonObject(source, includeNulls: true);
+        var kept = Attributes.From(source, includeNulls: true);
         Assert.True(kept.ContainsKey("removed"));
         Assert.Null(kept.Get("removed"));
         Assert.Equal(2, kept.Count);
     }
 
     [Fact]
-    public void EqualityAndHashCodeUseDeepJsonEquality()
+    public void EqualityAndHashCodeUseDeepValueEquality()
     {
-        var left = Attributes.FromJsonObject(
-            JsonNode.Parse("""{"a":{"x":1,"y":2},"b":[1,2]}""")!.AsObject());
-        var right = Attributes.FromJsonObject(
-            JsonNode.Parse("""{"b":[1,2],"a":{"y":2,"x":1}}""")!.AsObject());
+        var left = ParseAttributes("""{a: {x: 1, y: 2}, b: [1, 2]}""");
+        var right = ParseAttributes("""{b: [1, 2], a: {y: 2, x: 1}}""");
 
         Assert.Equal(left, right);
         Assert.True(left == right);
         Assert.Equal(left.GetHashCode(), right.GetHashCode());
 
-        var different = left.Set("a", JsonNode.Parse("""{"x":1,"y":3}"""));
+        var different = left.Set("a", XmlValue.Object(("x", 1), ("y", 3)));
         Assert.NotEqual(left, different);
         Assert.True(left != different);
         Assert.NotEqual(left.GetHashCode(), different.GetHashCode());
+        Assert.False(XmlValue.AreEqual(XmlValue.Integer(1), XmlValue.Number(1d)));
 
         var nullLeft = Attributes.From(
-            [new KeyValuePair<string, JsonNode?>("k", null)],
+            [new KeyValuePair<string, XmlValue?>("k", null)],
             includeNulls: true);
         var nullRight = Attributes.From(
-            [new KeyValuePair<string, JsonNode?>("k", null)],
+            [new KeyValuePair<string, XmlValue?>("k", null)],
             includeNulls: true);
         Assert.Equal(nullLeft, nullRight);
         Assert.Equal(nullLeft.GetHashCode(), nullRight.GetHashCode());
+        Assert.True(Attributes.ValueEquals(null, null));
+        Assert.False(Attributes.ValueEquals(null, XmlValue.Text("x")));
     }
 
     [Fact]
@@ -142,7 +159,7 @@ public sealed class AttributesTests
             .Set("text", "hello")
             .Set("flag", true)
             .Set("number", 42)
-            .Set("object", new JsonObject { ["nested"] = true });
+            .Set("object", XmlValue.Object(("nested", true)));
 
         Assert.Equal("hello", attributes.GetString("text"));
         Assert.Null(attributes.GetString("flag"));
@@ -151,20 +168,22 @@ public sealed class AttributesTests
         Assert.True(attributes.GetBool("flag"));
         Assert.Equal(42, attributes.GetInt("number"));
         Assert.Equal(-1, attributes.GetInt("text", -1));
+        Assert.Equal(-1d, attributes.GetDouble("text", -1d));
         Assert.True(attributes.TryGetValue("object", out var value));
-        Assert.True(value!.AsObject()["nested"]!.GetValue<bool>());
+        Assert.True(value!["nested"]!.GetValue<bool>());
         Assert.False(attributes.TryGetValue("missing", out _));
+        Assert.Equal(["text", "flag", "number", "object"], attributes.Keys.ToArray());
     }
 
     [Fact]
-    public void GetLongReadsIntegralJsonNumbersWithinRange()
+    public void GetLongReadsIntegralNumbersWithinRange()
     {
         var attributes = Attributes.Empty
-            .Set("long", JsonValue.Create(5_000_000_000L))
-            .Set("int", JsonValue.Create(42))
-            .Set("double", JsonValue.Create(12.0))
-            .Set("fraction", JsonValue.Create(1.5))
-            .Set("text", JsonValue.Create("100"));
+            .Set("long", 5_000_000_000L)
+            .Set("int", 42)
+            .Set("double", 12.0)
+            .Set("fraction", 1.5)
+            .Set("text", "100");
 
         Assert.Equal(5_000_000_000L, attributes.GetLong("long"));
         Assert.Equal(42L, attributes.GetLong("int"));

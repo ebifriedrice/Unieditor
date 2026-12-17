@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Unieditor.Core.Blocks;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -13,7 +11,7 @@ namespace Unieditor.Core.Commands;
 /// a serialized page document trimmed to the selected range using the state's block registry,
 /// while plain text is always derived from the same selected text slices so external
 /// applications receive a lossless fallback. Paste prefers valid rich data and falls back to
-/// plain text when rich JSON is absent or malformed.
+/// plain text when rich XML is absent or malformed.
 /// </summary>
 public static class ClipboardCommands
 {
@@ -54,7 +52,7 @@ public static class ClipboardCommands
     }
 
     /// <summary>
-    /// Inserts a clipboard payload at the current selection. Valid rich JSON is preferred: a
+    /// Inserts a clipboard payload at the current selection. Valid rich XML is preferred: a
     /// single childless text block is pasted inline with its run attributes preserved, while
     /// any other block payload replaces the selection and inserts cloned blocks between the
     /// surviving prefix and suffix of the current text block. When rich data is missing or
@@ -71,15 +69,15 @@ public static class ClipboardCommands
         }
 
         var plainText = payload.PlainText ?? string.Empty;
-        var richJson = payload.RichJson;
-        if (string.IsNullOrEmpty(plainText) && string.IsNullOrWhiteSpace(richJson))
+        var richXml = payload.RichXml;
+        if (string.IsNullOrEmpty(plainText) && string.IsNullOrWhiteSpace(richXml))
         {
             return false;
         }
 
-        if (!string.IsNullOrWhiteSpace(richJson))
+        if (!string.IsNullOrWhiteSpace(richXml))
         {
-            var outcome = TryPasteRich(state, richJson!);
+            var outcome = TryPasteRich(state, richXml!);
             if (outcome == RichPasteOutcome.Applied)
             {
                 return true;
@@ -120,8 +118,8 @@ public static class ClipboardCommands
 
         var plainText = string.Join('\n', texts);
         var page = new Node(BlockTypes.Page, children: blocks);
-        var richJson = DocumentJson.Serialize(new Document(page), state.BlockRegistry);
-        return new ClipboardPayload(plainText, richJson);
+        var richXml = DocumentXml.Serialize(new Document(page), state.BlockRegistry, indented: false);
+        return new ClipboardPayload(plainText, richXml);
     }
 
     private enum RichPasteOutcome
@@ -131,14 +129,14 @@ public static class ClipboardCommands
         Invalid,
     }
 
-    private static RichPasteOutcome TryPasteRich(EditorState state, string richJson)
+    private static RichPasteOutcome TryPasteRich(EditorState state, string richXml)
     {
         Document parsed;
         try
         {
-            parsed = DocumentJson.Deserialize(richJson, state.BlockRegistry);
+            parsed = DocumentXml.Deserialize(richXml, state.BlockRegistry);
         }
-        catch (Exception ex) when (ex is FormatException or JsonException or ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidOperationException)
         {
             return RichPasteOutcome.Invalid;
         }
@@ -459,7 +457,7 @@ public static class ClipboardCommands
 
         if (definition.IsChecklist || continuationDefinition.IsChecklist)
         {
-            attributes = attributes.Set(AttributeKeys.Checked, JsonValue.Create(false));
+            attributes = attributes.Set(AttributeKeys.Checked, XmlValue.From(false));
         }
 
         return new Node(continuationType, attributes, NormalizeDelta(suffix));

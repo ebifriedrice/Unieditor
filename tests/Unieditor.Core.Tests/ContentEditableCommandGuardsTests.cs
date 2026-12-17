@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -67,12 +66,12 @@ public sealed class ContentEditableCommandGuardsTests
         var editableLeaf = Paragraph("editable leaf", id: "editable-leaf");
         var nonEditableColumn = new Node(
             BlockTypes.Column,
-            Attributes.Empty.Set(AttributeKeys.ColumnWidth, JsonValue.Create(0.5)),
+            Attributes.Empty.Set(AttributeKeys.ColumnWidth, XmlValue.From(0.5)),
             children: [nonEditableLeaf],
             id: "non-editable-column");
         var editableColumn = new Node(
             BlockTypes.Column,
-            Attributes.Empty.Set(AttributeKeys.ColumnWidth, JsonValue.Create(0.5)),
+            Attributes.Empty.Set(AttributeKeys.ColumnWidth, XmlValue.From(0.5)),
             children: [editableLeaf],
             id: "editable-column");
         return new Node(

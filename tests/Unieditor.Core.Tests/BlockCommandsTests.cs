@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Blocks;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
@@ -10,25 +9,25 @@ namespace Unieditor.Core.Tests;
 
 public sealed class BlockCommandsTests
 {
-    private static JsonNode? JNode(object? value)
+    private static XmlValue? JNode(object? value)
     {
         return value switch
         {
             null => null,
-            JsonNode node => node,
-            bool boolean => JsonValue.Create(boolean),
-            string text => JsonValue.Create(text),
-            int number => JsonValue.Create(number),
+            XmlValue node => node,
+            bool boolean => XmlValue.From(boolean),
+            string text => XmlValue.From(text),
+            int number => XmlValue.From(number),
             _ => throw new ArgumentException("Unsupported test attribute value."),
         };
     }
 
     private static Attributes Attrs(params (string Key, object? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var (key, value) in pairs)
         {
-            entries.Add(new KeyValuePair<string, JsonNode?>(key, JNode(value)));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, JNode(value)));
         }
 
         return Attributes.From(entries);
@@ -115,7 +114,7 @@ public sealed class BlockCommandsTests
     [Fact]
     public void SetBlockTypeConvertsParagraphAndHeadingPreservingIdentityChildrenAndUnknownAttributes()
     {
-        var unknown = JsonNode.Parse("""{"nested":true}""")!;
+        var unknown = XmlValue.Parse("""{"nested":true}""")!;
         var attributes = Attrs(
             (AttributeKeys.Align, "center"),
             (AttributeKeys.TextDirection, "rtl"),
@@ -137,7 +136,7 @@ public sealed class BlockCommandsTests
         Assert.Equal(1, heading.Attributes.GetInt(AttributeKeys.Level));
         Assert.Equal("center", heading.Attributes.GetString(AttributeKeys.Align));
         Assert.Equal("rtl", heading.Attributes.GetString(AttributeKeys.TextDirection));
-        Assert.True(JsonNode.DeepEquals(unknown, heading.Attributes.Get("unknown")));
+        Assert.True(XmlValue.AreEqual(unknown, heading.Attributes.Get("unknown")));
         Assert.Equal(selection, state.Selection);
         Assert.Equal(1, state.History.UndoCount);
         Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
@@ -159,7 +158,7 @@ public sealed class BlockCommandsTests
         Assert.False(paragraph.Attributes.ContainsKey(AttributeKeys.Level));
         Assert.Equal("center", paragraph.Attributes.GetString(AttributeKeys.Align));
         Assert.Equal("rtl", paragraph.Attributes.GetString(AttributeKeys.TextDirection));
-        Assert.True(JsonNode.DeepEquals(unknown, paragraph.Attributes.Get("unknown")));
+        Assert.True(XmlValue.AreEqual(unknown, paragraph.Attributes.Get("unknown")));
         Assert.Equal("block-id", paragraph.Id);
         Assert.Same(child, paragraph.Children[0]);
         Assert.Equal(selection, state.Selection);

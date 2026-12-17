@@ -82,12 +82,12 @@ public sealed class EditorColumnResizeCommandTests
     }
 
     [Fact]
-    public void EditorColumnResizeCommandsRespectReadOnlyAndRoundTripJson()
+    public void EditorColumnResizeCommandsRespectReadOnlyAndRoundTripXml()
     {
         var editor = CreateEditor();
         Assert.True(editor.ResizeColumns(new NodePath(0), [0.25d, 0.75d]));
-        var json = editor.SaveDocumentJson();
-        Assert.Contains("\"width\":0.25", json);
+        var xml = editor.SaveDocumentXml(indented: false);
+        Assert.Contains("width=\"0.25\"", xml);
 
         editor.IsEditable = false;
         var document = editor.State.Document;
@@ -100,11 +100,11 @@ public sealed class EditorColumnResizeCommandTests
 
         editor.IsEditable = true;
         var reloaded = new EditorViewModel(Document.Blank());
-        reloaded.LoadDocumentJson(json);
+        reloaded.LoadDocumentXml(xml);
         var list = Assert.IsType<ColumnListBlockViewModel>(Assert.Single(reloaded.Blocks));
         Assert.Equal(new[] { 0.25d, 0.75d }, list.ColumnWidths);
         Assert.True(reloaded.ResetColumnWidths(new NodePath(0)));
         Assert.Equal(new[] { 0.5d, 0.5d }, list.ColumnWidths);
-        Assert.DoesNotContain("\"width\"", reloaded.SaveDocumentJson());
+        Assert.DoesNotContain("width=", reloaded.SaveDocumentXml());
     }
 }

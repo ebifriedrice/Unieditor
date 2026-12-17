@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -9,25 +8,25 @@ namespace Unieditor.Core.Tests;
 
 public sealed class FormattingCommandsTests
 {
-    private static JsonNode? JNode(object? value)
+    private static XmlValue? JNode(object? value)
     {
         return value switch
         {
             null => null,
-            JsonNode node => node,
-            bool boolean => System.Text.Json.Nodes.JsonValue.Create(boolean),
-            string text => System.Text.Json.Nodes.JsonValue.Create(text),
-            int number => System.Text.Json.Nodes.JsonValue.Create(number),
+            XmlValue node => node,
+            bool boolean => XmlValue.From(boolean),
+            string text => XmlValue.From(text),
+            int number => XmlValue.From(number),
             _ => throw new ArgumentException("Unsupported test attribute value."),
         };
     }
 
     private static Attributes Attrs(params (string Key, object? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var (key, value) in pairs)
         {
-            entries.Add(new KeyValuePair<string, JsonNode?>(key, JNode(value)));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, JNode(value)));
         }
 
         return Attributes.From(entries);
@@ -353,10 +352,10 @@ public sealed class FormattingCommandsTests
 
         var pending = Attributes.From(
             [
-                new KeyValuePair<string, JsonNode?>(InlineKeys.Bold, JNode(false)),
-                new KeyValuePair<string, JsonNode?>(InlineKeys.Italic, null),
-                new KeyValuePair<string, JsonNode?>(InlineKeys.FontColor, JNode("red")),
-                new KeyValuePair<string, JsonNode?>("extra", JNode(true)),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, JNode(false)),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Italic, null),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.FontColor, JNode("red")),
+                new KeyValuePair<string, XmlValue?>("extra", JNode(true)),
             ],
             includeNulls: true);
         var transaction = collapsedState.CreateTransaction();

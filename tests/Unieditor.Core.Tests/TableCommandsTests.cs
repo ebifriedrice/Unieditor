@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -16,19 +15,19 @@ public sealed class TableCommandsTests
 
     private static Attributes Attrs(params (string Key, object Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var (key, value) in pairs)
         {
-            JsonNode? node = value switch
+            XmlValue? node = value switch
             {
-                bool flag => JsonValue.Create(flag),
-                int number => JsonValue.Create(number),
-                double number => JsonValue.Create(number),
-                string text => JsonValue.Create(text),
-                JsonNode json => json,
+                bool flag => XmlValue.From(flag),
+                int number => XmlValue.From(number),
+                double number => XmlValue.From(number),
+                string text => XmlValue.From(text),
+                XmlValue xmlValue => xmlValue,
                 _ => throw new ArgumentException($"Unsupported value for '{key}'."),
             };
-            entries.Add(new KeyValuePair<string, JsonNode?>(key, node));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, node));
         }
 
         return Attributes.From(entries);
@@ -37,8 +36,8 @@ public sealed class TableCommandsTests
     private static Node Cell(int row, int col, string text, string? id = null, Attributes? extra = null)
     {
         var attributes = (extra ?? Attributes.Empty)
-            .Set(AttributeKeys.RowPosition, JsonValue.Create(row))
-            .Set(AttributeKeys.ColPosition, JsonValue.Create(col));
+            .Set(AttributeKeys.RowPosition, XmlValue.From(row))
+            .Set(AttributeKeys.ColPosition, XmlValue.From(col));
         return new Node(
             BlockTypes.TableCell,
             attributes,
@@ -49,8 +48,8 @@ public sealed class TableCommandsTests
     private static Node Table(int rows, int cols, string? tableId = "table-id", Attributes? extra = null, params Node[] cells)
     {
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.ColsLen, JsonValue.Create(cols))
-            .Set(AttributeKeys.RowsLen, JsonValue.Create(rows));
+            .Set(AttributeKeys.ColsLen, XmlValue.From(cols))
+            .Set(AttributeKeys.RowsLen, XmlValue.From(rows));
         if (extra is not null)
         {
             attributes = attributes.Merge(extra);
@@ -327,7 +326,7 @@ public sealed class TableCommandsTests
         var table = Table(
             2,
             2,
-            extra: Attrs((AttributeKeys.ColumnWidths, new JsonArray(JsonValue.Create(0.25d), JsonValue.Create(0.75d)))),
+            extra: Attrs((AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.25d), XmlValue.From(0.75d)))),
             cells:
             [
                 Cell(0, 0, "A", "c00"),
@@ -345,7 +344,7 @@ public sealed class TableCommandsTests
         Assert.Equal(2, updated.Attributes.GetInt(AttributeKeys.RowsLen));
         Assert.Equal(6, updated.Children.Count);
         AssertWidths([1d / 6d, 0.5d, 1d / 3d], updated);
-        Assert.True(updated.Attributes.Get(AttributeKeys.ColumnWidths) is JsonArray);
+        Assert.True(updated.Attributes.Get(AttributeKeys.ColumnWidths) is { IsList: true });
         Assert.Equal("c00", updated.Children[0].Id);
         Assert.Equal("D", updated.Children[4].Children[0].Delta!.PlainText);
         Assert.Equal("c11", updated.Children[4].Id);
@@ -378,7 +377,7 @@ public sealed class TableCommandsTests
         var table = Table(
             2,
             2,
-            extra: Attrs((AttributeKeys.ColumnWidths, new JsonArray(JsonValue.Create(0.25d), JsonValue.Create(0.75d)))),
+            extra: Attrs((AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.25d), XmlValue.From(0.75d)))),
             cells:
             [
                 Cell(0, 0, "A", "c00"),
@@ -575,7 +574,7 @@ public sealed class TableCommandsTests
         var table = Table(
             2,
             2,
-            extra: Attrs((AttributeKeys.ColumnWidths, new JsonArray(JsonValue.Create(0.25d), JsonValue.Create(0.75d)))),
+            extra: Attrs((AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.25d), XmlValue.From(0.75d)))),
             cells:
             [
                 Cell(0, 0, "A", "c00"),
@@ -617,7 +616,7 @@ public sealed class TableCommandsTests
         var table = Table(
             2,
             2,
-            extra: Attrs((AttributeKeys.ColumnWidths, new JsonArray(JsonValue.Create(0.25d), JsonValue.Create(0.75d)))),
+            extra: Attrs((AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.25d), XmlValue.From(0.75d)))),
             cells:
             [
                 Cell(0, 0, "A", "c00"),
@@ -749,7 +748,8 @@ public sealed class TableCommandsTests
 
         var resized = state.Document.Root.Children[0];
         AssertWidths([0.25d, 0.25d, 0.5d], resized);
-        var stored = Assert.IsType<JsonArray>(resized.Attributes.Get(AttributeKeys.ColumnWidths));
+        var stored = resized.Attributes.Get(AttributeKeys.ColumnWidths)!;
+        Assert.True(stored.IsList);
         Assert.Equal(3, stored.Count);
         Assert.Equal(0.25d, stored[0]!.GetValue<double>(), precision: 9);
         Assert.Equal(0.25d, stored[1]!.GetValue<double>(), precision: 9);
@@ -1046,10 +1046,10 @@ public sealed class TableCommandsTests
             BlockTypes.Table,
             Attributes.From(
             [
-                new KeyValuePair<string, JsonNode?>("col_count", JsonValue.Create(2)),
-                new KeyValuePair<string, JsonNode?>("row_count", JsonValue.Create(1)),
-                new KeyValuePair<string, JsonNode?>("column_widths", new JsonArray(JsonValue.Create(200), JsonValue.Create(300))),
-                new KeyValuePair<string, JsonNode?>("extraTableAttr", JsonValue.Create("keep")),
+                new KeyValuePair<string, XmlValue?>("col_count", XmlValue.From(2)),
+                new KeyValuePair<string, XmlValue?>("row_count", XmlValue.From(1)),
+                new KeyValuePair<string, XmlValue?>("column_widths", XmlValue.List(XmlValue.From(200), XmlValue.From(300))),
+                new KeyValuePair<string, XmlValue?>("extraTableAttr", XmlValue.From("keep")),
             ]),
             children:
             [
@@ -1095,7 +1095,7 @@ public sealed class TableCommandsTests
     }
 
     [Fact]
-    public void CanonicalTableJsonRoundTripsAttributesCellContentAndOrder()
+    public void CanonicalTableXmlRoundTripsAttributesCellContentAndOrder()
     {
         var table = Table(
             2,
@@ -1103,7 +1103,7 @@ public sealed class TableCommandsTests
             extra: Attrs(
                 (AttributeKeys.HeaderRow, true),
                 (AttributeKeys.HeaderColumn, true),
-                (AttributeKeys.ColumnWidths, new JsonArray(JsonValue.Create(0.3d), JsonValue.Create(0.7d))),
+                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.3d), XmlValue.From(0.7d))),
                 (AttributeKeys.ColDefaultWidth, 120.5d),
                 ("extra", "kept")),
             cells:
@@ -1114,9 +1114,9 @@ public sealed class TableCommandsTests
                 Cell(1, 1, "Ready", "id-3"),
             ]);
         var document = Page(Paragraph("intro"), table, Paragraph(string.Empty));
-        var json = DocumentJson.Serialize(document, indented: true);
+        var xml = DocumentXml.Serialize(document, indented: true);
 
-        var reloaded = DocumentJson.Deserialize(json);
+        var reloaded = DocumentXml.Deserialize(xml);
         var reloadedTable = reloaded.Root.Children[1];
         Assert.Equal(BlockTypes.Table, reloadedTable.Type);
         Assert.Equal(4, reloadedTable.Children.Count);
@@ -1133,6 +1133,6 @@ public sealed class TableCommandsTests
         AssertWidths([0.3d, 0.7d], reloadedTable);
         Assert.Equal(120.5d, reloadedTable.Attributes.Get(AttributeKeys.ColDefaultWidth)!.GetValue<double>());
         Assert.Equal("kept", reloadedTable.Attributes.GetString("extra"));
-        Assert.Equal(json, DocumentJson.Serialize(reloaded, indented: true));
+        Assert.Equal(xml, DocumentXml.Serialize(reloaded, indented: true));
     }
 }

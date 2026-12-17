@@ -36,7 +36,7 @@ public sealed class ClipboardCommandTests
         Assert.Equal(1, fake.SetCount);
         Assert.NotNull(fake.Payload);
         Assert.Equal("ell", fake.Payload!.PlainText);
-        Assert.False(string.IsNullOrWhiteSpace(fake.Payload.RichJson));
+        Assert.False(string.IsNullOrWhiteSpace(fake.Payload.RichXml));
         Assert.Equal("hello", state.Document.Root.Children[0].Delta!.PlainText);
         Assert.Equal(state.Selection, new DocumentSelection(new NodePath(0), 1, 4));
     }
@@ -151,7 +151,7 @@ public sealed class ClipboardCommandTests
 
         await source.CopyAsync(TestContext.Current.CancellationToken);
 
-        Assert.NotNull(fake.Payload?.RichJson);
+        Assert.NotNull(fake.Payload?.RichXml);
         var targetState = TestHelpers.Collapsed(
             TestHelpers.Page(TestHelpers.Paragraph("x")),
             new NodePath(0),

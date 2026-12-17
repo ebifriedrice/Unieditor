@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 
 namespace Unieditor.Core.Editing;
@@ -15,7 +14,7 @@ public static class ContentEditablePolicy
 {
     /// <summary>
     /// Returns the explicit <c>contenteditable</c> attribute value of a node, or null when the
-    /// attribute is absent or not a boolean (including string spellings accepted from JSON).
+    /// attribute is absent or not a boolean (including string spellings accepted from XML).
     /// </summary>
     public static bool? GetExplicitContentEditable(Node node)
     {
@@ -25,17 +24,14 @@ public static class ContentEditablePolicy
             return null;
         }
 
-        if (value is JsonValue jsonValue)
+        if (value.TryGetBool(out var boolean))
         {
-            if (jsonValue.TryGetValue<bool>(out var boolean))
-            {
-                return boolean;
-            }
+            return boolean;
+        }
 
-            if (jsonValue.TryGetValue<string>(out var text) && bool.TryParse(text, out var parsed))
-            {
-                return parsed;
-            }
+        if (value.TryGetValue<string>(out var text) && bool.TryParse(text, out var parsed))
+        {
+            return parsed;
         }
 
         return null;
@@ -373,8 +369,8 @@ public static class ContentEditablePolicy
     }
 
     private static bool ExtraFieldsEqual(
-        IReadOnlyDictionary<string, JsonNode?> left,
-        IReadOnlyDictionary<string, JsonNode?> right)
+        IReadOnlyDictionary<string, XmlValue?> left,
+        IReadOnlyDictionary<string, XmlValue?> right)
     {
         if (left.Count != right.Count)
         {
@@ -384,7 +380,7 @@ public static class ContentEditablePolicy
         foreach (var pair in left)
         {
             if (!right.TryGetValue(pair.Key, out var otherValue) ||
-                !JsonNode.DeepEquals(pair.Value, otherValue))
+                !XmlValue.AreEqual(pair.Value, otherValue))
             {
                 return false;
             }

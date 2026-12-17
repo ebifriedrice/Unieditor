@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Text;
@@ -62,7 +61,7 @@ public static class FormattingCommands
     /// a structural undo step, leaving the selection untouched. At a collapsed caret the
     /// attribute becomes a pending override; links are range-only and ignored at a caret.
     /// </summary>
-    public static bool SetInlineAttribute(EditorState state, string key, JsonNode? value)
+    public static bool SetInlineAttribute(EditorState state, string key, XmlValue? value)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(key);
@@ -89,7 +88,7 @@ public static class FormattingCommands
         var trimmed = url?.Trim();
         return string.IsNullOrEmpty(trimmed)
             ? SetInlineAttribute(state, InlineKeys.Href, null)
-            : SetInlineAttribute(state, InlineKeys.Href, JsonValue.Create(trimmed));
+            : SetInlineAttribute(state, InlineKeys.Href, XmlValue.From(trimmed));
     }
 
     /// <summary>
@@ -107,7 +106,7 @@ public static class FormattingCommands
         return SetInlineAttribute(
             state,
             InlineKeys.FontColor,
-            normalized is null ? null : JsonValue.Create(normalized));
+            normalized is null ? null : XmlValue.From(normalized));
     }
 
     /// <summary>
@@ -136,7 +135,7 @@ public static class FormattingCommands
         return SetInlineAttribute(
             state,
             InlineKeys.BgColor,
-            normalized is null ? null : JsonValue.Create(normalized));
+            normalized is null ? null : XmlValue.From(normalized));
     }
 
     /// <summary>
@@ -218,10 +217,10 @@ public static class FormattingCommands
             return state.Apply(pendingTransaction);
         }
 
-        var entries = new List<KeyValuePair<string, JsonNode?>>(ClearFormattingKeys.Length);
+        var entries = new List<KeyValuePair<string, XmlValue?>>(ClearFormattingKeys.Length);
         foreach (var key in ClearFormattingKeys)
         {
-            entries.Add(new KeyValuePair<string, JsonNode?>(key, null));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, null));
         }
 
         var patch = Attributes.From(entries, includeNulls: true);
@@ -482,8 +481,8 @@ public static class FormattingCommands
             foreach (var attributes in EnumerateSliceRunAttributes(slice))
             {
                 if (!attributes.TryGetValue(InlineKeys.Href, out var hrefValue) ||
-                    hrefValue is not JsonValue jsonValue ||
-                    !jsonValue.TryGetValue<string>(out var href))
+                    hrefValue is null ||
+                    !hrefValue.TryGetValue<string>(out var href))
                 {
                     return null;
                 }
@@ -588,7 +587,7 @@ public static class FormattingCommands
         }
 
         var desired = value ?? !allTruthy;
-        return ApplyRangeAttribute(state, slices, key, desired ? JsonValue.Create(true) : null);
+        return ApplyRangeAttribute(state, slices, key, desired ? XmlValue.From(true) : null);
     }
 
     private static bool ToggleMarkAtCaret(EditorState state, string key, bool? value)
@@ -602,7 +601,7 @@ public static class FormattingCommands
 
         var updated = desired == inheritedActive
             ? state.PendingMarks.Remove(key)
-            : state.PendingMarks.Set(key, JsonValue.Create(desired));
+            : state.PendingMarks.Set(key, XmlValue.From(desired));
         if (updated.Equals(state.PendingMarks))
         {
             return false;
@@ -614,7 +613,7 @@ public static class FormattingCommands
         return state.Apply(transaction);
     }
 
-    private static bool SetInlineAttributeAtCaret(EditorState state, string key, JsonNode? value)
+    private static bool SetInlineAttributeAtCaret(EditorState state, string key, XmlValue? value)
     {
         if (string.Equals(key, InlineKeys.Href, StringComparison.Ordinal))
         {
@@ -628,10 +627,10 @@ public static class FormattingCommands
         if (removal)
         {
             updated = inheritedActive
-                ? state.PendingMarks.Set(key, JsonValue.Create(false))
+                ? state.PendingMarks.Set(key, XmlValue.From(false))
                 : state.PendingMarks.Remove(key);
         }
-        else if (inheritedActive && Attributes.JsonNodeEquals(inheritedValue, value))
+        else if (inheritedActive && XmlValue.AreEqual(inheritedValue, value))
         {
             updated = state.PendingMarks.Remove(key);
         }
@@ -655,11 +654,11 @@ public static class FormattingCommands
         EditorState state,
         IReadOnlyList<TextBlockSlice> slices,
         string key,
-        JsonNode? value)
+        XmlValue? value)
     {
         var removal = IsRemovedValue(value);
         var patch = Attributes.From(
-            [new KeyValuePair<string, JsonNode?>(key, removal ? null : value)],
+            [new KeyValuePair<string, XmlValue?>(key, removal ? null : value)],
             includeNulls: true);
         return ApplyRangePatch(state, slices, patch);
     }
@@ -724,7 +723,7 @@ public static class FormattingCommands
             var node = transaction.Document.GetNode(slice.Path);
             var updatedAttributes = value is null
                 ? node.Attributes.Remove(key)
-                : node.Attributes.Set(key, JsonValue.Create(value));
+                : node.Attributes.Set(key, XmlValue.From(value));
             if (updatedAttributes.Equals(node.Attributes))
             {
                 continue;
@@ -942,13 +941,13 @@ public static class FormattingCommands
             return Attributes.Empty;
         }
 
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var pair in left)
         {
             if (right.TryGetValue(pair.Key, out var rightValue) &&
-                Attributes.JsonNodeEquals(pair.Value, rightValue))
+                XmlValue.AreEqual(pair.Value, rightValue))
             {
-                entries.Add(new KeyValuePair<string, JsonNode?>(pair.Key, pair.Value));
+                entries.Add(new KeyValuePair<string, XmlValue?>(pair.Key, pair.Value));
             }
         }
 
@@ -977,12 +976,12 @@ public static class FormattingCommands
             return source;
         }
 
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var pair in source)
         {
             if (!IsSuppressed(pair.Value))
             {
-                entries.Add(new KeyValuePair<string, JsonNode?>(pair.Key, pair.Value));
+                entries.Add(new KeyValuePair<string, XmlValue?>(pair.Key, pair.Value));
             }
         }
 
@@ -992,8 +991,8 @@ public static class FormattingCommands
     private static string? GetTrimmedHref(Attributes attributes)
     {
         if (!attributes.TryGetValue(InlineKeys.Href, out var value) ||
-            value is not JsonValue jsonValue ||
-            !jsonValue.TryGetValue<string>(out var href))
+            value is null ||
+            !value.TryGetValue<string>(out var href))
         {
             return null;
         }
@@ -1002,31 +1001,29 @@ public static class FormattingCommands
         return trimmed.Length == 0 ? null : trimmed;
     }
 
-    private static bool IsRemovedValue(JsonNode? value)
+    private static bool IsRemovedValue(XmlValue? value)
     {
         if (IsSuppressed(value))
         {
             return true;
         }
 
-        return value is JsonValue jsonValue &&
-            jsonValue.TryGetValue<string>(out var text) &&
+        return value is not null &&
+            value.TryGetValue<string>(out var text) &&
             text.Length == 0;
     }
 
-    private static bool IsSuppressed(JsonNode? value)
+    private static bool IsSuppressed(XmlValue? value)
     {
         if (value is null)
         {
             return true;
         }
 
-        return value is JsonValue jsonValue &&
-            jsonValue.TryGetValue<bool>(out var flag) &&
-            !flag;
+        return value.TryGetBool(out var flag) && !flag;
     }
 
-    private static bool IsTruthy(JsonNode? value)
+    private static bool IsTruthy(XmlValue? value)
     {
         return !IsSuppressed(value);
     }

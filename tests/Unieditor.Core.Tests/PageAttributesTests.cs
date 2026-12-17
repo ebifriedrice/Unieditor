@@ -16,7 +16,7 @@ public sealed class PageAttributesTests
     }
 
     [Fact]
-    public void PageTitleIconAndCoverRoundTripThroughDocumentJson()
+    public void PageTitleIconAndCoverRoundTripThroughDocumentXml()
     {
         var root = new Node(
             BlockTypes.Page,
@@ -30,8 +30,8 @@ public sealed class PageAttributesTests
             ]);
         var document = new Document(root);
 
-        var json = DocumentJson.Serialize(document);
-        var parsed = DocumentJson.Deserialize(json);
+        var xml = DocumentXml.Serialize(document);
+        var parsed = DocumentXml.Deserialize(xml);
 
         Assert.Equal("My page", parsed.Root.Attributes.GetString(AttributeKeys.PageTitle));
         Assert.Equal("📝", parsed.Root.Attributes.GetString(AttributeKeys.PageIcon));
@@ -42,8 +42,8 @@ public sealed class PageAttributesTests
     [Fact]
     public void OldDocumentsWithoutPageAttributesYieldEmptyDefaults()
     {
-        var document = DocumentJson.Deserialize(
-            """{"document":{"type":"page","children":[{"type":"paragraph","data":{"delta":[{"insert":"Hi"}]}}]}}""");
+        var document = DocumentXml.Deserialize(
+            """<uneditor version="1"><document><page><paragraph><text>Hi</text></paragraph></page></document></uneditor>""");
 
         Assert.Equal(string.Empty, document.Root.Attributes.GetString(AttributeKeys.PageTitle, string.Empty));
         Assert.Equal(string.Empty, document.Root.Attributes.GetString(AttributeKeys.PageIcon, string.Empty));

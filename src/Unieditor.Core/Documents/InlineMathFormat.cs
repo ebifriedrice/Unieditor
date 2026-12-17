@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json.Nodes;
 using Unieditor.Core.Text;
 
 namespace Unieditor.Core.Documents;
@@ -22,7 +21,7 @@ public static class InlineMathFormat
     public static Attributes CreateAttributes(string latex)
     {
         ArgumentNullException.ThrowIfNull(latex);
-        return Attributes.Empty.Set(InlineKeys.InlineMath, JsonValue.Create(latex));
+        return Attributes.Empty.Set(InlineKeys.InlineMath, XmlValue.From(latex));
     }
 
     /// <summary>

@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Input;
@@ -15,8 +14,8 @@ public sealed class TableViewModelTests
     private static Node Cell(int row, int col, string text, string? id = null, Attributes? extra = null)
     {
         var attributes = (extra ?? Attributes.Empty)
-            .Set(AttributeKeys.RowPosition, JsonValue.Create(row))
-            .Set(AttributeKeys.ColPosition, JsonValue.Create(col));
+            .Set(AttributeKeys.RowPosition, XmlValue.From(row))
+            .Set(AttributeKeys.ColPosition, XmlValue.From(col));
         return new Node(
             BlockTypes.TableCell,
             attributes,
@@ -39,8 +38,8 @@ public sealed class TableViewModelTests
         }
 
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.ColsLen, JsonValue.Create(cols))
-            .Set(AttributeKeys.RowsLen, JsonValue.Create(rows));
+            .Set(AttributeKeys.ColsLen, XmlValue.From(cols))
+            .Set(AttributeKeys.RowsLen, XmlValue.From(rows));
         return new Node(BlockTypes.Table, attributes, children: cells, id: "table-id");
     }
 
@@ -49,8 +48,8 @@ public sealed class TableViewModelTests
         return new Node(
             BlockTypes.Table,
             (extra ?? Attributes.Empty)
-                .Set(AttributeKeys.ColsLen, JsonValue.Create(2))
-                .Set(AttributeKeys.RowsLen, JsonValue.Create(2)),
+                .Set(AttributeKeys.ColsLen, XmlValue.From(2))
+                .Set(AttributeKeys.RowsLen, XmlValue.From(2)),
             children:
             [
                 Cell(0, 0, "A", "c00"),
@@ -65,7 +64,7 @@ public sealed class TableViewModelTests
     public void ViewModelReconcilesCellsGridWidthsAndHeaderFlags()
     {
         var tableNode = Table2x2(TestHelpers.Attrs(
-            (AttributeKeys.ColumnWidths, new JsonArray(JsonValue.Create(1d), JsonValue.Create(3d))),
+            (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(1d), XmlValue.From(3d))),
             (AttributeKeys.HeaderRow, true)));
         var editor = TestHelpers.EditorAt(
             TestHelpers.Page(TestHelpers.Paragraph("intro"), tableNode),
@@ -297,7 +296,7 @@ public sealed class TableViewModelTests
             TestHelpers.Attrs(
                 ("col_count", 2),
                 ("row_count", 1),
-                ("column_widths", new JsonArray(JsonValue.Create(200), JsonValue.Create(300)))),
+                ("column_widths", XmlValue.List(XmlValue.From(200), XmlValue.From(300)))),
             children:
             [
                 new Node(BlockTypes.TableCell, delta: TextDelta.FromPlainText("Cell A"), id: "cell-a"),

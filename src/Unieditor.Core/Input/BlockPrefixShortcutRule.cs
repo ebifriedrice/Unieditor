@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Text;
@@ -57,12 +56,12 @@ public sealed class BlockPrefixShortcutRule : ICharacterShortcutRule
             .Remove(AttributeKeys.Checked);
         if (headingLevel.HasValue)
         {
-            attributes = attributes.Set(AttributeKeys.Level, JsonValue.Create(headingLevel.Value));
+            attributes = attributes.Set(AttributeKeys.Level, XmlValue.From(headingLevel.Value));
         }
 
         if (checkedState.HasValue)
         {
-            attributes = attributes.Set(AttributeKeys.Checked, JsonValue.Create(checkedState.Value));
+            attributes = attributes.Set(AttributeKeys.Checked, XmlValue.From(checkedState.Value));
         }
 
         var converted = node

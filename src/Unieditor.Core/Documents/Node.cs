@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Text.Json.Nodes;
 using Unieditor.Core.Text;
 
 namespace Unieditor.Core.Documents;
@@ -11,11 +10,11 @@ namespace Unieditor.Core.Documents;
 /// </summary>
 public sealed class Node
 {
-    private static readonly IReadOnlyDictionary<string, JsonNode?> EmptyExtraFields =
-        new ReadOnlyDictionary<string, JsonNode?>(new Dictionary<string, JsonNode?>(StringComparer.Ordinal));
+    private static readonly IReadOnlyDictionary<string, XmlValue?> EmptyExtraFields =
+        new ReadOnlyDictionary<string, XmlValue?>(new Dictionary<string, XmlValue?>(StringComparer.Ordinal));
 
     private readonly ReadOnlyCollection<Node> _children;
-    private readonly Dictionary<string, JsonNode?> _extraFields;
+    private readonly Dictionary<string, XmlValue?> _extraFields;
 
     public Node(
         string type,
@@ -23,7 +22,7 @@ public sealed class Node
         TextDelta? delta = null,
         IEnumerable<Node>? children = null,
         string? id = null,
-        IReadOnlyDictionary<string, JsonNode?>? extraFields = null)
+        IReadOnlyDictionary<string, XmlValue?>? extraFields = null)
     {
         if (string.IsNullOrWhiteSpace(type))
         {
@@ -55,7 +54,7 @@ public sealed class Node
 
         _children = Array.AsReadOnly(childList.ToArray());
 
-        _extraFields = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+        _extraFields = new Dictionary<string, XmlValue?>(StringComparer.Ordinal);
         if (extraFields is not null)
         {
             foreach (var pair in extraFields)
@@ -65,12 +64,7 @@ public sealed class Node
                     throw new ArgumentException("Extra field keys cannot be null.", nameof(extraFields));
                 }
 
-                if (pair.Key is "type" or "data" or "children" or "id")
-                {
-                    continue;
-                }
-
-                _extraFields[pair.Key] = pair.Value?.DeepClone();
+                _extraFields[pair.Key] = pair.Value;
             }
         }
     }
@@ -88,9 +82,11 @@ public sealed class Node
     public bool IsTextBlock => Delta is not null;
 
     /// <summary>
-    /// Unknown top-level node fields preserved from JSON for lossless round-trips.
+    /// Unknown extension fields preserved on the node for lossless round-trips. The XML
+    /// document format stores these as <c>&lt;extension&gt;</c> child elements carrying typed
+    /// values.
     /// </summary>
-    public IReadOnlyDictionary<string, JsonNode?> ExtraFields
+    public IReadOnlyDictionary<string, XmlValue?> ExtraFields
     {
         get
         {
@@ -99,13 +95,13 @@ public sealed class Node
                 return EmptyExtraFields;
             }
 
-            var copy = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+            var copy = new Dictionary<string, XmlValue?>(StringComparer.Ordinal);
             foreach (var pair in _extraFields)
             {
-                copy[pair.Key] = pair.Value?.DeepClone();
+                copy[pair.Key] = pair.Value;
             }
 
-            return new ReadOnlyDictionary<string, JsonNode?>(copy);
+            return new ReadOnlyDictionary<string, XmlValue?>(copy);
         }
     }
 
@@ -141,7 +137,7 @@ public sealed class Node
 
     /// <summary>
     /// Clones this node and its whole subtree with freshly generated IDs. Attributes, deltas
-    /// and unknown fields are immutable and may be shared with the original subtree.
+    /// and extension fields are immutable and may be shared with the original subtree.
     /// </summary>
     public Node CloneWithNewIds()
     {

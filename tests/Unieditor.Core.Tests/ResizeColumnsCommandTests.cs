@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -9,12 +8,12 @@ namespace Unieditor.Core.Tests;
 
 public sealed class ResizeColumnsCommandTests
 {
-    private static Attributes Attrs(params (string Key, JsonNode? Value)[] pairs)
+    private static Attributes Attrs(params (string Key, XmlValue? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var (key, value) in pairs)
         {
-            entries.Add(new KeyValuePair<string, JsonNode?>(key, value));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, value));
         }
 
         return Attributes.From(entries);
@@ -163,7 +162,7 @@ public sealed class ResizeColumnsCommandTests
     [Fact]
     public void ResizeColumnsExplicitEqualWidthsAreNoOpAndKeepStoredAttributes()
     {
-        var explicitEqual = Attrs((AttributeKeys.ColumnWidth, JsonValue.Create(0.5d)));
+        var explicitEqual = Attrs((AttributeKeys.ColumnWidth, XmlValue.From(0.5d)));
         var state = StateWithColumns(columnAttributes: explicitEqual);
         var originalDocument = state.Document;
 
@@ -225,8 +224,8 @@ public sealed class ResizeColumnsCommandTests
     {
         var columns = new[]
         {
-            Column("col-0", Attrs((AttributeKeys.ColumnWidth, JsonValue.Create("bad")))),
-            Column("col-1", Attrs((AttributeKeys.ColumnWidth, JsonValue.Create(-1)))),
+            Column("col-0", Attrs((AttributeKeys.ColumnWidth, XmlValue.From("bad")))),
+            Column("col-1", Attrs((AttributeKeys.ColumnWidth, XmlValue.From(-1)))),
         };
         var state = new EditorState(
             Page(ColumnList("list", columns)),
@@ -243,7 +242,7 @@ public sealed class ResizeColumnsCommandTests
 
         var partialColumns = new[]
         {
-            Column("p-0", Attrs((AttributeKeys.ColumnWidth, JsonValue.Create(2d)))),
+            Column("p-0", Attrs((AttributeKeys.ColumnWidth, XmlValue.From(2d)))),
             Column("p-1"),
         };
         var partialState = new EditorState(

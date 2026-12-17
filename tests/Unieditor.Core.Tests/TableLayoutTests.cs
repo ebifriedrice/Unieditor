@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Text;
@@ -10,10 +9,10 @@ public sealed class TableLayoutTests
 {
     private static Attributes Attrs(params (string Key, int Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var (key, value) in pairs)
         {
-            entries.Add(new KeyValuePair<string, JsonNode?>(key, JsonValue.Create(value)));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, XmlValue.From(value)));
         }
 
         return Attributes.From(entries);
@@ -21,10 +20,10 @@ public sealed class TableLayoutTests
 
     private static Attributes Attrs(params (string Key, bool Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var (key, value) in pairs)
         {
-            entries.Add(new KeyValuePair<string, JsonNode?>(key, JsonValue.Create(value)));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, XmlValue.From(value)));
         }
 
         return Attributes.From(entries);
@@ -33,8 +32,8 @@ public sealed class TableLayoutTests
     private static Node Cell(int row, int col, string text = "", string? id = null, Attributes? extra = null)
     {
         var attributes = (extra ?? Attributes.Empty)
-            .Set(AttributeKeys.RowPosition, JsonValue.Create(row))
-            .Set(AttributeKeys.ColPosition, JsonValue.Create(col));
+            .Set(AttributeKeys.RowPosition, XmlValue.From(row))
+            .Set(AttributeKeys.ColPosition, XmlValue.From(col));
         return new Node(
             BlockTypes.TableCell,
             attributes,
@@ -47,16 +46,16 @@ public sealed class TableLayoutTests
         return new Node(BlockTypes.Table, attributes, children: cells);
     }
 
-    private static Attributes CanonicalAttrs(int rows, int cols, params (string Key, JsonNode? Value)[] extra)
+    private static Attributes CanonicalAttrs(int rows, int cols, params (string Key, XmlValue? Value)[] extra)
     {
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var (key, value) in extra)
         {
-            entries.Add(new KeyValuePair<string, JsonNode?>(key, value));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, value));
         }
 
-        entries.Add(new KeyValuePair<string, JsonNode?>(AttributeKeys.ColsLen, JsonValue.Create(cols)));
-        entries.Add(new KeyValuePair<string, JsonNode?>(AttributeKeys.RowsLen, JsonValue.Create(rows)));
+        entries.Add(new KeyValuePair<string, XmlValue?>(AttributeKeys.ColsLen, XmlValue.From(cols)));
+        entries.Add(new KeyValuePair<string, XmlValue?>(AttributeKeys.RowsLen, XmlValue.From(rows)));
         return Attributes.From(entries);
     }
 
@@ -67,9 +66,9 @@ public sealed class TableLayoutTests
             CanonicalAttrs(
                 2,
                 3,
-                (AttributeKeys.HeaderRow, JsonValue.Create(true)),
-                (AttributeKeys.HeaderColumn, JsonValue.Create(true)),
-                (AttributeKeys.ColumnWidths, new JsonArray(JsonValue.Create(1d), JsonValue.Create(2d), JsonValue.Create(1d)))),
+                (AttributeKeys.HeaderRow, XmlValue.From(true)),
+                (AttributeKeys.HeaderColumn, XmlValue.From(true)),
+                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(1d), XmlValue.From(2d), XmlValue.From(1d)))),
             Cell(1, 2, "r1c2", "id-5"),
             Cell(0, 1, "r0c1", "id-1"),
             Cell(1, 0, "r1c0", "id-3"),
@@ -115,9 +114,9 @@ public sealed class TableLayoutTests
             BlockTypes.Table,
             Attributes.From(
             [
-                new KeyValuePair<string, JsonNode?>("col_count", JsonValue.Create(2)),
-                new KeyValuePair<string, JsonNode?>("row_count", JsonValue.Create(1)),
-                new KeyValuePair<string, JsonNode?>("column_widths", new JsonArray(JsonValue.Create(200), JsonValue.Create(300))),
+                new KeyValuePair<string, XmlValue?>("col_count", XmlValue.From(2)),
+                new KeyValuePair<string, XmlValue?>("row_count", XmlValue.From(1)),
+                new KeyValuePair<string, XmlValue?>("column_widths", XmlValue.List(XmlValue.From(200), XmlValue.From(300))),
             ]),
             children:
             [
@@ -241,9 +240,9 @@ public sealed class TableLayoutTests
     public void ResolveFallsBackFromMalformedPositionsAndDimensions()
     {
         var malformed = Table(
-            Attributes.From([new KeyValuePair<string, JsonNode?>(AttributeKeys.ColsLen, JsonValue.Create("two"))]),
-            new Node(BlockTypes.TableCell, Attributes.From([new KeyValuePair<string, JsonNode?>(AttributeKeys.RowPosition, JsonValue.Create("0"))])),
-            new Node(BlockTypes.TableCell, Attributes.From([new KeyValuePair<string, JsonNode?>(AttributeKeys.RowPosition, JsonValue.Create(-1))])),
+            Attributes.From([new KeyValuePair<string, XmlValue?>(AttributeKeys.ColsLen, XmlValue.From("two"))]),
+            new Node(BlockTypes.TableCell, Attributes.From([new KeyValuePair<string, XmlValue?>(AttributeKeys.RowPosition, XmlValue.From("0"))])),
+            new Node(BlockTypes.TableCell, Attributes.From([new KeyValuePair<string, XmlValue?>(AttributeKeys.RowPosition, XmlValue.From(-1))])),
             new Node("other", delta: TextDelta.FromPlainText("third")));
         var layout = TableLayout.Resolve(malformed);
 
@@ -256,8 +255,8 @@ public sealed class TableLayoutTests
         var hugeCounts = Table(
             Attributes.From(
             [
-                new KeyValuePair<string, JsonNode?>(AttributeKeys.ColsLen, JsonValue.Create(int.MaxValue)),
-                new KeyValuePair<string, JsonNode?>(AttributeKeys.RowsLen, JsonValue.Create(int.MaxValue)),
+                new KeyValuePair<string, XmlValue?>(AttributeKeys.ColsLen, XmlValue.From(int.MaxValue)),
+                new KeyValuePair<string, XmlValue?>(AttributeKeys.RowsLen, XmlValue.From(int.MaxValue)),
             ]),
             Cell(0, 0, "a"),
             Cell(0, 1, "b"));
@@ -294,8 +293,8 @@ public sealed class TableLayoutTests
             CanonicalAttrs(
                 1,
                 2,
-                (AttributeKeys.ColumnWidths, new JsonArray(JsonValue.Create(3d), JsonValue.Create(1d))),
-                ("column_widths", new JsonArray(JsonValue.Create(10), JsonValue.Create(90)))),
+                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(3d), XmlValue.From(1d))),
+                ("column_widths", XmlValue.List(XmlValue.From(10), XmlValue.From(90)))),
             Cell(0, 0),
             Cell(0, 1));
         Assert.Equal([0.75d, 0.25d], TableLayout.Resolve(withBoth).ColumnWidths.ToArray());
@@ -304,8 +303,8 @@ public sealed class TableLayoutTests
             CanonicalAttrs(
                 1,
                 2,
-                (AttributeKeys.ColumnWidths, new JsonArray(JsonValue.Create(-1d), JsonValue.Create(2d))),
-                ("column_widths", new JsonArray(JsonValue.Create(1), JsonValue.Create(3)))),
+                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(-1d), XmlValue.From(2d))),
+                ("column_widths", XmlValue.List(XmlValue.From(1), XmlValue.From(3)))),
             Cell(0, 0),
             Cell(0, 1));
         Assert.Equal([0.25d, 0.75d], TableLayout.Resolve(invalidCanonical).ColumnWidths.ToArray());
@@ -314,7 +313,7 @@ public sealed class TableLayoutTests
             CanonicalAttrs(
                 1,
                 2,
-                (AttributeKeys.ColumnWidths, new JsonArray(JsonValue.Create(1d))),
+                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(1d))),
                 ("column_widths", "oops")),
             Cell(0, 0),
             Cell(0, 1));
@@ -328,7 +327,7 @@ public sealed class TableLayoutTests
     public void HeaderFlagsReadBooleanAttributesOnly()
     {
         var headerRow = Table(
-            CanonicalAttrs(1, 2, (AttributeKeys.HeaderRow, JsonValue.Create(true))),
+            CanonicalAttrs(1, 2, (AttributeKeys.HeaderRow, XmlValue.From(true))),
             Cell(0, 0),
             Cell(0, 1));
         Assert.True(TableLayout.IsHeaderRow(headerRow));
@@ -338,8 +337,8 @@ public sealed class TableLayoutTests
             CanonicalAttrs(
                 1,
                 2,
-                (AttributeKeys.HeaderRow, JsonValue.Create(false)),
-                (AttributeKeys.HeaderColumn, JsonValue.Create(true))),
+                (AttributeKeys.HeaderRow, XmlValue.From(false)),
+                (AttributeKeys.HeaderColumn, XmlValue.From(true))),
             Cell(0, 0),
             Cell(0, 1));
         Assert.False(TableLayout.IsHeaderRow(headerColumn));
@@ -410,7 +409,7 @@ public sealed class TableLayoutTests
     {
         var table = new Node(
             BlockTypes.Table,
-            Attributes.From([new KeyValuePair<string, JsonNode?>("col_count", JsonValue.Create(2))]),
+            Attributes.From([new KeyValuePair<string, XmlValue?>("col_count", XmlValue.From(2))]),
             children:
             [
                 new Node(BlockTypes.TableCell, delta: TextDelta.FromPlainText("A")),

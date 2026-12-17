@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Unieditor.Core.Code;
 using Unieditor.Core.Commands;
@@ -54,7 +53,7 @@ public sealed partial class CodeBlockViewModel : TextBlockViewModel
         }
 
         var stored = SyntaxLanguages.NormalizeForStorage(language);
-        JsonNode? value = stored.Length == 0 ? null : JsonValue.Create(stored);
+        XmlValue? value = stored.Length == 0 ? null : XmlValue.From(stored);
         var patch = Attributes.Empty.Set(AttributeKeys.Language, value);
         return BlockCommands.SetBlockAttributes(Editor.State, Path, patch);
     }

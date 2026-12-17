@@ -1,7 +1,7 @@
 namespace Unieditor.Core.Documents;
 
 /// <summary>
-/// Well-known keys that live in a node's <c>data</c> object.
+/// Well-known attribute keys carried by document nodes and text runs.
 /// </summary>
 public static class AttributeKeys
 {

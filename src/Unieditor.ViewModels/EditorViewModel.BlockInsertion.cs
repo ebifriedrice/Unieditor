@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 
@@ -174,7 +173,7 @@ public partial class EditorViewModel
                 "Heading level must be between 1 and 6.");
         }
 
-        attributes = Attributes.Empty.Set(AttributeKeys.Level, JsonValue.Create(level));
+        attributes = Attributes.Empty.Set(AttributeKeys.Level, XmlValue.From(level));
         return true;
     }
 

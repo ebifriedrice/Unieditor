@@ -24,12 +24,14 @@ public sealed class SampleDocumentTests
             Assert.Equal("📔", root.Attributes.GetString(AttributeKeys.PageIcon));
             Assert.Equal("violet", root.Attributes.GetString(AttributeKeys.PageCover));
 
-            var json = model.SaveJson();
-            Assert.Contains("\"title\": \"Welcome to Unieditor\"", json);
-            Assert.Contains("\"cover\": \"violet\"", json);
+            var xml = model.SaveXml();
+            Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", xml);
+            Assert.Contains("title=\"Welcome to Unieditor\"", xml);
+            Assert.Contains("icon=\"📔\"", xml);
+            Assert.Contains("cover=\"violet\"", xml);
             Assert.Equal(
                 "📔",
-                DocumentJson.Deserialize(json).Root.Attributes.GetString(AttributeKeys.PageIcon));
+                DocumentXml.Deserialize(xml).Root.Attributes.GetString(AttributeKeys.PageIcon));
 
             model.NewDocument();
             Assert.Equal(string.Empty, model.Editor.PageTitle);
@@ -43,7 +45,7 @@ public sealed class SampleDocumentTests
             Assert.True(model.Editor.HasPageIcon);
             Assert.True(model.Editor.HasPageCover);
 
-            Assert.True(model.LoadJson(json));
+            Assert.True(model.LoadXml(xml));
             Assert.Equal("Welcome to Unieditor", model.Editor.PageTitle);
             Assert.Equal("📔", model.Editor.PageIcon);
             Assert.Equal("violet", model.Editor.PageCover);

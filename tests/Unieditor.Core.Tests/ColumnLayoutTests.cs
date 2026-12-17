@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Text;
 using Xunit;
@@ -7,7 +6,7 @@ namespace Unieditor.Core.Tests;
 
 public sealed class ColumnLayoutTests
 {
-    private static Node Column(JsonNode? width = null, string? id = null)
+    private static Node Column(XmlValue? width = null, string? id = null)
     {
         var attributes = width is null
             ? Attributes.Empty
@@ -27,7 +26,7 @@ public sealed class ColumnLayoutTests
     [Fact]
     public void ResolveWidthsNormalizesStoredSharesToSumToOne()
     {
-        var list = ColumnList(Column(JsonValue.Create(1)), Column(JsonValue.Create(3)));
+        var list = ColumnList(Column(XmlValue.From(1)), Column(XmlValue.From(3)));
 
         var widths = ColumnLayout.ResolveWidths(list);
 
@@ -37,9 +36,9 @@ public sealed class ColumnLayoutTests
         Assert.Equal(1d, widths.Sum(), 10);
 
         var three = ColumnLayout.ResolveWidths(ColumnList(
-            Column(JsonValue.Create(0.1d)),
-            Column(JsonValue.Create(0.2d)),
-            Column(JsonValue.Create(0.7d))));
+            Column(XmlValue.From(0.1d)),
+            Column(XmlValue.From(0.2d)),
+            Column(XmlValue.From(0.7d))));
         Assert.Equal(3, three.Count);
         Assert.Equal(0.1d, three[0], 10);
         Assert.Equal(0.2d, three[1], 10);
@@ -47,16 +46,16 @@ public sealed class ColumnLayoutTests
     }
 
     [Fact]
-    public void ResolveWidthsAcceptsNumericJsonValueRepresentations()
+    public void ResolveWidthsAcceptsNumericXmlValueRepresentations()
     {
-        var integer = ColumnList(Column(JsonValue.Create(2)), Column(JsonValue.Create(2)));
+        var integer = ColumnList(Column(XmlValue.From(2)), Column(XmlValue.From(2)));
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(integer));
 
-        var floating = ColumnList(Column(JsonValue.Create(0.25f)), Column(JsonValue.Create(0.75f)));
+        var floating = ColumnList(Column(XmlValue.From(0.25f)), Column(XmlValue.From(0.75f)));
         Assert.Equal(0.25d, ColumnLayout.ResolveWidths(floating)[0], 6);
         Assert.Equal(0.75d, ColumnLayout.ResolveWidths(floating)[1], 6);
 
-        var parsed = NodeFromJson("""{"type":"column_list","children":[{"type":"column","data":{"width":1}},{"type":"column","data":{"width":3}}]}""");
+        var parsed = NodeFromXml("""<column-list><column width="1"/><column width="3"/></column-list>""");
         var parsedWidths = ColumnLayout.ResolveWidths(parsed);
         Assert.Equal(0.25d, parsedWidths[0], 10);
         Assert.Equal(0.75d, parsedWidths[1], 10);
@@ -67,24 +66,24 @@ public sealed class ColumnLayoutTests
     {
         Assert.Empty(ColumnLayout.ResolveWidths(null));
         Assert.Empty(ColumnLayout.ResolveWidths(ColumnList()));
-        Assert.Equal(new[] { 1d }, ColumnLayout.ResolveWidths(ColumnList(Column(JsonValue.Create(2)))));
+        Assert.Equal(new[] { 1d }, ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From(2)))));
 
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(ColumnList(Column(), Column())));
         Assert.Equal(
             new[] { 0.5d, 0.5d },
-            ColumnLayout.ResolveWidths(ColumnList(Column(JsonValue.Create(2)), Column())));
+            ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From(2)), Column())));
         Assert.Equal(
             new[] { 0.5d, 0.5d },
-            ColumnLayout.ResolveWidths(ColumnList(Column(JsonValue.Create("0.75")), Column(JsonValue.Create(0.25d)))));
+            ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From("0.75")), Column(XmlValue.From(0.25d)))));
         Assert.Equal(
             new[] { 0.5d, 0.5d },
-            ColumnLayout.ResolveWidths(ColumnList(Column(JsonValue.Create(0)), Column(JsonValue.Create(1)))));
+            ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From(0)), Column(XmlValue.From(1)))));
         Assert.Equal(
             new[] { 0.5d, 0.5d },
-            ColumnLayout.ResolveWidths(ColumnList(Column(JsonValue.Create(-2)), Column(JsonValue.Create(3)))));
+            ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From(-2)), Column(XmlValue.From(3)))));
         Assert.Equal(
             new[] { 0.5d, 0.5d },
-            ColumnLayout.ResolveWidths(ColumnList(Column(JsonValue.Create(true)), Column(JsonValue.Create(1)))));
+            ColumnLayout.ResolveWidths(ColumnList(Column(XmlValue.From(true)), Column(XmlValue.From(1)))));
     }
 
     [Fact]
@@ -92,21 +91,21 @@ public sealed class ColumnLayoutTests
     {
         var wrongType = new Node(
             BlockTypes.Page,
-            children: [Column(JsonValue.Create(1)), Column(JsonValue.Create(3))]);
+            children: [Column(XmlValue.From(1)), Column(XmlValue.From(3))]);
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(wrongType));
 
         var nonColumnChild = new Node(
             BlockTypes.ColumnList,
             children:
             [
-                Column(JsonValue.Create(1)),
-                new Node(BlockTypes.Paragraph, Attributes.Empty.Set(AttributeKeys.ColumnWidth, JsonValue.Create(3)), delta: TextDelta.Empty),
+                Column(XmlValue.From(1)),
+                new Node(BlockTypes.Paragraph, Attributes.Empty.Set(AttributeKeys.ColumnWidth, XmlValue.From(3)), delta: TextDelta.Empty),
             ]);
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(nonColumnChild));
 
         var three = ColumnList(
-            Column(JsonValue.Create(1)),
-            Column(JsonValue.Create(1)),
+            Column(XmlValue.From(1)),
+            Column(XmlValue.From(1)),
             Column());
         Assert.Equal(new[] { 1d / 3d, 1d / 3d, 1d / 3d }, ColumnLayout.ResolveWidths(three));
     }
@@ -114,17 +113,17 @@ public sealed class ColumnLayoutTests
     [Fact]
     public void TryGetStoredWidthRequiresPositiveFiniteNumbers()
     {
-        Assert.True(ColumnLayout.TryGetStoredWidth(Column(JsonValue.Create(0.4d)), out var parsed));
+        Assert.True(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From(0.4d)), out var parsed));
         Assert.Equal(0.4d, parsed);
-        Assert.True(ColumnLayout.TryGetStoredWidth(Column(JsonValue.Create(3)), out parsed));
+        Assert.True(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From(3)), out parsed));
         Assert.Equal(3d, parsed);
 
         Assert.False(ColumnLayout.TryGetStoredWidth(null, out _));
         Assert.False(ColumnLayout.TryGetStoredWidth(Column(), out _));
-        Assert.False(ColumnLayout.TryGetStoredWidth(Column(JsonValue.Create("0.4")), out _));
-        Assert.False(ColumnLayout.TryGetStoredWidth(Column(JsonValue.Create(0)), out _));
-        Assert.False(ColumnLayout.TryGetStoredWidth(Column(JsonValue.Create(-1)), out _));
-        Assert.False(ColumnLayout.TryGetStoredWidth(Column(JsonValue.Create(false)), out _));
+        Assert.False(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From("0.4")), out _));
+        Assert.False(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From(0)), out _));
+        Assert.False(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From(-1)), out _));
+        Assert.False(ColumnLayout.TryGetStoredWidth(Column(XmlValue.From(false)), out _));
     }
 
     [Fact]
@@ -170,8 +169,8 @@ public sealed class ColumnLayoutTests
         Assert.Equal(1d, thirds.Sum(), 10);
     }
 
-    private static Node NodeFromJson(string json)
+    private static Node NodeFromXml(string xml)
     {
-        return DocumentJson.DeserializeNode(JsonNode.Parse(json)!.AsObject());
+        return DocumentXml.DeserializeNode(xml);
     }
 }

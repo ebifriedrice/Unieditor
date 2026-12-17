@@ -227,7 +227,7 @@ public sealed class PageHeaderTests
     }
 
     [Fact]
-    public void PageHeaderPersistsThroughSaveAndLoadJson()
+    public void PageHeaderPersistsThroughSaveAndLoadXml()
     {
         var editor = new EditorViewModel(TestHelpers.Page(TestHelpers.Paragraph("Body text")));
 
@@ -235,9 +235,9 @@ public sealed class PageHeaderTests
         Assert.True(editor.SetPageIcon("📝"));
         Assert.True(editor.SetPageCover("blue"));
 
-        var json = editor.SaveDocumentJson();
+        var xml = editor.SaveDocumentXml();
         var loaded = new EditorViewModel(Document.Blank());
-        loaded.LoadDocumentJson(json);
+        loaded.LoadDocumentXml(xml);
 
         Assert.Equal("Persisted page", loaded.PageTitle);
         Assert.Equal("📝", loaded.PageIcon);
@@ -251,8 +251,8 @@ public sealed class PageHeaderTests
 
         var oldEditor = new EditorViewModel(Document.Blank());
         oldEditor.SetPageTitle("Will be replaced");
-        oldEditor.LoadDocumentJson(
-            """{"document":{"type":"page","children":[{"type":"paragraph","data":{"delta":[{"insert":"Old"}]}}]}}""");
+        oldEditor.LoadDocumentXml(
+            """<uneditor version="1"><document><page><paragraph><text>Old</text></paragraph></page></document></uneditor>""");
 
         Assert.Equal(string.Empty, oldEditor.PageTitle);
         Assert.Equal(string.Empty, oldEditor.PageIcon);

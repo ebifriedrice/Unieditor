@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -7,7 +6,7 @@ using Xunit;
 
 namespace Unieditor.Core.Tests;
 
-public sealed class ColumnResizeJsonTests
+public sealed class ColumnResizeXmlTests
 {
     private static Node Paragraph(string text, string? id = null)
     {
@@ -43,16 +42,16 @@ public sealed class ColumnResizeJsonTests
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1, 0, 0), 1)));
         Assert.True(BlockCommands.ResizeColumns(state, new NodePath(1), [1d, 3d]));
 
-        var json = DocumentJson.Serialize(state.Document);
-        Assert.Contains("\"width\":0.25", json);
-        Assert.Contains("\"width\":0.75", json);
+        var xml = DocumentXml.Serialize(state.Document, indented: false);
+        Assert.Contains("width=\"0.25\"", xml);
+        Assert.Contains("width=\"0.75\"", xml);
 
-        var parsed = JsonNode.Parse(json)!;
-        var columns = parsed["document"]!["children"]![1]!["children"]!.AsArray();
-        Assert.Equal(0.25d, columns[0]!["data"]!["width"]!.GetValue<double>());
-        Assert.Equal(0.75d, columns[1]!["data"]!["width"]!.GetValue<double>());
+        var parsed = DocumentXml.Deserialize(xml);
+        var columns = parsed.Root.Children[1].Children;
+        Assert.Equal(0.25d, columns[0].Attributes.GetDouble(AttributeKeys.ColumnWidth));
+        Assert.Equal(0.75d, columns[1].Attributes.GetDouble(AttributeKeys.ColumnWidth));
 
-        var reloaded = DocumentJson.Deserialize(json);
+        var reloaded = DocumentXml.Deserialize(xml);
         var reloadedList = reloaded.Root.Children[1];
         Assert.Equal(new[] { 0.25d, 0.75d }, ColumnLayout.ResolveWidths(reloadedList));
         Assert.Equal("left", reloadedList.Children[0].Children[0].Delta!.PlainText);
@@ -63,23 +62,23 @@ public sealed class ColumnResizeJsonTests
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1, 0, 0), 1)));
         Assert.True(BlockCommands.ResetColumnWidths(reloadedState, new NodePath(1)));
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(reloadedState.Document.Root.Children[1]));
-        var resetJson = DocumentJson.Serialize(reloadedState.Document);
-        Assert.DoesNotContain("\"width\"", resetJson);
+        var resetXml = DocumentXml.Serialize(reloadedState.Document, indented: false);
+        Assert.DoesNotContain("width=", resetXml);
     }
 
     [Fact]
-    public void RawDocumentJsonWidthsAreNormalizedDuringResolution()
+    public void RawDocumentXmlWidthsAreNormalizedDuringResolution()
     {
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"column_list","children":[{"type":"column","data":{"width":1},"children":[{"type":"paragraph","data":{"delta":[{"insert":"a"}]}}]},{"type":"column","data":{"width":3},"children":[{"type":"paragraph","data":{"delta":[{"insert":"b"}]}}]}]}]}}
+        const string xml = """
+            <uneditor version="1"><document><page><column-list><column width="1"><paragraph><text>a</text></paragraph></column><column width="3"><paragraph><text>b</text></paragraph></column></column-list></page></document></uneditor>
             """;
-        var document = DocumentJson.Deserialize(json);
+        var document = DocumentXml.Deserialize(xml);
         Assert.Equal(new[] { 0.25d, 0.75d }, ColumnLayout.ResolveWidths(document.Root.Children[0]));
 
         const string malformed = """
-            {"document":{"type":"page","children":[{"type":"column_list","children":[{"type":"column","data":{"width":"wide"},"children":[{"type":"paragraph","data":{"delta":[{"insert":"a"}]}}]},{"type":"column","data":{"width":0},"children":[{"type":"paragraph","data":{"delta":[{"insert":"b"}]}}]}]}]}}
+            <uneditor version="1"><document><page><column-list><column width="wide"><paragraph><text>a</text></paragraph></column><column width="0"><paragraph><text>b</text></paragraph></column></column-list></page></document></uneditor>
             """;
-        var malformedDocument = DocumentJson.Deserialize(malformed);
+        var malformedDocument = DocumentXml.Deserialize(malformed);
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(malformedDocument.Root.Children[0]));
     }
 
@@ -121,6 +120,6 @@ public sealed class ColumnResizeJsonTests
         Assert.Equal(new[] { 0.3d, 0.7d }, ColumnLayout.ResolveWidths(moved));
         Assert.Equal(
             new[] { 0.3d, 0.7d },
-            ColumnLayout.ResolveWidths(DocumentJson.Deserialize(DocumentJson.Serialize(state.Document)).Root.Children[0]));
+            ColumnLayout.ResolveWidths(DocumentXml.Deserialize(DocumentXml.Serialize(state.Document)).Root.Children[0]));
     }
 }

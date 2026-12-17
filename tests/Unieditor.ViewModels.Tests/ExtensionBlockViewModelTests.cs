@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Blocks;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
@@ -207,7 +206,7 @@ public sealed class ExtensionBlockViewModelTests
     }
 
     [Fact]
-    public void CalloutIconPersistsThroughSaveAndLoadJson()
+    public void CalloutIconPersistsThroughSaveAndLoadXml()
     {
         var document = TestHelpers.Page(
             TestHelpers.TextBlock(
@@ -220,28 +219,23 @@ public sealed class ExtensionBlockViewModelTests
         var callout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(editor.Blocks));
         Assert.True(callout.SetIcon("🚀"));
 
-        var json = editor.SaveDocumentJson();
-        var data = JsonNode.Parse(json)!["document"]!["children"]![0]!["data"]!.AsObject();
-        Assert.Equal("🚀", data["icon"]!.GetValue<string>());
-        Assert.Equal("#FDE68A", data["bg_color"]!.GetValue<string>());
-        Assert.Equal("Tip", data["delta"]![0]!["insert"]!.GetValue<string>());
+        var xml = editor.SaveDocumentXml(indented: false);
+        Assert.Contains("<callout bg_color=\"#FDE68A\" icon=\"🚀\"><text>Tip</text></callout>", xml);
 
         var loaded = new EditorViewModel(Document.Blank(withInitialText: false));
-        loaded.LoadDocumentJson(json);
+        loaded.LoadDocumentXml(xml);
         var loadedCallout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(loaded.Blocks));
         Assert.Equal("🚀", loadedCallout.Icon);
         Assert.Equal("#FDE68A", loadedCallout.BackgroundColor);
         Assert.Equal("Tip", loadedCallout.Content.Text);
 
         Assert.True(loadedCallout.SetIcon(null));
-        var clearedJson = loaded.SaveDocumentJson();
-        var clearedData = JsonNode.Parse(clearedJson)!["document"]!["children"]![0]!["data"]!.AsObject();
-        Assert.False(clearedData.ContainsKey("icon"));
-        Assert.Equal("#FDE68A", clearedData["bg_color"]!.GetValue<string>());
-        Assert.Equal("Tip", clearedData["delta"]![0]!["insert"]!.GetValue<string>());
+        var clearedXml = loaded.SaveDocumentXml(indented: false);
+        Assert.DoesNotContain("icon=", clearedXml);
+        Assert.Contains("<callout bg_color=\"#FDE68A\"><text>Tip</text></callout>", clearedXml);
 
         var reloaded = new EditorViewModel(Document.Blank(withInitialText: false));
-        reloaded.LoadDocumentJson(clearedJson);
+        reloaded.LoadDocumentXml(clearedXml);
         var reloadedCallout = Assert.IsType<CalloutBlockViewModel>(Assert.Single(reloaded.Blocks));
         Assert.Equal(CalloutBlockViewModel.DefaultIcon, reloadedCallout.Icon);
         Assert.Equal("#FDE68A", reloadedCallout.BackgroundColor);
@@ -381,11 +375,22 @@ public sealed class ExtensionBlockViewModelTests
     [Fact]
     public void ExtensionBlocksLoadAndSaveThroughEditorViewModel()
     {
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"code","data":{"language":"csharp","delta":[{"insert":"var x = 1;"}]}},{"type":"callout","data":{"icon":"📌","bg_color":"#E0F2FE","delta":[{"insert":"Note"}]}},{"type":"column_list","children":[{"type":"column","children":[{"type":"paragraph","data":{"delta":[{"insert":"Left"}]}}]},{"type":"column","children":[{"type":"paragraph","data":{"delta":[{"insert":"Right"}]}}]}]}]}}
+        const string xml = """
+            <uneditor version="1">
+              <document>
+                <page>
+                  <code language="csharp"><text>var x = 1;</text></code>
+                  <callout bg_color="#E0F2FE" icon="📌"><text>Note</text></callout>
+                  <column-list>
+                    <column><paragraph><text>Left</text></paragraph></column>
+                    <column><paragraph><text>Right</text></paragraph></column>
+                  </column-list>
+                </page>
+              </document>
+            </uneditor>
             """;
         var editor = new EditorViewModel(Document.Blank(withInitialText: false));
-        editor.LoadDocumentJson(json);
+        editor.LoadDocumentXml(xml);
 
         Assert.Equal(3, editor.Blocks.Count);
         var code = Assert.IsType<CodeBlockViewModel>(editor.Blocks[0]);
@@ -399,13 +404,10 @@ public sealed class ExtensionBlockViewModelTests
         Assert.Equal("Left", Assert.IsType<ParagraphBlockViewModel>(list.Columns[0].Children[0]).Content.Text);
         Assert.Equal("Right", Assert.IsType<ParagraphBlockViewModel>(list.Columns[1].Children[0]).Content.Text);
 
-        var saved = editor.SaveDocumentJson();
-        Assert.Contains("\"type\":\"code\"", saved);
-        Assert.Contains("\"type\":\"callout\"", saved);
-        Assert.Contains("\"type\":\"column_list\"", saved);
-        var savedChildren = JsonNode.Parse(saved)!["document"]!["children"]!;
-        Assert.Equal("csharp", savedChildren[0]!["data"]!["language"]!.GetValue<string>());
-        Assert.Equal("📌", savedChildren[1]!["data"]!["icon"]!.GetValue<string>());
-        Assert.Equal("#E0F2FE", savedChildren[1]!["data"]!["bg_color"]!.GetValue<string>());
+        var saved = editor.SaveDocumentXml(indented: false);
+        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", saved);
+        Assert.Contains("<code language=\"csharp\"><text>var x = 1;</text></code>", saved);
+        Assert.Contains("<callout bg_color=\"#E0F2FE\" icon=\"📌\"><text>Note</text></callout>", saved);
+        Assert.Contains("<column-list>", saved);
     }
 }
