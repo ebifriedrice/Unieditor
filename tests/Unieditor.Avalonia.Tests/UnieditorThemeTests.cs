@@ -69,7 +69,7 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorBlockMarkerBrush", "#FF2C2C2B", "#FFF0EFED");
         AssertBrush(theme, "UnieditorQuoteBorderBrush", "#FF2C2C2B", "#FFF0EFED");
         AssertBrush(theme, "UnieditorQuoteBackgroundBrush", "#00000000", "#00000000");
-        AssertBrush(theme, "UnieditorCalloutBackgroundBrush", "#FFF7F6F3", "#FF202020");
+        AssertBrush(theme, "UnieditorCalloutBackgroundBrush", "#FFF7F6F3", "#FF383836");
         AssertBrush(theme, "UnieditorCalloutBorderBrush", "#FFEDECE9", "#FF2E2E2D");
         AssertBrush(theme, "UnieditorDividerBrush", "#FFE6E5E3", "#FF383836");
         AssertBrush(theme, "UnieditorCheckBoxAccentBrush", "#FF2383E2", "#FF2383E2");
@@ -169,6 +169,8 @@ public sealed class UnieditorThemeTests
         Assert.Equal(new Thickness(8, 12, 0, 8), Assert.IsType<Thickness>(padding));
         Assert.True(theme.TryGetResource("UnieditorTableBlockMobilePadding", null, out var mobilePadding));
         Assert.Equal(new Thickness(26, 46, 6, 12), Assert.IsType<Thickness>(mobilePadding));
+        Assert.True(theme.TryGetResource("UnieditorTableCellBlockPadding", null, out var cellPadding));
+        Assert.Equal(new Thickness(8, 8), Assert.IsType<Thickness>(cellPadding));
         Assert.True(theme.TryGetResource("UnieditorTableHandleTouchHeight", null, out var touchHeight));
         Assert.Equal(36d, Assert.IsType<double>(touchHeight));
         Assert.True(theme.TryGetResource("UnieditorTableSheetMaxHeight", null, out var sheetMax));
@@ -241,15 +243,16 @@ public sealed class UnieditorThemeTests
         AssertThickness(theme, "UnieditorMarkerMargin", new Thickness(2, 0, 0, 0));
         AssertDouble(theme, "UnieditorMarkerWidth", 24d);
         AssertThickness(theme, "UnieditorQuoteBorderThickness", new Thickness(3, 0, 0, 0));
-        AssertThickness(theme, "UnieditorQuotePadding", new Thickness(14, 6, 14, 6));
+        AssertThickness(theme, "UnieditorQuoteBlockPadding", new Thickness(8));
+        AssertThickness(theme, "UnieditorQuotePadding", new Thickness(0, 0, 14, 0));
         AssertThickness(theme, "UnieditorCodeBlockPadding", new Thickness(22, 24));
         AssertCornerRadius(theme, "UnieditorCodeBlockCornerRadius", new CornerRadius(10));
-        AssertThickness(theme, "UnieditorCodeBlockBorderThickness", new Thickness(1));
-        AssertThickness(theme, "UnieditorCodeLanguagePadding", new Thickness(8, 4));
+        AssertThickness(theme, "UnieditorCodeBlockBorderThickness", new Thickness(0));
+        AssertThickness(theme, "UnieditorCodeLanguagePadding", new Thickness(8, 3));
         AssertCornerRadius(theme, "UnieditorCodeLanguageCornerRadius", new CornerRadius(6));
         AssertDouble(theme, "UnieditorCodeLanguageFontSize", 12d);
         AssertDouble(theme, "UnieditorCodeLanguageLineHeight", 16d);
-        AssertThickness(theme, "UnieditorCodeLanguageMargin", new Thickness(0, 0, 0, 4));
+        AssertThickness(theme, "UnieditorCodeLanguageMargin", new Thickness(0, -24, 0, 0));
         AssertDouble(theme, "UnieditorCodeLanguageChevronSize", 12d);
         AssertDouble(theme, "UnieditorCodeLanguagePickerWidth", 220d);
         AssertDouble(theme, "UnieditorCodeLanguagePickerMaxHeight", 320d);
@@ -261,10 +264,12 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorCodeLanguageOptionFontSize", 13d);
         AssertDouble(theme, "UnieditorCodeLanguageCheckSize", 14d);
         AssertThickness(theme, "UnieditorMathBlockPadding", new Thickness(16, 16));
-        AssertThickness(theme, "UnieditorMathBorderThickness", new Thickness(1));
+        AssertThickness(theme, "UnieditorMathBorderThickness", new Thickness(0));
+        AssertCornerRadius(theme, "UnieditorMathCornerRadius", new CornerRadius(10));
         AssertThickness(theme, "UnieditorMathInputPadding", new Thickness(8, 6));
-        AssertThickness(theme, "UnieditorCalloutPadding", new Thickness(14, 12));
-        AssertThickness(theme, "UnieditorCalloutBorderThickness", new Thickness(1));
+        AssertThickness(theme, "UnieditorCalloutPadding", new Thickness(12));
+        AssertThickness(theme, "UnieditorCalloutBorderThickness", new Thickness(0));
+        AssertCornerRadius(theme, "UnieditorCalloutCornerRadius", new CornerRadius(10));
         AssertDouble(theme, "UnieditorColumnGap", 16d);
         AssertDouble(theme, "UnieditorColumnBreakpoint", 520d);
         AssertThickness(theme, "UnieditorDividerMargin", new Thickness(0, 4));
@@ -273,7 +278,7 @@ public sealed class UnieditorThemeTests
 
         AssertThickness(theme, "UnieditorLinkCardPadding", new Thickness(12));
         AssertThickness(theme, "UnieditorLinkCardBorderThickness", new Thickness(1));
-        AssertCornerRadius(theme, "UnieditorLinkCardCornerRadius", new CornerRadius(8));
+        AssertCornerRadius(theme, "UnieditorLinkCardCornerRadius", new CornerRadius(10));
         AssertCornerRadius(theme, "UnieditorLinkCardThumbnailCornerRadius", new CornerRadius(6));
         AssertCornerRadius(theme, "UnieditorLinkCardBadgeCornerRadius", new CornerRadius(4));
         AssertThickness(theme, "UnieditorLinkCardBadgePadding", new Thickness(6, 2));

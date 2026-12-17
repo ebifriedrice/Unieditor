@@ -210,8 +210,8 @@ public sealed class MathBlockViewTests
             var card = FindCard(view);
             Assert.Contains("math-display", card.Classes);
             Assert.Equal(new Thickness(16, 16), card.Padding);
-            Assert.Equal(new CornerRadius(8), card.CornerRadius);
-            Assert.Equal(new Thickness(1), card.BorderThickness);
+            Assert.Equal(new CornerRadius(10), card.CornerRadius);
+            Assert.Equal(new Thickness(0), card.BorderThickness);
             Assert.Equal(Color.Parse("#FFF9F8F7"), Assert.IsAssignableFrom<ISolidColorBrush>(card.Background).Color);
             Assert.Equal(Color.Parse("#FFE6E5E3"), Assert.IsAssignableFrom<ISolidColorBrush>(card.BorderBrush).Color);
             Assert.Equal("Edit equation", ToolTip.GetTip(card));

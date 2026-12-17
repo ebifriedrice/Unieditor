@@ -175,6 +175,10 @@
     <Setter Property="Opacity" Value="0.55" />
   </Style>
 
+  <Style Selector="views|QuoteBlockView.quote-block">
+    <Setter Property="Padding" Value="{DynamicResource UnieditorQuoteBlockPadding}" />
+  </Style>
+
   <Style Selector="Border.quote-chrome">
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorQuoteBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorQuoteBorderThickness}" />
@@ -205,8 +209,8 @@
     <Setter Property="Padding" Value="{DynamicResource UnieditorCodeBlockPadding}" />
   </Style>
 
-  <Style Selector="StackPanel.code-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorBlockSpacing}" />
+  <Style Selector="Grid.code-layout">
+    <Setter Property="ClipToBounds" Value="False" />
   </Style>
 
   <Style Selector="Button.code-language-button">
@@ -379,7 +383,7 @@
     <Setter Property="Background" Value="{DynamicResource UnieditorCalloutBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorCalloutBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorCalloutBorderThickness}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCardCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCalloutCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorCalloutPadding}" />
   </Style>
 
@@ -565,7 +569,7 @@
     <Setter Property="Background" Value="{DynamicResource UnieditorMathBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorMathBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorMathBorderThickness}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorCardCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource UnieditorMathCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorMathBlockPadding}" />
   </Style>
 

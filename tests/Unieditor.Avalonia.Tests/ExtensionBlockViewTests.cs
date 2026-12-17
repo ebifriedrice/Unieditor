@@ -152,9 +152,9 @@ public sealed class ExtensionBlockViewTests
             Assert.Equal(Color.Parse("#FFF7F6F3"), background.Color);
             var border = Assert.IsAssignableFrom<ISolidColorBrush>(container.BorderBrush);
             Assert.Equal(Color.Parse("#FFEDECE9"), border.Color);
-            Assert.Equal(new Thickness(1), container.BorderThickness);
-            Assert.Equal(new Thickness(14, 12), container.Padding);
-            Assert.Equal(new CornerRadius(8), container.CornerRadius);
+            Assert.Equal(new Thickness(0), container.BorderThickness);
+            Assert.Equal(new Thickness(12), container.Padding);
+            Assert.Equal(new CornerRadius(10), container.CornerRadius);
 
             var defaultCallout = Assert.IsType<CalloutBlockViewModel>(editor.Blocks[1]);
             var defaultView = Assert.IsType<CalloutBlockView>(surface.FindBlockView(defaultCallout));

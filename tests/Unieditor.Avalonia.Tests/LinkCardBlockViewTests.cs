@@ -147,6 +147,7 @@ public sealed class LinkCardBlockViewTests
             var bookmarkView = Assert.IsType<LinkCardBlockView>(surface.FindBlockView(bookmark));
             var bookmarkButton = FindCardButton(bookmarkView);
             Assert.Contains("link-card", bookmarkButton.Classes);
+            Assert.Equal(new CornerRadius(10), bookmarkButton.CornerRadius);
             Assert.Equal("Avalonia UI", AutomationProperties.GetName(bookmarkButton));
             Assert.Equal("Avalonia UI", FindText(bookmarkView, "link-card-title").Text);
             var bookmarkDescription = FindText(bookmarkView, "link-card-description");

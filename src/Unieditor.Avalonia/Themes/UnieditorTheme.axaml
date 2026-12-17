@@ -628,7 +628,7 @@
       <SolidColorBrush x:Key="UnieditorBlockMarkerBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorQuoteBorderBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorQuoteBackgroundBrush" Color="#00000000" />
-      <SolidColorBrush x:Key="UnieditorCalloutBackgroundBrush" Color="#FF202020" />
+      <SolidColorBrush x:Key="UnieditorCalloutBackgroundBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorCalloutBorderBrush" Color="#FF2E2E2D" />
       <SolidColorBrush x:Key="UnieditorDividerBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorColumnSplitterBrush" Color="#FF4A4947" />
@@ -911,15 +911,16 @@
   <Thickness x:Key="UnieditorMarkerMargin">2,0,0,0</Thickness>
   <x:Double x:Key="UnieditorMarkerWidth">24</x:Double>
   <Thickness x:Key="UnieditorQuoteBorderThickness">3,0,0,0</Thickness>
-  <Thickness x:Key="UnieditorQuotePadding">14,6,14,6</Thickness>
+  <Thickness x:Key="UnieditorQuoteBlockPadding">8</Thickness>
+  <Thickness x:Key="UnieditorQuotePadding">0,0,14,0</Thickness>
   <Thickness x:Key="UnieditorCodeBlockPadding">22,24</Thickness>
   <CornerRadius x:Key="UnieditorCodeBlockCornerRadius">10</CornerRadius>
-  <Thickness x:Key="UnieditorCodeBlockBorderThickness">1</Thickness>
-  <Thickness x:Key="UnieditorCodeLanguagePadding">8,4</Thickness>
+  <Thickness x:Key="UnieditorCodeBlockBorderThickness">0</Thickness>
+  <Thickness x:Key="UnieditorCodeLanguagePadding">8,3</Thickness>
   <CornerRadius x:Key="UnieditorCodeLanguageCornerRadius">6</CornerRadius>
   <x:Double x:Key="UnieditorCodeLanguageFontSize">12</x:Double>
   <x:Double x:Key="UnieditorCodeLanguageLineHeight">16</x:Double>
-  <Thickness x:Key="UnieditorCodeLanguageMargin">0,0,0,4</Thickness>
+  <Thickness x:Key="UnieditorCodeLanguageMargin">0,-24,0,0</Thickness>
   <x:Double x:Key="UnieditorCodeLanguageChevronSize">12</x:Double>
   <x:Double x:Key="UnieditorCodeLanguagePickerWidth">220</x:Double>
   <x:Double x:Key="UnieditorCodeLanguagePickerMaxHeight">320</x:Double>
@@ -931,10 +932,12 @@
   <x:Double x:Key="UnieditorCodeLanguageOptionFontSize">13</x:Double>
   <x:Double x:Key="UnieditorCodeLanguageCheckSize">14</x:Double>
   <Thickness x:Key="UnieditorMathBlockPadding">16,16</Thickness>
-  <Thickness x:Key="UnieditorMathBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorMathBorderThickness">0</Thickness>
+  <CornerRadius x:Key="UnieditorMathCornerRadius">10</CornerRadius>
   <Thickness x:Key="UnieditorMathInputPadding">8,6</Thickness>
-  <Thickness x:Key="UnieditorCalloutPadding">14,12</Thickness>
-  <Thickness x:Key="UnieditorCalloutBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorCalloutPadding">12</Thickness>
+  <Thickness x:Key="UnieditorCalloutBorderThickness">0</Thickness>
+  <CornerRadius x:Key="UnieditorCalloutCornerRadius">10</CornerRadius>
   <x:Double x:Key="UnieditorColumnGap">16</x:Double>
   <x:Double x:Key="UnieditorColumnBreakpoint">520</x:Double>
   <x:Double x:Key="UnieditorColumnMinWidth">96</x:Double>
@@ -1018,7 +1021,7 @@
   <x:Double x:Key="UnieditorTableSheetDividerHeight">1</x:Double>
   <Thickness x:Key="UnieditorTableSheetDividerMargin">0,6</Thickness>
   <Thickness x:Key="UnieditorTableCellPadding">0</Thickness>
-  <Thickness x:Key="UnieditorTableCellBlockPadding">6,8</Thickness>
+  <Thickness x:Key="UnieditorTableCellBlockPadding">8,8</Thickness>
   <x:Double x:Key="UnieditorTableCellFontSize">14</x:Double>
   <x:Double x:Key="UnieditorTableCellLineHeight">20</x:Double>
   <Thickness x:Key="UnieditorTableCellBorderThickness">2</Thickness>
@@ -1037,7 +1040,7 @@
   <Thickness x:Key="UnieditorEditorCompactPadding">18,16,18,80</Thickness>
   <Thickness x:Key="UnieditorLinkCardPadding">12</Thickness>
   <Thickness x:Key="UnieditorLinkCardBorderThickness">1</Thickness>
-  <CornerRadius x:Key="UnieditorLinkCardCornerRadius">8</CornerRadius>
+  <CornerRadius x:Key="UnieditorLinkCardCornerRadius">10</CornerRadius>
   <CornerRadius x:Key="UnieditorLinkCardThumbnailCornerRadius">6</CornerRadius>
   <CornerRadius x:Key="UnieditorLinkCardBadgeCornerRadius">4</CornerRadius>
   <Thickness x:Key="UnieditorLinkCardBadgePadding">6,2</Thickness>

@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Views;
@@ -126,8 +128,9 @@ public sealed class BlockStyleTests
             var quoteChrome = Assert.Single(
                 quoteView.GetVisualDescendants().OfType<Border>(),
                 border => border.Classes.Contains("quote-chrome"));
+            Assert.Equal(new Thickness(8), quoteView.Padding);
             Assert.Equal(new Thickness(3, 0, 0, 0), quoteChrome.BorderThickness);
-            Assert.Equal(new Thickness(14, 6, 14, 6), quoteChrome.Padding);
+            Assert.Equal(new Thickness(0, 0, 14, 0), quoteChrome.Padding);
             Assert.Equal(Color.Parse("#00000000"), Assert.IsAssignableFrom<ISolidColorBrush>(quoteChrome.Background).Color);
 
             var divider = editor.EnumerateBlocks().OfType<DividerBlockViewModel>().Single();
@@ -137,6 +140,124 @@ public sealed class BlockStyleTests
                 border => border.Classes.Contains("divider-rule"));
             Assert.Equal(1d, dividerRule.Height);
             Assert.Equal(new Thickness(0, 4), dividerRule.Margin);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void BlockSurfacesMatchNotionCardsInLightAndDark()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(
+                BlockTypes.Callout,
+                "note",
+                BlockTestSupport.Attrs((AttributeKeys.Icon, "💡"))),
+            BlockTestSupport.TextBlock(
+                BlockTypes.Code,
+                "var x = 1;",
+                BlockTestSupport.Attrs((AttributeKeys.Language, "csharp"))),
+            BlockTestSupport.NonTextBlock(
+                BlockTypes.Math,
+                BlockTestSupport.Attrs((AttributeKeys.Latex, "x^2"))),
+            BlockTestSupport.TextBlock(BlockTypes.Quote, "quoted"),
+            BlockTestSupport.NonTextBlock(BlockTypes.Divider));
+        var editor = BlockTestSupport.EditorAt(document, new NodePath(0), 0);
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 900);
+        try
+        {
+            static void Pump(Window w)
+            {
+                for (var i = 0; i < 3; i++)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    w.UpdateLayout();
+                }
+            }
+
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var calloutView = Assert.IsType<CalloutBlockView>(surface.FindBlockView(editor.Blocks[0]));
+            var callout = Assert.Single(
+                calloutView.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("callout"));
+            var codeView = Assert.IsType<CodeBlockView>(surface.FindBlockView(editor.Blocks[1]));
+            var codeCard = Assert.Single(
+                codeView.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("code-block"));
+            var codeLine = Assert.IsType<RichTextLine>(surface.FindLine((TextBlockViewModel)editor.Blocks[1]));
+            var languageButton = Assert.Single(
+                codeView.GetVisualDescendants().OfType<Button>(),
+                button => button.Classes.Contains("code-language-button"));
+            var mathView = Assert.IsType<MathBlockView>(surface.FindBlockView(editor.Blocks[2]));
+            var mathCard = Assert.Single(
+                mathView.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("math-block"));
+            var quoteView = Assert.IsType<QuoteBlockView>(surface.FindBlockView(editor.Blocks[3]));
+            var quoteChrome = Assert.Single(
+                quoteView.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("quote-chrome"));
+            var dividerView = Assert.IsType<DividerBlockView>(surface.FindBlockView(editor.Blocks[4]));
+            var dividerRule = Assert.Single(
+                dividerView.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("divider-rule"));
+
+            void AssertTheme(Color calloutBg, Color codeBg, Color mathBg, Color divider)
+            {
+                Assert.Equal(calloutBg, BrushColor(callout.Background));
+                Assert.Equal(new Thickness(12), callout.Padding);
+                Assert.Equal(new CornerRadius(10), callout.CornerRadius);
+                Assert.Equal(new Thickness(0), callout.BorderThickness);
+                Assert.Equal(codeBg, BrushColor(codeCard.Background));
+                Assert.Equal(new Thickness(22, 24), codeCard.Padding);
+                Assert.Equal(new CornerRadius(10), codeCard.CornerRadius);
+                Assert.Equal(new Thickness(0), codeCard.BorderThickness);
+                Assert.Equal(mathBg, BrushColor(mathCard.Background));
+                Assert.Equal(new Thickness(16, 16), mathCard.Padding);
+                Assert.Equal(new CornerRadius(10), mathCard.CornerRadius);
+                Assert.Equal(new Thickness(0), mathCard.BorderThickness);
+                Assert.Equal(divider, BrushColor(dividerRule.Background));
+            }
+
+            Color BrushColor(IBrush? brush)
+            {
+                return Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+            }
+
+            AssertTheme(
+                Color.Parse("#FFF7F6F3"),
+                Color.Parse("#FFF7F7F5"),
+                Color.Parse("#FFF9F8F7"),
+                Color.Parse("#FFE6E5E3"));
+            Assert.Equal(new Thickness(8), quoteView.Padding);
+            Assert.Equal(40d, quoteView.Bounds.Height, precision: 1);
+            Assert.Equal(new Thickness(3, 0, 0, 0), quoteChrome.BorderThickness);
+            Assert.Equal(new Thickness(0, 0, 14, 0), quoteChrome.Padding);
+            Assert.Equal(Color.Parse("#00000000"), BrushColor(quoteChrome.Background));
+
+            var codeCardTop = codeCard.TranslatePoint(default, codeView);
+            var languageTop = languageButton.TranslatePoint(default, codeView);
+            var lineTop = codeLine.TranslatePoint(default, codeView);
+            Assert.NotNull(codeCardTop);
+            Assert.NotNull(languageTop);
+            Assert.NotNull(lineTop);
+            Assert.InRange(languageTop.Value.Y, codeCardTop.Value.Y, lineTop.Value.Y + 0.5d);
+            Assert.True(
+                languageTop.Value.Y + languageButton.Bounds.Height <= lineTop.Value.Y + 0.5d,
+                $"language button bottom {languageTop.Value.Y + languageButton.Bounds.Height} overlaps line top {lineTop.Value.Y}");
+            Assert.True(
+                languageTop.Value.X + languageButton.Bounds.Width <= codeCardTop.Value.X + codeCard.Bounds.Width - 21d);
+
+            Pump(window);
+            window.RequestedThemeVariant = ThemeVariant.Dark;
+            Pump(window);
+            AssertTheme(
+                Color.Parse("#FF383836"),
+                Color.Parse("#08FCFCFC"),
+                Color.Parse("#FF202020"),
+                Color.Parse("#FF383836"));
         }
         finally
         {
