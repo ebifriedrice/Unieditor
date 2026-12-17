@@ -63,7 +63,7 @@ public static class DocumentXml
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(registry);
         var output = new DocumentXmlWriter(indented, registry);
-        return output.WriteDocument(document.Root);
+        return output.WriteDocument(document.Root, document.Metadata);
     }
 
     public static Document Deserialize(string xml)
@@ -160,11 +160,31 @@ public static class DocumentXml
         }
 
         XElement? rootBlock = null;
+        DocumentMetadata? metadata = null;
         foreach (var node in documentElement.Nodes())
         {
             switch (node)
             {
                 case XElement element:
+                    ValidateElementNamespace(element);
+                    if (string.Equals(element.Name.LocalName, "metadata", StringComparison.Ordinal))
+                    {
+                        if (metadata is not null)
+                        {
+                            throw new DocumentFormatException(
+                                $"The <{DocumentElementName}> element must contain at most one <metadata> element.");
+                        }
+
+                        if (rootBlock is not null)
+                        {
+                            throw new DocumentFormatException(
+                                $"The <metadata> element must appear before the root block in <{DocumentElementName}>.");
+                        }
+
+                        metadata = ParseDocumentMetadata(element);
+                        break;
+                    }
+
                     if (rootBlock is not null)
                     {
                         throw new DocumentFormatException(
@@ -196,7 +216,7 @@ public static class DocumentXml
                 $"The <{DocumentElementName}> element must contain a single block element.");
         }
 
-        return new Document(ParseNodeElement(rootBlock, registry));
+        return new Document(ParseNodeElement(rootBlock, registry), metadata);
     }
 
     public static string SerializeNode(Node node, bool indented = true)
@@ -611,6 +631,123 @@ public static class DocumentXml
         extraFields[name] = value;
     }
 
+    private static DocumentMetadata ParseDocumentMetadata(XElement element)
+    {
+        var attributes = ReadStructuralAttributes(element, "metadata");
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var pair in attributes)
+        {
+            if (!keys.Add(pair.Key))
+            {
+                throw new DocumentFormatException(
+                    $"Document metadata declares key '{pair.Key}' more than once.");
+            }
+
+            entries.Add(new KeyValuePair<string, XmlValue?>(
+                pair.Key,
+                ParseMetadataValue(pair.Value, pair.Key)));
+        }
+
+        foreach (var node in element.Nodes())
+        {
+            switch (node)
+            {
+                case XText text when string.IsNullOrWhiteSpace(text.Value):
+                    break;
+
+                case XText:
+                    throw new DocumentFormatException(
+                        $"Unexpected text content in <metadata> inside <{DocumentElementName}>.");
+
+                case XComment:
+                case XProcessingInstruction:
+                    break;
+
+                case XElement child:
+                    ValidateElementNamespace(child);
+                    if (!string.Equals(child.Name.LocalName, "meta", StringComparison.Ordinal))
+                    {
+                        throw new DocumentFormatException(
+                            $"Unexpected element '<{child.Name.LocalName}>' inside <metadata>.");
+                    }
+
+                    var values = ReadStructuralAttributes(child, "meta");
+                    if (!values.TryGetValue("name", out var name))
+                    {
+                        throw new DocumentFormatException(
+                            "A <meta> element inside <metadata> must carry a 'name' attribute.");
+                    }
+
+                    if (!values.TryGetValue("value", out var rawValue))
+                    {
+                        throw new DocumentFormatException(
+                            $"Metadata entry '{name}' must carry a 'value' attribute.");
+                    }
+
+                    foreach (var key in values.Keys)
+                    {
+                        if (key is not ("name" or "value"))
+                        {
+                            throw new DocumentFormatException(
+                                $"Unexpected attribute '{key}' on <meta> inside <metadata>.");
+                        }
+                    }
+
+                    EnsureEmptyMetaElement(child);
+                    if (!keys.Add(name))
+                    {
+                        throw new DocumentFormatException(
+                            $"Document metadata declares key '{name}' more than once.");
+                    }
+
+                    entries.Add(new KeyValuePair<string, XmlValue?>(
+                        name,
+                        ParseMetadataValue(rawValue, name)));
+                    break;
+
+                default:
+                    throw new DocumentFormatException("Unexpected content in <metadata>.");
+            }
+        }
+
+        return entries.Count == 0 ? DocumentMetadata.Empty : DocumentMetadata.From(entries);
+    }
+
+    private static void EnsureEmptyMetaElement(XElement element)
+    {
+        foreach (var node in element.Nodes())
+        {
+            switch (node)
+            {
+                case XText text when string.IsNullOrWhiteSpace(text.Value):
+                    break;
+
+                case XComment:
+                case XProcessingInstruction:
+                    break;
+
+                default:
+                    throw new DocumentFormatException(
+                        "A <meta> element inside <metadata> must be empty.");
+            }
+        }
+    }
+
+    private static XmlValue? ParseMetadataValue(string rawValue, string key)
+    {
+        try
+        {
+            return XmlValue.Parse(rawValue);
+        }
+        catch (FormatException ex) when (ex is not DocumentFormatException)
+        {
+            throw new DocumentFormatException(
+                $"Document metadata key '{key}' has an invalid typed value: {ex.Message}",
+                ex);
+        }
+    }
+
     private static char ParseCharElement(XElement element, string nodeType)
     {
         var values = ReadMetadataAttributes(element, "char", nodeType);
@@ -733,8 +870,9 @@ public static class DocumentXml
             _registry = registry;
         }
 
-        public string WriteDocument(Node root)
+        public string WriteDocument(Node root, DocumentMetadata metadata)
         {
+            ArgumentNullException.ThrowIfNull(metadata);
             _builder.Append(XmlDeclaration);
             if (_indented)
             {
@@ -746,6 +884,12 @@ public static class DocumentXml
                 .Append("\">");
             AppendNewLineAndIndent(1);
             _builder.Append('<').Append(DocumentElementName).Append('>');
+            if (!metadata.IsEmpty)
+            {
+                AppendNewLineAndIndent(2);
+                WriteMetadata(metadata, 2);
+            }
+
             AppendNewLineAndIndent(2);
             WriteNode(root, 2);
             AppendNewLineAndIndent(1);
@@ -753,6 +897,52 @@ public static class DocumentXml
             AppendNewLineAndIndent(0);
             _builder.Append("</").Append(RootElementName).Append('>');
             return _builder.ToString();
+        }
+
+        private void WriteMetadata(DocumentMetadata metadata, int depth)
+        {
+            var xmlAttributes = new List<KeyValuePair<string, string>>();
+            var metadataChildren = new List<KeyValuePair<string, string>>();
+            foreach (var pair in metadata)
+            {
+                var formatted = XmlValue.Format(pair.Value);
+                if (IsSafeXmlAttributeName(pair.Key))
+                {
+                    xmlAttributes.Add(new KeyValuePair<string, string>(pair.Key, formatted));
+                }
+                else
+                {
+                    metadataChildren.Add(new KeyValuePair<string, string>(pair.Key, formatted));
+                }
+            }
+
+            xmlAttributes.Sort((left, right) => string.CompareOrdinal(left.Key, right.Key));
+            metadataChildren.Sort((left, right) => string.CompareOrdinal(left.Key, right.Key));
+
+            _builder.Append("<metadata");
+            foreach (var pair in xmlAttributes)
+            {
+                AppendAttribute(pair.Key, pair.Value);
+            }
+
+            if (metadataChildren.Count == 0)
+            {
+                _builder.Append("/>");
+                return;
+            }
+
+            _builder.Append('>');
+            foreach (var pair in metadataChildren)
+            {
+                AppendNewLineAndIndent(depth + 1);
+                _builder.Append("<meta");
+                AppendAttribute("name", pair.Key);
+                AppendAttribute("value", pair.Value);
+                _builder.Append("/>");
+            }
+
+            AppendNewLineAndIndent(depth);
+            _builder.Append("</metadata>");
         }
 
         public string WriteNode(Node node)

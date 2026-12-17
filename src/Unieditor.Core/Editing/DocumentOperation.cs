@@ -87,6 +87,30 @@ public sealed record UpdateNodeOperation : DocumentOperation
     }
 }
 
+/// <summary>
+/// Document-level metadata was replaced with a new immutable map.
+/// </summary>
+public sealed record UpdateDocumentMetadataOperation : DocumentOperation
+{
+    public UpdateDocumentMetadataOperation(DocumentMetadata OldMetadata, DocumentMetadata NewMetadata)
+    {
+        ArgumentNullException.ThrowIfNull(OldMetadata);
+        ArgumentNullException.ThrowIfNull(NewMetadata);
+        this.OldMetadata = OldMetadata;
+        this.NewMetadata = NewMetadata;
+    }
+
+    public DocumentMetadata OldMetadata { get; init; }
+
+    public DocumentMetadata NewMetadata { get; init; }
+
+    public void Deconstruct(out DocumentMetadata oldMetadata, out DocumentMetadata newMetadata)
+    {
+        oldMetadata = OldMetadata;
+        newMetadata = NewMetadata;
+    }
+}
+
 internal static class OperationNodes
 {
     public static IReadOnlyList<Node> Copy(IReadOnlyList<Node> nodes)
