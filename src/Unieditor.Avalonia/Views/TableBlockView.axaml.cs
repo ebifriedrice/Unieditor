@@ -1750,6 +1750,24 @@ public partial class TableBlockView : UserControl
             return;
         }
 
+        ResetHandlePressState();
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (_completingHandleInteraction ||
+            _pressedHandle is null ||
+            !ReferenceEquals(e.Pointer, _pressedPointer))
+        {
+            return;
+        }
+
+        ResetHandlePressState();
+    }
+
+    private void ResetHandlePressState()
+    {
         if (_isHandleDragging)
         {
             EndHandleDragVisuals();
@@ -1759,7 +1777,11 @@ public partial class TableBlockView : UserControl
         _pressedHandleButton = null;
         _pressedPointer = null;
         _handleMoved = false;
-        UpdateHandleOverlay();
+        if (_isAttached)
+        {
+            UpdateHandleOverlay();
+        }
+
         EndEditorPointerInteraction();
     }
 
