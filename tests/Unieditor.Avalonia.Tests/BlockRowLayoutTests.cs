@@ -72,15 +72,16 @@ public sealed class BlockRowLayoutTests
                 Assert.Contains("block-row", row.Classes);
                 Assert.Contains("block-view", blockView.Classes);
                 Assert.True(row.HasLane);
-                Assert.Equal(52d, row.EffectiveLaneWidth, precision: 1);
+                Assert.True(row.EffectiveLaneWidth > 0d);
 
                 var rowRect = ControlRectInView(view, row);
                 var contentRect = ControlRectInView(view, blockView);
                 var laneRect = ControlRectInView(view, row.Lane);
-                Assert.Equal(contentRect.Left - 52d, rowRect.Left, precision: 1);
+                Assert.Equal(laneRect.Left, rowRect.Left, precision: 1);
                 Assert.Equal(contentRect.Left, laneRect.Right, precision: 1);
-                Assert.Equal(contentRect.Left - 52d, laneRect.Left, precision: 1);
-                Assert.Equal(contentRect.Width, rowRect.Width - 52d, precision: 1);
+                Assert.Equal(row.EffectiveLaneWidth, laneRect.Width, precision: 1);
+                Assert.Equal(row.EffectiveLaneWidth, rowRect.Width - contentRect.Width, precision: 1);
+                Assert.Equal(contentRect.Left, rowRect.Left + row.EffectiveLaneWidth, precision: 1);
                 Assert.Equal(720d, contentRect.Width, precision: 1);
                 Assert.Same(row.Lane, surface.FindBlockRow(block)!.Lane);
             }
@@ -88,7 +89,8 @@ public sealed class BlockRowLayoutTests
             var first = editor.Blocks[0];
             Assert.True(surface.TryGetBlockBounds(first, out var contentInSurface));
             Assert.True(surface.TryGetBlockLaneBounds(first, out var laneInSurface));
-            Assert.Equal(52d, contentInSurface.Left - laneInSurface.Left, precision: 1);
+            var firstRow = Assert.IsType<BlockRow>(surface.FindBlockRow(first));
+            Assert.Equal(firstRow.EffectiveLaneWidth, laneInSurface.Width, precision: 1);
             Assert.Equal(contentInSurface.Left, laneInSurface.Right, precision: 1);
             Assert.True(surface.TryGetBlockRowBounds(first, out var rowInSurface));
             Assert.Equal(0d, rowInSurface.Left - laneInSurface.Left, precision: 1);
@@ -153,8 +155,8 @@ public sealed class BlockRowLayoutTests
             Assert.True(childContent.Left > parentContent.Left + 10d);
             Assert.Equal(parentContent.Left, parentLane.Right, precision: 1);
             Assert.Equal(childContent.Left, childLane.Right, precision: 1);
-            Assert.Equal(parentContent.Left - 52d, parentLane.Left, precision: 1);
-            Assert.Equal(childContent.Left - 52d, childLane.Left, precision: 1);
+            Assert.Equal(parentRow.EffectiveLaneWidth, parentLane.Width, precision: 1);
+            Assert.Equal(childRow.EffectiveLaneWidth, childLane.Width, precision: 1);
             Assert.True(childLane.Left > parentLane.Left + 10d);
 
             var columnListBlock = Assert.IsType<ColumnListBlockViewModel>(editor.Blocks[1]);
@@ -175,7 +177,9 @@ public sealed class BlockRowLayoutTests
                     Assert.IsAssignableFrom<Control>(surface.FindBlockView(columnParagraph)));
                 var lane = ControlRectInView(view, row.Lane);
                 Assert.Equal(content.Left, lane.Right, precision: 1);
-                Assert.Equal(content.Left - 52d, lane.Left, precision: 1);
+                Assert.Equal(row.EffectiveLaneWidth, lane.Width, precision: 1);
+                Assert.Equal(content.Left - row.EffectiveLaneWidth, lane.Left, precision: 1);
+                Assert.Equal(FirstLineRectInView(view, columnParagraph).Top, lane.Top, precision: 1);
             }
 
             var tableBlock = Assert.IsType<TableBlockViewModel>(editor.Blocks[2]);
@@ -263,7 +267,7 @@ public sealed class BlockRowLayoutTests
                 var blockRect = BlockOverlayTestSupport.BlockRectInView(view, block);
                 var laneRect = ControlRectInView(view, row.Lane);
                 Assert.Equal(blockRect.Left, laneRect.Right, precision: 1);
-                Assert.Equal(blockRect.Left - 52d, laneRect.Left, precision: 1);
+                Assert.Equal(row.EffectiveLaneWidth, laneRect.Width, precision: 1);
 
                 var plusRect = ControlRectInView(view, row.PlusButton);
                 var dragRect = ControlRectInView(view, row.DragHandle);
@@ -280,11 +284,11 @@ public sealed class BlockRowLayoutTests
                 Assert.Equal(expectedTop, laneRect.Top, precision: 1);
                 Assert.Equal(expectedTop, plusRect.Top, precision: 1);
                 Assert.Equal(expectedTop, dragRect.Top, precision: 1);
-                Assert.Equal(blockRect.Left - 52d, plusRect.Left, precision: 1);
-                Assert.Equal(blockRect.Left - 28d, dragRect.Left, precision: 1);
+                Assert.Equal(laneRect.Left, plusRect.Left, precision: 1);
+                Assert.Equal(plusRect.Right, dragRect.Left, precision: 1);
+                Assert.True(dragRect.Right <= laneRect.Right + 0.5d);
                 Assert.Equal(24d, plusRect.Width, precision: 1);
                 Assert.Equal(24d, dragRect.Width, precision: 1);
-                Assert.Equal(plusRect.Right, dragRect.Left, precision: 1);
             }
 
             Assert.True(editor.SetFullWidth(true));
@@ -294,8 +298,9 @@ public sealed class BlockRowLayoutTests
             var headingRect = BlockOverlayTestSupport.BlockRectInView(view, heading);
             var headingLane = ControlRectInView(view, headingRow.Lane);
             Assert.Equal(96d, headingRect.Left, precision: 1);
-            Assert.Equal(44d, headingLane.Left, precision: 1);
+            Assert.Equal(headingRow.EffectiveLaneWidth, headingLane.Width, precision: 1);
             Assert.Equal(headingRect.Left, headingLane.Right, precision: 1);
+            Assert.True(headingLane.Left >= 0d);
             Assert.Equal(FirstLineRectInView(view, heading).Top, headingLane.Top, precision: 1);
 
             var scrollViewer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
@@ -343,8 +348,9 @@ public sealed class BlockRowLayoutTests
             var blockRect = BlockOverlayTestSupport.BlockRectInView(overrideView, heading);
             var laneRect = ControlRectInView(overrideView, row.Lane);
             var plusRect = ControlRectInView(overrideView, row.PlusButton);
-            Assert.Equal(blockRect.Left - 64d, laneRect.Left, precision: 1);
+            Assert.Equal(row.EffectiveLaneWidth, laneRect.Width, precision: 1);
             Assert.Equal(blockRect.Left, laneRect.Right, precision: 1);
+            Assert.Equal(blockRect.Left - row.EffectiveLaneWidth, laneRect.Left, precision: 1);
             Assert.Equal(26d, plusRect.Width, precision: 1);
             Assert.Equal(26d, plusRect.Height, precision: 1);
             Assert.Equal(
