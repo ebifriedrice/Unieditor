@@ -406,12 +406,16 @@ public sealed class GutterTests
             Assert.True(view.IsGutterVisible);
             Assert.Same(second, view.GutterBlock);
 
-            var secondRect = BlockRectInView(view, second);
-            var secondPanelRect = ControlRectInView(view, view.GutterPanel);
-            var secondPlusRect = ControlRectInView(view, view.GutterPlusButton);
-            double belowBand = Math.Max(secondRect.Bottom, secondPanelRect.Bottom) + 4d;
+            var last = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[^1]);
+            MoveMouse(window, view, BlockCenterInView(view, last));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(last, view.GutterBlock);
+
+            var lastRect = BlockRectInView(view, last);
+            var lastPanelRect = ControlRectInView(view, view.GutterPanel);
+            double belowBand = Math.Max(lastRect.Bottom, lastPanelRect.Bottom) + 4d;
             Assert.True(belowBand < view.Bounds.Height);
-            MoveMouse(window, view, new Point(secondPlusRect.Center.X, belowBand));
+            MoveMouse(window, view, new Point(lastPanelRect.Center.X, belowBand));
             Assert.False(view.IsGutterVisible);
             Assert.Null(view.GutterBlock);
             Assert.False(view.GutterOverlay.IsVisible);
