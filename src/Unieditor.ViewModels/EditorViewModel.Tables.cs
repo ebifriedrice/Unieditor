@@ -286,6 +286,68 @@ public partial class EditorViewModel
     }
 
     /// <summary>
+    /// Marks the table cell at <paramref name="row"/> and <paramref name="column"/> editable
+    /// or non-editable using the nearest-explicit <c>contenteditable</c> policy. The path may
+    /// address the table itself, a cell or any block inside it. The host
+    /// <see cref="IsEditable"/> master switch is required; non-editable ancestors do not
+    /// block unlocking the cell so locked tables can regain an editable island.
+    /// </summary>
+    public bool SetTableCellContentEditable(
+        NodePath tablePath,
+        int row,
+        int column,
+        bool contentEditable)
+    {
+        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        {
+            return false;
+        }
+
+        return TableCommands.SetCellContentEditable(State, resolved, row, column, contentEditable);
+    }
+
+    /// <summary>
+    /// Marks the cell addressed by <paramref name="cellPath"/> editable or non-editable. The
+    /// path may address the cell node or any descendant inside it.
+    /// </summary>
+    public bool SetTableCellContentEditable(NodePath cellPath, bool contentEditable)
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        return TableCommands.SetCellContentEditable(State, cellPath, contentEditable);
+    }
+
+    /// <summary>
+    /// Flips the effective editability of the table cell at <paramref name="row"/> and
+    /// <paramref name="column"/> while respecting the host editable switch.
+    /// </summary>
+    public bool ToggleTableCellContentEditable(NodePath tablePath, int row, int column)
+    {
+        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        {
+            return false;
+        }
+
+        return TableCommands.ToggleCellContentEditable(State, resolved, row, column);
+    }
+
+    /// <summary>
+    /// Flips the effective editability of the cell addressed by <paramref name="cellPath"/>.
+    /// </summary>
+    public bool ToggleTableCellContentEditable(NodePath cellPath)
+    {
+        if (!IsEditable)
+        {
+            return false;
+        }
+
+        return TableCommands.ToggleCellContentEditable(State, cellPath);
+    }
+
+    /// <summary>
     /// Moves a collapsed caret inside a table cell to the adjacent cell, appending a row when
     /// moving forward from the last cell. Returns false when the caret is not inside a
     /// table-cell text block so callers can fall through to indent/outdent.

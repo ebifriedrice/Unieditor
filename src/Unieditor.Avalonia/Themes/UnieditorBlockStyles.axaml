@@ -1155,6 +1155,9 @@
   <Style Selector="views|TableCellView.active Border.table-cell-surface">
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorTableCellActiveBorderBrush}" />
   </Style>
+  <Style Selector="views|TableCellView.contenteditable-false Border.table-cell-surface">
+    <Setter Property="Background" Value="{DynamicResource UnieditorTableControlBackgroundBrush}" />
+  </Style>
 
   <Style Selector="views|TableCellView controls|RichTextLine.block-line">
     <Setter Property="FontSize" Value="{DynamicResource UnieditorTableCellFontSize}" />

@@ -8,7 +8,8 @@
              AutomationProperties.Name="{Binding AccessibleName}"
              Classes.header-row="{Binding IsHeaderRow}"
              Classes.header-column="{Binding IsHeaderColumn}"
-             Classes.header-cell="{Binding IsHeader}">
+             Classes.header-cell="{Binding IsHeader}"
+             Classes.contenteditable-false="{Binding !IsContentEditable}">
   <Border x:Name="PART_CellSurface"
           Classes="table-cell-surface">
     <Grid Classes="table-cell-layout">
