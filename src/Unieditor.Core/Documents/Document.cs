@@ -7,8 +7,11 @@ namespace Unieditor.Core.Documents;
 /// from the root to the edit are recreated, while untouched subtrees keep their instances
 /// and node IDs intact so old snapshots remain valid and cheap to retain.
 /// </summary>
-public sealed class Document
+public sealed record Document
 {
+    private Node _root = null!;
+    private DocumentMetadata _metadata = DocumentMetadata.Empty;
+
     public Document(Node root, IEnumerable<KeyValuePair<string, XmlValue?>>? metadata = null)
     {
         ArgumentNullException.ThrowIfNull(root);
@@ -16,14 +19,44 @@ public sealed class Document
         Metadata = DocumentMetadata.From(metadata);
     }
 
-    public Node Root { get; }
+    public Node Root
+    {
+        get => _root;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _root = value;
+        }
+    }
 
     /// <summary>
     /// Immutable document-level metadata map. Metadata is preserved across every document
     /// mutation, including <see cref="SetRoot"/>, and defaults to empty for newly constructed
     /// documents. Entries may hold typed <see cref="XmlValue"/> instances or explicit nulls.
     /// </summary>
-    public DocumentMetadata Metadata { get; }
+    public DocumentMetadata Metadata
+    {
+        get => _metadata;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _metadata = value;
+        }
+    }
+
+    public bool Equals(Document? other)
+    {
+        if (ReferenceEquals(this, other))
+        {
+            return true;
+        }
+
+        return other is not null &&
+            Root.Equals(other.Root) &&
+            Metadata.Equals(other.Metadata);
+    }
+
+    public override int GetHashCode() => HashCode.Combine(Root, Metadata);
 
     /// <summary>
     /// Returns a document with <paramref name="metadata"/> replacing the current metadata and
