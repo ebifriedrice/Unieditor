@@ -9,7 +9,6 @@
   <Grid Classes="table-block-layout">
     <Border x:Name="PART_Frame"
             Classes="table-frame"
-            HorizontalAlignment="Left"
             ClipToBounds="True">
       <ScrollViewer x:Name="PART_Scroll"
                     Classes="table-scroll"

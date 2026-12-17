@@ -11,21 +11,23 @@ using Unieditor.ViewModels.Blocks;
 namespace Unieditor.Avalonia.Controls;
 
 /// <summary>
-/// Lays <see cref="TableCellView"/> children out as a grid with intrinsic pixel column widths
+/// Lays <see cref="TableCellView"/> children out as a grid with display pixel column widths
 /// and auto-height rows, drawing crisp hairline gridlines by exposing its gridline brush
-/// through the gap between cells. The table is exactly as wide as its columns plus gaps and
-/// expands freely left-to-right when columns are widened or added; the enclosing horizontal
-/// ScrollViewer scrolls the overflow instead of squeezing columns. Height grows with row
-/// content with no inner vertical scrolling.
+/// through the gap between cells. Intrinsic column widths are used as desired widths: when
+/// their total fits inside <see cref="ViewportWidth"/> the surplus is distributed across the
+/// columns so the grid fills the available width, and when the total exceeds it the grid
+/// keeps its wider width so the enclosing horizontal ScrollViewer scrolls the overflow
+/// instead of squeezing columns. Height grows with row content with no inner vertical
+/// scrolling.
 ///
 /// In mouse input mode, column boundaries act as splitter hit zones: hovering shows a
 /// vertical indicator line and the horizontal resize cursor, dragging changes that column's
-/// width while its neighbours stay fixed (changing the total table width) with live preview,
-/// releasing raises <see cref="ResizeCommitted"/> with pixel widths and double-clicking a
-/// splitter raises <see cref="ResetRequested"/>. Touch input never grabs splitters so cell
-/// taps, selection and horizontal panning keep working on mobile. Gap, minimum widths,
-/// splitter colors and thickness are styled properties so styles can bind them to theme
-/// tokens without constants in views.
+/// displayed width while its neighbours stay fixed (changing the total table width) with live
+/// preview, releasing raises <see cref="ResizeCommitted"/> with pixel widths and
+/// double-clicking a splitter raises <see cref="ResetRequested"/>. Touch input never grabs
+/// splitters so cell taps, selection and horizontal panning keep working on mobile. Gap,
+/// minimum widths, splitter colors and thickness are styled properties so styles can bind
+/// them to theme tokens without constants in views.
 /// </summary>
 public class TableBlockPanel : Panel
 {
@@ -176,7 +178,8 @@ public class TableBlockPanel : Panel
     /// <summary>
     /// Optional intrinsic pixel widths for the columns. Null, empty, mismatched, non-finite or
     /// non-positive lists fall back to equal <see cref="DefaultColumnWidth"/> widths; valid
-    /// values are clamped to <see cref="MinColumnWidth"/> without stretching to the viewport.
+    /// values are clamped to <see cref="MinColumnWidth"/> and then stretched proportionally
+    /// to fill <see cref="ViewportWidth"/> when the grid would otherwise be narrower.
     /// </summary>
     public IReadOnlyList<double>? ColumnWidths
     {
@@ -216,8 +219,9 @@ public class TableBlockPanel : Panel
     }
 
     /// <summary>
-    /// Available viewport width in DIP, kept for hosts and tests that mirror the scroll
-    /// viewport. Layout uses intrinsic column widths instead of stretching to this value.
+    /// Available viewport width in DIP used to stretch columns across the available space
+    /// when their intrinsic total is narrower. A non-finite or non-positive value leaves the
+    /// grid at its intrinsic width.
     /// </summary>
     public double ViewportWidth
     {
@@ -257,15 +261,16 @@ public class TableBlockPanel : Panel
     }
 
     /// <summary>
-    /// Effective pixel column widths used for layout, including a live drag preview when one
-    /// is active. Malformed committed widths fall back to equal default width columns.
+    /// Effective display pixel column widths used for layout, after stretching to fill
+    /// <see cref="ViewportWidth"/> and including a live drag preview when one is active.
+    /// Malformed committed widths fall back to equal default width columns.
     /// </summary>
     public IReadOnlyList<double> EffectiveWidths
     {
         get
         {
             var count = GetEffectiveColumnCount();
-            return count <= 0 ? Array.Empty<double>() : ResolveEffectiveWidths(count);
+            return count <= 0 ? Array.Empty<double>() : ResolveDisplayWidths(count);
         }
     }
 
@@ -284,7 +289,7 @@ public class TableBlockPanel : Panel
     /// <summary>Arranged height of the cell grid after the last arrange pass.</summary>
     public double LayoutHeight => _layoutHeight;
 
-    /// <summary>Arranged intrinsic width of the cell grid after the last arrange pass.</summary>
+    /// <summary>Arranged display width of the cell grid after the last arrange pass.</summary>
     public double LayoutWidth => _layoutWidth;
 
     /// <summary>Column count from the last arrange pass.</summary>
@@ -577,7 +582,7 @@ public class TableBlockPanel : Panel
         }
 
         var gap = EffectiveGap;
-        var widths = ResolveEffectiveWidths(layout.Columns);
+        var widths = ResolveDisplayWidths(layout.Columns);
         var rowHeights = MeasureRowHeights(layout, widths);
         var totalWidth = SumWithGaps(widths, gap);
         var totalHeight = SumWithGaps(rowHeights, gap);
@@ -595,7 +600,7 @@ public class TableBlockPanel : Panel
         }
 
         var gap = EffectiveGap;
-        var widths = ResolveEffectiveWidths(layout.Columns);
+        var widths = ResolveDisplayWidths(layout.Columns);
         var rowHeights = new double[layout.Rows];
         for (var row = 0; row < rowHeights.Length; row++)
         {
@@ -704,6 +709,11 @@ public class TableBlockPanel : Panel
         {
             CancelActiveDrag(releaseCapture: true, invalidate: false);
             ClearHover(invalidate: false);
+            InvalidateMeasure();
+            InvalidateSplitterVisual();
+        }
+        else if (change.Property == ViewportWidthProperty)
+        {
             InvalidateMeasure();
             InvalidateSplitterVisual();
         }
@@ -862,7 +872,7 @@ public class TableBlockPanel : Panel
             return;
         }
 
-        var widths = ResolveEffectiveWidths(count);
+        var widths = ResolveDisplayWidths(count);
         if (widths.Length != count)
         {
             return;
@@ -1239,7 +1249,7 @@ public class TableBlockPanel : Panel
         return Math.Max(1, layout.Columns);
     }
 
-    private double[] ResolveEffectiveWidths(int count)
+    private double[] ResolveIntrinsicWidths(int count)
     {
         var minWidth = EffectiveMinColumnWidth;
         double[] candidate;
@@ -1274,6 +1284,22 @@ public class TableBlockPanel : Panel
         }
 
         return candidate;
+    }
+
+    private double[] ResolveDisplayWidths(int count)
+    {
+        var intrinsic = ResolveIntrinsicWidths(count);
+        var viewport = ViewportWidth;
+        if (!double.IsFinite(viewport) || viewport <= 0d)
+        {
+            return intrinsic;
+        }
+
+        return TableColumnSizing.ResolveDisplayWidths(
+            intrinsic,
+            viewport,
+            EffectiveGap,
+            EffectiveMinColumnWidth);
     }
 
     private static bool IsValidWidthList(IReadOnlyList<double> widths)

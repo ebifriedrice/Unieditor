@@ -175,6 +175,73 @@ public static class TableColumnSizing
         return Math.Max(width, sanitizedMin);
     }
 
+    /// <summary>
+    /// Resolves pixel column widths for rendering from the table's intrinsic desired widths
+    /// and the width available to the grid. When the intrinsic total (sum of columns plus
+    /// <paramref name="gap"/> between columns) is narrower than
+    /// <paramref name="availableWidth"/>, the surplus is distributed proportionally to the
+    /// intrinsic widths so the grid fills the available width while every column stays at
+    /// least <paramref name="minWidth"/> wide. When the intrinsic total already meets or
+    /// exceeds the available width, the intrinsic widths are returned unchanged so the
+    /// enclosing horizontal scroller handles overflow. Invalid widths fall back to
+    /// <see cref="DefaultColumnWidth"/>; non-finite or non-positive available widths leave
+    /// the grid at its intrinsic width and non-positive gaps are treated as zero.
+    /// </summary>
+    public static double[] ResolveDisplayWidths(
+        IReadOnlyList<double>? intrinsicWidths,
+        double availableWidth,
+        double gap,
+        double minWidth = DefaultMinColumnWidth)
+    {
+        if (intrinsicWidths is null || intrinsicWidths.Count == 0)
+        {
+            return Array.Empty<double>();
+        }
+
+        var sanitizedMin = SanitizePositive(minWidth, DefaultMinColumnWidth);
+        var sanitizedGap = double.IsFinite(gap) && gap > 0d ? gap : 0d;
+        var count = intrinsicWidths.Count;
+        var widths = new double[count];
+        var sum = 0d;
+        for (var i = 0; i < count; i++)
+        {
+            var width = intrinsicWidths[i];
+            if (!double.IsFinite(width) || width <= 0d)
+            {
+                width = DefaultColumnWidth;
+            }
+
+            width = Math.Max(width, sanitizedMin);
+            widths[i] = width;
+            sum += width;
+        }
+
+        if (!double.IsFinite(availableWidth) || availableWidth <= 0d || sum <= 0d)
+        {
+            return widths;
+        }
+
+        var totalGap = sanitizedGap * Math.Max(0, count - 1);
+        var intrinsicTotal = sum + totalGap;
+        if (intrinsicTotal >= availableWidth)
+        {
+            return widths;
+        }
+
+        var contentWidth = availableWidth - totalGap;
+        if (!double.IsFinite(contentWidth) || contentWidth <= sum)
+        {
+            return widths;
+        }
+
+        for (var i = 0; i < count; i++)
+        {
+            widths[i] = widths[i] * contentWidth / sum;
+        }
+
+        return widths;
+    }
+
     private static bool TryGetStoredWidths(
         Attributes attributes,
         string key,
