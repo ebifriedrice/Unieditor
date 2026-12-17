@@ -15,11 +15,7 @@ public static class SelectionCommands
     public static bool SelectAll(EditorState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        var first = DocumentText.GetDocumentStartPosition(state.Document);
-        var last = DocumentText.GetDocumentEndPosition(state.Document);
-        var selection = first.HasValue && last.HasValue
-            ? new DocumentSelection(first.Value, last.Value)
-            : null;
+        var selection = DocumentText.GetSelectAllSelection(state.Document, state.Selection);
         if (state.Selection == selection)
         {
             return false;
