@@ -28,8 +28,8 @@ public sealed class DemoViewModelTests
             Assert.Contains("restored", model.Status);
             Assert.True(model.HasStatus);
 
-            Assert.False(model.LoadJson("not json"));
-            Assert.Contains("Could not open JSON", model.Status);
+            Assert.False(model.LoadXml("not xml"));
+            Assert.Contains("Could not open XML", model.Status);
             Assert.True(model.HasStatus);
 
             model.Status = string.Empty;

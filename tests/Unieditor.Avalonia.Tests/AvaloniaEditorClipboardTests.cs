@@ -17,7 +17,7 @@ public sealed class AvaloniaEditorClipboardTests
                 systemText = text;
                 return Task.CompletedTask;
             });
-        var payload = new ClipboardPayload("hello", "{\"rich\":true}");
+        var payload = new ClipboardPayload("hello", "<uneditor version=\"1\"/>");
 
         await clipboard.SetAsync(payload, TestContext.Current.CancellationToken);
 
@@ -37,14 +37,14 @@ public sealed class AvaloniaEditorClipboardTests
                 systemText = text;
                 return Task.CompletedTask;
             });
-        await clipboard.SetAsync(new ClipboardPayload("mine", "{\"rich\":true}"), TestContext.Current.CancellationToken);
+        await clipboard.SetAsync(new ClipboardPayload("mine", "<uneditor version=\"1\"/>"), TestContext.Current.CancellationToken);
         systemText = "changed outside";
 
         var restored = await clipboard.GetAsync(TestContext.Current.CancellationToken);
 
         Assert.NotNull(restored);
         Assert.Equal("changed outside", restored!.PlainText);
-        Assert.Null(restored.RichJson);
+        Assert.Null(restored.RichXml);
     }
 
     [Fact]

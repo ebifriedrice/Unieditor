@@ -38,7 +38,7 @@ public sealed class EditorSurfaceClipboardTests
             Assert.Equal(1, fake.SetCount);
             Assert.NotNull(fake.Payload);
             Assert.Equal("ell", fake.Payload!.PlainText);
-            Assert.False(string.IsNullOrWhiteSpace(fake.Payload.RichJson));
+            Assert.False(string.IsNullOrWhiteSpace(fake.Payload.RichXml));
             Assert.Equal("hello", InputTestSupport.TextOf(editor, 0));
 
             editor.SetCaret(new DocumentPosition(new NodePath(0), 5));

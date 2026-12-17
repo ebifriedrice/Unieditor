@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -27,8 +26,8 @@ public sealed class TableBlockViewTests
         return new Node(
             BlockTypes.TableCell,
             Attributes.Empty
-                .Set(AttributeKeys.RowPosition, JsonValue.Create(row))
-                .Set(AttributeKeys.ColPosition, JsonValue.Create(col)),
+                .Set(AttributeKeys.RowPosition, XmlValue.From(row))
+                .Set(AttributeKeys.ColPosition, XmlValue.From(col)),
             children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText(text))],
             id: id ?? $"cell-{row}-{col}");
     }
@@ -53,27 +52,27 @@ public sealed class TableBlockViewTests
         }
 
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.ColsLen, JsonValue.Create(cols))
-            .Set(AttributeKeys.RowsLen, JsonValue.Create(rows));
+            .Set(AttributeKeys.ColsLen, XmlValue.From(cols))
+            .Set(AttributeKeys.RowsLen, XmlValue.From(rows));
         if (headerRow)
         {
-            attributes = attributes.Set(AttributeKeys.HeaderRow, JsonValue.Create(true));
+            attributes = attributes.Set(AttributeKeys.HeaderRow, XmlValue.From(true));
         }
 
         if (headerColumn)
         {
-            attributes = attributes.Set(AttributeKeys.HeaderColumn, JsonValue.Create(true));
+            attributes = attributes.Set(AttributeKeys.HeaderColumn, XmlValue.From(true));
         }
 
         if (widths is not null)
         {
-            var array = new JsonArray();
+            var items = new List<XmlValue?>();
             foreach (var width in widths)
             {
-                array.Add(JsonValue.Create(width));
+                items.Add(XmlValue.From(width));
             }
 
-            attributes = attributes.Set(AttributeKeys.ColumnWidths, array);
+            attributes = attributes.Set(AttributeKeys.ColumnWidths, XmlValue.List(items));
         }
 
         return new Node(BlockTypes.Table, attributes, children: cells, id: "table-id");
@@ -595,7 +594,7 @@ public sealed class TableBlockViewTests
             BlockTestSupport.Attrs(
                 ("col_count", 2),
                 ("row_count", 1),
-                ("column_widths", new JsonArray(JsonValue.Create(200), JsonValue.Create(300)))),
+                ("column_widths", XmlValue.List(XmlValue.From(200), XmlValue.From(300)))),
             children:
             [
                 new Node(BlockTypes.TableCell, delta: TextDelta.FromPlainText("Cell A"), id: "cell-a"),
@@ -713,7 +712,7 @@ public sealed class TableBlockViewTests
             Assert.Same(originalDocument, editor.State.Document);
             Assert.Equal(originalSelection, editor.Selection);
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("\"columnWidths\"", editor.SaveDocumentJson());
+            Assert.DoesNotContain("columnWidths=", editor.SaveDocumentXml());
 
             MouseUp(window, moved);
             Assert.False(panel.IsDragging);
@@ -723,7 +722,7 @@ public sealed class TableBlockViewTests
             Assert.Equal(1, editor.State.History.UndoCount);
             Assert.True(tableViewModel.ColumnWidths[0] > 0.52d);
             Assert.Equal(1d, tableViewModel.ColumnWidths.Sum(), 9);
-            Assert.Contains("\"columnWidths\"", editor.SaveDocumentJson());
+            Assert.Contains("columnWidths=", editor.SaveDocumentXml());
             Assert.Equal(originalSelection, editor.Selection);
 
             editor.UndoCommand.Execute(null);
@@ -731,13 +730,13 @@ public sealed class TableBlockViewTests
             Assert.Equal([0.5d, 0.5d], tableViewModel.ColumnWidths.ToArray());
             Assert.Equal(initialFirst, first.Bounds.Width, 1);
             Assert.Equal(initialSecond, second.Bounds.Width, 1);
-            Assert.DoesNotContain("\"columnWidths\"", editor.SaveDocumentJson());
+            Assert.DoesNotContain("columnWidths=", editor.SaveDocumentXml());
             Assert.Equal(originalSelection, editor.Selection);
 
             editor.RedoCommand.Execute(null);
             Pump(window);
             Assert.InRange(first.Bounds.Width, previewFirst - 2d, previewFirst + 2d);
-            Assert.Contains("\"columnWidths\"", editor.SaveDocumentJson());
+            Assert.Contains("columnWidths=", editor.SaveDocumentXml());
 
             var resizedFirst = first.Bounds.Width;
             Assert.True(editor.ResizeTableColumns(tableViewModel.Path, [4d, 1d]));
@@ -834,7 +833,7 @@ public sealed class TableBlockViewTests
             Assert.Same(originalDocument, editor.State.Document);
             Assert.Equal(originalSelection, editor.Selection);
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("\"columnWidths\"", editor.SaveDocumentJson());
+            Assert.DoesNotContain("columnWidths=", editor.SaveDocumentXml());
 
             MouseUp(window, moved);
             Assert.Same(originalDocument, editor.State.Document);
@@ -985,7 +984,7 @@ public sealed class TableBlockViewTests
             }
 
             Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("\"columnWidths\"", editor.SaveDocumentJson());
+            Assert.DoesNotContain("columnWidths=", editor.SaveDocumentXml());
 
             var cellA = Assert.IsType<TableCellBlockViewModel>(tableViewModel.CellAt(0, 0));
             var paragraphA = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(cellA.Blocks));
