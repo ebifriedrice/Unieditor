@@ -136,7 +136,6 @@ public class BlockRow : Panel
             Child = _laneControls,
         };
         _lane.Classes.Add("block-row-lane");
-        _lane.Classes.Add("block-gutter");
         _lane.IsVisible = false;
 
         _dropIndicator = new Border

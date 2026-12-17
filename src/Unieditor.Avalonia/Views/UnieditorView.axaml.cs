@@ -92,11 +92,14 @@ public partial class UnieditorView : UserControl
     private bool _actionsMenuHeightConstrained;
     private IPointer? _dragPointer;
     private BlockViewModel? _dragSource;
+    private BlockRow? _dragSourceRow;
     private Point _dragPressPoint;
     private bool _dragActive;
     private KeyModifiers _rowPlusPressedModifiers = KeyModifiers.None;
     private BlockViewModel? _dragTarget;
+    private BlockRow? _dragTargetRow;
     private bool _dragTargetBefore;
+    private BlockRow? _dropHighlightRow;
     private bool _dragIsTouch;
     private bool _acquiringDragCapture;
     private Point _lastPointerPoint;
@@ -241,8 +244,6 @@ public partial class UnieditorView : UserControl
     public Button GutterDragHandle =>
         _activeRow?.DragHandle ?? throw new InvalidOperationException("No active block row.");
 
-    public Canvas DropOverlay => PART_DropOverlay;
-
     internal IFileAttachmentStore? FileAttachmentStoreOverride { get; set; }
 
     internal bool IsFileDragActive => _fileDragActive;
@@ -253,7 +254,14 @@ public partial class UnieditorView : UserControl
 
     internal BlockViewModel? FileDragTargetBlock => _fileDragBlock;
 
-    public Border DropIndicator => PART_DropIndicator;
+    /// <summary>The row currently showing a row-local drag insertion indicator, or null.</summary>
+    public BlockRow? DropTargetRow => _dragTargetRow;
+
+    /// <summary>True while the drop target row's insertion indicator is visible.</summary>
+    public bool IsDropIndicatorVisible => _dragTargetRow?.IsDropIndicatorVisible == true;
+
+    /// <summary>The row showing the tempoary post-drop highlight, or null.</summary>
+    public BlockRow? DropHighlightRow => _dropHighlightRow;
 
     public Canvas DragGhostOverlay => PART_DragGhostOverlay;
 
@@ -265,10 +273,7 @@ public partial class UnieditorView : UserControl
 
     public bool IsDragGhostVisible => PART_DragGhostOverlay.IsVisible;
 
-    public Border DropHighlight => PART_DropHighlight;
-
-    public bool IsDropHighlightVisible =>
-        PART_PlacementOverlay.IsVisible && PART_DropHighlight.IsVisible;
+    public bool IsDropHighlightVisible => _dropHighlightRow is { DropHighlight.IsVisible: true };
 
     public BlockActionsMenuView ActionsMenuView => PART_ActionsMenu;
 
@@ -2699,7 +2704,7 @@ public partial class UnieditorView : UserControl
         HideGutterCore();
     }
 
-    private BlockRow? FindBlockRowAtPoint(Point pointInView)
+    private BlockRow? FindBlockRowAtPoint(Point pointInView, bool requireLane = true)
     {
         if (this.InputHitTest(pointInView) is not Visual hit)
         {
@@ -2709,7 +2714,7 @@ public partial class UnieditorView : UserControl
         for (Visual? current = hit; current is not null; current = current.GetVisualParent())
         {
             if (current is BlockRow row &&
-                row.HasLane &&
+                (!requireLane || row.HasLane) &&
                 row.Block is { } block &&
                 EditorSurface.IsHandleEligible(block))
             {
@@ -2858,13 +2863,6 @@ public partial class UnieditorView : UserControl
         {
             HideGutterCore();
         }
-    }
-
-    private bool TryGetBlockRectInView(BlockViewModel block, out Rect rectInView)
-    {
-        rectInView = default;
-        return PART_Surface.TryGetBlockBounds(block, out var inSurface) &&
-            TryTranslateRect(inSurface, PART_Surface, out rectInView);
     }
 
     private bool TryTranslatePointToSurface(Point pointInView, out Point pointInSurface)
@@ -3323,6 +3321,12 @@ public partial class UnieditorView : UserControl
             view.Classes.Add("drag-source");
         }
 
+        _dragSourceRow = PART_Surface.FindBlockRow(source);
+        if (_dragSourceRow is not null && !_dragSourceRow.Classes.Contains("row-drag-source"))
+        {
+            _dragSourceRow.Classes.Add("row-drag-source");
+        }
+
         ClearDropIndicator();
         HideGutterCore();
         PrepareDragGhost(source);
@@ -3377,14 +3381,8 @@ public partial class UnieditorView : UserControl
             return;
         }
 
-        if (!TryTranslatePointToSurface(pointInView, out var pointInSurface))
-        {
-            ClearDropIndicator();
-            return;
-        }
-
-        var hit = PART_Surface.HitTestBlock(pointInSurface);
-        if (hit is null || !IsValidDropTarget(source, hit))
+        var hitRow = FindBlockRowAtPoint(pointInView, requireLane: false);
+        if (hitRow?.Block is not { } hit || !IsValidDropTarget(source, hit))
         {
             ClearDropIndicator();
             return;
@@ -3397,31 +3395,16 @@ public partial class UnieditorView : UserControl
             return;
         }
 
-        bool before = pointInSurface.Y < targetBoundsInSurface.Center.Y;
+        bool before = pointInView.Y < targetRectInView.Center.Y;
+        if (_dragTargetRow is not null && !ReferenceEquals(_dragTargetRow, hitRow))
+        {
+            _dragTargetRow.SetDropIndicator(false, before: false);
+        }
+
         _dragTarget = hit;
+        _dragTargetRow = hitRow;
         _dragTargetBefore = before;
-        var indicator = PART_DropIndicator;
-        double top = before ? targetRectInView.Top : targetRectInView.Bottom;
-        if (double.IsNaN(indicator.Width) ||
-            Math.Abs(indicator.Width - targetRectInView.Width) > PositionEpsilon)
-        {
-            indicator.Width = targetRectInView.Width;
-        }
-
-        if (double.IsNaN(Canvas.GetLeft(indicator)) ||
-            Math.Abs(Canvas.GetLeft(indicator) - targetRectInView.Left) > PositionEpsilon)
-        {
-            Canvas.SetLeft(indicator, targetRectInView.Left);
-        }
-
-        if (double.IsNaN(Canvas.GetTop(indicator)) ||
-            Math.Abs(Canvas.GetTop(indicator) - top) > PositionEpsilon)
-        {
-            Canvas.SetTop(indicator, top);
-        }
-
-        PART_DropOverlay.IsVisible = true;
-        indicator.IsVisible = true;
+        hitRow.SetDropIndicator(true, before);
     }
 
     private bool IsValidDropTarget(BlockViewModel source, BlockViewModel target)
@@ -3449,17 +3432,14 @@ public partial class UnieditorView : UserControl
 
     private void ClearDropIndicator()
     {
-        _dragTarget = null;
-        _dragTargetBefore = false;
-        if (PART_DropOverlay is not null)
+        if (_dragTargetRow is not null)
         {
-            PART_DropOverlay.IsVisible = false;
+            _dragTargetRow.SetDropIndicator(false, before: false);
+            _dragTargetRow = null;
         }
 
-        if (PART_DropIndicator is not null)
-        {
-            PART_DropIndicator.IsVisible = false;
-        }
+        _dragTarget = null;
+        _dragTargetBefore = false;
     }
 
     private void HandleDragPointerReleased(PointerReleasedEventArgs e)
@@ -3557,6 +3537,12 @@ public partial class UnieditorView : UserControl
             }
         }
 
+        if (_dragSourceRow is not null)
+        {
+            _dragSourceRow.Classes.Remove("row-drag-source");
+            _dragSourceRow = null;
+        }
+
         if (releaseCapture &&
             pointer is not null &&
             ReferenceEquals(pointer.Captured, this))
@@ -3620,37 +3606,19 @@ public partial class UnieditorView : UserControl
 
     private void ShowDropHighlight(BlockViewModel block)
     {
-        var overlay = PART_PlacementOverlay;
-        var highlight = PART_DropHighlight;
-        if (overlay is null || highlight is null)
-        {
-            return;
-        }
-
         HideDropHighlight();
-        PART_Surface.UpdateLayout();
-        if (!TryGetBlockRectInView(block, out var rect) ||
-            rect.Width <= 0d ||
-            rect.Height <= 0d)
+        var row = PART_Surface.FindBlockRow(block);
+        if (row is null || !row.IsEffectivelyVisible)
         {
             return;
         }
 
-        if (TryGetSurfaceViewportInView(out var viewport) &&
-            (rect.Bottom <= viewport.Top || rect.Top >= viewport.Bottom))
-        {
-            return;
-        }
-
-        highlight.Width = rect.Width;
-        highlight.Height = rect.Height;
-        Canvas.SetLeft(highlight, rect.Left);
-        Canvas.SetTop(highlight, rect.Top);
-        highlight.IsVisible = true;
-        overlay.IsVisible = true;
+        row.SetDropHighlight(true);
+        _dropHighlightRow = row;
+        var duration = ResolveDoubleToken("UnieditorBlockRowDropHighlightDuration", 420d);
         var timer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(420),
+            Interval = TimeSpan.FromMilliseconds(Math.Max(0d, duration)),
         };
         timer.Tick += (_, _) =>
         {
@@ -3673,15 +3641,21 @@ public partial class UnieditorView : UserControl
             _dropHighlightTimer = null;
         }
 
-        if (PART_DropHighlight is not null)
+        if (_dropHighlightRow is not null)
         {
-            PART_DropHighlight.IsVisible = false;
+            _dropHighlightRow.SetDropHighlight(false);
+            _dropHighlightRow = null;
         }
+    }
 
-        if (PART_PlacementOverlay is not null)
-        {
-            PART_PlacementOverlay.IsVisible = false;
-        }
+    private double ResolveDoubleToken(string key, double fallback)
+    {
+        return this.TryFindResource(key, out var value) &&
+            value is double number &&
+            double.IsFinite(number) &&
+            number >= 0d
+                ? number
+                : fallback;
     }
 
     private static readonly string[] DragGhostStyleClasses =

@@ -121,7 +121,7 @@ public sealed class GutterTests
             Assert.NotNull(view.ActiveRow);
             Assert.True(view.ActiveRow.Lane.IsVisible);
             Assert.True(view.GutterPanel.IsVisible);
-            Assert.Contains("block-gutter", view.GutterPanel.Classes);
+            Assert.Contains("block-row-lane", view.GutterPanel.Classes);
             Assert.True(view.GutterPlusButton.IsVisible);
             Assert.True(view.GutterDragHandle.IsVisible);
 
@@ -842,7 +842,9 @@ public sealed class GutterTests
             Assert.DoesNotContain(
                 view.GetVisualDescendants().OfType<Canvas>(),
                 canvas => canvas.Classes.Contains("gutter-overlay") ||
-                    canvas.Name == "PART_GutterOverlay");
+                    canvas.Classes.Contains("drop-overlay") ||
+                    canvas.Classes.Contains("placement-overlay") ||
+                    canvas.Name is "PART_GutterOverlay" or "PART_DropOverlay" or "PART_PlacementOverlay");
             Assert.DoesNotContain(
                 view.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_GutterPanel");

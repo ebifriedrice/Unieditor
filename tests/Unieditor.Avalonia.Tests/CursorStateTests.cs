@@ -405,7 +405,7 @@ public sealed class CursorStateTests
                 Assert.NotEqual(EditorCursorKind.Grabbing, view.SurfaceCursorKind);
                 Assert.NotSame(EditorCursors.Grabbing, view.Cursor);
                 Assert.False(view.IsBlockActionsMenuOpen);
-                Assert.False(view.DropIndicator.IsVisible);
+                Assert.False(view.IsDropIndicatorVisible);
 
                 window.Content = null;
                 window.UpdateLayout();

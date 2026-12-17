@@ -345,7 +345,7 @@ public sealed class ContentEditableUiTests
             window.UpdateLayout();
             Assert.False(view.IsBlockDragActive);
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
             window.MouseUp(dropWindow, MouseButton.Left, RawInputModifiers.None);
             window.UpdateLayout();
             Assert.Equal(["alpha", "bravo", "charlie"], editor.State.Document.Root.Children.Select(n => n.Delta!.PlainText));
@@ -714,7 +714,7 @@ public sealed class ContentEditableUiTests
                 window.UpdateLayout();
                 Assert.False(view.IsDragGhostVisible);
                 Assert.False(view.IsBlockDragActive);
-                Assert.False(view.DropIndicator.IsVisible);
+                Assert.False(view.IsDropIndicatorVisible);
                 window.TouchEnd(touch, dragEndWindow, RawInputModifiers.None);
             }
 

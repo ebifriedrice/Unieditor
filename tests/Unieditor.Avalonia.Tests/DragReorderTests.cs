@@ -65,8 +65,15 @@ public sealed class DragReorderTests
         var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo", "charlie"]);
         try
         {
+            Assert.DoesNotContain(
+                view.GetVisualDescendants().OfType<Canvas>(),
+                canvas => canvas.Name is "PART_DropOverlay" or "PART_PlacementOverlay" ||
+                    canvas.Classes.Contains("drop-overlay") ||
+                    canvas.Classes.Contains("placement-overlay"));
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            var targetRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(target));
+            var sourceRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(source));
             BlockOverlayTestSupport.HoverBlock(window, view, source);
             var handleCenter = HandleCenterInView(view);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
@@ -74,16 +81,21 @@ public sealed class DragReorderTests
             var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
 
             MouseDown(window, view, handleCenter);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
 
             MouseDrag(window, view, dropPoint);
 
             Assert.Contains("drag-source", sourceView.Classes);
+            Assert.Contains("row-drag-source", sourceRow.Classes);
             Assert.InRange(sourceView.Opacity, 0.5d, 0.7d);
-            Assert.True(view.DropOverlay.IsVisible);
-            Assert.True(view.DropIndicator.IsVisible);
-            Assert.Contains("drop-indicator", view.DropIndicator.Classes);
-            var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, view.DropIndicator);
+            Assert.Same(targetRow, view.DropTargetRow);
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.Contains("drop-indicator", targetRow.DropIndicator.Classes);
+            Assert.Contains("block-row-drop-indicator", targetRow.DropIndicator.Classes);
+            Assert.Contains("row-drop-target", targetRow.Classes);
+            Assert.Contains("row-drop-before", targetRow.Classes);
+            Assert.Contains(targetRow.DropIndicator, targetRow.GetVisualDescendants());
+            var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, view.DropTargetRow!.DropIndicator);
             Assert.Equal(targetRect.Left, indicatorRect.Left, precision: 1);
             Assert.Equal(targetRect.Width, indicatorRect.Width, precision: 1);
             Assert.Equal(targetRect.Top, indicatorRect.Top, precision: 1);
@@ -103,9 +115,12 @@ public sealed class DragReorderTests
             MouseUp(window, view, dropPoint);
 
             Assert.DoesNotContain("drag-source", sourceView.Classes);
+            Assert.DoesNotContain("row-drag-source", sourceRow.Classes);
             Assert.Equal(1d, sourceView.Opacity, precision: 2);
-            Assert.False(view.DropIndicator.IsVisible);
-            Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.DoesNotContain("row-drop-target", targetRow.Classes);
+            Assert.DoesNotContain("row-drop-before", targetRow.Classes);
             Assert.False(view.IsBlockActionsMenuOpen);
             Assert.True(view.Surface.IsFocused);
             Assert.Equal(
@@ -142,16 +157,16 @@ public sealed class DragReorderTests
 
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, dropPoint);
-            Assert.True(view.DropIndicator.IsVisible);
+            Assert.True(view.IsDropIndicatorVisible);
             Assert.Equal(
                 targetRect.Bottom,
-                BlockOverlayTestSupport.ControlRectInView(view, view.DropIndicator).Top,
+                BlockOverlayTestSupport.ControlRectInView(view, view.DropTargetRow!.DropIndicator).Top,
                 precision: 1);
 
             InputTestSupport.PressKey(window, Key.Escape);
             window.UpdateLayout();
-            Assert.False(view.DropIndicator.IsVisible);
-            Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.Null(view.DropTargetRow);
             Assert.False(view.IsBlockActionsMenuOpen);
             var sourceView = view.Surface.FindBlockView(source);
             Assert.NotNull(sourceView);
@@ -176,7 +191,7 @@ public sealed class DragReorderTests
             Assert.Equal(
                 ["bravo", "charlie", "alpha"],
                 editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.True(view.Surface.IsFocused);
         }
         finally
@@ -215,7 +230,7 @@ public sealed class DragReorderTests
             handleCenter = HandleCenterInView(view);
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, new Point(handleCenter.X + 2d, handleCenter.Y + 2d));
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
             MouseUp(window, view, new Point(handleCenter.X + 2d, handleCenter.Y + 2d));
             Assert.True(view.IsBlockActionsMenuOpen);
             Assert.Equal(selection, editor.Selection);
@@ -228,12 +243,12 @@ public sealed class DragReorderTests
             var blankPoint = new Point(view.Bounds.Width - 3d, BlockOverlayTestSupport.BlockRectInView(view, source).Center.Y);
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, blankPoint);
-            Assert.False(view.DropIndicator.IsVisible);
-            Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.Null(view.DropTargetRow);
             MouseUp(window, view, blankPoint);
 
             Assert.False(view.IsBlockActionsMenuOpen);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.Equal(
                 ["alpha", "bravo", "charlie"],
                 editor.State.Document.Root.Children.Select(node => node.Delta!.PlainText));
@@ -269,12 +284,12 @@ public sealed class DragReorderTests
 
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, new Point(parentRect.Left + 80d, parentRect.Top + 20d));
-            Assert.False(view.DropIndicator.IsVisible);
-            Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.Null(view.DropTargetRow);
 
             MouseDrag(window, view, new Point(childRect.Left + 80d, childRect.Top + childRect.Height / 2d));
-            Assert.False(view.DropIndicator.IsVisible);
-            Assert.False(view.DropOverlay.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.Null(view.DropTargetRow);
             MouseUp(window, view, new Point(childRect.Left + 80d, childRect.Top + childRect.Height / 2d));
 
             Assert.False(view.IsBlockActionsMenuOpen);
@@ -314,7 +329,7 @@ public sealed class DragReorderTests
 
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, afterGamma);
-            Assert.True(view.DropIndicator.IsVisible);
+            Assert.True(view.IsDropIndicatorVisible);
             MouseUp(window, view, afterGamma);
 
             Assert.Equal(
@@ -358,7 +373,7 @@ public sealed class DragReorderTests
             handleCenter = HandleCenterInView(view);
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, dragToBetaTop);
-            Assert.True(view.DropIndicator.IsVisible);
+            Assert.True(view.IsDropIndicatorVisible);
             MouseUp(window, view, dragToBetaTop);
 
             Assert.Equal(
@@ -442,9 +457,9 @@ public sealed class DragReorderTests
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, dropPoint);
 
-            var indicatorBrush = Assert.IsAssignableFrom<ISolidColorBrush>(view.DropIndicator.Background);
+            var indicatorBrush = Assert.IsAssignableFrom<ISolidColorBrush>(view.DropTargetRow!.DropIndicator.Background);
             Assert.Equal(indicatorColor, indicatorBrush.Color);
-            Assert.Equal(3d, BlockOverlayTestSupport.ControlRectInView(view, view.DropIndicator).Height, precision: 1);
+            Assert.Equal(3d, BlockOverlayTestSupport.ControlRectInView(view, view.DropTargetRow!.DropIndicator).Height, precision: 1);
             var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
             Assert.Equal(0.6d, sourceView.Opacity, precision: 2);
             MouseUp(window, view, dropPoint);
@@ -476,7 +491,7 @@ public sealed class DragReorderTests
             Assert.True(view.IsBlockDragActive);
             Assert.Contains("drag-source", sourceView.Classes);
             Assert.InRange(sourceView.Opacity, 0.5d, 0.7d);
-            Assert.True(view.DropIndicator.IsVisible);
+            Assert.True(view.IsDropIndicatorVisible);
             Assert.True(view.IsDragGhostVisible);
             Assert.True(view.DragGhostOverlay.IsVisible);
             Assert.True(view.DragGhost.IsVisible);
@@ -516,7 +531,7 @@ public sealed class DragReorderTests
             window.UpdateLayout();
 
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.False(view.IsBlockDragActive);
             Assert.DoesNotContain("drag-source", sourceView.Classes);
             Assert.Equal(1d, sourceView.Opacity, precision: 2);
@@ -565,18 +580,21 @@ public sealed class DragReorderTests
             window.UpdateLayout();
 
             Assert.True(view.IsDropHighlightVisible);
-            Assert.True(view.DropHighlight.IsVisible);
-            Assert.Contains("drop-highlight", view.DropHighlight.Classes);
             var moved = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var movedRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(moved));
+            Assert.Same(movedRow, view.DropHighlightRow);
+            Assert.Contains("drop-highlight", movedRow.DropHighlight.Classes);
+            Assert.Contains("row-drop-highlight", movedRow.Classes);
+            Assert.Contains(movedRow.DropHighlight, movedRow.GetVisualDescendants());
             var movedView = view.Surface.FindBlockView(moved);
             Assert.NotNull(movedView);
-            var highlightRect = BlockOverlayTestSupport.ControlRectInView(view, view.DropHighlight);
+            var highlightRect = BlockOverlayTestSupport.ControlRectInView(view, movedRow.DropHighlight);
             var movedRect = BlockOverlayTestSupport.ControlRectInView(view, movedView!);
             Assert.Equal(movedRect.Left, highlightRect.Left, precision: 1);
             Assert.Equal(movedRect.Top, highlightRect.Top, precision: 1);
             Assert.Equal(movedRect.Width, highlightRect.Width, precision: 1);
             Assert.Equal(movedRect.Height, highlightRect.Height, precision: 1);
-            Assert.False(view.DropHighlight.IsHitTestVisible);
+            Assert.False(view.DropHighlightRow!.DropHighlight.IsHitTestVisible);
         }
         finally
         {
