@@ -50,6 +50,7 @@
           <SolidColorBrush x:Key="UnieditorOverlayHoverBrush" Color="#0F37352F" />
           <SolidColorBrush x:Key="UnieditorOverlaySelectedBrush" Color="#1A37352F" />
           <SolidColorBrush x:Key="UnieditorOverlayIconBackgroundBrush" Color="#FFF0EFED" />
+          <SolidColorBrush x:Key="UnieditorOverlayIconBrush" Color="#FF5F5D58" />
           <SolidColorBrush x:Key="UnieditorOverlayFooterTextBrush" Color="#FF7D7A75" />
           <SolidColorBrush x:Key="UnieditorOverlaySectionHeaderBrush" Color="#FFA19E99" />
           <SolidColorBrush x:Key="UnieditorOverlayRowBackgroundBrush" Color="#00000000" />
@@ -75,6 +76,7 @@
           <SolidColorBrush x:Key="UnieditorOverlayHoverBrush" Color="#0F37352F" />
           <SolidColorBrush x:Key="UnieditorOverlaySelectedBrush" Color="#1A37352F" />
           <SolidColorBrush x:Key="UnieditorOverlayIconBackgroundBrush" Color="#FFF0EFED" />
+          <SolidColorBrush x:Key="UnieditorOverlayIconBrush" Color="#FF5F5D58" />
           <SolidColorBrush x:Key="UnieditorOverlayFooterTextBrush" Color="#FF7D7A75" />
           <SolidColorBrush x:Key="UnieditorOverlaySectionHeaderBrush" Color="#FFA19E99" />
           <SolidColorBrush x:Key="UnieditorOverlayRowBackgroundBrush" Color="#00000000" />
@@ -100,6 +102,7 @@
           <SolidColorBrush x:Key="UnieditorOverlayHoverBrush" Color="#0EFFFFFF" />
           <SolidColorBrush x:Key="UnieditorOverlaySelectedBrush" Color="#1AFFFFFF" />
           <SolidColorBrush x:Key="UnieditorOverlayIconBackgroundBrush" Color="#FF2E2E2D" />
+          <SolidColorBrush x:Key="UnieditorOverlayIconBrush" Color="#FFE6E5E3" />
           <SolidColorBrush x:Key="UnieditorOverlayFooterTextBrush" Color="#FFADA9A3" />
           <SolidColorBrush x:Key="UnieditorOverlaySectionHeaderBrush" Color="#FFADA9A3" />
           <SolidColorBrush x:Key="UnieditorOverlayRowBackgroundBrush" Color="#00000000" />
@@ -120,6 +123,9 @@
       <Thickness x:Key="UnieditorOverlayBorderThickness">1</Thickness>
       <Thickness x:Key="UnieditorOverlaySurfacePadding">4</Thickness>
       <x:Double x:Key="UnieditorOverlayRowHeight">32</x:Double>
+      <x:Double x:Key="UnieditorOverlayRowSpacing">1</x:Double>
+      <x:Double x:Key="UnieditorOverlayLabelLineHeight">16.8</x:Double>
+      <x:Double x:Key="UnieditorOverlayHintLineHeight">14.4</x:Double>
       <CornerRadius x:Key="UnieditorOverlayRowCornerRadius">6</CornerRadius>
       <Thickness x:Key="UnieditorOverlayRowPadding">8,0</Thickness>
       <x:Double x:Key="UnieditorOverlayRowGap">8</x:Double>
@@ -142,7 +148,7 @@
       <x:Double x:Key="UnieditorOverlayMenuMaxHeight">400</x:Double>
       <x:Double x:Key="UnieditorOverlayActionMenuWidth">265</x:Double>
       <x:Double x:Key="UnieditorOverlaySubmenuWidth">220</x:Double>
-      <Thickness x:Key="UnieditorOverlaySectionHeaderMargin">8,8,8,4</Thickness>
+      <Thickness x:Key="UnieditorOverlaySectionHeaderMargin">8,10,8,4</Thickness>
       <Thickness x:Key="UnieditorOverlayFooterButtonPadding">4,2</Thickness>
       <x:Double x:Key="UnieditorGutterButtonSize">24</x:Double>
       <x:Double x:Key="UnieditorGutterIconSize">16</x:Double>
@@ -153,7 +159,7 @@
       <x:Double x:Key="UnieditorOverlaySearchHeight">32</x:Double>
       <x:Double x:Key="UnieditorOverlayActionMenuFooterMinHeight">28</x:Double>
       <Thickness x:Key="UnieditorOverlaySearchPadding">8,0</Thickness>
-      <Thickness x:Key="UnieditorOverlayActionMenuHeaderMargin">8,4,8,0</Thickness>
+      <Thickness x:Key="UnieditorOverlayActionMenuHeaderMargin">8,6,8,4</Thickness>
       <Thickness x:Key="UnieditorOverlayActionMenuSearchAreaPadding">0,0,0,2</Thickness>
       <CornerRadius x:Key="UnieditorTooltipCornerRadius">6</CornerRadius>
       <Thickness x:Key="UnieditorTooltipBorderThickness">1</Thickness>
@@ -284,19 +290,19 @@
     <Setter Property="Width" Value="{DynamicResource UnieditorOverlayIconTileSize}" />
     <Setter Property="Height" Value="{DynamicResource UnieditorOverlayIconTileSize}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayIconTileCornerRadius}" />
-    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayIconBackgroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayRowBackgroundBrush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="ClipToBounds" Value="True" />
   </Style>
 
   <Style Selector="Border.menu-icon-tile controls|Icon">
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayIconBrush}" />
   </Style>
 
   <Style Selector="controls|Icon.menu-icon">
     <Setter Property="Size" Value="{DynamicResource UnieditorOverlayIconSize}" />
-    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayIconBrush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
@@ -305,6 +311,7 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorOverlayLabelFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorOverlayLabelLineHeight}" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="TextWrapping" Value="NoWrap" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -314,6 +321,7 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorOverlayHintFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorOverlayHintLineHeight}" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
@@ -327,6 +335,7 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlaySectionHeaderBrush}" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorOverlayHintFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorOverlayHintLineHeight}" />
     <Setter Property="FontWeight" Value="{DynamicResource UnieditorOverlaySectionHeaderFontWeight}" />
   </Style>
 
@@ -334,6 +343,7 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource UnieditorOverlayHintFontSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource UnieditorOverlayHintLineHeight}" />
     <Setter Property="HorizontalAlignment" Value="Right" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="TextAlignment" Value="Right" />
@@ -586,24 +596,34 @@
     <Setter Property="ClipToBounds" Value="True" />
   </Style>
 
+  <Style Selector="StackPanel.action-menu-rows">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorOverlayRowSpacing}" />
+  </Style>
+  <Style Selector="StackPanel.insert-menu-rows">
+    <Setter Property="Spacing" Value="{DynamicResource UnieditorOverlayRowSpacing}" />
+  </Style>
+
   <Style Selector="Border.action-menu-search-area">
     <Setter Property="Padding" Value="{DynamicResource UnieditorOverlayActionMenuSearchAreaPadding}" />
   </Style>
 
   <Style Selector="TextBox.action-menu-search /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="{DynamicResource UnieditorSubtleSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorSubtleSurfaceBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayIconBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorOverlayBorderThickness}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRowCornerRadius}" />
+  </Style>
+  <Style Selector="TextBox.action-menu-search:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
   </Style>
   <Style Selector="TextBox.action-menu-search">
     <Setter Property="Cursor" Value="{controls:EditorCursor IBeam}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
-    <Setter Property="Background" Value="{DynamicResource UnieditorSubtleSurfaceBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorOverlayIconBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayTextBrush}" />
     <Setter Property="PlaceholderForeground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorSubtleSurfaceBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorOverlayBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource UnieditorOverlayBorderThickness}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorOverlayRowCornerRadius}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorOverlaySearchPadding}" />
     <Setter Property="Height" Value="{DynamicResource UnieditorOverlaySearchHeight}" />

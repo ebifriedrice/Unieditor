@@ -59,8 +59,9 @@ public sealed class BlockActionsMenuTests
             var searchBorder = Assert.Single(
                 menuView.SearchBox.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_BorderElement");
-            Assert.Equal(new Thickness(0), searchBorder.BorderThickness);
-            Assert.Equal(Color.Parse("#0837352F"), BrushColor(searchBorder.Background));
+            Assert.Equal(new Thickness(1), searchBorder.BorderThickness);
+            Assert.Equal(Color.Parse("#FFF0EFED"), BrushColor(searchBorder.Background));
+            Assert.Equal(Color.Parse("#FF2383E2"), BrushColor(searchBorder.BorderBrush));
             Assert.Contains("menu-surface", menuView.MenuSurface.Classes);
             Assert.Contains("action-menu", menuView.MenuSurface.Classes);
             Assert.Equal(new CornerRadius(10), menuView.MenuSurface.CornerRadius);
@@ -75,6 +76,7 @@ public sealed class BlockActionsMenuTests
             Assert.True(menuRect.Bottom <= view.Bounds.Height - 8d + 0.5d);
 
             Assert.Equal(["Text"], BlockOverlayTestSupport.SectionHeaders(view));
+            Assert.Equal(1d, menuView.RowsPanel.Spacing);
             var rows = BlockOverlayTestSupport.MenuRows(view);
             Assert.Equal(
                 [
@@ -104,9 +106,10 @@ public sealed class BlockActionsMenuTests
                     candidate => candidate.Classes.Contains("menu-icon-tile"));
                 var icon = Assert.IsType<Icon>(Assert.Single(tile.GetVisualChildren()));
                 Assert.NotNull(icon.ResolvedGeometry);
-                Assert.Contains(
+                var label = Assert.Single(
                     row.GetVisualDescendants().OfType<TextBlock>(),
                     label => label.Classes.Contains("menu-label"));
+                Assert.Equal(16.8d, label.LineHeight, precision: 1);
             });
 
             var duplicate = BlockOverlayTestSupport.ActionRowNamed(view, "Duplicate");

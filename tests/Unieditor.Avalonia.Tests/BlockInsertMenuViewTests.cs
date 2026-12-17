@@ -111,6 +111,7 @@ public sealed class BlockInsertMenuViewTests
             Assert.Equal(42d, footer.MinHeight);
 
             Assert.Equal(["Basic blocks", "Media & layout"], SectionHeaders(view));
+            Assert.Equal(1d, view.RowsPanel.Spacing);
             var rows = ItemRows(view);
             Assert.Equal(menu.AllItems.Count, rows.Count);
             Assert.Equal(
@@ -132,14 +133,14 @@ public sealed class BlockInsertMenuViewTests
                 Assert.Equal(item.IconKey, icon.IconKey);
                 Assert.Equal(20d, icon.Size);
                 Assert.NotNull(icon.ResolvedGeometry);
-                Assert.Contains(
+                var label = Assert.Single(
                     row.GetVisualDescendants().OfType<TextBlock>(),
                     text => text.Classes.Contains("menu-label") && text.Text == item.Title);
-                Assert.Contains(
+                Assert.Equal(16.8d, label.LineHeight, precision: 1);
+                var description = Assert.Single(
                     row.GetVisualDescendants().OfType<TextBlock>(),
                     text => text.Classes.Contains("menu-description") && text.Text == item.Description);
-                var description = row.GetVisualDescendants().OfType<TextBlock>()
-                    .Single(text => text.Classes.Contains("menu-description"));
+                Assert.Equal(14.4d, description.LineHeight, precision: 1);
                 Assert.Equal(TextWrapping.NoWrap, description.TextWrapping);
             });
 

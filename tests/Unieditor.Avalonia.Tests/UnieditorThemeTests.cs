@@ -124,6 +124,7 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorOverlayHoverBrush", "#0F37352F", "#0EFFFFFF");
         AssertBrush(theme, "UnieditorOverlaySelectedBrush", "#1A37352F", "#1AFFFFFF");
         AssertBrush(theme, "UnieditorOverlayIconBackgroundBrush", "#FFF0EFED", "#FF2E2E2D");
+        AssertBrush(theme, "UnieditorOverlayIconBrush", "#FF5F5D58", "#FFE6E5E3");
         AssertBrush(theme, "UnieditorOverlayFooterTextBrush", "#FF7D7A75", "#FFADA9A3");
         AssertBrush(theme, "UnieditorOverlaySectionHeaderBrush", "#FFA19E99", "#FFADA9A3");
 
@@ -321,6 +322,9 @@ public sealed class UnieditorThemeTests
         AssertCornerRadius(theme, "UnieditorDragGhostCornerRadius", new CornerRadius(8));
         AssertDouble(theme, "UnieditorOverlayIconSize", 20d);
         AssertDouble(theme, "UnieditorOverlayRowHeight", 32d);
+        AssertDouble(theme, "UnieditorOverlayRowSpacing", 1d);
+        AssertDouble(theme, "UnieditorOverlayLabelLineHeight", 16.8d);
+        AssertDouble(theme, "UnieditorOverlayHintLineHeight", 14.4d);
         AssertCornerRadius(theme, "UnieditorOverlayRadius", new CornerRadius(10));
         AssertDouble(theme, "UnieditorToolbarHeight", 36d);
         AssertDouble(theme, "UnieditorToolbarIconSize", 18d);
@@ -498,7 +502,7 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorToolbarHoverBackgroundBrush", "#14FFFFFF", "#14FFFFFF");
         AssertBrush(theme, "UnieditorToolbarActiveBackgroundBrush", "#332383E2", "#408AB4F8");
         AssertBrush(theme, "UnieditorToolbarActiveForegroundBrush", "#FF8AB4F8", "#FF8AB4F8");
-        AssertBrush(theme, "UnieditorToolbarSeparatorBrush", "#FF3D3C3A", "#FF383836");
+        AssertBrush(theme, "UnieditorToolbarSeparatorBrush", "#FF454443", "#FF454443");
         AssertBrush(theme, "UnieditorToolbarErrorBrush", "#FFFF8A80", "#FFFF8A80");
         AssertBrush(theme, "UnieditorToolbarDisabledForegroundBrush", "#FF7D7A75", "#FF7D7A75");
         AssertBrush(theme, "UnieditorToolbarButtonBackgroundBrush", "#00000000", "#00000000");
