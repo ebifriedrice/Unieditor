@@ -26,6 +26,26 @@ public sealed class EditorSurfaceKeyboardTests
             offset);
     }
 
+    private static Node TableCell(int row, int column, string text)
+    {
+        return BlockTestSupport.NonTextBlock(
+            BlockTypes.TableCell,
+            BlockTestSupport.Attrs(
+                (AttributeKeys.RowPosition, row),
+                (AttributeKeys.ColPosition, column)),
+            children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, text)]);
+    }
+
+    private static Node Table(int rows, int columns, params Node[] cells)
+    {
+        return BlockTestSupport.NonTextBlock(
+            BlockTypes.Table,
+            BlockTestSupport.Attrs(
+                (AttributeKeys.ColsLen, columns),
+                (AttributeKeys.RowsLen, rows)),
+            children: cells);
+    }
+
     [AvaloniaFact]
     public void TypingTextAndEmojiInsertsAtCaret()
     {
@@ -260,6 +280,93 @@ public sealed class EditorSurfaceKeyboardTests
 
             InputTestSupport.PressKey(window, Key.Escape);
             Assert.Null(editor.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void CtrlAInsideTableCellSelectsCellThenTableThenDocument()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "before"),
+            Table(
+                2,
+                2,
+                TableCell(0, 0, "A1"),
+                TableCell(0, 1, "B1"),
+                TableCell(1, 0, "C1"),
+                TableCell(1, 1, "D1")),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "after"));
+        var cellParagraph = new NodePath(1, 1, 0);
+        var editor = BlockTestSupport.EditorAt(document, cellParagraph, 1);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+
+            InputTestSupport.PressKey(window, Key.A, RawInputModifiers.Control);
+            Assert.Equal(
+                new DocumentSelection(
+                    new DocumentPosition(cellParagraph, 0),
+                    new DocumentPosition(cellParagraph, 2)),
+                editor.Selection);
+            Assert.Equal(cellParagraph, editor.Selection!.Start.Path);
+            Assert.Equal(cellParagraph, editor.Selection.End.Path);
+
+            InputTestSupport.PressKey(window, Key.A, RawInputModifiers.Control);
+            Assert.Equal(
+                new DocumentSelection(
+                    new DocumentPosition(new NodePath(1, 0, 0), 0),
+                    new DocumentPosition(new NodePath(1, 3, 0), 2)),
+                editor.Selection);
+
+            InputTestSupport.PressKey(window, Key.A, RawInputModifiers.Control);
+            Assert.Equal(
+                new DocumentSelection(
+                    new DocumentPosition(new NodePath(0), 0),
+                    new DocumentPosition(new NodePath(2), 5)),
+                editor.Selection);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void CtrlAInsideCodeBlockSelectsCodeThenDocument()
+    {
+        var codePath = new NodePath(1);
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "before"),
+            BlockTestSupport.TextBlock(BlockTypes.Code, "let x = 1;"),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "after"));
+        var editor = BlockTestSupport.EditorAt(document, codePath, 3);
+        var (window, surface) = InputTestSupport.ShowEditor(editor);
+        try
+        {
+            InputTestSupport.FocusSurface(surface);
+
+            InputTestSupport.PressKey(window, Key.A, RawInputModifiers.Control);
+            Assert.Equal(
+                new DocumentSelection(
+                    new DocumentPosition(codePath, 0),
+                    new DocumentPosition(codePath, 10)),
+                editor.Selection);
+            Assert.Equal(codePath, editor.Selection!.Start.Path);
+            Assert.Equal(codePath, editor.Selection.End.Path);
+
+            InputTestSupport.PressKey(window, Key.A, RawInputModifiers.Control);
+            Assert.Equal(
+                new DocumentSelection(
+                    new DocumentPosition(new NodePath(0), 0),
+                    new DocumentPosition(new NodePath(2), 5)),
+                editor.Selection);
         }
         finally
         {

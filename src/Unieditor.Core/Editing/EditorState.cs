@@ -310,9 +310,7 @@ public sealed class EditorState
 
     public void SelectAll()
     {
-        var first = FirstTextPosition();
-        var last = LastTextPosition();
-        SetSelection(first.HasValue && last.HasValue ? new DocumentSelection(first.Value, last.Value) : null);
+        SetSelection(DocumentText.GetSelectAllSelection(Document, Selection));
     }
 
     public void SetComposition(CompositionRange? composition)
