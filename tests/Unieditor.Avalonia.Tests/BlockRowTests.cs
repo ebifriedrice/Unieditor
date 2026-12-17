@@ -340,7 +340,8 @@ public sealed class BlockRowTests
             Assert.Contains("row-drop-after", row.Classes);
             Assert.DoesNotContain("row-drop-before", row.Classes);
             indicatorRect = RectIn(row.DropIndicator, window);
-            Assert.Equal(contentRect.Bottom, indicatorRect.Top, precision: 1);
+            Assert.Equal(contentRect.Bottom - 2d, indicatorRect.Top, precision: 1);
+            Assert.True(indicatorRect.Bottom <= contentRect.Bottom + 0.5d);
 
             window.Resources.MergedDictionaries.Add(new ResourceDictionary
             {
@@ -370,6 +371,161 @@ public sealed class BlockRowTests
             Pump(window);
             Assert.False(row.DropHighlight.IsVisible);
             Assert.DoesNotContain("row-drop-highlight", row.Classes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DropPlacementShowsCompactIndentedLineInsideRowWithoutPlaceholderOrGuide()
+    {
+        var (window, _, row, content) = ShowRow(new Border { Height = 40 });
+        try
+        {
+            var contentRect = RectIn(content, window);
+            row.SetDropPlacement(BlockDropIntent.Into, indentOffset: 32d, placeholderHeight: 44d);
+            Pump(window);
+
+            Assert.Equal(BlockDropIntent.Into, row.DropIntent);
+            Assert.True(row.IsDropIndicatorVisible);
+            Assert.False(row.IsDropPlaceholderVisible);
+            Assert.False(row.IsDropGuideVisible);
+            Assert.False(row.DropPlaceholder.IsVisible);
+            Assert.False(row.DropGuide.IsVisible);
+            Assert.False(row.DropIndicatorBefore);
+            Assert.Contains("row-drop-into", row.Classes);
+            Assert.Contains("row-drop-target", row.Classes);
+            Assert.DoesNotContain("row-drop-before", row.Classes);
+            Assert.DoesNotContain("row-drop-after", row.Classes);
+            Assert.Equal(52d + 32d, row.DropIndentX, precision: 1);
+            Assert.Equal(300d - 32d, row.DropWidth, precision: 1);
+
+            var indicatorRect = RectIn(row.DropIndicator, window);
+            Assert.Equal(contentRect.Left + 32d, indicatorRect.Left, precision: 1);
+            Assert.Equal(contentRect.Width - 32d, indicatorRect.Width, precision: 1);
+            Assert.Equal(contentRect.Bottom - 2d, indicatorRect.Top, precision: 1);
+            Assert.Equal(2d, indicatorRect.Height, precision: 1);
+            Assert.True(indicatorRect.Top >= contentRect.Top);
+            Assert.True(indicatorRect.Bottom <= contentRect.Bottom + 0.5d);
+            Assert.False(row.DropIndicator.IsHitTestVisible);
+
+            window.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                ["UnieditorDropIndicatorBrush"] = new SolidColorBrush(Color.Parse("#FF00AAFF")),
+                ["UnieditorDropIndicatorThickness"] = 3d,
+            });
+            Pump(window);
+            Assert.Equal(
+                Color.Parse("#FF00AAFF"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.DropIndicator.Background).Color);
+            Assert.Equal(3d, RectIn(row.DropIndicator, window).Height, precision: 1);
+
+            row.SetDropPlacement(BlockDropIntent.Before, indentOffset: 0d, placeholderHeight: 30d);
+            Pump(window);
+            indicatorRect = RectIn(row.DropIndicator, window);
+            Assert.Equal(contentRect.Left, indicatorRect.Left, precision: 1);
+            Assert.Equal(contentRect.Width, indicatorRect.Width, precision: 1);
+            Assert.Equal(contentRect.Top, indicatorRect.Top, precision: 1);
+            Assert.Equal(3d, indicatorRect.Height, precision: 1);
+            Assert.False(row.IsDropPlaceholderVisible);
+            Assert.False(row.IsDropGuideVisible);
+            Assert.Contains("row-drop-before", row.Classes);
+            Assert.DoesNotContain("row-drop-into", row.Classes);
+            Assert.True(row.DropIndicatorBefore);
+
+            row.SetDropPlacement(BlockDropIntent.After, indentOffset: 0d, placeholderHeight: 30d);
+            Pump(window);
+            indicatorRect = RectIn(row.DropIndicator, window);
+            Assert.Equal(contentRect.Bottom - 3d, indicatorRect.Top, precision: 1);
+            Assert.True(indicatorRect.Bottom <= contentRect.Bottom + 0.5d);
+            Assert.False(row.IsDropPlaceholderVisible);
+            Assert.False(row.IsDropGuideVisible);
+            Assert.Contains("row-drop-after", row.Classes);
+            Assert.DoesNotContain("row-drop-before", row.Classes);
+            Assert.False(row.DropIndicatorBefore);
+
+            row.SetDropPlacement(BlockDropIntent.None, indentOffset: 0d, placeholderHeight: 0d);
+            Pump(window);
+            Assert.Equal(BlockDropIntent.None, row.DropIntent);
+            Assert.False(row.IsDropIndicatorVisible);
+            Assert.False(row.IsDropPlaceholderVisible);
+            Assert.False(row.IsDropGuideVisible);
+            Assert.DoesNotContain("row-drop-target", row.Classes);
+            Assert.DoesNotContain("row-drop-into", row.Classes);
+            Assert.DoesNotContain("row-drop-after", row.Classes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RowSelectedHighlightCoversContentOnlyWithTokensAndNoLayoutShift()
+    {
+        var (window, host, row, content) = ShowRow(new Border { Height = 40 }, hostWidth: 360);
+        try
+        {
+            var contentRect = RectIn(content, window);
+            var hostRect = RectIn(host, window);
+            var rowRect = RectIn(row, window);
+            Assert.False(row.IsRowSelected);
+            Assert.False(row.IsRowSelectionHighlightVisible);
+
+            row.SetRowSelected(true);
+            Pump(window);
+            Assert.True(row.IsRowSelected);
+            Assert.True(row.IsRowSelectionHighlightVisible);
+            Assert.Contains("row-selected", row.Classes);
+            Assert.Equal(contentRect, RectIn(content, window));
+            Assert.Equal(hostRect, RectIn(host, window));
+            Assert.Equal(rowRect, RectIn(row, window));
+
+            var highlightRect = RectIn(row.RowSelectionHighlight, window);
+            Assert.Equal(contentRect.Left, highlightRect.Left, precision: 1);
+            Assert.Equal(contentRect.Top, highlightRect.Top, precision: 1);
+            Assert.Equal(contentRect.Width, highlightRect.Width, precision: 1);
+            Assert.Equal(contentRect.Height, highlightRect.Height, precision: 1);
+            Assert.True(highlightRect.Left > rowRect.Left + 10d);
+            Assert.False(row.RowSelectionHighlight.IsHitTestVisible);
+            Assert.Contains("row-selection-highlight", row.RowSelectionHighlight.Classes);
+            Assert.Contains("block-row-selection-highlight", row.RowSelectionHighlight.Classes);
+            Assert.Equal(
+                Color.Parse("#1F2383E2"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.RowSelectionHighlight.Background).Color);
+            Assert.Equal(
+                Color.Parse("#4D2383E2"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.RowSelectionHighlight.BorderBrush).Color);
+            Assert.Equal(new Thickness(1), row.RowSelectionHighlight.BorderThickness);
+            Assert.Equal(new CornerRadius(6), row.RowSelectionHighlight.CornerRadius);
+
+            window.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                ["UnieditorBlockRowSelectedBackgroundBrush"] = new SolidColorBrush(Color.Parse("#3300AAFF")),
+                ["UnieditorBlockRowSelectedBorderBrush"] = new SolidColorBrush(Color.Parse("#FF0055FF")),
+                ["UnieditorBlockRowSelectedBorderThickness"] = new Thickness(2),
+                ["UnieditorBlockRowSelectedCornerRadius"] = new CornerRadius(9),
+                ["UnieditorBlockRowSelectedOpacity"] = 0.8d,
+            });
+            Pump(window);
+            Assert.Equal(
+                Color.Parse("#3300AAFF"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.RowSelectionHighlight.Background).Color);
+            Assert.Equal(
+                Color.Parse("#FF0055FF"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.RowSelectionHighlight.BorderBrush).Color);
+            Assert.Equal(new Thickness(2), row.RowSelectionHighlight.BorderThickness);
+            Assert.Equal(new CornerRadius(9), row.RowSelectionHighlight.CornerRadius);
+            Assert.Equal(0.8d, row.RowSelectionHighlight.Opacity, precision: 2);
+            Assert.Equal(contentRect, RectIn(content, window));
+
+            row.SetRowSelected(false);
+            Pump(window);
+            Assert.False(row.IsRowSelected);
+            Assert.False(row.IsRowSelectionHighlightVisible);
+            Assert.DoesNotContain("row-selected", row.Classes);
         }
         finally
         {

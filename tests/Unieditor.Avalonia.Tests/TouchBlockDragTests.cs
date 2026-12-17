@@ -216,10 +216,11 @@ public sealed class TouchBlockDragTests
             window.UpdateLayout();
 
             Assert.True(view.IsDropIndicatorVisible);
-            Assert.Equal(
-                targetRect.Bottom,
-                BlockOverlayTestSupport.ControlRectInView(view, view.DropTargetRow!.DropIndicator).Top,
-                precision: 1);
+            var afterIndicatorRect = BlockOverlayTestSupport.ControlRectInView(
+                view,
+                view.DropTargetRow!.DropIndicator);
+            Assert.Equal(targetRect.Bottom - 2d, afterIndicatorRect.Top, precision: 1);
+            Assert.True(afterIndicatorRect.Bottom <= targetRect.Bottom + 0.5d);
 
             window.TouchEnd(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
@@ -847,7 +848,7 @@ public sealed class TouchBlockDragTests
             var second = Assert.IsType<ParagraphBlockViewModel>(leftColumn.Children[1]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, second);
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, first);
-            var dropPoint = new Point(targetRect.Left + 20d, targetRect.Bottom - 4d);
+            var dropPoint = new Point(startInView.X, targetRect.Bottom - 4d);
             var start = WindowPoint(view, window, startInView);
             var drop = WindowPoint(view, window, dropPoint);
             using var touch = window.TouchBegin(start, RawInputModifiers.None);
@@ -1073,6 +1074,144 @@ public sealed class TouchBlockDragTests
             Assert.Null(view.DropTargetRow);
             Assert.False(view.IsBlockDragActive);
             Assert.Equal(["row 0", "row 1", "row 2"], BlockTexts(editor).Take(3).ToArray());
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void LongPressDragRightNestsBlockIntoChildWithPlaceholderGuideAndUndo()
+    {
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(
+            ["alpha", "bravo", "charlie"],
+            width: 411,
+            height: 740,
+            longPressScheduler: scheduler);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var targetRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(target));
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
+            var dropPoint = new Point(startInView.X + 40d, targetRect.Top + 8d);
+            var start = WindowPoint(view, window, startInView);
+            var drop = WindowPoint(view, window, dropPoint);
+            using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            Assert.True(scheduler.HasPending);
+            scheduler.Fire();
+            TouchMove(window, view, touch, dropPoint);
+
+            AssertDragStartedForSource(view, source);
+            Assert.Same(targetRow, view.DropTargetRow);
+            Assert.Equal(BlockDropIntent.Into, view.DropIntent);
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropGuideVisible);
+            Assert.Equal(targetRect.Left + 32d, view.DropIndentX, precision: 1);
+            Assert.Equal(targetRect.Width - 32d, view.DropPlaceholderWidth, precision: 1);
+            var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropIndicator);
+            Assert.Equal(targetRect.Left + 32d, indicatorRect.Left, precision: 1);
+            Assert.Equal(targetRect.Width - 32d, indicatorRect.Width, precision: 1);
+            Assert.Equal(targetRect.Bottom - 2d, indicatorRect.Top, precision: 1);
+            Assert.True(indicatorRect.Top >= targetRect.Top);
+            Assert.True(indicatorRect.Bottom <= targetRect.Bottom + 0.5d);
+            Assert.False(targetRow.DropPlaceholder.IsVisible);
+            Assert.False(targetRow.DropGuide.IsVisible);
+
+            window.TouchEnd(touch, drop, RawInputModifiers.None);
+            window.UpdateLayout();
+
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.Equal(["bravo", "charlie"], BlockTexts(editor));
+            var movedParent = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var moved = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(movedParent.Children));
+            Assert.Equal("alpha", moved.Content.Text);
+            Assert.Equal(new NodePath(1, 0), moved.Path);
+            Assert.Equal(1, moved.Depth);
+            Assert.Equal(new NodePath(1, 0), editor.Selection!.Start.Path);
+            Assert.Equal(0, editor.Selection.Start.Offset);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.True(view.IsDropHighlightVisible);
+            Assert.Same(view.Surface.FindBlockRow(moved), view.DropHighlightRow);
+
+            editor.UndoCommand.Execute(null);
+            window.UpdateLayout();
+            Assert.Equal(["alpha", "bravo", "charlie"], BlockTexts(editor));
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void LongPressDragLeftOutdentsNestedChildAfterAncestor()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(
+                BlockTypes.Paragraph,
+                "parent",
+                children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "child")]),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "tail"));
+        var scheduler = new FakeLongPressScheduler();
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(
+            document,
+            new NodePath(0, 0),
+            0,
+            width: 411,
+            height: 740,
+            longPressScheduler: scheduler);
+        try
+        {
+            var parentBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var childBlock = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(parentBlock.Children));
+            var parentRect = BlockOverlayTestSupport.BlockRectInView(view, parentBlock);
+            var childRect = BlockOverlayTestSupport.BlockRectInView(view, childBlock);
+            var parentRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(parentBlock));
+            var startInView = BlockOverlayTestSupport.BlockCenterInView(view, childBlock);
+            var dropPoint = new Point(startInView.X - 40d, childRect.Center.Y);
+            var start = WindowPoint(view, window, startInView);
+            var drop = WindowPoint(view, window, dropPoint);
+            using var touch = window.TouchBegin(start, RawInputModifiers.None);
+            Assert.True(scheduler.HasPending);
+            scheduler.Fire();
+            TouchMove(window, view, touch, dropPoint);
+
+            AssertDragStartedForSource(view, childBlock);
+            Assert.Same(parentRow, view.DropTargetRow);
+            Assert.Same(parentBlock, view.DropTargetBlock);
+            Assert.Equal(BlockDropIntent.After, view.DropIntent);
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropGuideVisible);
+            Assert.Equal(parentRect.Left, view.DropIndentX, precision: 1);
+            Assert.Equal(parentRect.Width, view.DropPlaceholderWidth, precision: 1);
+            var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, parentRow.DropIndicator);
+            Assert.Equal(parentRect.Left, indicatorRect.Left, precision: 1);
+            Assert.Equal(parentRect.Width, indicatorRect.Width, precision: 1);
+            Assert.Equal(parentRect.Bottom - 2d, indicatorRect.Top, precision: 1);
+            Assert.True(indicatorRect.Top >= parentRect.Top);
+            Assert.True(indicatorRect.Bottom <= parentRect.Bottom + 0.5d);
+            Assert.True(indicatorRect.Left < childRect.Left - 10d);
+
+            window.TouchEnd(touch, drop, RawInputModifiers.None);
+            window.UpdateLayout();
+
+            Assert.Equal(["parent", "child", "tail"], BlockTexts(editor));
+            Assert.Empty(Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]).Children);
+            var moved = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            Assert.Equal("child", moved.Content.Text);
+            Assert.Equal(new NodePath(1), moved.Path);
+            Assert.Equal(0, moved.Depth);
+            Assert.Equal(new NodePath(1), editor.Selection!.Start.Path);
+            Assert.Equal(1, editor.State.History.UndoCount);
         }
         finally
         {

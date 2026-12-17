@@ -630,5 +630,139 @@ public sealed class BlockActionsMenuTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void DragHandleClickSelectsRowHighlightOverContentAndChildrenAndClearsOnDismiss()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(
+                BlockTypes.BulletedList,
+                "parent",
+                children: [BlockTestSupport.TextBlock(BlockTypes.BulletedList, "child")]),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "second"));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(
+            document,
+            new NodePath(0),
+            0,
+            height: 800);
+        try
+        {
+            var parent = Assert.IsType<BulletedListBlockViewModel>(editor.Blocks[0]);
+            var child = Assert.IsType<BulletedListBlockViewModel>(Assert.Single(parent.Children));
+            var parentRect = BlockOverlayTestSupport.BlockRectInView(view, parent);
+            var childRect = BlockOverlayTestSupport.BlockRectInView(view, child);
+            var parentRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(parent));
+            var childRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(child));
+            var rowRect = BlockOverlayTestSupport.ControlRectInView(view, parentRow);
+            var laneRect = BlockOverlayTestSupport.ControlRectInView(view, parentRow.Lane);
+            Assert.True(parentRect.Bottom >= childRect.Bottom);
+            BlockOverlayTestSupport.MoveMouse(
+                window,
+                view,
+                new Point(parentRect.Left + 80d, parentRect.Top + 12d));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(parent, view.GutterBlock);
+
+            BlockOverlayTestSupport.ClickControlInView(window, view, view.GutterDragHandle);
+            window.UpdateLayout();
+
+            Assert.True(view.IsBlockActionsMenuOpen);
+            Assert.Same(parentRow, view.ActiveRow);
+            Assert.Same(parentRow, view.SelectedRow);
+            Assert.True(view.IsRowSelectionHighlightVisible);
+            Assert.True(parentRow.IsRowSelected);
+            Assert.True(parentRow.IsRowSelectionHighlightVisible);
+            Assert.Contains("row-selected", parentRow.Classes);
+            Assert.False(childRow.IsRowSelected);
+            Assert.DoesNotContain("row-selected", childRow.Classes);
+            var highlightRect = BlockOverlayTestSupport.ControlRectInView(
+                view,
+                parentRow.RowSelectionHighlight);
+            Assert.Equal(parentRect.Left, highlightRect.Left, precision: 1);
+            Assert.Equal(parentRect.Top, highlightRect.Top, precision: 1);
+            Assert.Equal(parentRect.Width, highlightRect.Width, precision: 1);
+            Assert.Equal(parentRect.Height, highlightRect.Height, precision: 1);
+            Assert.True(highlightRect.Bottom >= childRect.Bottom - 0.5d);
+            Assert.Equal(laneRect.Right, highlightRect.Left, precision: 1);
+            Assert.True(highlightRect.Left > rowRect.Left + 10d);
+            Assert.False(parentRow.RowSelectionHighlight.IsHitTestVisible);
+            Assert.Equal(
+                Color.Parse("#1F2383E2"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(
+                    parentRow.RowSelectionHighlight.Background).Color);
+            Assert.True(view.ActionsMenuOverlay.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+
+            Assert.False(view.IsBlockActionsMenuOpen);
+            Assert.False(parentRow.IsRowSelected);
+            Assert.False(parentRow.IsRowSelectionHighlightVisible);
+            Assert.False(view.IsRowSelectionHighlightVisible);
+            Assert.Null(view.SelectedRow);
+            Assert.DoesNotContain("row-selected", parentRow.Classes);
+            Assert.True(view.Surface.IsFocused);
+
+            BlockOverlayTestSupport.MoveMouse(
+                window,
+                view,
+                new Point(parentRect.Left + 80d, parentRect.Top + 12d));
+            BlockOverlayTestSupport.ClickControlInView(window, view, view.GutterDragHandle);
+            Assert.True(view.IsBlockActionsMenuOpen);
+            Assert.True(parentRow.IsRowSelected);
+            BlockOverlayTestSupport.ClickControlInView(
+                window,
+                view,
+                BlockOverlayTestSupport.ActionRowNamed(view, "Duplicate"));
+            window.UpdateLayout();
+            Assert.False(view.IsBlockActionsMenuOpen);
+            Assert.DoesNotContain(view.Surface.EnumerateBlockRows(), row => row.IsRowSelected);
+            Assert.False(view.IsRowSelectionHighlightVisible);
+            Assert.Equal(3, editor.Blocks.Count);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void KeyboardActionsMenuAlsoSelectsActiveRowAndOutsideClickClearsIt()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines, height: 800);
+        try
+        {
+            InputTestSupport.FocusSurface(view.Surface);
+            editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 2)));
+            window.UpdateLayout();
+            Assert.False(view.IsGutterVisible);
+
+            InputTestSupport.PressKey(window, Key.Oem2, RawInputModifiers.Control);
+            window.UpdateLayout();
+
+            Assert.True(view.IsBlockActionsMenuOpen);
+            var row = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(editor.Blocks[0]));
+            Assert.Same(row, view.ActiveRow);
+            Assert.Same(row, view.SelectedRow);
+            Assert.True(row.IsRowSelected);
+            Assert.True(row.IsRowSelectionHighlightVisible);
+            Assert.Contains("row-selected", row.Classes);
+
+            var outside = new Point(view.Bounds.Width - 4d, view.Bounds.Height - 4d);
+            BlockOverlayTestSupport.ClickAt(window, view, outside);
+            window.UpdateLayout();
+            Assert.False(view.IsBlockActionsMenuOpen);
+            Assert.False(row.IsRowSelected);
+            Assert.DoesNotContain("row-selected", row.Classes);
+            Assert.False(view.IsRowSelectionHighlightVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
 

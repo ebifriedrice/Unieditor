@@ -25,6 +25,36 @@ public partial class EditorViewModel
     }
 
     /// <summary>
+    /// Moves the subtree at <paramref name="sourcePath"/> into the block at
+    /// <paramref name="targetParentPath"/> as its last child. Returns false when the editor is
+    /// read-only or the Core command rejects the move.
+    /// </summary>
+    public bool MoveBlockInto(NodePath sourcePath, NodePath targetParentPath)
+    {
+        return MoveBlockToParent(sourcePath, targetParentPath, index: null);
+    }
+
+    /// <summary>
+    /// Moves the subtree at <paramref name="sourcePath"/> into the block at
+    /// <paramref name="targetParentPath"/> at the optional post-removal child index. Returns
+    /// false when the editor is read-only, the source subtree/source parent/target parent is
+    /// not editable, or the Core command rejects the move.
+    /// </summary>
+    public bool MoveBlockToParent(NodePath sourcePath, NodePath targetParentPath, int? index = null)
+    {
+        if (!IsEditable ||
+            !IsSubtreeContentEditable(sourcePath) ||
+            !IsParentContentEditable(sourcePath) ||
+            !IsContentEditable(targetParentPath) ||
+            !IsParentContentEditable(targetParentPath))
+        {
+            return false;
+        }
+
+        return BlockCommands.MoveBlockToParent(State, sourcePath, targetParentPath, index);
+    }
+
+    /// <summary>
     /// Moves the block at <paramref name="path"/> before its previous sibling. Returns false
     /// at the first sibling, for invalid paths, or when the editor is read-only.
     /// </summary>

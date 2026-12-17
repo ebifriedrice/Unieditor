@@ -99,6 +99,10 @@ public partial class UnieditorView : UserControl
     private BlockViewModel? _dragTarget;
     private BlockRow? _dragTargetRow;
     private bool _dragTargetBefore;
+    private BlockDropResolution? _dragResolution;
+    private BlockDropIntent _dropIntent = BlockDropIntent.None;
+    private double _dropIndentX;
+    private double _dropWidth;
     private BlockRow? _dropHighlightRow;
     private bool _dragIsTouch;
     private bool _acquiringDragCapture;
@@ -232,6 +236,12 @@ public partial class UnieditorView : UserControl
     /// <summary>The row whose leading lane currently owns the block controls, or null.</summary>
     public BlockRow? ActiveRow => _activeRow;
 
+    /// <summary>The pinned row currently showing the selected-block highlight, or null.</summary>
+    public BlockRow? SelectedRow => _activeRow is { IsRowSelected: true } row ? row : null;
+
+    /// <summary>True while the active pinned row shows its selected-block highlight.</summary>
+    public bool IsRowSelectionHighlightVisible => _activeRow is { IsRowSelected: true };
+
     public Border GutterPanel =>
         _activeRow?.Lane ?? throw new InvalidOperationException("No active block row.");
 
@@ -254,11 +264,34 @@ public partial class UnieditorView : UserControl
 
     internal BlockViewModel? FileDragTargetBlock => _fileDragBlock;
 
-    /// <summary>The row currently showing a row-local drag insertion indicator, or null.</summary>
+    /// <summary>The row currently showing the resolved drop placement visuals, or null.</summary>
     public BlockRow? DropTargetRow => _dragTargetRow;
+
+    /// <summary>The block addressed by the resolved drop placement, or null.</summary>
+    public BlockViewModel? DropTargetBlock => _dragTarget;
 
     /// <summary>True while the drop target row's insertion indicator is visible.</summary>
     public bool IsDropIndicatorVisible => _dragTargetRow?.IsDropIndicatorVisible == true;
+
+    /// <summary>Active drop placement intent (Before, After, Into or None).</summary>
+    public BlockDropIntent DropIntent => _dropIntent;
+
+    /// <summary>True when the insertion line sits before the target and false when after/into.</summary>
+    public bool DropIndicatorBefore => _dragTargetBefore;
+
+    /// <summary>View-coordinate left edge of the resolved drop region.</summary>
+    public double DropIndentX => _dropIndentX;
+
+    /// <summary>View-coordinate width of the resolved drop region.</summary>
+    public double DropPlaceholderWidth => _dropWidth;
+
+    public bool IsDropPlaceholderVisible => _dragTargetRow?.IsDropPlaceholderVisible == true;
+
+    public bool IsDropGuideVisible => _dragTargetRow?.IsDropGuideVisible == true;
+
+    public Border? DropPlaceholder => _dragTargetRow?.DropPlaceholder;
+
+    public Border? DropGuide => _dragTargetRow?.DropGuide;
 
     /// <summary>The row showing the tempoary post-drop highlight, or null.</summary>
     public BlockRow? DropHighlightRow => _dropHighlightRow;
@@ -1161,8 +1194,9 @@ public partial class UnieditorView : UserControl
         RequestBlockInsertMenuPositionUpdate();
         ValidateActiveRow();
         RequestActionsMenuPositionUpdate();
-        if (_dragActive && _hasPointerPoint)
+        if (_dragActive && _hasPointerPoint && _dragPointer is not null)
         {
+            UpdateDragTarget(_lastPointerPoint);
             UpdateDragGhost(_lastPointerPoint);
         }
     }
@@ -1328,7 +1362,12 @@ public partial class UnieditorView : UserControl
         _menuFromSlash = false;
         if (_insertMenuGutterBlock is not null)
         {
-            PART_Surface.FindBlockRow(_insertMenuGutterBlock)?.Classes.Remove("row-pinned");
+            var row = PART_Surface.FindBlockRow(_insertMenuGutterBlock);
+            if (row is not null)
+            {
+                row.Classes.Remove("row-pinned");
+                row.SetRowSelected(false);
+            }
         }
 
         _insertMenuAnchorControl = null;
@@ -1790,6 +1829,7 @@ public partial class UnieditorView : UserControl
         }
 
         e.Handled = true;
+        ClearRowSelectionHighlight();
         PART_Surface.Focus();
         _dragPointer = e.Pointer;
         _dragSource = block;
@@ -2793,6 +2833,18 @@ public partial class UnieditorView : UserControl
         SetRowClass(row, "row-active", true);
         SetRowClass(row, "row-pinned", pinned);
         SetRowClass(row, "row-hover", hovered);
+        row.SetRowSelected(pinned);
+    }
+
+    private void ClearRowSelectionHighlight()
+    {
+        foreach (var row in PART_Surface.EnumerateBlockRows())
+        {
+            if (row.IsRowSelected)
+            {
+                row.SetRowSelected(false);
+            }
+        }
     }
 
     private static void SetRowClass(BlockRow row, string className, bool enabled)
@@ -2815,6 +2867,7 @@ public partial class UnieditorView : UserControl
         row.Classes.Remove("row-active");
         row.Classes.Remove("row-hover");
         row.Classes.Remove("row-pinned");
+        row.SetRowSelected(false);
     }
 
     private void HideGutterCore()
@@ -3022,7 +3075,12 @@ public partial class UnieditorView : UserControl
         ClearActionsMenuSizeConstraints();
         if (_actionsBlock is not null)
         {
-            PART_Surface.FindBlockRow(_actionsBlock)?.Classes.Remove("row-pinned");
+            var row = PART_Surface.FindBlockRow(_actionsBlock);
+            if (row is not null)
+            {
+                row.Classes.Remove("row-pinned");
+                row.SetRowSelected(false);
+            }
         }
 
         _actionsBlock = null;
@@ -3315,6 +3373,7 @@ public partial class UnieditorView : UserControl
         }
 
         PART_Surface.Focus();
+        ClearRowSelectionHighlight();
         var view = PART_Surface.FindBlockView(source);
         if (view is not null && !view.Classes.Contains("drag-source"))
         {
@@ -3375,71 +3434,163 @@ public partial class UnieditorView : UserControl
     private void UpdateDragTarget(Point pointInView)
     {
         var source = _dragSource;
-        if (source is null || !_dragActive)
+        var editor = Editor;
+        if (source is null || editor is null || !_dragActive)
         {
             ClearDropIndicator();
             return;
         }
 
-        var hitRow = FindBlockRowAtPoint(pointInView, requireLane: false);
-        if (hitRow?.Block is not { } hit || !IsValidDropTarget(source, hit))
+        var rowsByPath = new Dictionary<NodePath, BlockRow>();
+        var rows = CollectDropRows(editor, rowsByPath);
+        var indentStep = ResolveDropIndentStep();
+        var resolution = BlockDropResolver.Resolve(
+            rows,
+            source.Path,
+            pointInView.X,
+            pointInView.Y,
+            indentStep,
+            _dragPressPoint.X);
+        if (!resolution.HasValue ||
+            !rowsByPath.TryGetValue(resolution.Value.TargetPath, out var targetRow) ||
+            targetRow.Block is not { } targetBlock)
         {
             ClearDropIndicator();
             return;
         }
 
-        if (!PART_Surface.TryGetBlockBounds(hit, out var targetBoundsInSurface) ||
-            !TryTranslateRect(targetBoundsInSurface, PART_Surface, out var targetRectInView))
+        var drop = resolution.Value;
+        var placeholderHeight = ResolveDragPlaceholderHeight(source);
+        if (_dragTargetRow is not null && !ReferenceEquals(_dragTargetRow, targetRow))
         {
-            ClearDropIndicator();
-            return;
+            _dragTargetRow.SetDropPlacement(BlockDropIntent.None, indentOffset: 0d, placeholderHeight: 0d);
         }
 
-        bool before = pointInView.Y < targetRectInView.Center.Y;
-        if (_dragTargetRow is not null && !ReferenceEquals(_dragTargetRow, hitRow))
-        {
-            _dragTargetRow.SetDropIndicator(false, before: false);
-        }
-
-        _dragTarget = hit;
-        _dragTargetRow = hitRow;
-        _dragTargetBefore = before;
-        hitRow.SetDropIndicator(true, before);
+        _dragTarget = targetBlock;
+        _dragTargetRow = targetRow;
+        _dragTargetBefore = drop.Intent == BlockDropIntent.Before;
+        _dragResolution = drop;
+        _dropIntent = drop.Intent;
+        _dropIndentX = drop.ContentLeft;
+        _dropWidth = drop.ContentWidth;
+        targetRow.SetDropPlacement(drop.Intent, drop.IndentOffset, placeholderHeight);
     }
 
-    private bool IsValidDropTarget(BlockViewModel source, BlockViewModel target)
+    private List<BlockDropRow> CollectDropRows(
+        EditorViewModel editor,
+        Dictionary<NodePath, BlockRow> rowsByPath)
     {
-        var editor = Editor;
-        if (ReferenceEquals(source, target) ||
-            source.Path == target.Path ||
-            source.Path.IsRoot ||
-            target.Path.IsRoot ||
-            source.Path.IsAncestorOf(target.Path) ||
-            !EditorSurface.IsHandleEligible(target))
+        var entries = new List<(BlockRow Row, BlockViewModel Block, Rect RowRect, Rect ContentRect)>();
+        var contentRects = new Dictionary<BlockViewModel, Rect>();
+        foreach (var row in PART_Surface.EnumerateBlockRows())
         {
-            return false;
+            if (row.Block is not { } block ||
+                !TryGetControlRectInView(row, out var rowRect) ||
+                !PART_Surface.TryGetBlockBoundsCurrent(block, out var contentInSurface) ||
+                !TryTranslateRect(contentInSurface, PART_Surface, out var contentRect))
+            {
+                continue;
+            }
+
+            entries.Add((row, block, rowRect, contentRect));
+            contentRects[block] = contentRect;
         }
 
-        if (editor is null || IsBlockDragDisabled(source))
+        var rows = new List<BlockDropRow>(entries.Count);
+        foreach (var entry in entries)
         {
-            return false;
+            var block = entry.Block;
+            var ownBottom = entry.ContentRect.Bottom;
+            if (block.Children.Count > 0)
+            {
+                double? firstChildTop = null;
+                foreach (var child in block.Children)
+                {
+                    if (contentRects.TryGetValue(child, out var childRect))
+                    {
+                        firstChildTop = firstChildTop.HasValue
+                            ? Math.Min(firstChildTop.Value, childRect.Top)
+                            : childRect.Top;
+                    }
+                }
+
+                if (firstChildTop.HasValue)
+                {
+                    ownBottom = Math.Clamp(
+                        firstChildTop.Value,
+                        entry.ContentRect.Top,
+                        entry.ContentRect.Bottom);
+                }
+            }
+
+            var editableTarget = block.IsContentEditable &&
+                editor.IsContentEditable(block.Path) &&
+                editor.IsParentContentEditable(block.Path);
+            var definition = editor.State.BlockRegistry.Get(block.Type);
+            var canAcceptChildren = editableTarget &&
+                definition.AllowsChildren &&
+                !definition.IsVoid &&
+                !definition.IsContainer;
+            rows.Add(new BlockDropRow(
+                block.Path,
+                block.Path.Parent ?? NodePath.Root,
+                block.Path.Segments[^1],
+                block.Depth,
+                block.Children.Count,
+                entry.RowRect.Left,
+                entry.RowRect.Right,
+                entry.ContentRect.Left,
+                entry.ContentRect.Width,
+                entry.ContentRect.Top,
+                entry.ContentRect.Bottom,
+                ownBottom,
+                EditorSurface.IsHandleEligible(block),
+                editableTarget,
+                canAcceptChildren));
+            rowsByPath[block.Path] = entry.Row;
         }
 
-        return target.IsContentEditable &&
-            editor.IsContentEditable(target.Path) &&
-            editor.IsParentContentEditable(target.Path);
+        return rows;
+    }
+
+    private double ResolveDropIndentStep()
+    {
+        if (this.TryFindResource("UnieditorListIndent", out var value) &&
+            value is Thickness thickness &&
+            double.IsFinite(thickness.Left) &&
+            thickness.Left > 0d)
+        {
+            return thickness.Left;
+        }
+
+        var blockIndent = ResolveDoubleToken("UnieditorBlockIndent", 32d);
+        return blockIndent > 0d ? blockIndent : 32d;
+    }
+
+    private double ResolveDragPlaceholderHeight(BlockViewModel source)
+    {
+        if (PART_Surface.TryGetBlockBoundsCurrent(source, out var bounds) && bounds.Height > 0d)
+        {
+            return bounds.Height;
+        }
+
+        return 32d;
     }
 
     private void ClearDropIndicator()
     {
         if (_dragTargetRow is not null)
         {
-            _dragTargetRow.SetDropIndicator(false, before: false);
+            _dragTargetRow.SetDropPlacement(BlockDropIntent.None, indentOffset: 0d, placeholderHeight: 0d);
             _dragTargetRow = null;
         }
 
         _dragTarget = null;
         _dragTargetBefore = false;
+        _dragResolution = null;
+        _dropIntent = BlockDropIntent.None;
+        _dropIndentX = 0d;
+        _dropWidth = 0d;
     }
 
     private void HandleDragPointerReleased(PointerReleasedEventArgs e)
@@ -3459,8 +3610,7 @@ public partial class UnieditorView : UserControl
             UpdateDragTarget(pointInView);
         }
 
-        var target = _dragTarget;
-        var before = _dragTargetBefore;
+        var resolution = _dragResolution;
         ClearDragState(releaseCapture: true);
         if (!wasActive)
         {
@@ -3476,13 +3626,19 @@ public partial class UnieditorView : UserControl
         var editor = Editor;
         var moved = false;
         if (source is not null &&
-            target is not null &&
+            resolution is { } drop &&
             editor is not null &&
             editor.IsEditable &&
-            IsValidDropTarget(source, target))
+            !IsBlockDragDisabled(source) &&
+            IsBlockStillPresent(source, editor))
         {
-            editor.MoveBlock(source.Path, target.Path, before);
-            moved = true;
+            moved = drop.Intent switch
+            {
+                BlockDropIntent.Into => editor.MoveBlockInto(source.Path, drop.TargetPath),
+                BlockDropIntent.Before => editor.MoveBlock(source.Path, drop.TargetPath, before: true),
+                BlockDropIntent.After => editor.MoveBlock(source.Path, drop.TargetPath, before: false),
+                _ => false,
+            };
         }
 
         if (editor is not null)
@@ -3525,6 +3681,7 @@ public partial class UnieditorView : UserControl
         _dragSource = null;
         _dragActive = false;
         _dragIsTouch = false;
+        ClearRowSelectionHighlight();
         ClearDropIndicator();
         HideDragGhost();
         HideDropHighlight();

@@ -241,7 +241,7 @@ public sealed class CursorStateTests
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
-            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
             var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
             var sourceRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(source));
 

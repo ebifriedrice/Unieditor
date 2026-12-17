@@ -15,8 +15,30 @@ public partial class EditorSurface
     /// </summary>
     public bool TryGetBlockBounds(BlockViewModel block, out Rect boundsInSurface)
     {
+        return TryGetBlockBoundsCore(block, ensureLayoutPass: true, out boundsInSurface);
+    }
+
+    /// <summary>
+    /// Returns the current arranged bounds of <paramref name="block"/> without forcing a
+    /// layout pass. Used by drag targeting while scroll or layout notifications are in flight
+    /// so querying geometry cannot re-enter layout.
+    /// </summary>
+    internal bool TryGetBlockBoundsCurrent(BlockViewModel block, out Rect boundsInSurface)
+    {
+        return TryGetBlockBoundsCore(block, ensureLayoutPass: false, out boundsInSurface);
+    }
+
+    private bool TryGetBlockBoundsCore(
+        BlockViewModel block,
+        bool ensureLayoutPass,
+        out Rect boundsInSurface)
+    {
         ArgumentNullException.ThrowIfNull(block);
-        EnsureLayoutPass();
+        if (ensureLayoutPass)
+        {
+            EnsureLayoutPass();
+        }
+
         boundsInSurface = default;
         var view = FindBlockView(block);
         if (view is null ||
