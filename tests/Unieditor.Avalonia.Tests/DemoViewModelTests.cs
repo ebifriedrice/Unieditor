@@ -40,4 +40,41 @@ public sealed class DemoViewModelTests
             model.Dispose();
         }
     }
+
+    [Fact]
+    public void DemoFullWidthActionLabelTracksToggleAndDocumentReset()
+    {
+        var model = new DemoViewModel();
+        try
+        {
+            var changed = new List<string?>();
+            model.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+            Assert.False(model.Editor.IsFullWidth);
+            Assert.Equal("Full width", model.FullWidthActionLabel);
+
+            Assert.True(model.ToggleFullWidth());
+            Assert.True(model.Editor.IsFullWidth);
+            Assert.Equal("Default width", model.FullWidthActionLabel);
+            Assert.Contains(nameof(DemoViewModel.FullWidthActionLabel), changed);
+            Assert.Contains("full_width=\"true\"", model.SaveXml());
+
+            changed.Clear();
+            model.ResetSample();
+            Assert.False(model.Editor.IsFullWidth);
+            Assert.Equal("Full width", model.FullWidthActionLabel);
+            Assert.Contains(nameof(DemoViewModel.FullWidthActionLabel), changed);
+
+            changed.Clear();
+            Assert.True(model.LoadXml(
+                """<uneditor version="1"><document><page full_width="true"><paragraph><text>Wide</text></paragraph></page></document></uneditor>"""));
+            Assert.True(model.Editor.IsFullWidth);
+            Assert.Equal("Default width", model.FullWidthActionLabel);
+            Assert.Contains(nameof(DemoViewModel.FullWidthActionLabel), changed);
+        }
+        finally
+        {
+            model.Dispose();
+        }
+    }
 }

@@ -695,6 +695,77 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
+    public void MainViewHostBarTogglesFullWidthOnDesktopAndPhone()
+    {
+        foreach (var (width, height, expectedPageWidth, expectedMargin, compact) in new[]
+                 {
+                     (1100d, 820d, 908d, 96d, false),
+                     (411d, 900d, 363d, 24d, true),
+                 })
+        {
+            var view = new MainView();
+            var window = ShowMainView(view, width: width, height: height);
+            try
+            {
+                PumpMain(window);
+                var model = Assert.IsType<DemoViewModel>(view.DataContext);
+                var editor = model.Editor;
+                var editorView = view.GetVisualDescendants().OfType<UnieditorView>().Single();
+                var surface = editorView.Surface;
+                var page = Assert.Single(
+                    surface.GetVisualDescendants().OfType<Border>(),
+                    border => border.Name == "PART_Page");
+                Assert.False(editor.IsFullWidth);
+                Assert.Equal(720d, page.MaxWidth);
+                Assert.Equal(0d, page.Margin.Left);
+
+                var button = Assert.Single(
+                    view.GetVisualDescendants().OfType<Button>(),
+                    candidate => candidate.Name == "HostFullWidthButton");
+                Assert.Equal("Full width", button.Content?.ToString());
+                Assert.True(button.IsEffectivelyVisible);
+                Assert.Equal("Full width", AutomationProperties.GetName(button));
+                Assert.True(button.Bounds.Width > 0d && button.Bounds.Height > 0d);
+                var buttonRect = button.TranslatePoint(default, window);
+                Assert.NotNull(buttonRect);
+                Assert.True(buttonRect.Value.X >= 0d);
+                Assert.True(buttonRect.Value.X + button.Bounds.Width <= width + 0.5d);
+
+                ClickMainButton(window, button);
+
+                Assert.True(editor.IsFullWidth);
+                Assert.Equal(expectedPageWidth, page.Bounds.Width, precision: 1);
+                Assert.Equal(new Thickness(expectedMargin, 0, expectedMargin, 0), page.Margin);
+                Assert.Contains("full-width", page.Classes);
+                if (compact)
+                {
+                    Assert.Contains("full-width-compact", page.Classes);
+                }
+                else
+                {
+                    Assert.DoesNotContain("full-width-compact", page.Classes);
+                }
+
+                Assert.Equal("Default width", button.Content?.ToString());
+                Assert.Equal("Default width", AutomationProperties.GetName(button));
+                Assert.True(surface.IsFocused);
+
+                ClickMainButton(window, button);
+
+                Assert.False(editor.IsFullWidth);
+                Assert.Equal(720d, page.MaxWidth);
+                Assert.Equal(0d, page.Margin.Left);
+                Assert.Equal("Full width", button.Content?.ToString());
+                Assert.Equal("Full width", AutomationProperties.GetName(button));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaFact]
     public void MainViewHostActionsFocusEditorAfterNewResetAndUnavailableOpen()
     {
         var view = new MainView();
