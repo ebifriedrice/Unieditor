@@ -168,6 +168,14 @@ public sealed class InputSession
 
         var startPosition = FromFlatOffset(start);
         var endPosition = FromFlatOffset(end);
+        var rangeSelection = new DocumentSelection(startPosition, endPosition);
+        if (!ContentEditablePolicy.IsSelectionContentEditable(_state.Document, rangeSelection) ||
+            (startPosition.Path != endPosition.Path &&
+             !ContentEditablePolicy.IsSelectionStructureContentEditable(_state.Document, rangeSelection)))
+        {
+            return false;
+        }
+
         var normalizedText = NormalizeLineEndings(text);
         var kind = isComposing
             ? HistoryKind.Composition
@@ -331,6 +339,13 @@ public sealed class InputSession
     public bool Cancel()
     {
         if (!_hasPreedit)
+        {
+            return false;
+        }
+
+        if (!ContentEditablePolicy.IsSelectionContentEditable(_state.Document, _state.Selection) ||
+            (_state.Composition is { } composition &&
+             !ContentEditablePolicy.IsContentEditable(_state.Document, composition.Path)))
         {
             return false;
         }

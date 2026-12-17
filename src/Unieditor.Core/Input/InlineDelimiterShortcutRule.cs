@@ -27,6 +27,11 @@ public sealed class InlineDelimiterShortcutRule : ICharacterShortcutRule
     public bool TryHandle(CharacterShortcutContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (!ContentEditablePolicy.IsSelectionContentEditable(context.State.Document, context.State.Selection))
+        {
+            return false;
+        }
+
         var input = context.Input;
         if (input.Length != 1)
         {

@@ -194,6 +194,11 @@ public static class TextEditingCommands
             return false;
         }
 
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, state.Selection))
+        {
+            return false;
+        }
+
         if (text.Length == 1 &&
             (shortcuts ?? CharacterShortcutPipeline.Default).TryHandle(state, text))
         {
@@ -222,6 +227,11 @@ public static class TextEditingCommands
             return false;
         }
 
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, state.Selection))
+        {
+            return false;
+        }
+
         var normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
         if (normalized.IndexOf('\n') < 0)
         {
@@ -229,7 +239,9 @@ public static class TextEditingCommands
         }
 
         var selection = state.Selection;
-        if (selection is null)
+        if (selection is null ||
+            !ContentEditablePolicy.IsSelectionStructureContentEditable(state.Document, selection) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, selection.Start.Path))
         {
             return false;
         }
@@ -279,8 +291,18 @@ public static class TextEditingCommands
     public static bool InsertNewline(EditorState state, CharacterShortcutPipeline? shortcuts = null)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, state.Selection))
+        {
+            return false;
+        }
+
         var selection = state.Selection;
-        if (selection is null || selection.IsCollapsed)
+        if (selection is null)
+        {
+            return false;
+        }
+
+        if (selection.IsCollapsed)
         {
             if ((shortcuts ?? CharacterShortcutPipeline.Default).TryHandle(state, "\n"))
             {
@@ -288,7 +310,9 @@ public static class TextEditingCommands
             }
         }
 
-        if (selection is null)
+        if (!selection.IsCollapsed &&
+            (!ContentEditablePolicy.IsSelectionStructureContentEditable(state.Document, selection) ||
+             !ContentEditablePolicy.IsParentContentEditable(state.Document, selection.Start.Path)))
         {
             return false;
         }
@@ -327,6 +351,7 @@ public static class TextEditingCommands
         if (currentNode.Delta is null)
         {
             if (definition.EnterMode != EnterMode.InsertParagraphAfter ||
+                !ContentEditablePolicy.IsParentContentEditable(state.Document, caret.Path) ||
                 !InsertParagraphAfter(transaction, caret.Path, out var paragraphPosition))
             {
                 return false;
@@ -383,7 +408,8 @@ public static class TextEditingCommands
             case EnterMode.InsertParagraphAfter:
             default:
             {
-                if (!InsertParagraphAfter(transaction, blockPosition.Path, out var paragraphPosition))
+                if (!ContentEditablePolicy.IsParentContentEditable(state.Document, blockPosition.Path) ||
+                    !InsertParagraphAfter(transaction, blockPosition.Path, out var paragraphPosition))
                 {
                     return false;
                 }
@@ -404,7 +430,14 @@ public static class TextEditingCommands
     {
         ArgumentNullException.ThrowIfNull(state);
         var selection = state.Selection;
-        if (selection is null)
+        if (selection is null || !ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
+        {
+            return false;
+        }
+
+        if (!selection.IsCollapsed &&
+            selection.Start.Path != selection.End.Path &&
+            !ContentEditablePolicy.IsSelectionStructureContentEditable(state.Document, selection))
         {
             return false;
         }
@@ -469,8 +502,26 @@ public static class TextEditingCommands
         var selection = new DocumentSelection(startClamped, endClamped);
         startClamped = selection.Start;
         endClamped = selection.End;
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
+        {
+            return false;
+        }
+
         var hasRange = startClamped != endClamped;
         if (!hasRange && text.Length == 0)
+        {
+            return false;
+        }
+
+        if (hasRange &&
+            startClamped.Path != endClamped.Path &&
+            !ContentEditablePolicy.IsSelectionStructureContentEditable(state.Document, selection))
+        {
+            return false;
+        }
+
+        if ((text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0) &&
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, startClamped.Path))
         {
             return false;
         }
@@ -536,6 +587,11 @@ public static class TextEditingCommands
             return false;
         }
 
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
+        {
+            return false;
+        }
+
         if (!selection.IsCollapsed)
         {
             return DeleteSelection(state);
@@ -578,6 +634,11 @@ public static class TextEditingCommands
             return false;
         }
 
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
+        {
+            return false;
+        }
+
         if (!selection.IsCollapsed)
         {
             return DeleteSelection(state);
@@ -615,6 +676,11 @@ public static class TextEditingCommands
         ArgumentNullException.ThrowIfNull(state);
         var selection = state.Selection;
         if (selection is null)
+        {
+            return false;
+        }
+
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
         {
             return false;
         }
@@ -661,6 +727,11 @@ public static class TextEditingCommands
         ArgumentNullException.ThrowIfNull(state);
         var selection = state.Selection;
         if (selection is null)
+        {
+            return false;
+        }
+
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
         {
             return false;
         }
@@ -737,6 +808,14 @@ public static class TextEditingCommands
         }
 
         var parent = state.Document.GetNode(parentPath);
+        var previousPath = parentPath.Append(index - 1);
+        if (!ContentEditablePolicy.IsParentContentEditable(state.Document, path) ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, path) ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, previousPath))
+        {
+            return false;
+        }
+
         var previous = parent.Children[index - 1];
         if (state.BlockRegistry.Get(previous.Type).IsContainer)
         {
@@ -798,6 +877,13 @@ public static class TextEditingCommands
             return false;
         }
 
+        var nextPath = parentPath.Append(index + 1);
+        if (!ContentEditablePolicy.IsParentContentEditable(state.Document, path) ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, nextPath))
+        {
+            return false;
+        }
+
         var next = parent.Children[index + 1];
         var nextDelta = next.Delta;
         if (nextDelta is null)
@@ -830,13 +916,24 @@ public static class TextEditingCommands
         Node block,
         BlockDefinition definition)
     {
+        if (!ContentEditablePolicy.IsSubtreeContentEditable(state.Document, caret.Path) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, caret.Path))
+        {
+            return false;
+        }
+
         if (caret.Path.Count > 1)
         {
             var parentPath = caret.Path.Parent!.Value;
+            var grandparentPath = parentPath.Parent!.Value;
+            if (!ContentEditablePolicy.IsContentEditable(state.Document, grandparentPath))
+            {
+                return false;
+            }
+
             var index = caret.Path.Segments[^1];
             var removed = transaction.RemoveChildren(parentPath, index, 1);
             var moved = removed[0];
-            var grandparentPath = parentPath.Parent!.Value;
             var parentIndex = parentPath.Segments[^1];
             transaction.InsertChildren(grandparentPath, parentIndex + 1, moved);
             var newPath = grandparentPath.Append(parentIndex + 1);
@@ -866,6 +963,11 @@ public static class TextEditingCommands
         Node block,
         BlockDefinition definition)
     {
+        if (!ContentEditablePolicy.IsParentContentEditable(state.Document, caret.Path))
+        {
+            return false;
+        }
+
         var offset = caret.Offset;
         var continuationType = definition.ContinuationType ?? block.Type;
         var continuationDefinition = state.BlockRegistry.Get(continuationType);
@@ -943,6 +1045,13 @@ public static class TextEditingCommands
     {
         var selection = state.Selection;
         if (selection is null)
+        {
+            return false;
+        }
+
+        if (!selection.IsCollapsed &&
+            selection.Start.Path != selection.End.Path &&
+            !ContentEditablePolicy.IsSelectionStructureContentEditable(state.Document, selection))
         {
             return false;
         }
@@ -1079,6 +1188,17 @@ public static class TextEditingCommands
         ArgumentNullException.ThrowIfNull(state);
         var selection = state.Selection;
         if (selection is null || selection.IsCollapsed)
+        {
+            return false;
+        }
+
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
+        {
+            return false;
+        }
+
+        if (selection.Start.Path != selection.End.Path &&
+            !ContentEditablePolicy.IsSelectionStructureContentEditable(state.Document, selection))
         {
             return false;
         }

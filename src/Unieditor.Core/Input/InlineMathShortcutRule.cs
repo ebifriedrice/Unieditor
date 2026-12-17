@@ -20,6 +20,11 @@ public sealed class InlineMathShortcutRule : ICharacterShortcutRule
     public bool TryHandle(CharacterShortcutContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (!ContentEditablePolicy.IsSelectionContentEditable(context.State.Document, context.State.Selection))
+        {
+            return false;
+        }
+
         if (!string.Equals(context.Input, "$", StringComparison.Ordinal))
         {
             return false;

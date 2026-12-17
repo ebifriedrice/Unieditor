@@ -16,12 +16,18 @@ public sealed class HorizontalRuleShortcutRule : ICharacterShortcutRule
     public bool TryHandle(CharacterShortcutContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (!ContentEditablePolicy.IsSelectionContentEditable(context.State.Document, context.State.Selection))
+        {
+            return false;
+        }
+
         if (!string.Equals(context.Input, "\n", StringComparison.Ordinal))
         {
             return false;
         }
 
-        if (!context.TryGetCollapsedBlock(out var caret, out var block))
+        if (!context.TryGetCollapsedBlock(out var caret, out var block) ||
+            !ContentEditablePolicy.IsParentContentEditable(context.State.Document, caret.Path))
         {
             return false;
         }
