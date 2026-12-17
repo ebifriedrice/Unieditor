@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Code;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Documents;
@@ -216,22 +215,22 @@ public sealed class CodeBlockLanguageTests
         var editor = EditorAt(CodeDocument(), new NodePath(0), 0);
         var block = Assert.IsType<CodeBlockViewModel>(Assert.Single(editor.Blocks));
         Assert.True(block.SetCodeLanguage("ts"));
-        var json = editor.SaveDocumentJson();
-        Assert.Equal(
-            "typescript",
-            JsonNode.Parse(json)!["document"]!["children"]![0]!["data"]!["language"]!.GetValue<string>());
+        var xml = editor.SaveDocumentXml(indented: false);
+        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", xml);
+        Assert.Contains("<code ", xml);
+        Assert.Contains("language=\"typescript\"", xml);
 
         var loaded = new EditorViewModel(Document.Blank(withInitialText: false));
-        loaded.LoadDocumentJson(json);
+        loaded.LoadDocumentXml(xml);
         var loadedBlock = Assert.IsType<CodeBlockViewModel>(Assert.Single(loaded.Blocks));
         Assert.Equal("typescript", loadedBlock.Language);
         Assert.Equal("TypeScript", loadedBlock.LanguageDisplayName);
 
         Assert.True(loadedBlock.SetCodeLanguage(null));
-        var cleared = loaded.SaveDocumentJson();
-        Assert.False(JsonNode.Parse(cleared)!["document"]!["children"]![0]!["data"]!.AsObject().ContainsKey("language"));
+        var cleared = loaded.SaveDocumentXml(indented: false);
+        Assert.DoesNotContain("language=", cleared);
         var reloaded = new EditorViewModel(Document.Blank(withInitialText: false));
-        reloaded.LoadDocumentJson(cleared);
+        reloaded.LoadDocumentXml(cleared);
         var reloadedBlock = Assert.IsType<CodeBlockViewModel>(Assert.Single(reloaded.Blocks));
         Assert.Equal(string.Empty, reloadedBlock.Language);
         Assert.Equal("Plain text", reloadedBlock.LanguageDisplayName);

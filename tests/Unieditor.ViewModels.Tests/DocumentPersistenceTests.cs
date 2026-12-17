@@ -10,7 +10,7 @@ namespace Unieditor.ViewModels.Tests;
 public sealed class DocumentPersistenceTests
 {
     [Fact]
-    public void SaveDocumentJsonRoundTripsDocumentAndLoadsIntoAnotherEditor()
+    public void SaveDocumentXmlRoundTripsDocumentAndLoadsIntoAnotherEditor()
     {
         var bold = TestHelpers.Attrs((InlineKeys.Bold, true));
         var richParagraph = new Node(
@@ -22,13 +22,14 @@ public sealed class DocumentPersistenceTests
             TestHelpers.Attrs((AttributeKeys.Level, 2)));
         var editor = new EditorViewModel(TestHelpers.Page(richParagraph, heading));
 
-        var compact = editor.SaveDocumentJson();
-        var indented = editor.SaveDocumentJson(indented: true);
+        var compact = editor.SaveDocumentXml(indented: false);
+        var indented = editor.SaveDocumentXml();
 
         Assert.DoesNotContain('\n', compact);
         Assert.Contains('\n', indented);
+        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", compact);
 
-        var reparsed = DocumentJson.Deserialize(compact, editor.State.BlockRegistry);
+        var reparsed = DocumentXml.Deserialize(compact, editor.State.BlockRegistry);
         Assert.Equal(2, reparsed.Root.Children.Count);
         Assert.Equal("hi", reparsed.Root.Children[0].Delta!.PlainText);
         Assert.True(reparsed.Root.Children[0].Delta!.Runs[0].Attributes.GetBool(InlineKeys.Bold));
@@ -36,7 +37,7 @@ public sealed class DocumentPersistenceTests
         Assert.Equal(2, reparsed.Root.Children[1].Attributes.GetInt(AttributeKeys.Level));
 
         var loadedEditor = new EditorViewModel(Document.Blank());
-        loadedEditor.LoadDocumentJson(compact);
+        loadedEditor.LoadDocumentXml(compact);
 
         Assert.Equal(2, loadedEditor.Blocks.Count);
         var loadedParagraph = Assert.IsType<ParagraphBlockViewModel>(loadedEditor.Blocks[0]);
@@ -48,7 +49,7 @@ public sealed class DocumentPersistenceTests
     }
 
     [Fact]
-    public void LoadDocumentJsonResetsTreeHistorySelectionAndInput()
+    public void LoadDocumentXmlResetsTreeHistorySelectionAndInput()
     {
         var state = TestHelpers.Collapsed(
             TestHelpers.Page(TestHelpers.Paragraph("old")),
@@ -58,13 +59,13 @@ public sealed class DocumentPersistenceTests
         editor.InsertText("!");
         Assert.True(editor.CanUndo);
         var oldBlock = editor.Blocks[0];
-        var json = DocumentJson.Serialize(
+        var xml = DocumentXml.Serialize(
             TestHelpers.Page(
                 TestHelpers.Paragraph("first"),
                 TestHelpers.TextBlock(BlockTypes.Heading, "second")),
             BlockRegistry.CreateDefault());
 
-        editor.LoadDocumentJson(json);
+        editor.LoadDocumentXml(xml);
 
         Assert.Equal(2, editor.Blocks.Count);
         Assert.NotSame(oldBlock, editor.Blocks[0]);
@@ -91,7 +92,7 @@ public sealed class DocumentPersistenceTests
     }
 
     [Fact]
-    public void LoadDocumentJsonRejectsMalformedJsonWithoutChangingState()
+    public void LoadDocumentXmlRejectsMalformedXmlWithoutChangingState()
     {
         var state = TestHelpers.Collapsed(
             TestHelpers.Page(TestHelpers.Paragraph("keep")),
@@ -101,9 +102,10 @@ public sealed class DocumentPersistenceTests
         var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
         var documentBefore = state.Document;
 
-        Assert.Throws<DocumentFormatException>(() => editor.LoadDocumentJson("{"));
-        Assert.Throws<DocumentFormatException>(() => editor.LoadDocumentJson(""));
-        Assert.Throws<DocumentFormatException>(() => editor.LoadDocumentJson("{\"document\":{\"type\":3}}"));
+        Assert.Throws<DocumentFormatException>(() => editor.LoadDocumentXml("<uneditor"));
+        Assert.Throws<DocumentFormatException>(() => editor.LoadDocumentXml(""));
+        Assert.Throws<DocumentFormatException>(() => editor.LoadDocumentXml(
+            "<uneditor version=\"1\"><document><page><unknown/></page></document></uneditor>"));
 
         Assert.Same(documentBefore, state.Document);
         Assert.Same(block, Assert.Single(editor.Blocks));
@@ -149,11 +151,20 @@ public sealed class DocumentPersistenceTests
     [Fact]
     public void LinkCardBlocksLoadSaveAndReconcileThroughEditorViewModel()
     {
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"bookmark","data":{"url":"https://avaloniaui.net","title":"Avalonia UI","description":"UI framework","site_name":"Avalonia"}},{"type":"video","data":{"url":"https://www.youtube.com/watch?v=example","title":"Talk","provider":"YouTube","thumbnail_url":"https://i.ytimg.com/vi/example/hq.jpg"}},{"type":"pdf","data":{"url":"https://example.com/files/guide.pdf","file_name":"guide.pdf"}},{"type":"paragraph","data":{"delta":[{"insert":"after"}]}}]}}
+        const string xml = """
+            <uneditor version="1">
+              <document>
+                <page>
+                  <bookmark description="UI framework" site_name="Avalonia" title="Avalonia UI" url="https://avaloniaui.net"/>
+                  <video provider="YouTube" thumbnail_url="https://i.ytimg.com/vi/example/hq.jpg" title="Talk" url="https://www.youtube.com/watch?v=example"/>
+                  <pdf file_name="guide.pdf" url="https://example.com/files/guide.pdf"/>
+                  <paragraph><text>after</text></paragraph>
+                </page>
+              </document>
+            </uneditor>
             """;
         var editor = new EditorViewModel(Document.Blank());
-        editor.LoadDocumentJson(json);
+        editor.LoadDocumentXml(xml);
 
         Assert.Equal(4, editor.Blocks.Count);
         var bookmark = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[0]);
@@ -183,17 +194,17 @@ public sealed class DocumentPersistenceTests
         Assert.Equal("https://avaloniaui.net/thumb.png", bookmark.ThumbnailUrl);
         Assert.Equal(string.Empty, bookmark.Description);
 
-        var saved = editor.SaveDocumentJson();
-        var savedChildren = System.Text.Json.Nodes.JsonNode.Parse(saved)!["document"]!["children"]!;
-        Assert.Equal(BlockTypes.Bookmark, savedChildren[0]!["type"]!.GetValue<string>());
-        Assert.Equal("https://avaloniaui.net/docs", savedChildren[0]!["data"]![AttributeKeys.Url]!.GetValue<string>());
-        Assert.Equal("https://avaloniaui.net/thumb.png", savedChildren[0]!["data"]![AttributeKeys.ThumbnailUrl]!.GetValue<string>());
-        Assert.Equal(BlockTypes.Video, savedChildren[1]!["type"]!.GetValue<string>());
-        Assert.Equal(BlockTypes.Pdf, savedChildren[2]!["type"]!.GetValue<string>());
-        Assert.Equal("guide.pdf", savedChildren[2]!["data"]![AttributeKeys.FileName]!.GetValue<string>());
+        var saved = editor.SaveDocumentXml();
+        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", saved);
+        Assert.Contains("<bookmark ", saved);
+        Assert.Contains("url=\"https://avaloniaui.net/docs\"", saved);
+        Assert.Contains("thumbnail_url=\"https://avaloniaui.net/thumb.png\"", saved);
+        Assert.Contains("<video ", saved);
+        Assert.Contains("<pdf ", saved);
+        Assert.Contains("file_name=\"guide.pdf\"", saved);
 
         var reloaded = new EditorViewModel(Document.Blank());
-        reloaded.LoadDocumentJson(saved);
+        reloaded.LoadDocumentXml(saved);
         Assert.IsType<LinkCardBlockViewModel>(reloaded.Blocks[0]);
         Assert.Equal("Docs", Assert.IsType<LinkCardBlockViewModel>(reloaded.Blocks[0]).Title);
         Assert.Equal("guide.pdf", Assert.IsType<LinkCardBlockViewModel>(reloaded.Blocks[2]).DisplayTitle);
