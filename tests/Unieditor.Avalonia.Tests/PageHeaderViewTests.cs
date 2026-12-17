@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -1371,6 +1372,39 @@ public sealed class PageHeaderViewTests
                 Assert.True(presenter.Bounds.Width <= 411d + 0.5d,
                     $"presenter width {presenter.Bounds.Width}");
             }
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void PageControlsShowFocusRingOnKeyboardFocus()
+    {
+        var editor = new EditorViewModel(HeaderDocument(
+            "Focus",
+            "📝",
+            "violet",
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body")));
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 700);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+            Pump(window);
+            var removeCover = FindButton(header, "remove-cover-button");
+            Assert.True(removeCover.Focus(NavigationMethod.Tab, KeyModifiers.None));
+            Pump(window);
+            var border = Assert.Single(
+                removeCover.GetVisualDescendants().OfType<Border>(),
+                candidate => candidate.Name == "PART_Border");
+            Assert.NotEqual(default, border.BoxShadow);
+            Assert.Equal(
+                Color.Parse("#FF2383E2"),
+                ColorOf(border.BorderBrush));
+            Assert.Equal(1d, FindClass<WrapPanel>(header, "page-controls").Opacity, precision: 3);
         }
         finally
         {

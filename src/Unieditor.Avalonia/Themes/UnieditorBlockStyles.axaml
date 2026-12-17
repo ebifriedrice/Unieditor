@@ -228,9 +228,15 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorCodeLanguageForegroundBrush}" />
     <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.06" />
+      </Transitions>
+    </Setter>
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="{TemplateBinding Background}"
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
                 CornerRadius="{TemplateBinding CornerRadius}"
@@ -251,6 +257,9 @@
   </Style>
   <Style Selector="Button.code-language-button:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+  <Style Selector="Button.code-language-button:focus-visible /template/ Border#PART_Border">
+    <Setter Property="BoxShadow" Value="{DynamicResource UnieditorFocusRingShadow}" />
   </Style>
   <Style Selector="Button.code-language-button:disabled">
     <Setter Property="Foreground" Value="{DynamicResource UnieditorDisabledTextBrush}" />
@@ -450,9 +459,16 @@
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
     <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.08" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.08" />
+      </Transitions>
+    </Setter>
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="{TemplateBinding Background}"
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
                 CornerRadius="{TemplateBinding CornerRadius}"
@@ -475,6 +491,13 @@
   <Style Selector="Button.link-card:pressed">
     <Setter Property="Background" Value="{DynamicResource UnieditorLinkCardHoverBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorLinkCardHoverBorderBrush}" />
+  </Style>
+  <Style Selector="Button.link-card:focus-visible">
+    <Setter Property="Background" Value="{DynamicResource UnieditorLinkCardHoverBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+  <Style Selector="Button.link-card:focus-visible /template/ Border#PART_Border">
+    <Setter Property="BoxShadow" Value="{DynamicResource UnieditorFocusRingShadow}" />
   </Style>
 
   <Style Selector="Border.link-card-thumbnail">
@@ -635,7 +658,8 @@
     <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="{TemplateBinding Background}"
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
                 CornerRadius="{TemplateBinding CornerRadius}"
@@ -649,7 +673,13 @@
       </ControlTemplate>
     </Setter>
   </Style>
-
+  <Style Selector="Button.math-button:focus-visible">
+    <Setter Property="Background" Value="{DynamicResource UnieditorHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+  <Style Selector="Button.math-button:focus-visible /template/ Border#PART_Border">
+    <Setter Property="BoxShadow" Value="{DynamicResource UnieditorFocusRingShadow}" />
+  </Style>
   <Style Selector="Button.math-button:pointerover">
     <Setter Property="Background" Value="{DynamicResource UnieditorHoverBrush}" />
   </Style>
@@ -733,9 +763,15 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.08" />
+      </Transitions>
+    </Setter>
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="{TemplateBinding Background}"
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
                 CornerRadius="{TemplateBinding CornerRadius}"
@@ -757,6 +793,9 @@
   </Style>
   <Style Selector="Button.page-icon-button:focus-visible">
     <Setter Property="Background" Value="{DynamicResource UnieditorPageControlHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.page-icon-button:focus-visible /template/ Border#PART_Border">
+    <Setter Property="BoxShadow" Value="{DynamicResource UnieditorFocusRingShadow}" />
   </Style>
 
   <Style Selector="TextBlock.page-icon">
@@ -806,7 +845,8 @@
     <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="{TemplateBinding Background}"
+        <Border Name="PART_Border"
+                Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
                 CornerRadius="{TemplateBinding CornerRadius}"
@@ -832,6 +872,9 @@
     <Setter Property="Background" Value="{DynamicResource UnieditorPageControlHoverBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlHoverForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.page-control:focus-visible /template/ Border#PART_Border">
+    <Setter Property="BoxShadow" Value="{DynamicResource UnieditorFocusRingShadow}" />
   </Style>
 
   <Style Selector="views|PageControlContent.page-control-content">

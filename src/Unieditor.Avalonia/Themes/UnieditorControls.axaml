@@ -113,4 +113,13 @@
   <Style Selector="Border.page-column.compact Border.page-blocks">
     <Setter Property="Padding" Value="{DynamicResource UnieditorEditorCompactPadding}" />
   </Style>
+  <Style Selector="ScrollBar /template/ Thumb">
+    <Setter Property="Background" Value="{DynamicResource UnieditorScrollbarThumbBrush}" />
+  </Style>
+  <Style Selector="ScrollBar /template/ Thumb:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UnieditorScrollbarThumbHoverBrush}" />
+  </Style>
+  <Style Selector="ScrollBar /template/ Thumb:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorScrollbarThumbPressedBrush}" />
+  </Style>
 </Styles>

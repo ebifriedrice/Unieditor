@@ -494,6 +494,23 @@ public sealed class UnieditorThemeTests
     }
 
     [AvaloniaFact]
+    public void ThemeProvidesScrollbarAndFocusTokens()
+    {
+        var theme = new UnieditorTheme();
+        AssertThemeColor(theme, "ScrollBarThumbBackgroundColor", "#40000000", "#40FFFFFF");
+        AssertThemeColor(theme, "ScrollBarPanningThumbBackgroundColor", "#40000000", "#40FFFFFF");
+        AssertBrush(theme, "UnieditorScrollbarThumbBrush", "#40000000", "#40FFFFFF");
+        AssertBrush(theme, "UnieditorScrollbarThumbHoverBrush", "#66000000", "#66FFFFFF");
+        AssertBrush(theme, "UnieditorScrollbarThumbPressedBrush", "#99000000", "#80FFFFFF");
+        AssertBrush(theme, "ScrollBarThumbFillPointerOver", "#66000000", "#66FFFFFF");
+        AssertBrush(theme, "ScrollBarThumbFillPressed", "#99000000", "#80FFFFFF");
+        AssertBrush(theme, "ScrollBarThumbFillDisabled", "#00000000", "#00000000");
+        AssertBrush(theme, "ScrollBarTrackFill", "#00000000", "#00000000");
+        AssertBrush(theme, "ScrollBarTrackStroke", "#00000000", "#00000000");
+        AssertShadow(theme, "UnieditorFocusRingShadow");
+    }
+
+    [AvaloniaFact]
     public void ThemeProvidesDarkNotionToolbarTokensForLightAndDark()
     {
         var theme = new UnieditorTheme();

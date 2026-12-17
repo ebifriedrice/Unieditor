@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -148,6 +149,9 @@ public sealed class LinkCardBlockViewTests
             var bookmarkButton = FindCardButton(bookmarkView);
             Assert.Contains("link-card", bookmarkButton.Classes);
             Assert.Equal(new CornerRadius(10), bookmarkButton.CornerRadius);
+            Assert.NotNull(bookmarkButton.Transitions);
+            Assert.Equal(2, bookmarkButton.Transitions!.Count);
+            Assert.All(bookmarkButton.Transitions!, transition => Assert.IsType<BrushTransition>(transition));
             Assert.Equal("Avalonia UI", AutomationProperties.GetName(bookmarkButton));
             Assert.Equal("Avalonia UI", FindText(bookmarkView, "link-card-title").Text);
             var bookmarkDescription = FindText(bookmarkView, "link-card-description");

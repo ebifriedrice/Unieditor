@@ -212,6 +212,18 @@
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
       <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
+      <Color x:Key="ScrollBarThumbBackgroundColor">#40000000</Color>
+      <Color x:Key="ScrollBarPanningThumbBackgroundColor">#40000000</Color>
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#66000000" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#99000000" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbBrush" Color="#40000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbHoverBrush" Color="#66000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbPressedBrush" Color="#99000000" />
       <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#EBF9F8F7" />
       <SolidColorBrush x:Key="UnieditorDragGhostBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorDragGhostTextBrush" Color="#FF2C2C2B" />
@@ -484,6 +496,18 @@
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
       <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
+      <Color x:Key="ScrollBarThumbBackgroundColor">#40000000</Color>
+      <Color x:Key="ScrollBarPanningThumbBackgroundColor">#40000000</Color>
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#66000000" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#99000000" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbBrush" Color="#40000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbHoverBrush" Color="#66000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbPressedBrush" Color="#99000000" />
       <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#EBF9F8F7" />
       <SolidColorBrush x:Key="UnieditorDragGhostBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorDragGhostTextBrush" Color="#FF2C2C2B" />
@@ -754,6 +778,18 @@
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
       <SolidColorBrush x:Key="UnieditorTooltipForegroundBrush" Color="#FFF0EFED" />
+      <Color x:Key="ScrollBarThumbBackgroundColor">#40FFFFFF</Color>
+      <Color x:Key="ScrollBarPanningThumbBackgroundColor">#40FFFFFF</Color>
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#66FFFFFF" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#80FFFFFF" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="#00000000" />
+      <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="#00000000" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbBrush" Color="#40FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbHoverBrush" Color="#66FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorScrollbarThumbPressedBrush" Color="#80FFFFFF" />
       <SolidColorBrush x:Key="UnieditorDragGhostBackgroundBrush" Color="#EB252525" />
       <SolidColorBrush x:Key="UnieditorDragGhostBorderBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorDragGhostTextBrush" Color="#FFF0EFED" />

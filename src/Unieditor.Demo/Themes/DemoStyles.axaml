@@ -80,6 +80,9 @@
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorTextBrush}" />
   </Style>
+  <Style Selector="Button.host-action:focus-visible /template/ Border#PART_Border">
+    <Setter Property="BoxShadow" Value="{DynamicResource UnieditorFocusRingShadow}" />
+  </Style>
   <Style Selector="Button.host-action:disabled">
     <Setter Property="Foreground" Value="{DynamicResource UnieditorDisabledTextBrush}" />
     <Setter Property="Opacity" Value="0.6" />
