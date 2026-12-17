@@ -61,7 +61,9 @@ public static class TableCommands
             var anchor = anchorPath.Value;
             if (anchor.IsRoot ||
                 !state.Document.TryGetNode(anchor, out var anchorNode) ||
-                anchorNode is null)
+                anchorNode is null ||
+                !ContentEditablePolicy.IsContentEditable(state.Document, anchor) ||
+                !ContentEditablePolicy.IsParentContentEditable(state.Document, anchor))
             {
                 return null;
             }
@@ -75,7 +77,8 @@ public static class TableCommands
         else
         {
             var selection = state.Selection;
-            if (selection is null)
+            if (selection is null ||
+                !ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
             {
                 return null;
             }
@@ -83,7 +86,8 @@ public static class TableCommands
             var caretPath = selection.Start.Path;
             if (caretPath.IsRoot ||
                 !state.Document.TryGetNode(caretPath, out var current) ||
-                current is null)
+                current is null ||
+                !ContentEditablePolicy.IsParentContentEditable(state.Document, caretPath))
             {
                 return null;
             }
@@ -118,7 +122,9 @@ public static class TableCommands
     public static bool AddRow(EditorState state, NodePath tablePath, int? afterRow = null)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!TryGetTable(state, tablePath, out var table, out var layout) || layout.IsEmpty)
+        if (!TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath))
         {
             return false;
         }
@@ -196,7 +202,9 @@ public static class TableCommands
     public static bool AddColumn(EditorState state, NodePath tablePath, int? afterColumn = null)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!TryGetTable(state, tablePath, out var table, out var layout) || layout.IsEmpty)
+        if (!TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath))
         {
             return false;
         }
@@ -275,7 +283,9 @@ public static class TableCommands
     public static bool DeleteRow(EditorState state, NodePath tablePath, int rowIndex)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!TryGetTable(state, tablePath, out var table, out var layout) || layout.IsEmpty)
+        if (!TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath))
         {
             return false;
         }
@@ -354,7 +364,9 @@ public static class TableCommands
     public static bool DeleteColumn(EditorState state, NodePath tablePath, int columnIndex)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!TryGetTable(state, tablePath, out var table, out var layout) || layout.IsEmpty)
+        if (!TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath))
         {
             return false;
         }
@@ -431,7 +443,8 @@ public static class TableCommands
     public static bool DeleteTable(EditorState state, NodePath path)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!TableLayout.TryFindTablePath(state.Document, path, out var tablePath))
+        if (!TableLayout.TryFindTablePath(state.Document, path, out var tablePath) ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath))
         {
             return false;
         }
@@ -502,7 +515,8 @@ public static class TableCommands
         if (!TryGetTable(state, tablePath, out var table, out var layout) ||
             layout.IsEmpty ||
             layout.ColumnCount != widths.Count ||
-            !ColumnLayout.TryNormalizeWidths(widths, out var normalized))
+            !ColumnLayout.TryNormalizeWidths(widths, out var normalized) ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath))
         {
             return false;
         }
@@ -535,7 +549,8 @@ public static class TableCommands
     {
         ArgumentNullException.ThrowIfNull(state);
         if (!TryGetTable(state, tablePath, out var table, out _) ||
-            !table.Attributes.ContainsKey(AttributeKeys.ColumnWidths))
+            !table.Attributes.ContainsKey(AttributeKeys.ColumnWidths) ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath))
         {
             return false;
         }
@@ -597,7 +612,8 @@ public static class TableCommands
                 return true;
             }
 
-            if (layout.RowCount >= MaxRows)
+            if (layout.RowCount >= MaxRows ||
+                !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, position.TablePath))
             {
                 return true;
             }
@@ -624,7 +640,8 @@ public static class TableCommands
     private static bool SetHeaderFlag(EditorState state, NodePath tablePath, string key, bool enabled)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!TryGetTable(state, tablePath, out var table, out _))
+        if (!TryGetTable(state, tablePath, out var table, out _) ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath))
         {
             return false;
         }
@@ -663,6 +680,11 @@ public static class TableCommands
                 ? textNode.Delta.Length
                 : 0;
             state.SetCaret(new DocumentPosition(textPath, length));
+            return;
+        }
+
+        if (!ContentEditablePolicy.IsSubtreeContentEditable(state.Document, cellPath))
+        {
             return;
         }
 
