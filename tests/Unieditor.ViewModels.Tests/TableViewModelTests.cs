@@ -64,7 +64,7 @@ public sealed class TableViewModelTests
     public void ViewModelReconcilesCellsGridWidthsAndHeaderFlags()
     {
         var tableNode = Table2x2(TestHelpers.Attrs(
-            (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(1d), XmlValue.From(3d))),
+            (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(330d), XmlValue.From(110d))),
             (AttributeKeys.HeaderRow, true)));
         var editor = TestHelpers.EditorAt(
             TestHelpers.Page(TestHelpers.Paragraph("intro"), tableNode),
@@ -81,7 +81,7 @@ public sealed class TableViewModelTests
             Assert.Equal(4, table.Children.Count);
             Assert.True(table.HeaderRow);
             Assert.False(table.HeaderColumn);
-            Assert.Equal([0.25d, 0.75d], table.ColumnWidths.ToArray());
+            Assert.Equal([330d, 120d], table.ColumnWidths.ToArray());
 
             var first = Assert.IsType<TableCellBlockViewModel>(table.CellAt(0, 0));
             var second = Assert.IsType<TableCellBlockViewModel>(table.CellAt(0, 1));
@@ -148,16 +148,16 @@ public sealed class TableViewModelTests
             Assert.Contains(nameof(TableBlockViewModel.HeaderRow), tableChanged);
             Assert.Contains(nameof(TableCellBlockViewModel.IsHeaderRow), firstChanged);
 
-            Assert.True(editor.ResizeTableColumns(table.Path, [1d, 1d]));
-            Assert.Equal([0.5d, 0.5d], table.ColumnWidths.ToArray());
+            Assert.True(editor.ResizeTableColumns(table.Path, [300d, 200d]));
+            Assert.Equal([300d, 200d], table.ColumnWidths.ToArray());
             Assert.Contains(nameof(TableBlockViewModel.ColumnWidths), tableChanged);
 
             Assert.True(editor.ResetTableColumnWidths(table.Path));
-            Assert.Equal([0.5d, 0.5d], table.ColumnWidths.ToArray());
-            Assert.True(editor.ResizeTableColumns(table.Path, [3d, 1d]));
-            Assert.Equal([0.75d, 0.25d], table.ColumnWidths.ToArray());
+            Assert.Equal([220d, 220d], table.ColumnWidths.ToArray());
+            Assert.True(editor.ResizeTableColumns(table.Path, [400d, 150d]));
+            Assert.Equal([400d, 150d], table.ColumnWidths.ToArray());
             Assert.True(editor.ResetTableColumnWidths(table.Path));
-            Assert.Equal([0.5d, 0.5d], table.ColumnWidths.ToArray());
+            Assert.Equal([220d, 220d], table.ColumnWidths.ToArray());
 
             Assert.Same(first, table.CellAt(0, 0));
             Assert.Same(paragraph, Assert.Single(first.Blocks));
@@ -222,7 +222,7 @@ public sealed class TableViewModelTests
             Assert.Equal(0, newColumnCell.Row);
             Assert.Equal("", Assert.IsType<ParagraphBlockViewModel>(
                 Assert.Single(newColumnCell.Blocks)).Content.Text);
-            Assert.Equal([1d / 3d, 1d / 3d, 1d / 3d], table.ColumnWidths.ToArray());
+            Assert.Equal([220d, 220d, 220d], table.ColumnWidths.ToArray());
 
             Assert.True(editor.DeleteTableColumn(table.Path, 0));
             Assert.Equal(2, table.Columns);
@@ -256,12 +256,12 @@ public sealed class TableViewModelTests
             Assert.True(table.HeaderColumn);
             Assert.True(cell.IsHeaderColumn);
 
-            Assert.True(editor.ResizeTableColumns(table.Path, [1d, 2d]));
-            Assert.Equal([1d / 3d, 2d / 3d], table.ColumnWidths.ToArray());
+            Assert.True(editor.ResizeTableColumns(table.Path, [280d, 160d]));
+            Assert.Equal([280d, 160d], table.ColumnWidths.ToArray());
 
             Assert.True(editor.UndoCommand.CanExecute(null));
             editor.UndoCommand.Execute(null);
-            Assert.Equal([0.5d, 0.5d], table.ColumnWidths.ToArray());
+            Assert.Equal([220d, 220d], table.ColumnWidths.ToArray());
             Assert.True(table.HeaderColumn);
             Assert.True(table.HeaderRow);
             Assert.True(cell.IsHeaderColumn);
@@ -309,7 +309,7 @@ public sealed class TableViewModelTests
             var table = Assert.IsType<TableBlockViewModel>(editor.Blocks[0]);
             Assert.Equal(1, table.Rows);
             Assert.Equal(2, table.Columns);
-            Assert.Equal([0.4d, 0.6d], table.ColumnWidths.ToArray());
+            Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
             var first = Assert.IsType<TableCellBlockViewModel>(table.CellAt(0, 0));
             var second = Assert.IsType<TableCellBlockViewModel>(table.CellAt(0, 1));
             Assert.Equal("Cell A", first.LegacyText);
