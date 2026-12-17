@@ -2110,6 +2110,16 @@ public partial class UnieditorView : UserControl
             return;
         }
 
+        // PointerOver invalidation raises PointerExited on the view when the element
+        // under the pointer disappears, notably when dismiss menus are hidden while
+        // the pointer rests in the gutter beside the menu anchor. The pointer has
+        // not left the view in that case, so preserve the gutter state that was
+        // just resolved from the same pointer position.
+        if (new Rect(Bounds.Size).Contains(e.GetPosition(this)))
+        {
+            return;
+        }
+
         HideGutterCore();
     }
 
