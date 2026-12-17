@@ -88,6 +88,101 @@ public partial class EditorViewModel
         return TableCommands.DeleteColumn(State, resolved, column);
     }
 
+    /// <summary>Moves <paramref name="fromRow"/> to <paramref name="toRow"/> in one undo step.</summary>
+    public bool MoveTableRow(NodePath tablePath, int fromRow, int toRow)
+    {
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
+        {
+            return false;
+        }
+
+        return TableCommands.MoveRow(State, resolved, fromRow, toRow);
+    }
+
+    /// <summary>Moves <paramref name="fromColumn"/> to <paramref name="toColumn"/> in one undo step.</summary>
+    public bool MoveTableColumn(NodePath tablePath, int fromColumn, int toColumn)
+    {
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
+        {
+            return false;
+        }
+
+        return TableCommands.MoveColumn(State, resolved, fromColumn, toColumn);
+    }
+
+    /// <summary>Duplicates <paramref name="row"/> below itself in one undo step.</summary>
+    public bool DuplicateTableRow(NodePath tablePath, int row)
+    {
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
+        {
+            return false;
+        }
+
+        return TableCommands.DuplicateRow(State, resolved, row);
+    }
+
+    /// <summary>Duplicates <paramref name="column"/> to its right in one undo step.</summary>
+    public bool DuplicateTableColumn(NodePath tablePath, int column)
+    {
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
+        {
+            return false;
+        }
+
+        return TableCommands.DuplicateColumn(State, resolved, column);
+    }
+
+    /// <summary>Clears every cell's content in <paramref name="row"/> in one undo step.</summary>
+    public bool ClearTableRowContents(NodePath tablePath, int row)
+    {
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
+        {
+            return false;
+        }
+
+        return TableCommands.ClearRowContents(State, resolved, row);
+    }
+
+    /// <summary>Clears every cell's content in <paramref name="column"/> in one undo step.</summary>
+    public bool ClearTableColumnContents(NodePath tablePath, int column)
+    {
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
+        {
+            return false;
+        }
+
+        return TableCommands.ClearColumnContents(State, resolved, column);
+    }
+
+    /// <summary>
+    /// Fits the table columns at <paramref name="tablePath"/> into
+    /// <paramref name="availableWidth"/> DIP by equalizing stored intrinsic pixel widths.
+    /// Returns false when read-only, missing, already fitted or rejected.
+    /// </summary>
+    public bool FitTableColumnsToWidth(NodePath tablePath, double availableWidth, double gap = 1d)
+    {
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
+        {
+            return false;
+        }
+
+        return TableCommands.FitColumnsToWidth(State, resolved, availableWidth, gap);
+    }
+
     /// <summary>
     /// Deletes the nearest table at or above <paramref name="path"/> as one undo step.
     /// </summary>
@@ -157,9 +252,9 @@ public partial class EditorViewModel
     }
 
     /// <summary>
-    /// Stores normalized column width ratios for the table at <paramref name="tablePath"/>.
-    /// Returns false when read-only, the table is missing, the ratio count is wrong or the
-    /// requested layout matches the current layout.
+    /// Stores intrinsic pixel column widths for the table at <paramref name="tablePath"/>.
+    /// Returns false when read-only, the table is missing, the width count is wrong or the
+    /// clamped requested layout matches the current effective widths.
     /// </summary>
     public bool ResizeTableColumns(NodePath tablePath, IReadOnlyList<double> widths)
     {
@@ -174,9 +269,9 @@ public partial class EditorViewModel
     }
 
     /// <summary>
-    /// Removes stored column width ratios from the table at <paramref name="tablePath"/> so
-    /// its columns fall back to equal shares. Returns false when read-only, missing or already
-    /// implicit.
+    /// Removes stored column widths from the table at <paramref name="tablePath"/> so its
+    /// columns fall back to the equal default intrinsic width. Returns false when read-only,
+    /// missing or already implicit.
     /// </summary>
     public bool ResetTableColumnWidths(NodePath tablePath)
     {
