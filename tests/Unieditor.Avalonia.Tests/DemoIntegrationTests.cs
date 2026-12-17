@@ -308,7 +308,7 @@ public sealed class DemoIntegrationTests
 
             var hostButtons = hostBarRow.Children.OfType<Button>().ToList();
             Assert.Equal(
-                ["New", "Open XML", "Save XML", "Insert", "Add link", "Reset sample"],
+                ["New", "Open XML", "Save XML", "Insert", "Add link", "Full width", "Reset sample"],
                 hostButtons.Select(button => button.Content?.ToString()));
             Assert.All(hostButtons, button =>
             {
@@ -430,7 +430,7 @@ public sealed class DemoIntegrationTests
             Assert.All(hostBarRow.Children, child => Assert.True(child.Bounds.Right <= hostBarRow.Bounds.Width + 0.5d));
             var hostButtons = hostBarRow.Children.OfType<Button>().ToList();
             Assert.Equal(
-                ["New", "Open XML", "Save XML", "Insert", "Add link", "Reset sample"],
+                ["New", "Open XML", "Save XML", "Insert", "Add link", "Full width", "Reset sample"],
                 hostButtons.Select(button => button.Content?.ToString()));
             Assert.All(hostButtons, button =>
             {
