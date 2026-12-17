@@ -43,6 +43,8 @@
           <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FFFFFFFF" />
           <SolidColorBrush x:Key="UnieditorOverlayBorderBrush" Color="#FFE6E5E3" />
           <BoxShadows x:Key="UnieditorOverlayShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
+          <BoxShadows x:Key="UnieditorDragGhostShadow">0 8 20 -4 #33191919, 0 2 6 0 #1F191919, 0 0 0 1 #122A1C00</BoxShadows>
+          <BoxShadows x:Key="UnieditorFocusRingShadow">0 0 0 2 #552383E2</BoxShadows>
           <SolidColorBrush x:Key="UnieditorOverlayTextBrush" Color="#FF2C2C2B" />
           <SolidColorBrush x:Key="UnieditorOverlayMutedTextBrush" Color="#FF7D7A75" />
           <SolidColorBrush x:Key="UnieditorOverlayHoverBrush" Color="#0F37352F" />
@@ -55,6 +57,8 @@
           <SolidColorBrush x:Key="UnieditorSubtleSurfaceBrush" Color="#0837352F" />
           <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FF7D7A75" />
           <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0F37352F" />
+          <SolidColorBrush x:Key="UnieditorGutterHoverForegroundBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorGutterPressedBackgroundBrush" Color="#2937352F" />
           <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
           <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
           <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
@@ -64,6 +68,8 @@
           <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FFFFFFFF" />
           <SolidColorBrush x:Key="UnieditorOverlayBorderBrush" Color="#FFE6E5E3" />
           <BoxShadows x:Key="UnieditorOverlayShadow">0 8 12 0 #07191919, 0 2 6 0 #07191919, 0 0 0 1 #122A1C00</BoxShadows>
+          <BoxShadows x:Key="UnieditorDragGhostShadow">0 8 20 -4 #33191919, 0 2 6 0 #1F191919, 0 0 0 1 #122A1C00</BoxShadows>
+          <BoxShadows x:Key="UnieditorFocusRingShadow">0 0 0 2 #552383E2</BoxShadows>
           <SolidColorBrush x:Key="UnieditorOverlayTextBrush" Color="#FF2C2C2B" />
           <SolidColorBrush x:Key="UnieditorOverlayMutedTextBrush" Color="#FF7D7A75" />
           <SolidColorBrush x:Key="UnieditorOverlayHoverBrush" Color="#0F37352F" />
@@ -76,6 +82,8 @@
           <SolidColorBrush x:Key="UnieditorSubtleSurfaceBrush" Color="#0837352F" />
           <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FF7D7A75" />
           <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0F37352F" />
+          <SolidColorBrush x:Key="UnieditorGutterHoverForegroundBrush" Color="#FF2C2C2B" />
+          <SolidColorBrush x:Key="UnieditorGutterPressedBackgroundBrush" Color="#2937352F" />
           <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
           <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
           <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
@@ -85,6 +93,8 @@
           <SolidColorBrush x:Key="UnieditorOverlaySurfaceBrush" Color="#FF252525" />
           <SolidColorBrush x:Key="UnieditorOverlayBorderBrush" Color="#FF383836" />
           <BoxShadows x:Key="UnieditorOverlayShadow">0 0 0 1 #FF383836, 0 14 28 -6 #33191919, 0 2 4 -1 #1E191919</BoxShadows>
+          <BoxShadows x:Key="UnieditorDragGhostShadow">0 0 0 1 #FF383836, 0 12 28 -6 #66191919, 0 3 8 -2 #33191919</BoxShadows>
+          <BoxShadows x:Key="UnieditorFocusRingShadow">0 0 0 2 #668AB4F8</BoxShadows>
           <SolidColorBrush x:Key="UnieditorOverlayTextBrush" Color="#FFF0EFED" />
           <SolidColorBrush x:Key="UnieditorOverlayMutedTextBrush" Color="#FF7D7A75" />
           <SolidColorBrush x:Key="UnieditorOverlayHoverBrush" Color="#0EFFFFFF" />
@@ -97,6 +107,8 @@
           <SolidColorBrush x:Key="UnieditorSubtleSurfaceBrush" Color="#08FCFCFC" />
           <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FFADA9A3" />
           <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0EFFFFFF" />
+          <SolidColorBrush x:Key="UnieditorGutterHoverForegroundBrush" Color="#FFF0EFED" />
+          <SolidColorBrush x:Key="UnieditorGutterPressedBackgroundBrush" Color="#1AFFFFFF" />
           <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
           <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
           <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
@@ -124,7 +136,7 @@
       <CornerRadius x:Key="UnieditorOverlayIconButtonCornerRadius">6</CornerRadius>
       <Thickness x:Key="UnieditorOverlayIconButtonPadding">0</Thickness>
       <x:Double x:Key="UnieditorOverlayGutterButtonSize">24</x:Double>
-      <CornerRadius x:Key="UnieditorOverlayGutterCornerRadius">4</CornerRadius>
+      <CornerRadius x:Key="UnieditorOverlayGutterCornerRadius">6</CornerRadius>
       <x:Double x:Key="UnieditorOverlayDisabledOpacity">0.5</x:Double>
       <x:Double x:Key="UnieditorOverlayMenuWidth">324</x:Double>
       <x:Double x:Key="UnieditorOverlayMenuMaxHeight">400</x:Double>
@@ -530,9 +542,11 @@
 
   <Style Selector="Button.gutter-button:pointerover">
     <Setter Property="Background" Value="{DynamicResource UnieditorGutterHoverBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorGutterHoverForegroundBrush}" />
   </Style>
   <Style Selector="Button.gutter-button:pressed">
-    <Setter Property="Background" Value="{DynamicResource UnieditorGutterHoverBackgroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorGutterPressedBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorGutterHoverForegroundBrush}" />
   </Style>
   <Style Selector="Button.gutter-button:disabled">
     <Setter Property="Foreground" Value="{DynamicResource UnieditorOverlayMutedTextBrush}" />
@@ -543,6 +557,12 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorGutterForegroundBrush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.gutter-button:pointerover controls|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorGutterHoverForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.gutter-button:pressed controls|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorGutterHoverForegroundBrush}" />
   </Style>
 
   <Style Selector="Button.gutter-button.contenteditable-button">
@@ -680,7 +700,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorDragGhostBorderBrush}" />
     <Setter Property="BorderThickness" Value="{DynamicResource UnieditorOverlayBorderThickness}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorDragGhostCornerRadius}" />
-    <Setter Property="BoxShadow" Value="{DynamicResource UnieditorOverlayShadow}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource UnieditorDragGhostShadow}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorDragGhostPadding}" />
   </Style>
   <Style Selector="StackPanel.drag-ghost-layout">
@@ -692,6 +712,12 @@
     <Setter Property="Size" Value="{DynamicResource UnieditorDragGhostIconSize}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorDragGhostMutedTextBrush}" />
     <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="controls|Icon.drag-ghost-grip">
+    <Setter Property="Size" Value="{DynamicResource UnieditorDragGhostGripSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorDragGhostMutedTextBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="4,0,0,0" />
   </Style>
   <Style Selector="TextBlock.drag-ghost-text">
     <Setter Property="Foreground" Value="{DynamicResource UnieditorDragGhostTextBrush}" />

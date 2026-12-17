@@ -49,12 +49,12 @@ public partial class UnieditorView : UserControl
     private const double BlockInsertMenuGap = 6d;
     private const double BlockInsertMenuViewportInset = 8d;
     private const double GutterDragOffset = 28d;
-    private const double GutterTopOffset = 8d;
     private const double GutterMinLeftSpace = 56d;
     private const double GutterDragThreshold = 4d;
     private const double DragAutoScrollEdge = 28d;
     private const double DragAutoScrollStep = 24d;
     private const double DragGhostViewportInset = 8d;
+    private const double DragGhostPointerOffset = 14d;
     private const double ActionsMenuGap = 4d;
     private const double ActionsMenuViewportInset = 8d;
 
@@ -1170,7 +1170,7 @@ public partial class UnieditorView : UserControl
         RequestBlockInsertMenuPositionUpdate();
         RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
-        if (_dragIsTouch && _dragActive && _hasPointerPoint)
+        if (_dragActive && _hasPointerPoint)
         {
             UpdateDragGhost(_lastPointerPoint);
         }
@@ -2933,7 +2933,10 @@ public partial class UnieditorView : UserControl
             return false;
         }
 
-        double top = blockRectInView.Top + GutterTopOffset;
+        if (!TryGetGutterTopInView(block, out var top))
+        {
+            return false;
+        }
         if (TryGetSurfaceViewportInView(out var viewport) &&
             (top < viewport.Top - 0.5d || top + panelHeight > viewport.Bottom + 0.5d))
         {
@@ -2944,6 +2947,25 @@ public partial class UnieditorView : UserControl
         plusRectInView = new Rect(left, top, plusWidth, panelHeight);
         dragRectInView = new Rect(left + plusWidth, top, dragWidth, panelHeight);
         return true;
+    }
+
+    private bool TryGetGutterTopInView(BlockViewModel block, out double topInView)
+    {
+        topInView = 0d;
+        if (PART_Surface.TryGetBlockFirstLineBounds(block, out var lineBounds) &&
+            TryTranslateRect(lineBounds, PART_Surface, out var lineRectInView))
+        {
+            topInView = lineRectInView.Top;
+            return true;
+        }
+
+        if (TryGetBlockRectInView(block, out var blockRectInView))
+        {
+            topInView = blockRectInView.Top;
+            return true;
+        }
+
+        return false;
     }
 
     private bool TryGetBlockRectInView(BlockViewModel block, out Rect rectInView)
@@ -3133,9 +3155,12 @@ public partial class UnieditorView : UserControl
 
         if (TryGetBlockRectInView(_actionsBlock, out var blockRect))
         {
+            double anchorTop = TryGetGutterTopInView(_actionsBlock, out var lineTop)
+                ? lineTop
+                : blockRect.Top;
             anchor = new Rect(
                 blockRect.Left - GutterDragOffset,
-                blockRect.Top + GutterTopOffset,
+                anchorTop,
                 1d,
                 1d);
             return true;
@@ -3379,10 +3404,7 @@ public partial class UnieditorView : UserControl
         e.Handled = true;
         PerformDragAutoScroll(pointInView);
         UpdateDragTarget(pointInView);
-        if (_dragIsTouch)
-        {
-            UpdateDragGhost(pointInView);
-        }
+        UpdateDragGhost(pointInView);
     }
 
     private void BeginDragVisuals()
@@ -3408,10 +3430,7 @@ public partial class UnieditorView : UserControl
 
         ClearDropIndicator();
         HideGutterCore();
-        if (_dragIsTouch)
-        {
-            PrepareDragGhost(source);
-        }
+        PrepareDragGhost(source);
     }
 
     private void PerformDragAutoScroll(Point pointInView)
@@ -3739,7 +3758,7 @@ public partial class UnieditorView : UserControl
 
     private void UpdateDragGhost(Point pointInView)
     {
-        if (!_dragIsTouch || !_dragActive || _dragSource is null)
+        if (!_dragActive || _dragSource is null)
         {
             HideDragGhost();
             return;
@@ -3816,8 +3835,21 @@ public partial class UnieditorView : UserControl
         double minY = DragGhostViewportInset;
         double maxX = Math.Max(minX, areaWidth - DragGhostViewportInset - width);
         double maxY = Math.Max(minY, areaHeight - DragGhostViewportInset - height);
-        double x = Math.Clamp(pointInOverlay.X - width / 2d, minX, maxX);
-        double y = Math.Clamp(pointInOverlay.Y - height / 2d, minY, maxY);
+        // Keep the card off the pointer; flip to the other side before clamping at edges.
+        double x = pointInOverlay.X + DragGhostPointerOffset;
+        if (x > maxX)
+        {
+            x = pointInOverlay.X - DragGhostPointerOffset - width;
+        }
+
+        double y = pointInOverlay.Y + DragGhostPointerOffset;
+        if (y > maxY)
+        {
+            y = pointInOverlay.Y - DragGhostPointerOffset - height;
+        }
+
+        x = Math.Clamp(x, minX, maxX);
+        y = Math.Clamp(y, minY, maxY);
         if (double.IsNaN(Canvas.GetLeft(ghost)) ||
             Math.Abs(Canvas.GetLeft(ghost) - x) > PositionEpsilon)
         {

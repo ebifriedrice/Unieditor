@@ -178,7 +178,7 @@ public sealed class OverlayStyleTests
             Assert.Equal(24d, elements.Gutter.Height);
             Assert.Equal(24d, elements.Gutter.Bounds.Width);
             Assert.Equal(24d, elements.Gutter.Bounds.Height);
-            Assert.Equal(new CornerRadius(4), elements.Gutter.CornerRadius);
+            Assert.Equal(new CornerRadius(6), elements.Gutter.CornerRadius);
         }
         finally
         {

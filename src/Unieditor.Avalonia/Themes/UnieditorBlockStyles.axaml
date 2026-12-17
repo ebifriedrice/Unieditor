@@ -751,6 +751,9 @@
   <Style Selector="Button.page-icon-button:pointerover">
     <Setter Property="Background" Value="{DynamicResource UnieditorPageControlHoverBackgroundBrush}" />
   </Style>
+  <Style Selector="Button.page-icon-button:focus-visible">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageControlHoverBackgroundBrush}" />
+  </Style>
 
   <Style Selector="TextBlock.page-icon">
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorEmojiFontFamily}" />
@@ -771,6 +774,9 @@
     <Setter Property="Opacity" Value="0" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
+  <Style Selector="Border.page-column.compact WrapPanel.page-controls">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCompactControlsMargin}" />
+  </Style>
   <Style Selector="Grid.page-header:pointerover WrapPanel.page-controls">
     <Setter Property="Opacity" Value="1" />
     <Setter Property="IsHitTestVisible" Value="True" />
@@ -784,9 +790,9 @@
     <Setter Property="Height" Value="{DynamicResource UnieditorPageControlHeight}" />
     <Setter Property="MinHeight" Value="{DynamicResource UnieditorPageControlHeight}" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorPageControlPadding}" />
-    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageControlBackdropBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPageControlRadius}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlsForegroundBrush}" />
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorFontFamily}" />
@@ -812,9 +818,16 @@
   </Style>
   <Style Selector="Button.page-control:pointerover">
     <Setter Property="Background" Value="{DynamicResource UnieditorPageControlHoverBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlHoverForegroundBrush}" />
   </Style>
   <Style Selector="Button.page-control:pressed">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageControlPressedBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlHoverForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.page-control:focus-visible">
     <Setter Property="Background" Value="{DynamicResource UnieditorPageControlHoverBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlHoverForegroundBrush}" />
   </Style>
 
   <Style Selector="views|PageControlContent.page-control-content">
@@ -832,6 +845,24 @@
     <Setter Property="FontSize" Value="{DynamicResource UnieditorPageControlFontSize}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlsForegroundBrush}" />
     <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.page-control:pointerover controls|Icon.page-control-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlHoverForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.page-control:pointerover TextBlock.page-control-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlHoverForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.page-control:pressed controls|Icon.page-control-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlHoverForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.page-control:pressed TextBlock.page-control-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlHoverForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.page-control:focus-visible controls|Icon.page-control-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlHoverForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.page-control:focus-visible TextBlock.page-control-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlHoverForegroundBrush}" />
   </Style>
   <Style Selector="Button.page-control.active">
     <Setter Property="Background" Value="{DynamicResource UnieditorPageControlHoverBackgroundBrush}" />

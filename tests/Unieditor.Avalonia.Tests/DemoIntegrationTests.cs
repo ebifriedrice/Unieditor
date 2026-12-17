@@ -300,7 +300,7 @@ public sealed class DemoIntegrationTests
             Assert.Equal(new Thickness(0, 0, 0, 1), hostBar.BorderThickness);
 
             Assert.Equal("Unieditor", title.Text);
-            Assert.Equal(15d, title.FontSize);
+            Assert.Equal(14d, title.FontSize);
             Assert.Equal(FontWeight.SemiBold, title.FontWeight);
             Assert.Equal(Color.Parse("#FF2C2C2B"), ColorOf(title.Foreground));
             Assert.True(title.Bounds.Width > 0d);

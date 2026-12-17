@@ -87,6 +87,9 @@
           <TextBlock x:Name="PART_DragGhostText"
                      Classes="drag-ghost-text"
                      IsHitTestVisible="False" />
+          <controls:Icon Classes="drag-ghost-grip"
+                         IconKey="drag-handle"
+                         IsHitTestVisible="False" />
         </StackPanel>
       </Border>
     </Canvas>
