@@ -264,6 +264,8 @@ public sealed class TableContentEditableCommandsTests
         Assert.False(TableCommands.ClearRowContents(state, new NodePath(0), 0));
         Assert.False(TableCommands.ClearColumnContents(state, new NodePath(0), 1));
         Assert.False(TableCommands.SetHeaderRow(state, new NodePath(0), true));
+        Assert.False(BlockCommands.DeleteBlock(state, CellPath(0, 0)));
+        Assert.False(TableCommands.DeleteTable(state, CellPath(0, 0)));
         Assert.Same(lockedDocument, state.Document);
         Assert.Equal(lockedSelection, state.Selection);
         Assert.Equal(lockedHistory, state.History.UndoCount);
