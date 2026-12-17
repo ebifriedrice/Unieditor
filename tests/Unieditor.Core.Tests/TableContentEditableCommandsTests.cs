@@ -12,8 +12,8 @@ public sealed class TableContentEditableCommandsTests
     private static Node Cell(int row, int column, string text, string? id = null, Attributes? attributes = null)
     {
         var cellAttributes = (attributes ?? Attributes.Empty)
-            .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-            .Set(AttributeKeys.ColPosition, XmlValue.From(column));
+            .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+            .Set(AttributeKeys.ColPosition, AttributeValue.From(column));
         return new Node(
             BlockTypes.TableCell,
             cellAttributes,
@@ -32,8 +32,8 @@ public sealed class TableContentEditableCommandsTests
         return new Node(
             BlockTypes.Table,
             Attributes.Empty
-                .Set(AttributeKeys.ColsLen, XmlValue.From(columns))
-                .Set(AttributeKeys.RowsLen, XmlValue.From(rows)),
+                .Set(AttributeKeys.ColsLen, AttributeValue.From(columns))
+                .Set(AttributeKeys.RowsLen, AttributeValue.From(rows)),
             children: cells,
             id: "table-id");
     }
@@ -49,7 +49,7 @@ public sealed class TableContentEditableCommandsTests
 
         var table = Table(2, 2, cells);
         return nonEditable
-            ? table.WithAttributes(table.Attributes.Set(AttributeKeys.ContentEditable, XmlValue.From(false)))
+            ? table.WithAttributes(table.Attributes.Set(AttributeKeys.ContentEditable, AttributeValue.From(false)))
             : table;
     }
 
@@ -216,7 +216,7 @@ public sealed class TableContentEditableCommandsTests
         var document = new Document(
             new Node(
                 BlockTypes.Page,
-                Attributes.Empty.Set(AttributeKeys.ContentEditable, XmlValue.From(false)),
+                Attributes.Empty.Set(AttributeKeys.ContentEditable, AttributeValue.From(false)),
                 children: [DefaultTable()]));
         var state = StateAt(document, CellParagraphPath(0, 0), 1);
 

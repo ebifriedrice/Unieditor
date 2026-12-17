@@ -66,7 +66,7 @@ public sealed class DemoViewModelTests
             changed.Clear();
             var wideDocument = new Document(new Node(
                 BlockTypes.Page,
-                Attributes.Empty.Set(AttributeKeys.FullWidth, XmlValue.From(true)),
+                Attributes.Empty.Set(AttributeKeys.FullWidth, AttributeValue.From(true)),
                 children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Wide"))]));
             model.Editor.ReplaceDocument(wideDocument);
             Assert.True(model.Editor.IsFullWidth);

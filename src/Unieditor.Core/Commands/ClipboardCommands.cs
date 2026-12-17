@@ -446,7 +446,7 @@ public static class ClipboardCommands
 
         if (definition.IsChecklist || continuationDefinition.IsChecklist)
         {
-            attributes = attributes.Set(AttributeKeys.Checked, XmlValue.From(false));
+            attributes = attributes.Set(AttributeKeys.Checked, AttributeValue.From(false));
         }
 
         return new Node(continuationType, attributes, NormalizeDelta(suffix));

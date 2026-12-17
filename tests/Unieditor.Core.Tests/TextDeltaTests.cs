@@ -13,16 +13,16 @@ public sealed class TextDeltaTests
     {
         var styledAttributes = Attributes.From(
             [
-                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, true),
-                new KeyValuePair<string, XmlValue?>(InlineKeys.FontColor, "#ff0000"),
-                new KeyValuePair<string, XmlValue?>(
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, true),
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.FontColor, "#ff0000"),
+                new KeyValuePair<string, AttributeValue?>(
                     "custom_unknown",
-                    XmlValue.Object(("nested", XmlValue.List(1, 2)))),
+                    AttributeValue.Object(("nested", AttributeValue.List(1, 2)))),
             ]);
         var retainAttributes = Attributes.From(
             [
-                new KeyValuePair<string, XmlValue?>(InlineKeys.Italic, true),
-                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, null),
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.Italic, true),
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, null),
             ],
             includeNulls: true);
         var delta = new TextDelta(
@@ -162,8 +162,8 @@ public sealed class TextDeltaTests
     {
         var dirty = Attributes.From(
             [
-                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, XmlValue.From(true)),
-                new KeyValuePair<string, XmlValue?>(InlineKeys.Italic, null),
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, AttributeValue.From(true)),
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.Italic, null),
             ],
             includeNulls: true);
 
@@ -175,14 +175,14 @@ public sealed class TextDeltaTests
         var onlyNull = new TextInsert(
             "y",
             Attributes.From(
-                [new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, null)],
+                [new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, null)],
                 includeNulls: true));
         Assert.Null(onlyNull.Attributes);
 
         var retainWithNull = new TextRetain(
             2,
             Attributes.From(
-                [new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, null)],
+                [new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, null)],
                 includeNulls: true));
         Assert.NotNull(retainWithNull.Attributes);
         Assert.True(retainWithNull.Attributes!.ContainsKey(InlineKeys.Bold));
@@ -527,10 +527,10 @@ public sealed class TextDeltaTests
     {
         var attributes = Attributes.From(
             [
-                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, "custom"),
-                new KeyValuePair<string, XmlValue?>(
+                new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, "custom"),
+                new KeyValuePair<string, AttributeValue?>(
                     "unknown_key",
-                    XmlValue.Object(("nested", true))),
+                    AttributeValue.Object(("nested", true))),
             ]);
         var retain = new TextRetain(1, attributes);
         Assert.Equal("custom", retain.Attributes!.GetString(InlineKeys.Bold));
@@ -544,7 +544,7 @@ public sealed class TextDeltaTests
         var insert = new TextInsert(
             "x",
             Attributes.From(
-                [new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, null)],
+                [new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, null)],
                 includeNulls: true));
         Assert.Null(insert.Attributes);
     }

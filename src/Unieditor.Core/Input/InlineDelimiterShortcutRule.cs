@@ -58,7 +58,7 @@ public sealed class InlineDelimiterShortcutRule : ICharacterShortcutRule
             var prefix = delta.Slice(0, openerStart);
             var content = delta
                 .Slice(contentStart, contentLength)
-                .Format(0, contentLength, Attributes.Empty.Set(pattern.MarkKey, XmlValue.From(true)));
+                .Format(0, contentLength, Attributes.Empty.Set(pattern.MarkKey, AttributeValue.From(true)));
             var suffix = delta.Slice(offset, delta.Length - offset);
             var operations = new List<TextOperation>(
                 prefix.Operations.Count + content.Operations.Count + suffix.Operations.Count);

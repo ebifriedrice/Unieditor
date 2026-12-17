@@ -9,7 +9,7 @@ public sealed class EditingEditorStateUndoTests
 {
     private static Attributes BoldMarks()
     {
-        return Attributes.From([new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, true)]);
+        return Attributes.From([new KeyValuePair<string, AttributeValue?>(InlineKeys.Bold, true)]);
     }
 
     [Fact]

@@ -5,19 +5,29 @@ namespace Unieditor.Core.Tests;
 
 public sealed class AttributesTests
 {
-    private static Attributes ParseAttributes(string literal)
+    private static Attributes CreateTypedAttributes()
     {
-        var parsed = XmlValue.Parse(literal);
-        Assert.NotNull(parsed);
-        Assert.True(parsed!.IsObject);
-        return Attributes.From(parsed.Members);
+        return Attributes.From(
+        [
+            new("bold", AttributeValue.Boolean(true)),
+            new("level", AttributeValue.Integer(2)),
+            new("ratio", AttributeValue.Number(0.25d)),
+            new("font_color", AttributeValue.Text("#ff0000")),
+            new(
+                "meta",
+                AttributeValue.Object(
+                    ("tags", AttributeValue.List("a", "b")),
+                    ("nested", AttributeValue.Object(("ok", true))))),
+            new(
+                "items",
+                AttributeValue.List(1, 2, AttributeValue.Object(("x", null)))),
+        ]);
     }
 
     [Fact]
-    public void TypedValuesRoundTripAndRemainStructured()
+    public void TypedValuesRemainStructuredAndReadable()
     {
-        var attributes = ParseAttributes(
-            """{bold: true, level: 2, ratio: 0.25, font_color: "#ff0000", meta: {tags: [a, b], nested: {ok: true}}, items: [1, 2, {x: null}]}""");
+        var attributes = CreateTypedAttributes();
 
         Assert.True(attributes.GetBool("bold"));
         Assert.Equal(2, attributes.GetInt("level"));
@@ -34,31 +44,24 @@ public sealed class AttributesTests
         Assert.True(attributes.Get("meta")!["nested"]!["ok"]!.GetValue<bool>());
         Assert.Null(attributes["items"]![2]!["x"]);
         Assert.True(attributes["items"]![2]!.Members.ContainsKey("x"));
-
-        var serialized = attributes.ToXmlString();
-        Assert.Equal(
-            """{bold: true, font_color: #ff0000, items: [1, 2, {x: null}], level: 2, meta: {nested: {ok: true}, tags: [a, b]}, ratio: 0.25}""",
-            serialized);
-        var reparsed = ParseAttributes(serialized);
-        Assert.Equal(attributes, reparsed);
     }
 
     [Fact]
     public void ValuesAreImmutableAndCopiedOnInput()
     {
-        var sourceList = new List<XmlValue?> { XmlValue.Integer(1) };
-        var list = XmlValue.List(sourceList);
-        sourceList.Add(XmlValue.Integer(99));
+        var sourceList = new List<AttributeValue?> { AttributeValue.Integer(1) };
+        var list = AttributeValue.List(sourceList);
+        sourceList.Add(AttributeValue.Integer(99));
         Assert.Single(list.Items);
 
-        var entries = new List<KeyValuePair<string, XmlValue?>>
+        var entries = new List<KeyValuePair<string, AttributeValue?>>
         {
-            new("meta", XmlValue.Object(("count", 1))),
+            new("meta", AttributeValue.Object(("count", 1))),
             new("bold", true),
         };
         var attributes = Attributes.From(entries);
-        entries.Add(new KeyValuePair<string, XmlValue?>("extra", "changed"));
-        entries[0] = new KeyValuePair<string, XmlValue?>("meta", XmlValue.Object(("count", 99)));
+        entries.Add(new KeyValuePair<string, AttributeValue?>("extra", "changed"));
+        entries[0] = new KeyValuePair<string, AttributeValue?>("meta", AttributeValue.Object(("count", 99)));
 
         Assert.Equal(1, attributes["meta"]!["count"]!.GetValue<int>());
         Assert.True(attributes.GetBool("bold"));
@@ -92,8 +95,8 @@ public sealed class AttributesTests
 
         var patch = Attributes.From(
             [
-                new KeyValuePair<string, XmlValue?>("bold", false),
-                new KeyValuePair<string, XmlValue?>("italic", null),
+                new KeyValuePair<string, AttributeValue?>("bold", false),
+                new KeyValuePair<string, AttributeValue?>("italic", null),
             ],
             includeNulls: true);
 
@@ -110,8 +113,8 @@ public sealed class AttributesTests
     {
         var source = new[]
         {
-            new KeyValuePair<string, XmlValue?>("present", 1),
-            new KeyValuePair<string, XmlValue?>("removed", null),
+            new KeyValuePair<string, AttributeValue?>("present", 1),
+            new KeyValuePair<string, AttributeValue?>("removed", null),
         };
 
         var stripped = Attributes.From(source);
@@ -127,29 +130,37 @@ public sealed class AttributesTests
     [Fact]
     public void EqualityAndHashCodeUseDeepValueEquality()
     {
-        var left = ParseAttributes("""{a: {x: 1, y: 2}, b: [1, 2]}""");
-        var right = ParseAttributes("""{b: [1, 2], a: {y: 2, x: 1}}""");
+        var left = Attributes.From(
+        [
+            new("a", AttributeValue.Object(("x", 1), ("y", 2))),
+            new("b", AttributeValue.List(1, 2)),
+        ]);
+        var right = Attributes.From(
+        [
+            new("b", AttributeValue.List(1, 2)),
+            new("a", AttributeValue.Object(("y", 2), ("x", 1))),
+        ]);
 
         Assert.Equal(left, right);
         Assert.True(left == right);
         Assert.Equal(left.GetHashCode(), right.GetHashCode());
 
-        var different = left.Set("a", XmlValue.Object(("x", 1), ("y", 3)));
+        var different = left.Set("a", AttributeValue.Object(("x", 1), ("y", 3)));
         Assert.NotEqual(left, different);
         Assert.True(left != different);
         Assert.NotEqual(left.GetHashCode(), different.GetHashCode());
-        Assert.False(XmlValue.AreEqual(XmlValue.Integer(1), XmlValue.Number(1d)));
+        Assert.False(AttributeValue.AreEqual(AttributeValue.Integer(1), AttributeValue.Number(1d)));
 
         var nullLeft = Attributes.From(
-            [new KeyValuePair<string, XmlValue?>("k", null)],
+            [new KeyValuePair<string, AttributeValue?>("k", null)],
             includeNulls: true);
         var nullRight = Attributes.From(
-            [new KeyValuePair<string, XmlValue?>("k", null)],
+            [new KeyValuePair<string, AttributeValue?>("k", null)],
             includeNulls: true);
         Assert.Equal(nullLeft, nullRight);
         Assert.Equal(nullLeft.GetHashCode(), nullRight.GetHashCode());
         Assert.True(Attributes.ValueEquals(null, null));
-        Assert.False(Attributes.ValueEquals(null, XmlValue.Text("x")));
+        Assert.False(Attributes.ValueEquals(null, AttributeValue.Text("x")));
     }
 
     [Fact]
@@ -159,7 +170,7 @@ public sealed class AttributesTests
             .Set("text", "hello")
             .Set("flag", true)
             .Set("number", 42)
-            .Set("object", XmlValue.Object(("nested", true)));
+            .Set("object", AttributeValue.Object(("nested", true)));
 
         Assert.Equal("hello", attributes.GetString("text"));
         Assert.Null(attributes.GetString("flag"));

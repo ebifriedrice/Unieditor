@@ -579,7 +579,7 @@ public sealed class TextDelta : IEquatable<TextDelta>
 
     private static Attributes? InvertAttributes(Attributes patch, Attributes baseAttributes)
     {
-        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var entries = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (var pair in patch)
         {
             var baseHasKey = baseAttributes.TryGetValue(pair.Key, out var baseValue);
@@ -587,19 +587,19 @@ public sealed class TextDelta : IEquatable<TextDelta>
             {
                 if (baseHasKey)
                 {
-                    entries.Add(new KeyValuePair<string, XmlValue?>(pair.Key, baseValue));
+                    entries.Add(new KeyValuePair<string, AttributeValue?>(pair.Key, baseValue));
                 }
             }
             else if (baseHasKey)
             {
-                if (!XmlValue.AreEqual(pair.Value, baseValue))
+                if (!AttributeValue.AreEqual(pair.Value, baseValue))
                 {
-                    entries.Add(new KeyValuePair<string, XmlValue?>(pair.Key, baseValue));
+                    entries.Add(new KeyValuePair<string, AttributeValue?>(pair.Key, baseValue));
                 }
             }
             else
             {
-                entries.Add(new KeyValuePair<string, XmlValue?>(pair.Key, null));
+                entries.Add(new KeyValuePair<string, AttributeValue?>(pair.Key, null));
             }
         }
 

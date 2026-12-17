@@ -44,10 +44,10 @@ public sealed class NodeTests
     {
         var attributes = Attributes.From(
             [
-                new KeyValuePair<string, XmlValue?>("level", XmlValue.From(2)),
-                new KeyValuePair<string, XmlValue?>("checked", null),
-                new KeyValuePair<string, XmlValue?>("delta", XmlValue.List()),
-                new KeyValuePair<string, XmlValue?>("custom", XmlValue.From("kept")),
+                new KeyValuePair<string, AttributeValue?>("level", AttributeValue.From(2)),
+                new KeyValuePair<string, AttributeValue?>("checked", null),
+                new KeyValuePair<string, AttributeValue?>("delta", AttributeValue.List()),
+                new KeyValuePair<string, AttributeValue?>("custom", AttributeValue.From("kept")),
             ],
             includeNulls: true);
 

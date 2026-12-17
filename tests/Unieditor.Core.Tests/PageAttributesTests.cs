@@ -25,7 +25,7 @@ public sealed class PageAttributesTests
             BlockTypes.Page,
             attributes: Attributes.Empty
                 .Set(AttributeKeys.PageTitle, "Wide page")
-                .Set(AttributeKeys.FullWidth, XmlValue.From(true))
+                .Set(AttributeKeys.FullWidth, AttributeValue.From(true))
                 .Set("custom", "keep"),
             children:
             [
@@ -38,7 +38,7 @@ public sealed class PageAttributesTests
             node => node.WithChildren([new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Updated"))]));
 
         Assert.True(updated.Root.Attributes.GetBool(AttributeKeys.FullWidth));
-        Assert.Equal(XmlValue.From(true), updated.Root.Attributes.Get(AttributeKeys.FullWidth));
+        Assert.Equal(AttributeValue.From(true), updated.Root.Attributes.Get(AttributeKeys.FullWidth));
         Assert.Equal("keep", updated.Root.Attributes.GetString("custom"));
         Assert.Equal("Wide page", updated.Root.Attributes.GetString(AttributeKeys.PageTitle));
         Assert.Equal(BlockTypes.Paragraph, Assert.Single(updated.Root.Children).Type);

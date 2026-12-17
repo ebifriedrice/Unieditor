@@ -161,7 +161,7 @@ public static class TextEditingCommands
         return false;
     }
 
-    private static bool IsSuppressedValue(XmlValue? value)
+    private static bool IsSuppressedValue(AttributeValue? value)
     {
         if (value is null)
         {

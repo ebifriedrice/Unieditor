@@ -80,7 +80,7 @@ public sealed class ColumnListBlockViewModelResizeTests
                     children: [Paragraph("left")]),
                 new Node(
                     BlockTypes.Column,
-                    Attributes.Empty.Set(AttributeKeys.ColumnWidth, XmlValue.From(0)),
+                    Attributes.Empty.Set(AttributeKeys.ColumnWidth, AttributeValue.From(0)),
                     children: [Paragraph("right")]),
             ]);
         var editor = new EditorViewModel(new Document(new Node(BlockTypes.Page, children: [malformed])), BlockViewModelRegistry.CreateDefault());
@@ -95,9 +95,9 @@ public sealed class ColumnListBlockViewModelResizeTests
 
         var replacement = new Node(BlockTypes.ColumnList, children:
         [
-            new Node(BlockTypes.Column, Attributes.Empty.Set(AttributeKeys.ColumnWidth, XmlValue.From(3d)), children: [Paragraph("a")]),
-            new Node(BlockTypes.Column, Attributes.Empty.Set(AttributeKeys.ColumnWidth, XmlValue.From(1d)), children: [Paragraph("b")]),
-            new Node(BlockTypes.Column, Attributes.Empty.Set(AttributeKeys.ColumnWidth, XmlValue.From(0d)), children: [Paragraph("c")]),
+            new Node(BlockTypes.Column, Attributes.Empty.Set(AttributeKeys.ColumnWidth, AttributeValue.From(3d)), children: [Paragraph("a")]),
+            new Node(BlockTypes.Column, Attributes.Empty.Set(AttributeKeys.ColumnWidth, AttributeValue.From(1d)), children: [Paragraph("b")]),
+            new Node(BlockTypes.Column, Attributes.Empty.Set(AttributeKeys.ColumnWidth, AttributeValue.From(0d)), children: [Paragraph("c")]),
         ]);
         editor.ReplaceDocument(new Document(new Node(BlockTypes.Page, children: [replacement])));
         var replaced = Assert.IsType<ColumnListBlockViewModel>(Assert.Single(editor.Blocks));

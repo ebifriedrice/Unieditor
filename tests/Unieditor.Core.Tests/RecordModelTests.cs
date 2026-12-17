@@ -63,9 +63,9 @@ public sealed class RecordModelTests
 
         var attributes = Attributes.From(
             [
-                new KeyValuePair<string, XmlValue?>("nullable", null),
-                new KeyValuePair<string, XmlValue?>("level", XmlValue.From(2)),
-                new KeyValuePair<string, XmlValue?>("delta", XmlValue.From("removed")),
+                new KeyValuePair<string, AttributeValue?>("nullable", null),
+                new KeyValuePair<string, AttributeValue?>("level", AttributeValue.From(2)),
+                new KeyValuePair<string, AttributeValue?>("delta", AttributeValue.From("removed")),
             ],
             includeNulls: true);
         var withAttributes = node with { Attributes = attributes };
@@ -87,10 +87,10 @@ public sealed class RecordModelTests
             BlockTypes.Page,
             children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("A"))],
             id: "root-id");
-        var metadata = new DocumentMetadata([new("title", XmlValue.Text("Doc"))]);
+        var metadata = new DocumentMetadata([new("title", AttributeValue.Text("Doc"))]);
         var document = new Document(root, metadata);
         var replacementRoot = new Node(BlockTypes.Page, id: "root-id");
-        var replacementMetadata = new DocumentMetadata([new("title", XmlValue.Text("Other"))]);
+        var replacementMetadata = new DocumentMetadata([new("title", AttributeValue.Text("Other"))]);
 
         var withRoot = document with { Root = replacementRoot };
         Assert.Same(replacementRoot, withRoot.Root);
@@ -114,13 +114,13 @@ public sealed class RecordModelTests
             BlockTypes.Page,
             children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("A"))],
             id: "root-id");
-        var first = new Document(root, new DocumentMetadata([new("title", XmlValue.Text("Doc"))]));
-        var second = new Document(root, new DocumentMetadata([new("title", XmlValue.Text("Doc"))]));
-        var differentMetadata = first.SetMetadata("title", XmlValue.Text("Other"));
+        var first = new Document(root, new DocumentMetadata([new("title", AttributeValue.Text("Doc"))]));
+        var second = new Document(root, new DocumentMetadata([new("title", AttributeValue.Text("Doc"))]));
+        var differentMetadata = first.SetMetadata("title", AttributeValue.Text("Other"));
 
         Assert.Equal(first, second);
         Assert.Equal(first.GetHashCode(), second.GetHashCode());
-        Assert.Equal(first, first.WithMetadata(new DocumentMetadata([new("title", XmlValue.Text("Doc"))])));
+        Assert.Equal(first, first.WithMetadata(new DocumentMetadata([new("title", AttributeValue.Text("Doc"))])));
         Assert.NotEqual(first, differentMetadata);
         Assert.NotEqual(first, first.SetRoot(root.WithChildren([])));
         Assert.Same(first, first.SetRoot(root));

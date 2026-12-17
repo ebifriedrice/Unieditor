@@ -81,7 +81,7 @@ public partial class EditorViewModel
 
         var root = State.Document.Root;
         var updatedAttributes = fullWidth
-            ? root.Attributes.Set(AttributeKeys.FullWidth, XmlValue.From(true))
+            ? root.Attributes.Set(AttributeKeys.FullWidth, AttributeValue.From(true))
             : root.Attributes.Remove(AttributeKeys.FullWidth);
         if (updatedAttributes.Equals(root.Attributes))
         {

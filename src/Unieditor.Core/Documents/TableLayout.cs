@@ -311,7 +311,7 @@ public sealed class TableLayout
         return TryGetTablePosition(document, path, out _);
     }
 
-    internal static bool TryReadNumber(XmlValue? node, out double value)
+    internal static bool TryReadNumber(AttributeValue? node, out double value)
     {
         if (node is not null && node.TryGetDouble(out var number))
         {

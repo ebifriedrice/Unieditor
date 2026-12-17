@@ -11,19 +11,19 @@ internal static class BlockTestSupport
 {
     public static Attributes Attrs(params (string Key, object? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var entries = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (var (key, value) in pairs)
         {
-            XmlValue? node = value switch
+            AttributeValue? node = value switch
             {
                 null => null,
-                XmlValue xmlValue => xmlValue,
-                bool boolean => XmlValue.From(boolean),
-                string text => XmlValue.From(text),
-                int number => XmlValue.From(number),
+                AttributeValue typedValue => typedValue,
+                bool boolean => AttributeValue.From(boolean),
+                string text => AttributeValue.From(text),
+                int number => AttributeValue.From(number),
                 _ => throw new ArgumentException("Unsupported test attribute value.", nameof(pairs)),
             };
-            entries.Add(new KeyValuePair<string, XmlValue?>(key, node));
+            entries.Add(new KeyValuePair<string, AttributeValue?>(key, node));
         }
 
         return Attributes.From(entries, includeNulls: true);

@@ -14,7 +14,7 @@ public static class ContentEditablePolicy
 {
     /// <summary>
     /// Returns the explicit <c>contenteditable</c> attribute value of a node, or null when the
-    /// attribute is absent or not a boolean (including string spellings accepted from XML).
+    /// attribute is absent or not a boolean (including boolean string spellings).
     /// </summary>
     public static bool? GetExplicitContentEditable(Node node)
     {

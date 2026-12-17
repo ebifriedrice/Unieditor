@@ -12,7 +12,7 @@ public sealed record Document
     private Node _root = null!;
     private DocumentMetadata _metadata = DocumentMetadata.Empty;
 
-    public Document(Node root, IEnumerable<KeyValuePair<string, XmlValue?>>? metadata = null)
+    public Document(Node root, IEnumerable<KeyValuePair<string, AttributeValue?>>? metadata = null)
     {
         ArgumentNullException.ThrowIfNull(root);
         Root = root;
@@ -32,7 +32,7 @@ public sealed record Document
     /// <summary>
     /// Immutable document-level metadata map. Metadata is preserved across every document
     /// mutation, including <see cref="SetRoot"/>, and defaults to empty for newly constructed
-    /// documents. Entries may hold typed <see cref="XmlValue"/> instances or explicit nulls.
+    /// documents. Entries may hold typed <see cref="AttributeValue"/> instances or explicit nulls.
     /// </summary>
     public DocumentMetadata Metadata
     {
@@ -63,7 +63,7 @@ public sealed record Document
     /// the same root node. Passing null clears the metadata map. Returns the same instance
     /// when the normalized metadata equals the current map.
     /// </summary>
-    public Document WithMetadata(IEnumerable<KeyValuePair<string, XmlValue?>>? metadata)
+    public Document WithMetadata(IEnumerable<KeyValuePair<string, AttributeValue?>>? metadata)
     {
         var updated = DocumentMetadata.From(metadata);
         return updated.Equals(Metadata) ? this : new Document(Root, updated);
@@ -74,7 +74,7 @@ public sealed record Document
     /// explicit null entry) and returns the updated immutable document, or this instance when
     /// the key already holds an equal value.
     /// </summary>
-    public Document SetMetadata(string key, XmlValue? value)
+    public Document SetMetadata(string key, AttributeValue? value)
     {
         ArgumentNullException.ThrowIfNull(key);
         var updated = Metadata.Set(key, value);

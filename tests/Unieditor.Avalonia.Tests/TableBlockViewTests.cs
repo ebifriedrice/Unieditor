@@ -30,8 +30,8 @@ public sealed class TableBlockViewTests
         return new Node(
             BlockTypes.TableCell,
             Attributes.Empty
-                .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-                .Set(AttributeKeys.ColPosition, XmlValue.From(col)),
+                .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+                .Set(AttributeKeys.ColPosition, AttributeValue.From(col)),
             children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText(text))],
             id: id ?? $"cell-{row}-{col}");
     }
@@ -57,27 +57,27 @@ public sealed class TableBlockViewTests
         }
 
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.ColsLen, XmlValue.From(cols))
-            .Set(AttributeKeys.RowsLen, XmlValue.From(rows));
+            .Set(AttributeKeys.ColsLen, AttributeValue.From(cols))
+            .Set(AttributeKeys.RowsLen, AttributeValue.From(rows));
         if (headerRow)
         {
-            attributes = attributes.Set(AttributeKeys.HeaderRow, XmlValue.From(true));
+            attributes = attributes.Set(AttributeKeys.HeaderRow, AttributeValue.From(true));
         }
 
         if (headerColumn)
         {
-            attributes = attributes.Set(AttributeKeys.HeaderColumn, XmlValue.From(true));
+            attributes = attributes.Set(AttributeKeys.HeaderColumn, AttributeValue.From(true));
         }
 
         if (widths is not null)
         {
-            var items = new List<XmlValue?>();
+            var items = new List<AttributeValue?>();
             foreach (var width in widths)
             {
-                items.Add(XmlValue.From(width));
+                items.Add(AttributeValue.From(width));
             }
 
-            attributes = attributes.Set(AttributeKeys.ColumnWidths, XmlValue.List(items));
+            attributes = attributes.Set(AttributeKeys.ColumnWidths, AttributeValue.List(items));
         }
 
         return new Node(BlockTypes.Table, attributes, children: cells, id: tableId);
@@ -2168,7 +2168,7 @@ public sealed class TableBlockViewTests
             BlockTestSupport.Attrs(
                 ("col_count", 2),
                 ("row_count", 1),
-                ("column_widths", XmlValue.List(XmlValue.From(200), XmlValue.From(300)))),
+                ("column_widths", AttributeValue.List(AttributeValue.From(200), AttributeValue.From(300)))),
             children:
             [
                 new Node(BlockTypes.TableCell, delta: TextDelta.FromPlainText("Cell A"), id: "cell-a"),

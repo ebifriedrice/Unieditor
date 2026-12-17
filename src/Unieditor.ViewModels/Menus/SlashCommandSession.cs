@@ -498,7 +498,7 @@ public sealed class SlashCommandSession : ObservableObject
         int? headingLevel)
     {
         var result = headingLevel.HasValue
-            ? attributes.Set(AttributeKeys.Level, XmlValue.From(headingLevel.Value))
+            ? attributes.Set(AttributeKeys.Level, AttributeValue.From(headingLevel.Value))
             : attributes.Remove(AttributeKeys.Level);
         result = result
             .Remove(AttributeKeys.Language)
@@ -508,7 +508,7 @@ public sealed class SlashCommandSession : ObservableObject
         {
             if (!result.ContainsKey(AttributeKeys.Checked))
             {
-                result = result.Set(AttributeKeys.Checked, XmlValue.From(false));
+                result = result.Set(AttributeKeys.Checked, AttributeValue.From(false));
             }
         }
         else

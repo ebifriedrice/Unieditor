@@ -61,7 +61,7 @@ public static class FormattingCommands
     /// a structural undo step, leaving the selection untouched. At a collapsed caret the
     /// attribute becomes a pending override; links are range-only and ignored at a caret.
     /// </summary>
-    public static bool SetInlineAttribute(EditorState state, string key, XmlValue? value)
+    public static bool SetInlineAttribute(EditorState state, string key, AttributeValue? value)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(key);
@@ -88,7 +88,7 @@ public static class FormattingCommands
         var trimmed = url?.Trim();
         return string.IsNullOrEmpty(trimmed)
             ? SetInlineAttribute(state, InlineKeys.Href, null)
-            : SetInlineAttribute(state, InlineKeys.Href, XmlValue.From(trimmed));
+            : SetInlineAttribute(state, InlineKeys.Href, AttributeValue.From(trimmed));
     }
 
     /// <summary>
@@ -106,7 +106,7 @@ public static class FormattingCommands
         return SetInlineAttribute(
             state,
             InlineKeys.FontColor,
-            normalized is null ? null : XmlValue.From(normalized));
+            normalized is null ? null : AttributeValue.From(normalized));
     }
 
     /// <summary>
@@ -135,7 +135,7 @@ public static class FormattingCommands
         return SetInlineAttribute(
             state,
             InlineKeys.BgColor,
-            normalized is null ? null : XmlValue.From(normalized));
+            normalized is null ? null : AttributeValue.From(normalized));
     }
 
     /// <summary>
@@ -217,10 +217,10 @@ public static class FormattingCommands
             return state.Apply(pendingTransaction);
         }
 
-        var entries = new List<KeyValuePair<string, XmlValue?>>(ClearFormattingKeys.Length);
+        var entries = new List<KeyValuePair<string, AttributeValue?>>(ClearFormattingKeys.Length);
         foreach (var key in ClearFormattingKeys)
         {
-            entries.Add(new KeyValuePair<string, XmlValue?>(key, null));
+            entries.Add(new KeyValuePair<string, AttributeValue?>(key, null));
         }
 
         var patch = Attributes.From(entries, includeNulls: true);
@@ -587,7 +587,7 @@ public static class FormattingCommands
         }
 
         var desired = value ?? !allTruthy;
-        return ApplyRangeAttribute(state, slices, key, desired ? XmlValue.From(true) : null);
+        return ApplyRangeAttribute(state, slices, key, desired ? AttributeValue.From(true) : null);
     }
 
     private static bool ToggleMarkAtCaret(EditorState state, string key, bool? value)
@@ -601,7 +601,7 @@ public static class FormattingCommands
 
         var updated = desired == inheritedActive
             ? state.PendingMarks.Remove(key)
-            : state.PendingMarks.Set(key, XmlValue.From(desired));
+            : state.PendingMarks.Set(key, AttributeValue.From(desired));
         if (updated.Equals(state.PendingMarks))
         {
             return false;
@@ -613,7 +613,7 @@ public static class FormattingCommands
         return state.Apply(transaction);
     }
 
-    private static bool SetInlineAttributeAtCaret(EditorState state, string key, XmlValue? value)
+    private static bool SetInlineAttributeAtCaret(EditorState state, string key, AttributeValue? value)
     {
         if (string.Equals(key, InlineKeys.Href, StringComparison.Ordinal))
         {
@@ -627,10 +627,10 @@ public static class FormattingCommands
         if (removal)
         {
             updated = inheritedActive
-                ? state.PendingMarks.Set(key, XmlValue.From(false))
+                ? state.PendingMarks.Set(key, AttributeValue.From(false))
                 : state.PendingMarks.Remove(key);
         }
-        else if (inheritedActive && XmlValue.AreEqual(inheritedValue, value))
+        else if (inheritedActive && AttributeValue.AreEqual(inheritedValue, value))
         {
             updated = state.PendingMarks.Remove(key);
         }
@@ -654,11 +654,11 @@ public static class FormattingCommands
         EditorState state,
         IReadOnlyList<TextBlockSlice> slices,
         string key,
-        XmlValue? value)
+        AttributeValue? value)
     {
         var removal = IsRemovedValue(value);
         var patch = Attributes.From(
-            [new KeyValuePair<string, XmlValue?>(key, removal ? null : value)],
+            [new KeyValuePair<string, AttributeValue?>(key, removal ? null : value)],
             includeNulls: true);
         return ApplyRangePatch(state, slices, patch);
     }
@@ -723,7 +723,7 @@ public static class FormattingCommands
             var node = transaction.Document.GetNode(slice.Path);
             var updatedAttributes = value is null
                 ? node.Attributes.Remove(key)
-                : node.Attributes.Set(key, XmlValue.From(value));
+                : node.Attributes.Set(key, AttributeValue.From(value));
             if (updatedAttributes.Equals(node.Attributes))
             {
                 continue;
@@ -941,13 +941,13 @@ public static class FormattingCommands
             return Attributes.Empty;
         }
 
-        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var entries = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (var pair in left)
         {
             if (right.TryGetValue(pair.Key, out var rightValue) &&
-                XmlValue.AreEqual(pair.Value, rightValue))
+                AttributeValue.AreEqual(pair.Value, rightValue))
             {
-                entries.Add(new KeyValuePair<string, XmlValue?>(pair.Key, pair.Value));
+                entries.Add(new KeyValuePair<string, AttributeValue?>(pair.Key, pair.Value));
             }
         }
 
@@ -976,12 +976,12 @@ public static class FormattingCommands
             return source;
         }
 
-        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var entries = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (var pair in source)
         {
             if (!IsSuppressed(pair.Value))
             {
-                entries.Add(new KeyValuePair<string, XmlValue?>(pair.Key, pair.Value));
+                entries.Add(new KeyValuePair<string, AttributeValue?>(pair.Key, pair.Value));
             }
         }
 
@@ -1001,7 +1001,7 @@ public static class FormattingCommands
         return trimmed.Length == 0 ? null : trimmed;
     }
 
-    private static bool IsRemovedValue(XmlValue? value)
+    private static bool IsRemovedValue(AttributeValue? value)
     {
         if (IsSuppressed(value))
         {
@@ -1013,7 +1013,7 @@ public static class FormattingCommands
             text.Length == 0;
     }
 
-    private static bool IsSuppressed(XmlValue? value)
+    private static bool IsSuppressed(AttributeValue? value)
     {
         if (value is null)
         {
@@ -1023,7 +1023,7 @@ public static class FormattingCommands
         return value.TryGetBool(out var flag) && !flag;
     }
 
-    private static bool IsTruthy(XmlValue? value)
+    private static bool IsTruthy(AttributeValue? value)
     {
         return !IsSuppressed(value);
     }

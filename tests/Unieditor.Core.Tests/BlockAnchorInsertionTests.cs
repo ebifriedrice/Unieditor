@@ -130,13 +130,13 @@ public sealed class BlockAnchorInsertionTests
 
     private sealed class AttributesBuilder
     {
-        private readonly List<KeyValuePair<string, XmlValue?>> _entries = new();
+        private readonly List<KeyValuePair<string, AttributeValue?>> _entries = new();
 
         public AttributesBuilder WithUrl(string url)
         {
-            _entries.Add(new KeyValuePair<string, XmlValue?>(
+            _entries.Add(new KeyValuePair<string, AttributeValue?>(
                 AttributeKeys.Url,
-                XmlValue.From(url)));
+                AttributeValue.From(url)));
             return this;
         }
 

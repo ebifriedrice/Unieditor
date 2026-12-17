@@ -15,19 +15,19 @@ public sealed class TableCommandsTests
 
     private static Attributes Attrs(params (string Key, object Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, XmlValue?>>();
+        var entries = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (var (key, value) in pairs)
         {
-            XmlValue? node = value switch
+            AttributeValue? node = value switch
             {
-                bool flag => XmlValue.From(flag),
-                int number => XmlValue.From(number),
-                double number => XmlValue.From(number),
-                string text => XmlValue.From(text),
-                XmlValue xmlValue => xmlValue,
+                bool flag => AttributeValue.From(flag),
+                int number => AttributeValue.From(number),
+                double number => AttributeValue.From(number),
+                string text => AttributeValue.From(text),
+                AttributeValue typedValue => typedValue,
                 _ => throw new ArgumentException($"Unsupported value for '{key}'."),
             };
-            entries.Add(new KeyValuePair<string, XmlValue?>(key, node));
+            entries.Add(new KeyValuePair<string, AttributeValue?>(key, node));
         }
 
         return Attributes.From(entries);
@@ -36,8 +36,8 @@ public sealed class TableCommandsTests
     private static Node Cell(int row, int col, string text, string? id = null, Attributes? extra = null)
     {
         var attributes = (extra ?? Attributes.Empty)
-            .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-            .Set(AttributeKeys.ColPosition, XmlValue.From(col));
+            .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+            .Set(AttributeKeys.ColPosition, AttributeValue.From(col));
         return new Node(
             BlockTypes.TableCell,
             attributes,
@@ -48,8 +48,8 @@ public sealed class TableCommandsTests
     private static Node Table(int rows, int cols, string? tableId = "table-id", Attributes? extra = null, params Node[] cells)
     {
         var attributes = Attributes.Empty
-            .Set(AttributeKeys.ColsLen, XmlValue.From(cols))
-            .Set(AttributeKeys.RowsLen, XmlValue.From(rows));
+            .Set(AttributeKeys.ColsLen, AttributeValue.From(cols))
+            .Set(AttributeKeys.RowsLen, AttributeValue.From(rows));
         if (extra is not null)
         {
             attributes = attributes.Merge(extra);
@@ -326,7 +326,7 @@ public sealed class TableCommandsTests
         var table = Table(
             2,
             2,
-            extra: Attrs((AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.25d), XmlValue.From(0.75d)))),
+            extra: Attrs((AttributeKeys.ColumnWidths, AttributeValue.List(AttributeValue.From(0.25d), AttributeValue.From(0.75d)))),
             cells:
             [
                 Cell(0, 0, "A", "c00"),
@@ -377,7 +377,7 @@ public sealed class TableCommandsTests
         var table = Table(
             2,
             2,
-            extra: Attrs((AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.25d), XmlValue.From(0.75d)))),
+            extra: Attrs((AttributeKeys.ColumnWidths, AttributeValue.List(AttributeValue.From(0.25d), AttributeValue.From(0.75d)))),
             cells:
             [
                 Cell(0, 0, "A", "c00"),
@@ -574,7 +574,7 @@ public sealed class TableCommandsTests
         var table = Table(
             2,
             2,
-            extra: Attrs((AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.25d), XmlValue.From(0.75d)))),
+            extra: Attrs((AttributeKeys.ColumnWidths, AttributeValue.List(AttributeValue.From(0.25d), AttributeValue.From(0.75d)))),
             cells:
             [
                 Cell(0, 0, "A", "c00"),
@@ -616,7 +616,7 @@ public sealed class TableCommandsTests
         var table = Table(
             2,
             2,
-            extra: Attrs((AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.25d), XmlValue.From(0.75d)))),
+            extra: Attrs((AttributeKeys.ColumnWidths, AttributeValue.List(AttributeValue.From(0.25d), AttributeValue.From(0.75d)))),
             cells:
             [
                 Cell(0, 0, "A", "c00"),
@@ -1047,10 +1047,10 @@ public sealed class TableCommandsTests
             BlockTypes.Table,
             Attributes.From(
             [
-                new KeyValuePair<string, XmlValue?>("col_count", XmlValue.From(2)),
-                new KeyValuePair<string, XmlValue?>("row_count", XmlValue.From(1)),
-                new KeyValuePair<string, XmlValue?>("column_widths", XmlValue.List(XmlValue.From(200), XmlValue.From(300))),
-                new KeyValuePair<string, XmlValue?>("extraTableAttr", XmlValue.From("keep")),
+                new KeyValuePair<string, AttributeValue?>("col_count", AttributeValue.From(2)),
+                new KeyValuePair<string, AttributeValue?>("row_count", AttributeValue.From(1)),
+                new KeyValuePair<string, AttributeValue?>("column_widths", AttributeValue.List(AttributeValue.From(200), AttributeValue.From(300))),
+                new KeyValuePair<string, AttributeValue?>("extraTableAttr", AttributeValue.From("keep")),
             ]),
             children:
             [
@@ -1104,7 +1104,7 @@ public sealed class TableCommandsTests
             extra: Attrs(
                 (AttributeKeys.HeaderRow, true),
                 (AttributeKeys.HeaderColumn, true),
-                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.3d), XmlValue.From(0.7d))),
+                (AttributeKeys.ColumnWidths, AttributeValue.List(AttributeValue.From(0.3d), AttributeValue.From(0.7d))),
                 (AttributeKeys.ColDefaultWidth, 120.5d),
                 ("extra", "kept")),
             cells:
