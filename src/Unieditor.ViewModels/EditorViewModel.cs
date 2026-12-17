@@ -199,6 +199,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         IsInlineCodeActive = FormattingCommands.IsCodeActive(State);
         RefreshPageHeader();
         RefreshContentEditableDerivedState();
+        OnPropertyChanged(nameof(DocumentMetadata));
         OnPropertyChanged(nameof(Selection));
         UpdateOverlays();
         NotifyClipboardCommands();
