@@ -210,27 +210,26 @@ public sealed class CodeBlockLanguageTests
     }
 
     [Fact]
-    public void LanguageChangesSurviveSaveLoadAndPlainRemovalPersists()
+    public void LanguageChangesPersistOnCodeNodeAndPlainRemovalSurvivesReload()
     {
         var editor = EditorAt(CodeDocument(), new NodePath(0), 0);
         var block = Assert.IsType<CodeBlockViewModel>(Assert.Single(editor.Blocks));
         Assert.True(block.SetCodeLanguage("ts"));
-        var xml = editor.SaveDocumentXml(indented: false);
-        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", xml);
-        Assert.Contains("<code ", xml);
-        Assert.Contains("language=\"typescript\"", xml);
+        var codeNode = editor.State.Document.Root.Children[0];
+        Assert.Equal("typescript", codeNode.Attributes.GetString(AttributeKeys.Language));
+        Assert.Equal("typescript", block.Language);
 
         var loaded = new EditorViewModel(Document.Blank(withInitialText: false));
-        loaded.LoadDocumentXml(xml);
+        loaded.ReplaceDocument(editor.State.Document);
         var loadedBlock = Assert.IsType<CodeBlockViewModel>(Assert.Single(loaded.Blocks));
         Assert.Equal("typescript", loadedBlock.Language);
         Assert.Equal("TypeScript", loadedBlock.LanguageDisplayName);
 
         Assert.True(loadedBlock.SetCodeLanguage(null));
-        var cleared = loaded.SaveDocumentXml(indented: false);
-        Assert.DoesNotContain("language=", cleared);
+        var clearedNode = loaded.State.Document.Root.Children[0];
+        Assert.False(clearedNode.Attributes.ContainsKey(AttributeKeys.Language));
         var reloaded = new EditorViewModel(Document.Blank(withInitialText: false));
-        reloaded.LoadDocumentXml(cleared);
+        reloaded.ReplaceDocument(loaded.State.Document);
         var reloadedBlock = Assert.IsType<CodeBlockViewModel>(Assert.Single(reloaded.Blocks));
         Assert.Equal(string.Empty, reloadedBlock.Language);
         Assert.Equal("Plain text", reloadedBlock.LanguageDisplayName);

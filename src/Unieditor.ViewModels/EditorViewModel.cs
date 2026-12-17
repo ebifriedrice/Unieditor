@@ -132,18 +132,6 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         Input.Refresh();
     }
 
-    public void LoadDocumentXml(string xml)
-    {
-        ArgumentNullException.ThrowIfNull(xml);
-        var document = DocumentXml.Deserialize(xml, State.BlockRegistry);
-        ReplaceDocument(document);
-    }
-
-    public string SaveDocumentXml(bool indented = true)
-    {
-        return DocumentXml.Serialize(State.Document, State.BlockRegistry, indented);
-    }
-
     public void Dispose()
     {
         if (_disposed)

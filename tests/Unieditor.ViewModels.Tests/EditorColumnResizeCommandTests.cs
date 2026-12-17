@@ -82,12 +82,13 @@ public sealed class EditorColumnResizeCommandTests
     }
 
     [Fact]
-    public void EditorColumnResizeCommandsRespectReadOnlyAndRoundTripXml()
+    public void EditorColumnResizeCommandsRespectReadOnlyAndPersistInAst()
     {
         var editor = CreateEditor();
         Assert.True(editor.ResizeColumns(new NodePath(0), [0.25d, 0.75d]));
-        var xml = editor.SaveDocumentXml(indented: false);
-        Assert.Contains("width=\"0.25\"", xml);
+        var columns = editor.State.Document.Root.Children[0].Children;
+        Assert.Equal(0.25d, columns[0].Attributes.GetDouble(AttributeKeys.ColumnWidth));
+        Assert.Equal(0.75d, columns[1].Attributes.GetDouble(AttributeKeys.ColumnWidth));
 
         editor.IsEditable = false;
         var document = editor.State.Document;
@@ -100,11 +101,13 @@ public sealed class EditorColumnResizeCommandTests
 
         editor.IsEditable = true;
         var reloaded = new EditorViewModel(Document.Blank());
-        reloaded.LoadDocumentXml(xml);
+        reloaded.ReplaceDocument(editor.State.Document);
         var list = Assert.IsType<ColumnListBlockViewModel>(Assert.Single(reloaded.Blocks));
         Assert.Equal(new[] { 0.25d, 0.75d }, list.ColumnWidths);
         Assert.True(reloaded.ResetColumnWidths(new NodePath(0)));
         Assert.Equal(new[] { 0.5d, 0.5d }, list.ColumnWidths);
-        Assert.DoesNotContain("width=", reloaded.SaveDocumentXml());
+        Assert.All(
+            reloaded.State.Document.Root.Children[0].Children,
+            column => Assert.False(column.Attributes.ContainsKey(AttributeKeys.ColumnWidth)));
     }
 }

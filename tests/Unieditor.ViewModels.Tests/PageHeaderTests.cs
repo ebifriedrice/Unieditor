@@ -227,7 +227,7 @@ public sealed class PageHeaderTests
     }
 
     [Fact]
-    public void PageHeaderPersistsThroughSaveAndLoadXml()
+    public void PageHeaderPersistsOnImmutableRootAndReloadsIntoAnotherEditor()
     {
         var editor = new EditorViewModel(TestHelpers.Page(TestHelpers.Paragraph("Body text")));
 
@@ -235,9 +235,8 @@ public sealed class PageHeaderTests
         Assert.True(editor.SetPageIcon("📝"));
         Assert.True(editor.SetPageCover("blue"));
 
-        var xml = editor.SaveDocumentXml();
         var loaded = new EditorViewModel(Document.Blank());
-        loaded.LoadDocumentXml(xml);
+        loaded.ReplaceDocument(editor.State.Document);
 
         Assert.Equal("Persisted page", loaded.PageTitle);
         Assert.Equal("📝", loaded.PageIcon);
@@ -251,8 +250,7 @@ public sealed class PageHeaderTests
 
         var oldEditor = new EditorViewModel(Document.Blank());
         oldEditor.SetPageTitle("Will be replaced");
-        oldEditor.LoadDocumentXml(
-            """<uneditor version="1"><document><page><paragraph><text>Old</text></paragraph></page></document></uneditor>""");
+        oldEditor.ReplaceDocument(TestHelpers.Page(TestHelpers.Paragraph("Old")));
 
         Assert.Equal(string.Empty, oldEditor.PageTitle);
         Assert.Equal(string.Empty, oldEditor.PageIcon);
@@ -380,7 +378,7 @@ public sealed class PageHeaderTests
     }
 
     [Fact]
-    public void FullWidthPersistsThroughSaveLoadReplaceAndRefreshesProperty()
+    public void FullWidthPersistsOnImmutableRootAndRefreshesAcrossReplace()
     {
         var editor = new EditorViewModel(TestHelpers.Page(TestHelpers.Paragraph("Body text")));
         var changed = new List<string?>();
@@ -388,20 +386,18 @@ public sealed class PageHeaderTests
 
         Assert.True(editor.SetFullWidth(true));
         Assert.True(editor.IsFullWidth);
+        Assert.True(editor.State.Document.Root.Attributes.GetBool(AttributeKeys.FullWidth));
 
-        var xml = editor.SaveDocumentXml();
-        Assert.Contains("full_width=\"true\"", xml);
         var loaded = new EditorViewModel(Document.Blank());
         loaded.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
-        loaded.LoadDocumentXml(xml);
+        loaded.ReplaceDocument(editor.State.Document);
 
         Assert.True(loaded.IsFullWidth);
         Assert.True(loaded.State.Document.Root.Attributes.GetBool(AttributeKeys.FullWidth));
         Assert.Equal("Body text", Assert.IsType<ParagraphBlockViewModel>(Assert.Single(loaded.Blocks)).Content.Text);
 
         changed.Clear();
-        loaded.LoadDocumentXml(
-            """<uneditor version="1"><document><page><paragraph><text>Old</text></paragraph></page></document></uneditor>""");
+        loaded.ReplaceDocument(TestHelpers.Page(TestHelpers.Paragraph("Old")));
         Assert.False(loaded.IsFullWidth);
         Assert.False(loaded.State.Document.Root.Attributes.ContainsKey(AttributeKeys.FullWidth));
         Assert.Contains(nameof(EditorViewModel.IsFullWidth), changed);

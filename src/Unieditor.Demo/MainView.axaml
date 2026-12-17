@@ -25,14 +25,6 @@
                     AutomationProperties.Name="New"
                     Click="OnNewClick" />
             <Button Classes="host-action"
-                    Content="Open XML"
-                    AutomationProperties.Name="Open XML"
-                    Click="OnOpenClick" />
-            <Button Classes="host-action"
-                    Content="Save XML"
-                    AutomationProperties.Name="Save XML"
-                    Click="OnSaveClick" />
-            <Button Classes="host-action"
                     Content="Insert"
                     AutomationProperties.Name="Insert">
               <Button.Flyout>

@@ -54,28 +54,6 @@ public partial class DemoViewModel : ObservableObject, IDisposable
         Status = "Sample document restored.";
     }
 
-    public bool LoadXml(string xml)
-    {
-        ThrowIfDisposed();
-        try
-        {
-            Editor.LoadDocumentXml(xml);
-            Status = "Opened document from XML.";
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Status = $"Could not open XML: {ex.Message}";
-            return false;
-        }
-    }
-
-    public string SaveXml()
-    {
-        ThrowIfDisposed();
-        return Editor.SaveDocumentXml(indented: true);
-    }
-
     public void Dispose()
     {
         if (_disposed)

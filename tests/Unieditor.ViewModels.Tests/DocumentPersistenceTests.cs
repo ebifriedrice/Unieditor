@@ -1,4 +1,3 @@
-using Unieditor.Core.Blocks;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Text;
@@ -10,7 +9,7 @@ namespace Unieditor.ViewModels.Tests;
 public sealed class DocumentPersistenceTests
 {
     [Fact]
-    public void SaveDocumentXmlRoundTripsDocumentAndLoadsIntoAnotherEditor()
+    public void ImmutableDocumentLoadsIntoAnotherEditorAndPreservesRichContent()
     {
         var bold = TestHelpers.Attrs((InlineKeys.Bold, true));
         var richParagraph = new Node(
@@ -22,22 +21,15 @@ public sealed class DocumentPersistenceTests
             TestHelpers.Attrs((AttributeKeys.Level, 2)));
         var editor = new EditorViewModel(TestHelpers.Page(richParagraph, heading));
 
-        var compact = editor.SaveDocumentXml(indented: false);
-        var indented = editor.SaveDocumentXml();
-
-        Assert.DoesNotContain('\n', compact);
-        Assert.Contains('\n', indented);
-        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", compact);
-
-        var reparsed = DocumentXml.Deserialize(compact, editor.State.BlockRegistry);
-        Assert.Equal(2, reparsed.Root.Children.Count);
-        Assert.Equal("hi", reparsed.Root.Children[0].Delta!.PlainText);
-        Assert.True(reparsed.Root.Children[0].Delta!.Runs[0].Attributes.GetBool(InlineKeys.Bold));
-        Assert.Equal(BlockTypes.Heading, reparsed.Root.Children[1].Type);
-        Assert.Equal(2, reparsed.Root.Children[1].Attributes.GetInt(AttributeKeys.Level));
+        var stateDocument = editor.State.Document;
+        Assert.Equal(2, stateDocument.Root.Children.Count);
+        Assert.Equal("hi", stateDocument.Root.Children[0].Delta!.PlainText);
+        Assert.True(stateDocument.Root.Children[0].Delta!.Runs[0].Attributes.GetBool(InlineKeys.Bold));
+        Assert.Equal(BlockTypes.Heading, stateDocument.Root.Children[1].Type);
+        Assert.Equal(2, stateDocument.Root.Children[1].Attributes.GetInt(AttributeKeys.Level));
 
         var loadedEditor = new EditorViewModel(Document.Blank());
-        loadedEditor.LoadDocumentXml(compact);
+        loadedEditor.ReplaceDocument(stateDocument);
 
         Assert.Equal(2, loadedEditor.Blocks.Count);
         var loadedParagraph = Assert.IsType<ParagraphBlockViewModel>(loadedEditor.Blocks[0]);
@@ -49,7 +41,7 @@ public sealed class DocumentPersistenceTests
     }
 
     [Fact]
-    public void LoadDocumentXmlResetsTreeHistorySelectionAndInput()
+    public void ReplaceDocumentResetsTreeHistorySelectionAndInput()
     {
         var state = TestHelpers.Collapsed(
             TestHelpers.Page(TestHelpers.Paragraph("old")),
@@ -59,13 +51,11 @@ public sealed class DocumentPersistenceTests
         editor.InsertText("!");
         Assert.True(editor.CanUndo);
         var oldBlock = editor.Blocks[0];
-        var xml = DocumentXml.Serialize(
-            TestHelpers.Page(
-                TestHelpers.Paragraph("first"),
-                TestHelpers.TextBlock(BlockTypes.Heading, "second")),
-            BlockRegistry.CreateDefault());
+        var document = TestHelpers.Page(
+            TestHelpers.Paragraph("first"),
+            TestHelpers.TextBlock(BlockTypes.Heading, "second"));
 
-        editor.LoadDocumentXml(xml);
+        editor.ReplaceDocument(document);
 
         Assert.Equal(2, editor.Blocks.Count);
         Assert.NotSame(oldBlock, editor.Blocks[0]);
@@ -92,7 +82,7 @@ public sealed class DocumentPersistenceTests
     }
 
     [Fact]
-    public void LoadDocumentXmlRejectsMalformedXmlWithoutChangingState()
+    public void ReplaceDocumentRejectsNullDocumentWithoutChangingState()
     {
         var state = TestHelpers.Collapsed(
             TestHelpers.Page(TestHelpers.Paragraph("keep")),
@@ -102,10 +92,7 @@ public sealed class DocumentPersistenceTests
         var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
         var documentBefore = state.Document;
 
-        Assert.Throws<DocumentFormatException>(() => editor.LoadDocumentXml("<uneditor"));
-        Assert.Throws<DocumentFormatException>(() => editor.LoadDocumentXml(""));
-        Assert.Throws<DocumentFormatException>(() => editor.LoadDocumentXml(
-            "<uneditor version=\"1\"><document><page><unknown/></page></document></uneditor>"));
+        Assert.Throws<ArgumentNullException>(() => editor.ReplaceDocument(null!));
 
         Assert.Same(documentBefore, state.Document);
         Assert.Same(block, Assert.Single(editor.Blocks));
@@ -149,22 +136,31 @@ public sealed class DocumentPersistenceTests
     }
 
     [Fact]
-    public void LinkCardBlocksLoadSaveAndReconcileThroughEditorViewModel()
+    public void LinkCardBlocksReconcileFromAstAndUpdateImmutableAttributes()
     {
-        const string xml = """
-            <uneditor version="1">
-              <document>
-                <page>
-                  <bookmark description="UI framework" site_name="Avalonia" title="Avalonia UI" url="https://avaloniaui.net"/>
-                  <video provider="YouTube" thumbnail_url="https://i.ytimg.com/vi/example/hq.jpg" title="Talk" url="https://www.youtube.com/watch?v=example"/>
-                  <pdf file_name="guide.pdf" url="https://example.com/files/guide.pdf"/>
-                  <paragraph><text>after</text></paragraph>
-                </page>
-              </document>
-            </uneditor>
-            """;
+        var document = TestHelpers.Page(
+            TestHelpers.NonTextBlock(
+                BlockTypes.Bookmark,
+                TestHelpers.Attrs(
+                    (AttributeKeys.Description, "UI framework"),
+                    (AttributeKeys.SiteName, "Avalonia"),
+                    (AttributeKeys.Title, "Avalonia UI"),
+                    (AttributeKeys.Url, "https://avaloniaui.net"))),
+            TestHelpers.NonTextBlock(
+                BlockTypes.Video,
+                TestHelpers.Attrs(
+                    (AttributeKeys.Provider, "YouTube"),
+                    (AttributeKeys.ThumbnailUrl, "https://i.ytimg.com/vi/example/hq.jpg"),
+                    (AttributeKeys.Title, "Talk"),
+                    (AttributeKeys.Url, "https://www.youtube.com/watch?v=example"))),
+            TestHelpers.NonTextBlock(
+                BlockTypes.Pdf,
+                TestHelpers.Attrs(
+                    (AttributeKeys.FileName, "guide.pdf"),
+                    (AttributeKeys.Url, "https://example.com/files/guide.pdf"))),
+            TestHelpers.Paragraph("after"));
         var editor = new EditorViewModel(Document.Blank());
-        editor.LoadDocumentXml(xml);
+        editor.ReplaceDocument(document);
 
         Assert.Equal(4, editor.Blocks.Count);
         var bookmark = Assert.IsType<LinkCardBlockViewModel>(editor.Blocks[0]);
@@ -194,17 +190,21 @@ public sealed class DocumentPersistenceTests
         Assert.Equal("https://avaloniaui.net/thumb.png", bookmark.ThumbnailUrl);
         Assert.Equal(string.Empty, bookmark.Description);
 
-        var saved = editor.SaveDocumentXml();
-        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", saved);
-        Assert.Contains("<bookmark ", saved);
-        Assert.Contains("url=\"https://avaloniaui.net/docs\"", saved);
-        Assert.Contains("thumbnail_url=\"https://avaloniaui.net/thumb.png\"", saved);
-        Assert.Contains("<video ", saved);
-        Assert.Contains("<pdf ", saved);
-        Assert.Contains("file_name=\"guide.pdf\"", saved);
+        var bookmarkNode = editor.State.Document.Root.Children[0];
+        Assert.Equal("https://avaloniaui.net/docs", bookmarkNode.Attributes.GetString(AttributeKeys.Url));
+        Assert.Equal("Docs", bookmarkNode.Attributes.GetString(AttributeKeys.Title));
+        Assert.Equal("Avalonia UI", bookmarkNode.Attributes.GetString(AttributeKeys.SiteName));
+        Assert.Equal("https://avaloniaui.net/thumb.png", bookmarkNode.Attributes.GetString(AttributeKeys.ThumbnailUrl));
+        Assert.Equal(string.Empty, bookmarkNode.Attributes.GetString(AttributeKeys.Description, string.Empty));
+        var videoNode = editor.State.Document.Root.Children[1];
+        Assert.Equal(BlockTypes.Video, videoNode.Type);
+        Assert.Equal("https://www.youtube.com/watch?v=example", videoNode.Attributes.GetString(AttributeKeys.Url));
+        var pdfNode = editor.State.Document.Root.Children[2];
+        Assert.Equal(BlockTypes.Pdf, pdfNode.Type);
+        Assert.Equal("guide.pdf", pdfNode.Attributes.GetString(AttributeKeys.FileName));
 
         var reloaded = new EditorViewModel(Document.Blank());
-        reloaded.LoadDocumentXml(saved);
+        reloaded.ReplaceDocument(editor.State.Document);
         Assert.IsType<LinkCardBlockViewModel>(reloaded.Blocks[0]);
         Assert.Equal("Docs", Assert.IsType<LinkCardBlockViewModel>(reloaded.Blocks[0]).Title);
         Assert.Equal("guide.pdf", Assert.IsType<LinkCardBlockViewModel>(reloaded.Blocks[2]).DisplayTitle);

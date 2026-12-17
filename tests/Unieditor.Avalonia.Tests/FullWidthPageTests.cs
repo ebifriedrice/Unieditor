@@ -667,12 +667,12 @@ public sealed class FullWidthPageTests
     }
 
     [AvaloniaFact]
-    public void SurfaceTracksSavedWidthAcrossEditorSwapsAndXmlLoads()
+    public void SurfaceTracksFullWidthAcrossEditorSwapsAndDocumentReplacements()
     {
         var firstEditor = new EditorViewModel(RichDocument(fullWidth: false));
         var secondEditor = new EditorViewModel(RichDocument(fullWidth: true));
-        var savedWideXml = secondEditor.SaveDocumentXml();
-        Assert.Contains("full_width=\"true\"", savedWideXml);
+        var savedWideDocument = secondEditor.State.Document;
+        Assert.True(savedWideDocument.Root.Attributes.GetBool(AttributeKeys.FullWidth));
         var surface = new EditorSurface { Editor = firstEditor };
         var window = TestThemeSupport.ShowSurface(surface, width: DesktopWidth, height: 1100);
         try
@@ -693,14 +693,13 @@ public sealed class FullWidthPageTests
             Assert.Equal(720d, page.Bounds.Width, precision: 1);
             Assert.DoesNotContain("full-width", page.Classes);
 
-            secondEditor.LoadDocumentXml(savedWideXml);
+            secondEditor.ReplaceDocument(savedWideDocument);
             Pump(window);
             Assert.True(secondEditor.IsFullWidth);
             Assert.Equal(DesktopFullWidthPageWidth, page.Bounds.Width, precision: 1);
             Assert.Contains("full-width", page.Classes);
 
-            secondEditor.LoadDocumentXml(
-                """<uneditor version="1"><document><page><paragraph><text>Centered</text></paragraph></page></document></uneditor>""");
+            secondEditor.ReplaceDocument(SimpleDocument(fullWidth: false, text: "Centered"));
             Pump(window);
             Assert.False(secondEditor.IsFullWidth);
             Assert.Equal(720d, page.Bounds.Width, precision: 1);

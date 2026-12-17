@@ -308,7 +308,7 @@ public sealed class DemoIntegrationTests
 
             var hostButtons = hostBarRow.Children.OfType<Button>().ToList();
             Assert.Equal(
-                ["New", "Open XML", "Save XML", "Insert", "Add link", "Full width", "Reset sample"],
+                ["New", "Insert", "Add link", "Full width", "Reset sample"],
                 hostButtons.Select(button => button.Content?.ToString()));
             Assert.All(hostButtons, button =>
             {
@@ -430,7 +430,7 @@ public sealed class DemoIntegrationTests
             Assert.All(hostBarRow.Children, child => Assert.True(child.Bounds.Right <= hostBarRow.Bounds.Width + 0.5d));
             var hostButtons = hostBarRow.Children.OfType<Button>().ToList();
             Assert.Equal(
-                ["New", "Open XML", "Save XML", "Insert", "Add link", "Full width", "Reset sample"],
+                ["New", "Insert", "Add link", "Full width", "Reset sample"],
                 hostButtons.Select(button => button.Content?.ToString()));
             Assert.All(hostButtons, button =>
             {
@@ -612,55 +612,48 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
-    public void DemoViewModelResetsNewSavesAndLoadsDocuments()
+    public void DemoViewModelResetsNewAndRestoresImmutableSampleDocuments()
     {
         var model = new DemoViewModel();
         try
         {
             Assert.Equal(27, model.Editor.Blocks.Count);
-            var xml = model.SaveXml();
-            Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>", xml);
-            Assert.Contains("<uneditor version=\"1\">", xml);
-            Assert.Contains("<document>", xml);
-            Assert.Contains("<page ", xml);
-            Assert.Contains("title=\"Welcome to Unieditor\"", xml);
-            Assert.Contains("icon=\"📔\"", xml);
-            Assert.Contains("cover=\"violet\"", xml);
-            Assert.Contains("Welcome to Unieditor", xml);
-            Assert.Contains("Type '/' to insert blocks. Select text for formatting.", xml);
-            Assert.Contains("<code ", xml);
-            Assert.Contains("language=\"csharp\"", xml);
-            Assert.Contains("<callout ", xml);
-            Assert.Contains("<column-list>", xml);
-            Assert.Contains("<math ", xml);
-            Assert.Contains("latex=", xml);
-            Assert.Contains("<bookmark ", xml);
-            Assert.Contains("<video ", xml);
-            Assert.Contains("<pdf ", xml);
-            Assert.Contains("<table ", xml);
-            Assert.Contains("headerRow=\"true\"", xml);
-            Assert.Contains("colsLen=\"3\"", xml);
-            Assert.Contains("rowsLen=\"3\"", xml);
-            Assert.Contains("site_name=", xml);
-            Assert.Contains("thumbnail_url=", xml);
-            Assert.Contains("provider=", xml);
-            Assert.Contains("file_name=", xml);
+            var sampleDocument = model.Editor.State.Document;
+            var root = sampleDocument.Root;
+            Assert.Equal(BlockTypes.Page, root.Type);
+            Assert.Equal("Welcome to Unieditor", root.Attributes.GetString(AttributeKeys.PageTitle));
+            Assert.Equal("📔", root.Attributes.GetString(AttributeKeys.PageIcon));
+            Assert.Equal("violet", root.Attributes.GetString(AttributeKeys.PageCover));
+            Assert.Equal(SampleIntro, Assert.IsType<ParagraphBlockViewModel>(model.Editor.Blocks[0]).Content.Text);
+            Assert.Equal(SampleHint, Assert.IsType<CalloutBlockViewModel>(model.Editor.Blocks[1]).Content.Text);
+
+            var code = Assert.Single(root.Children, node => node.Type == BlockTypes.Code);
+            Assert.Equal("csharp", code.Attributes.GetString(AttributeKeys.Language));
+            Assert.Contains(root.Children, node => node.Type == BlockTypes.Callout);
+            Assert.Contains(root.Children, node => node.Type == BlockTypes.ColumnList);
+            var math = Assert.Single(root.Children, node => node.Type == BlockTypes.Math);
+            Assert.False(string.IsNullOrWhiteSpace(math.Attributes.GetString(AttributeKeys.Latex)));
+            var bookmark = Assert.Single(root.Children, node => node.Type == BlockTypes.Bookmark);
+            Assert.Equal("Avalonia", bookmark.Attributes.GetString(AttributeKeys.SiteName));
+            var video = Assert.Single(root.Children, node => node.Type == BlockTypes.Video);
+            Assert.Equal("YouTube", video.Attributes.GetString(AttributeKeys.Provider));
+            Assert.False(string.IsNullOrWhiteSpace(video.Attributes.GetString(AttributeKeys.ThumbnailUrl)));
+            var pdf = Assert.Single(root.Children, node => node.Type == BlockTypes.Pdf);
+            Assert.Equal("unieditor-guide.pdf", pdf.Attributes.GetString(AttributeKeys.FileName));
+            var table = Assert.Single(root.Children, node => node.Type == BlockTypes.Table);
+            Assert.True(table.Attributes.GetBool(AttributeKeys.HeaderRow));
+            Assert.Equal(3, table.Attributes.GetInt(AttributeKeys.ColsLen));
+            Assert.Equal(3, table.Attributes.GetInt(AttributeKeys.RowsLen));
 
             model.NewDocument();
             Assert.Single(model.Editor.Blocks);
             Assert.Contains("New", model.Status);
+            Assert.Equal(27, sampleDocument.Root.Children.Count);
+            Assert.Equal("Welcome to Unieditor", root.Attributes.GetString(AttributeKeys.PageTitle));
 
             model.ResetSample();
             Assert.Equal(27, model.Editor.Blocks.Count);
             Assert.Contains("restored", model.Status);
-
-            Assert.False(model.LoadXml("not xml"));
-            Assert.Contains("Could not open XML", model.Status);
-
-            var loaded = model.LoadXml(xml);
-            Assert.True(loaded);
-            Assert.Contains("Opened", model.Status);
-            Assert.Equal(27, model.Editor.Blocks.Count);
             Assert.Equal(SampleIntro, InputTestSupport.TextOf(model.Editor, 0));
         }
         finally
@@ -766,7 +759,7 @@ public sealed class DemoIntegrationTests
     }
 
     [AvaloniaFact]
-    public void MainViewHostActionsFocusEditorAfterNewResetAndUnavailableOpen()
+    public void MainViewHostActionsFocusEditorAfterNewAndReset()
     {
         var view = new MainView();
         var window = ShowMainView(view);
@@ -785,14 +778,6 @@ public sealed class DemoIntegrationTests
 
             ClickMainButton(window, MainViewButton(view, "Reset sample"));
             Assert.Equal(27, model.Editor.Blocks.Count);
-            Assert.True(surface.IsFocused);
-
-            ClickMainButton(window, MainViewButton(view, "Open XML"));
-            Assert.Contains("picker", model.Status, StringComparison.OrdinalIgnoreCase);
-            Assert.True(surface.IsFocused);
-
-            ClickMainButton(window, MainViewButton(view, "Save XML"));
-            Assert.Contains("picker", model.Status, StringComparison.OrdinalIgnoreCase);
             Assert.True(surface.IsFocused);
         }
         finally

@@ -1,9 +1,7 @@
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Services;
@@ -13,13 +11,6 @@ namespace Unieditor.Demo;
 
 public partial class MainView : UserControl, IDisposable
 {
-    private static readonly FilePickerFileType XmlFileType = new("Unieditor XML document")
-    {
-        Patterns = ["*.xml"],
-        MimeTypes = ["application/xml", "text/xml"],
-        AppleUniformTypeIdentifiers = ["public.xml"],
-    };
-
     private readonly DemoViewModel _viewModel;
     private CancellationTokenSource? _linkInsertionCts;
     private long _linkInsertionVersion;
@@ -100,123 +91,6 @@ public partial class MainView : UserControl, IDisposable
 
         _viewModel.ToggleFullWidth();
         FocusEditor();
-    }
-
-    private async void OnOpenClick(object? sender, RoutedEventArgs e)
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel?.StorageProvider is not { CanOpen: true } storage)
-        {
-            _viewModel.Status = "File picker is not available.";
-            FocusEditor();
-            return;
-        }
-
-        try
-        {
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Open document XML",
-                AllowMultiple = false,
-                FileTypeFilter = [XmlFileType],
-            });
-
-            if (files.Count == 0 || _disposed)
-            {
-                if (!_disposed)
-                {
-                    FocusEditor();
-                }
-
-                return;
-            }
-
-            await using var stream = await files[0].OpenReadAsync();
-            using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-            var xml = await reader.ReadToEndAsync();
-            if (_disposed)
-            {
-                return;
-            }
-
-            _viewModel.LoadXml(xml);
-            FocusEditor();
-        }
-        catch (Exception ex)
-        {
-            if (!_disposed)
-            {
-                _viewModel.Status = $"Could not open file: {ex.Message}";
-                FocusEditor();
-            }
-        }
-    }
-
-    private async void OnSaveClick(object? sender, RoutedEventArgs e)
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel?.StorageProvider is not { CanSave: true } storage)
-        {
-            _viewModel.Status = "File picker is not available.";
-            FocusEditor();
-            return;
-        }
-
-        try
-        {
-            var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                Title = "Save document XML",
-                SuggestedFileName = "document.xml",
-                DefaultExtension = "xml",
-                FileTypeChoices = [XmlFileType],
-                ShowOverwritePrompt = true,
-            });
-
-            if (file is null || _disposed)
-            {
-                if (!_disposed)
-                {
-                    FocusEditor();
-                }
-
-                return;
-            }
-
-            var xml = _viewModel.SaveXml();
-            await using var stream = await file.OpenWriteAsync();
-            if (stream.CanSeek)
-            {
-                stream.SetLength(0);
-            }
-
-            await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            await writer.WriteAsync(xml);
-            await writer.FlushAsync();
-            if (!_disposed)
-            {
-                _viewModel.Status = $"Saved XML to {file.Name}.";
-                FocusEditor();
-            }
-        }
-        catch (Exception ex)
-        {
-            if (!_disposed)
-            {
-                _viewModel.Status = $"Could not save file: {ex.Message}";
-                FocusEditor();
-            }
-        }
     }
 
     private void OnInsertCodeClick(object? sender, RoutedEventArgs e)

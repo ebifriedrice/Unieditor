@@ -263,8 +263,9 @@ public sealed class MathBlockViewModelTests
         Assert.Equal("fresh", block.DraftLatex);
         Assert.IsType<ParagraphBlockViewModel>(Assert.Single(editor.Blocks));
 
-        editor.LoadDocumentXml(
-            """<uneditor version="1"><document><page><math latex="loaded"/></page></document></uneditor>""");
+        editor.ReplaceDocument(TestHelpers.Page(TestHelpers.NonTextBlock(
+            BlockTypes.Math,
+            TestHelpers.Attrs((AttributeKeys.Latex, "loaded")))));
 
         var loaded = Assert.IsType<MathBlockViewModel>(Assert.Single(editor.Blocks));
         Assert.Equal("loaded", loaded.Latex);
