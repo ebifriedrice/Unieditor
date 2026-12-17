@@ -68,7 +68,7 @@ public sealed class TableLayoutTests
                 3,
                 (AttributeKeys.HeaderRow, XmlValue.From(true)),
                 (AttributeKeys.HeaderColumn, XmlValue.From(true)),
-                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(1d), XmlValue.From(2d), XmlValue.From(1d)))),
+                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.25d), XmlValue.From(0.5d), XmlValue.From(0.25d)))),
             Cell(1, 2, "r1c2", "id-5"),
             Cell(0, 1, "r0c1", "id-1"),
             Cell(1, 0, "r1c0", "id-3"),
@@ -94,7 +94,7 @@ public sealed class TableLayoutTests
         Assert.Equal(1, layout.Cells[5].Row);
         Assert.Equal(2, layout.Cells[5].Column);
         Assert.Equal(0, layout.Cells[5].ChildIndex);
-        Assert.Equal([0.25d, 0.5d, 0.25d], layout.ColumnWidths.ToArray());
+        Assert.Equal([165d, 330d, 165d], layout.ColumnWidths.ToArray());
 
         Assert.True(layout.TryGetCell(1, 2, out var found));
         Assert.Equal("id-5", found!.Node.Id);
@@ -138,7 +138,7 @@ public sealed class TableLayoutTests
         Assert.Equal("cell-a", layout.Cells[0].Node.Id);
         Assert.Equal(1, layout.Cells[1].Column);
         Assert.Equal("cell-b", layout.Cells[1].Node.Id);
-        Assert.Equal([0.4d, 0.6d], layout.ColumnWidths.ToArray());
+        Assert.Equal([200d, 300d], layout.ColumnWidths.ToArray());
         Assert.False(layout.HeaderRow);
         Assert.False(layout.HeaderColumn);
     }
@@ -160,7 +160,7 @@ public sealed class TableLayoutTests
         Assert.Equal(4, layout.ColumnCount);
         Assert.Equal([0, 1, 2, 3], layout.Cells.Select(cell => cell.Column).ToArray());
         Assert.All(layout.Cells, cell => Assert.Equal(0, cell.Row));
-        Assert.Equal([0.25d, 0.25d, 0.25d, 0.25d], layout.ColumnWidths.ToArray());
+        Assert.Equal([220d, 220d, 220d, 220d], layout.ColumnWidths.ToArray());
     }
 
     [Fact]
@@ -293,34 +293,43 @@ public sealed class TableLayoutTests
             CanonicalAttrs(
                 1,
                 2,
-                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(3d), XmlValue.From(1d))),
-                ("column_widths", XmlValue.List(XmlValue.From(10), XmlValue.From(90)))),
+                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(330d), XmlValue.From(110d))),
+                ("column_widths", XmlValue.List(XmlValue.From(100), XmlValue.From(300)))),
             Cell(0, 0),
             Cell(0, 1));
-        Assert.Equal([0.75d, 0.25d], TableLayout.Resolve(withBoth).ColumnWidths.ToArray());
+        Assert.Equal([330d, 120d], TableLayout.Resolve(withBoth).ColumnWidths.ToArray());
+
+        var legacyRatios = Table(
+            CanonicalAttrs(
+                1,
+                2,
+                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(0.75d), XmlValue.From(0.25d)))),
+            Cell(0, 0),
+            Cell(0, 1));
+        Assert.Equal([330d, 120d], TableLayout.Resolve(legacyRatios).ColumnWidths.ToArray());
 
         var invalidCanonical = Table(
             CanonicalAttrs(
                 1,
                 2,
-                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(-1d), XmlValue.From(2d))),
-                ("column_widths", XmlValue.List(XmlValue.From(1), XmlValue.From(3)))),
+                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(-1d), XmlValue.From(200d))),
+                ("column_widths", XmlValue.List(XmlValue.From(150), XmlValue.From(450)))),
             Cell(0, 0),
             Cell(0, 1));
-        Assert.Equal([0.25d, 0.75d], TableLayout.Resolve(invalidCanonical).ColumnWidths.ToArray());
+        Assert.Equal([150d, 450d], TableLayout.Resolve(invalidCanonical).ColumnWidths.ToArray());
 
         var invalidBoth = Table(
             CanonicalAttrs(
                 1,
                 2,
-                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(1d))),
+                (AttributeKeys.ColumnWidths, XmlValue.List(XmlValue.From(200d))),
                 ("column_widths", "oops")),
             Cell(0, 0),
             Cell(0, 1));
-        Assert.Equal([0.5d, 0.5d], TableLayout.Resolve(invalidBoth).ColumnWidths.ToArray());
+        Assert.Equal([220d, 220d], TableLayout.Resolve(invalidBoth).ColumnWidths.ToArray());
 
         var single = Table(CanonicalAttrs(1, 1), Cell(0, 0));
-        Assert.Equal([1d], TableLayout.Resolve(single).ColumnWidths.ToArray());
+        Assert.Equal([220d], TableLayout.Resolve(single).ColumnWidths.ToArray());
     }
 
     [Fact]

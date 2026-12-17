@@ -461,30 +461,33 @@ public sealed class ContentEditableUiTests
             var tablePanel = Assert.IsType<TableBlockPanel>(tableView.Panel);
             var columnView = Assert.IsType<ColumnListBlockView>(surface.FindBlockView(editor.Blocks[1]));
             var columnPanel = Assert.Single(columnView.GetVisualDescendants().OfType<ColumnListPanel>());
-            Assert.True(tableView.AddRowButton.IsEnabled);
+            Assert.Equal(2, tableView.RowHandleCount);
+            Assert.Equal(2, tableView.ColumnHandleCount);
+            Assert.True(tableView.FitToWidthButton.IsEnabled);
+            Assert.True(tableView.GetRowHandle(0)!.IsEnabled);
             Assert.True(tablePanel.IsResizeEnabled);
             Assert.True(columnPanel.IsResizeEnabled);
 
             Assert.True(editor.SetBlockContentEditable(new NodePath(0), false));
             Assert.True(editor.SetBlockContentEditable(new NodePath(1), false));
             Pump(window);
-            Assert.False(tableView.AddRowButton.IsEnabled);
-            Assert.False(tableView.AddColumnButton.IsEnabled);
-            Assert.False(tableView.OptionsButton.IsEnabled);
+            Assert.False(tableView.FitToWidthButton.IsEnabled);
+            Assert.True(tableView.GetRowHandle(0)!.IsEnabled);
+            Assert.True(tableView.GetColumnHandle(0)!.IsEnabled);
             Assert.False(tablePanel.IsResizeEnabled);
             Assert.False(columnPanel.IsResizeEnabled);
 
             Assert.True(editor.SetBlockContentEditable(new NodePath(0), true));
             Assert.True(editor.SetBlockContentEditable(new NodePath(1), true));
             Pump(window);
-            Assert.True(tableView.AddRowButton.IsEnabled);
+            Assert.True(tableView.FitToWidthButton.IsEnabled);
             Assert.True(tablePanel.IsResizeEnabled);
             Assert.True(columnPanel.IsResizeEnabled);
 
             Assert.True(editor.SetBlockContentEditable(new NodePath(0, 0), false));
             Assert.True(editor.SetBlockContentEditable(new NodePath(1, 0, 0), false));
             Pump(window);
-            Assert.False(tableView.AddRowButton.IsEnabled);
+            Assert.False(tableView.FitToWidthButton.IsEnabled);
             Assert.False(tablePanel.IsResizeEnabled);
             Assert.False(columnPanel.IsResizeEnabled);
         }

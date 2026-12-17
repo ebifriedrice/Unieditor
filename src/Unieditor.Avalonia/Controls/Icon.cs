@@ -214,6 +214,10 @@ public class Icon : Control
             ["Table"] = "table",
             ["TableHeaderRow"] = "panel-top",
             ["TableHeaderColumn"] = "panel-left",
+            ["ArrowLeft"] = "arrow-left",
+            ["ArrowRight"] = "arrow-right",
+            ["CircleX"] = "circle-x",
+            ["FitToWidth"] = "move-horizontal",
 
             // Actions and chrome.
             ["Plus"] = "plus",

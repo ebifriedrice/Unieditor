@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -10,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Views;
+using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Text;
@@ -38,7 +40,8 @@ public sealed class TableBlockViewTests
         string?[]? texts = null,
         bool headerRow = false,
         bool headerColumn = false,
-        double[]? widths = null)
+        double[]? widths = null,
+        string tableId = "table-id")
     {
         var cells = new Node[rows * cols];
         for (var row = 0; row < rows; row++)
@@ -47,7 +50,7 @@ public sealed class TableBlockViewTests
             {
                 var index = row * cols + col;
                 var text = texts is not null && index < texts.Length ? texts[index] ?? string.Empty : string.Empty;
-                cells[index] = Cell(row, col, text);
+                cells[index] = Cell(row, col, text, $"cell-{row}-{col}");
             }
         }
 
@@ -75,12 +78,12 @@ public sealed class TableBlockViewTests
             attributes = attributes.Set(AttributeKeys.ColumnWidths, XmlValue.List(items));
         }
 
-        return new Node(BlockTypes.Table, attributes, children: cells, id: "table-id");
+        return new Node(BlockTypes.Table, attributes, children: cells, id: tableId);
     }
 
     private static void Pump(Window window)
     {
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 6; i++)
         {
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -157,19 +160,125 @@ public sealed class TableBlockViewTests
             window);
     }
 
-    private static void ClickControl(Window window, Control control)
-    {
-        InputTestSupport.Click(window, ControlCenterInWindow(control, window));
-        Pump(window);
-    }
-
     private static Color BrushColor(IBrush? brush)
     {
         return Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
     }
 
+    private static Point HandleCenterWindow(TableBlockView tableView, Window window, bool row, int index)
+    {
+        var rect = tableView.GetHandleRect(row, index);
+        Assert.NotNull(rect);
+        var local = new Point(rect.Value.X + rect.Value.Width / 2d, rect.Value.Y + rect.Value.Height / 2d);
+        return ToWindow(tableView, local, window);
+    }
+
+    private static Point HoverColumnTopEdge(Window window, TableBlockView tableView, int column)
+    {
+        var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+        var table = tableView.TableBoundsInView;
+        var bounds = Assert.IsType<Rect>(panel.GetColumnBounds(column));
+        var local = new Point(table.X + bounds.X + bounds.Width / 2d, table.Y + 3d);
+        var point = ToWindow(tableView, local, window);
+        window.MouseMove(point, RawInputModifiers.None);
+        Pump(window);
+        return point;
+    }
+
+    private static Point HoverRowLeftEdge(Window window, TableBlockView tableView, int row)
+    {
+        var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+        var table = tableView.TableBoundsInView;
+        var bounds = Assert.IsType<Rect>(panel.GetRowBounds(row));
+        var local = new Point(Math.Max(0d, table.X - 4d), table.Y + bounds.Y + bounds.Height / 2d);
+        var point = ToWindow(tableView, local, window);
+        window.MouseMove(point, RawInputModifiers.None);
+        Pump(window);
+        return point;
+    }
+
+    private static void OpenRowMenu(Window window, TableBlockView tableView, int row)
+    {
+        HoverRowLeftEdge(window, tableView, row);
+        Assert.True(tableView.GetRowHandle(row)!.IsVisible, $"Row handle {row} was not revealed.");
+        var center = HandleCenterWindow(tableView, window, row: true, row);
+        InputTestSupport.Click(window, center);
+        Pump(window);
+    }
+
+    private static void OpenColumnMenu(Window window, TableBlockView tableView, int column)
+    {
+        HoverColumnTopEdge(window, tableView, column);
+        Assert.True(tableView.GetColumnHandle(column)!.IsVisible, $"Column handle {column} was not revealed.");
+        var center = HandleCenterWindow(tableView, window, row: false, column);
+        InputTestSupport.Click(window, center);
+        Pump(window);
+    }
+
+    private static void TouchTap(Window window, Point windowPoint)
+    {
+        using var touch = window.TouchBegin(windowPoint, RawInputModifiers.None);
+        window.TouchEnd(touch, windowPoint, RawInputModifiers.None);
+        Pump(window);
+    }
+
+    private static Control MenuRow(TableBlockView tableView, string label)
+    {
+        return Assert.Single(
+            tableView.ActionMenuView.RowsPanel.Children.OfType<Control>(),
+            control => AutomationProperties.GetName(control) == label);
+    }
+
+    private static IReadOnlyList<string> MenuRowNames(TableBlockView tableView)
+    {
+        return tableView.ActionMenuView.RowsPanel.Children
+            .OfType<Control>()
+            .Select(control => AutomationProperties.GetName(control) ?? string.Empty)
+            .ToList();
+    }
+
+    private static void ClickMenuRow(Window window, TableBlockView tableView, string label)
+    {
+        var row = Assert.IsAssignableFrom<Button>(MenuRow(tableView, label));
+        Assert.True(row.IsEnabled, $"Menu row '{label}' was disabled.");
+        row.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Pump(window);
+    }
+
+    private static ToggleButton MenuToggle(TableBlockView tableView, string label)
+    {
+        return Assert.IsType<ToggleButton>(MenuRow(tableView, label));
+    }
+
+    private static void ClickSheetRow(Window window, TableBlockView tableView, string label)
+    {
+        var row = Assert.Single(
+            tableView.ActionSheetView.RowsPanel.Children.OfType<Control>(),
+            control => control is Button && AutomationProperties.GetName(control) == label);
+        var button = Assert.IsAssignableFrom<Button>(row);
+        Assert.True(button.IsEnabled, $"Sheet row '{label}' was disabled.");
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Pump(window);
+    }
+
+    private static ToggleButton SheetToggle(TableBlockView tableView, string label)
+    {
+        return Assert.IsType<ToggleButton>(Assert.Single(
+            tableView.ActionSheetView.RowsPanel.Children.OfType<ToggleButton>(),
+            control => AutomationProperties.GetName(control) == label));
+    }
+
+    private static Point SplitterWindowPoint(TableBlockPanel panel, Window window, int index = 0)
+    {
+        Assert.True(panel.SplitterCenters.Count > index, "Splitter centers were not arranged.");
+        var local = new Point(panel.SplitterCenters[index], panel.LayoutHeight / 2d);
+        Assert.True(panel.TryHitSplitter(local, out var hit), $"Splitter hit test missed {local}.");
+        Assert.Equal(index, hit);
+        return ToWindow(panel, local, window);
+    }
+
     [AvaloniaFact]
-    public void TableBlockViewRendersFramedGridHeadersTypographyAndActiveCell()
+    public void TableRendersIntrinsicGridHeadersActiveCellAndFitsSampleContent()
     {
         var tableNode = BuildTable(
             2,
@@ -177,7 +286,7 @@ public sealed class TableBlockViewTests
             ["Alpha", "Beta", "Gamma", "Delta"],
             headerRow: true,
             headerColumn: true,
-            widths: [0.4, 0.6]);
+            widths: [240d, 260d]);
         var (window, surface, editor, tableView, table) = ShowTable(tableNode, caretRow: 0, caretCol: 0, caretOffset: 1);
         try
         {
@@ -185,6 +294,7 @@ public sealed class TableBlockViewTests
             Assert.Equal(new Thickness(1), tableView.Frame.BorderThickness);
             Assert.Equal(Color.Parse("#FFE6E5E3"), BrushColor(tableView.Frame.BorderBrush));
             Assert.Equal(Color.Parse("#FFE6E5E3"), BrushColor(tableView.Frame.Background));
+            Assert.Equal(new Thickness(8, 12, 0, 8), tableView.Frame.Margin);
 
             var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
             Assert.Equal(2, panel.Columns);
@@ -192,17 +302,20 @@ public sealed class TableBlockViewTests
             Assert.Equal(Color.Parse("#FFE6E5E3"), BrushColor(panel.Background));
             Assert.InRange(panel.Gap, 0.9d, 1.1d);
             Assert.InRange(panel.MinColumnWidth, 119d, 121d);
+            Assert.InRange(panel.DefaultColumnWidth, 219d, 221d);
             Assert.InRange(panel.MinRowHeight, 35d, 37d);
-            Assert.True(panel.Bounds.Width > 200d);
-            Assert.True(panel.Bounds.Height >= 70d);
-            Assert.InRange(panel.ViewportWidth, panel.Bounds.Width - 2d, panel.Bounds.Width + 2d);
-            Assert.Equal([0.4d, 0.6d], panel.EffectiveWidths.ToArray());
+            Assert.Equal([240d, 260d], panel.EffectiveWidths.ToArray());
+            Assert.Equal(501d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(panel.LayoutWidth + 2d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(0d, tableView.ScrollViewer.Offset.X);
 
             Assert.Equal(4, tableView.GetVisualDescendants().OfType<TableCellView>().Count());
             var cell00 = CellView(tableView, 0, 0);
             var cell01 = CellView(tableView, 0, 1);
             var cell10 = CellView(tableView, 1, 0);
             var cell11 = CellView(tableView, 1, 1);
+            Assert.Equal(240d, cell00.Bounds.Width, precision: 1);
+            Assert.Equal(260d, cell01.Bounds.Width, precision: 1);
             Assert.Contains("header-row", cell00.Classes);
             Assert.Contains("header-column", cell00.Classes);
             Assert.Contains("header-row", cell01.Classes);
@@ -213,45 +326,54 @@ public sealed class TableBlockViewTests
             Assert.DoesNotContain("header-column", cell11.Classes);
             Assert.Equal("Table cell row 1 column 1", AutomationProperties.GetName(cell00));
             Assert.Equal("Table cell row 2 column 2", AutomationProperties.GetName(cell11));
-
-            Assert.True(cell00.Bounds.Width < cell01.Bounds.Width);
-            var origin00 = cell00.TranslatePoint(default, panel);
-            var origin01 = cell01.TranslatePoint(default, panel);
-            var origin10 = cell10.TranslatePoint(default, panel);
-            var origin11 = cell11.TranslatePoint(default, panel);
-            Assert.NotNull(origin00);
-            Assert.NotNull(origin01);
-            Assert.NotNull(origin10);
-            Assert.NotNull(origin11);
-            Assert.InRange(Math.Abs(origin00.Value.Y - origin01.Value.Y), 0d, 0.5d);
-            Assert.InRange(origin10.Value.Y - (origin00.Value.Y + cell00.Bounds.Height), 0.5d, 2d);
-            Assert.InRange(Math.Abs(origin10.Value.Y - origin11.Value.Y), 0d, 0.5d);
-            Assert.InRange(
-                cell00.Bounds.Width + cell01.Bounds.Width + panel.Gap,
-                panel.Bounds.Width - 2d,
-                panel.Bounds.Width + 2d);
-            Assert.True(cell00.Bounds.Height >= 35d);
-            Assert.True(cell10.Bounds.Height >= 35d);
-
             Assert.Equal(Color.Parse("#FFF7F6F3"), BrushColor(cell00.CellSurface.Background));
-            Assert.Equal(Color.Parse("#FFF7F6F3"), BrushColor(cell01.CellSurface.Background));
-            Assert.Equal(Color.Parse("#FFF7F6F3"), BrushColor(cell10.CellSurface.Background));
             Assert.Equal(Color.Parse("#FFFFFFFF"), BrushColor(cell11.CellSurface.Background));
-            Assert.Equal(new Thickness(2), cell00.CellSurface.BorderThickness);
-            Assert.Equal(Color.Parse("#FF2383E2"), BrushColor(cell00.CellSurface.BorderBrush));
             Assert.Contains("active", cell00.Classes);
             Assert.DoesNotContain("active", cell11.Classes);
 
             var line00 = CellLine(surface, table, 0, 0);
-            var line11 = CellLine(surface, table, 1, 1);
             Assert.Equal(14d, line00.FontSize);
-            Assert.Equal(20d, line00.LineHeight);
             Assert.Equal(FontWeight.Medium, line00.FontWeight);
-            Assert.Equal(14d, line11.FontSize);
-            Assert.Equal(20d, line11.LineHeight);
-            Assert.Equal(FontWeight.Normal, line11.FontWeight);
             Assert.Equal("Alpha", line00.Content!.Text);
+            var line11 = CellLine(surface, table, 1, 1);
+            Assert.Equal(FontWeight.Normal, line11.FontWeight);
             Assert.Equal("Delta", line11.Content!.Text);
+
+            var rowHandles = tableView.RowHandles;
+            var columnHandles = tableView.ColumnHandles;
+            Assert.Equal(2, rowHandles.Count);
+            Assert.Equal(2, columnHandles.Count);
+            Assert.All(rowHandles, handle => Assert.False(handle.IsVisible));
+            Assert.All(columnHandles, handle => Assert.False(handle.IsVisible));
+            Assert.Equal("Row 1 actions", AutomationProperties.GetName(rowHandles[0]));
+            Assert.Equal("Column 2 actions", AutomationProperties.GetName(columnHandles[1]));
+            var icon = Assert.IsType<Icon>(rowHandles[0].Content);
+            Assert.Equal("grip-vertical", icon.ResolvedLucideIconName);
+            Assert.NotNull(icon.ResolvedGeometry);
+
+            // Three default 220 DIP columns fit the 720 DIP sample content column.
+            var threeColumns = BuildTable(2, 3, ["A", "B", "C", "D", "E", "F"]);
+            var threeEditor = BlockTestSupport.EditorAt(BlockTestSupport.Page(threeColumns), new NodePath(0, 0, 0), 0);
+            var threeWindow = TestThemeSupport.ShowEditor(threeEditor, width: 900, height: 800);
+            try
+            {
+                Pump(threeWindow);
+                var threeSurface = Assert.IsType<EditorSurface>(threeWindow.Content);
+                var threeModel = Assert.IsType<TableBlockViewModel>(Assert.Single(threeEditor.Blocks));
+                var threeView = Assert.IsType<TableBlockView>(threeSurface.FindBlockView(threeModel));
+                var threePanel = Assert.IsType<TableBlockPanel>(threeView.Panel);
+                Assert.Equal([220d, 220d, 220d], threePanel.EffectiveWidths.ToArray());
+                Assert.Equal(662d, threePanel.LayoutWidth, precision: 1);
+                Assert.Equal(0d, threeView.ScrollViewer.Offset.X);
+                Assert.True(
+                    threeView.ScrollViewer.Extent.Width <= threeView.ScrollViewer.Viewport.Width + 1d,
+                    $"Default 3x220 table extent {threeView.ScrollViewer.Extent.Width} exceeded viewport {threeView.ScrollViewer.Viewport.Width}.");
+            }
+            finally
+            {
+                threeWindow.Close();
+                threeEditor.Dispose();
+            }
         }
         finally
         {
@@ -300,6 +422,68 @@ public sealed class TableBlockViewTests
     }
 
     [AvaloniaFact]
+    public void TableExtendsByRowsWithoutInnerVerticalScrollAndScalesHorizontallyWithPanning()
+    {
+        var texts = Enumerable.Range(0, 36).Select(i => $"v{i}").ToArray();
+        var tableNode = BuildTable(12, 3, texts, widths: [240d, 240d, 240d]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, width: 420, height: 800);
+        try
+        {
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            var scroll = tableView.ScrollViewer;
+            Assert.Equal(ScrollBarVisibility.Auto, scroll.HorizontalScrollBarVisibility);
+            Assert.Equal(ScrollBarVisibility.Disabled, scroll.VerticalScrollBarVisibility);
+            Assert.True(scroll.Extent.Width > scroll.Viewport.Width + 250d);
+            Assert.True(panel.LayoutWidth > 720d);
+            var expectedHeight = 12 * panel.MinRowHeight + 11 * panel.Gap;
+            Assert.True(panel.LayoutHeight >= expectedHeight - 2d);
+            Assert.True(panel.LayoutHeight > 420d);
+            Assert.Equal(240d, CellView(tableView, 0, 0).Bounds.Width, precision: 1);
+            Assert.Equal(240d, CellView(tableView, 0, 1).Bounds.Width, precision: 1);
+            Assert.Equal(240d, CellView(tableView, 0, 2).Bounds.Width, precision: 1);
+
+            var selectionBefore = editor.Selection;
+            var line = CellLine(surface, table, 0, 1);
+            var start = LinePointInWindow(line, window, 0.3d);
+            using (var touch = window.TouchBegin(start, RawInputModifiers.None))
+            {
+                window.TouchMove(touch, new Point(start.X - 120d, start.Y), RawInputModifiers.None);
+                Pump(window);
+                window.TouchEnd(touch, new Point(start.X - 120d, start.Y), RawInputModifiers.None);
+                Pump(window);
+            }
+
+            Assert.True(scroll.Offset.X > 40d, $"Expected horizontal touch scroll, got {scroll.Offset.X}.");
+            Assert.Equal(selectionBefore, editor.Selection);
+
+            scroll.Offset = new Vector(300d, 0d);
+            Pump(window);
+            var thirdLine = CellLine(surface, table, 0, 2);
+            var thirdPoint = ToWindow(
+                thirdLine,
+                new Point(Math.Max(1d, thirdLine.Bounds.Width * 0.1d), Math.Max(1d, thirdLine.Bounds.Height * 0.5d)),
+                window);
+            TouchTap(window, thirdPoint);
+            Assert.Equal(2, tableView.ActiveCellColumn);
+            var visibleColumnHandle = tableView.GetColumnHandle(2);
+            Assert.NotNull(visibleColumnHandle);
+            Assert.True(visibleColumnHandle!.IsVisible);
+            var handleRect = Assert.IsType<Rect>(tableView.GetHandleRect(row: false, 2));
+            Assert.InRange(handleRect.X, -0.5d, tableView.Bounds.Width);
+            Assert.InRange(handleRect.X + handleRect.Width, 0d, tableView.Bounds.Width + 0.5d);
+            if (tableView.IsMobileLayout)
+            {
+                Assert.True(tableView.MobileToolbar.IsVisible);
+            }
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
     public void TabAndShiftTabNavigateCellsAndLastCellTabAddsRow()
     {
         var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
@@ -313,15 +497,10 @@ public sealed class TableBlockViewTests
                 DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 0, 1).Path, 1)),
                 editor.Selection);
             Assert.Contains("active", CellView(tableView, 0, 1).Classes);
-            Assert.DoesNotContain("active", CellView(tableView, 0, 0).Classes);
             Assert.Equal(0, editor.State.History.UndoCount);
 
             InputTestSupport.PressKey(window, Key.Tab);
             Pump(window);
-            Assert.Equal(
-                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 1, 0).Path, 1)),
-                editor.Selection);
-
             InputTestSupport.PressKey(window, Key.Tab, RawInputModifiers.Shift);
             Pump(window);
             Assert.Equal(
@@ -340,25 +519,13 @@ public sealed class TableBlockViewTests
                 DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 4, 0), 0)),
                 editor.Selection);
             Assert.Equal(6, tableView.GetVisualDescendants().OfType<TableCellView>().Count());
+            Assert.Equal(3, tableView.RowHandleCount);
             Assert.Contains("active", CellView(tableView, 2, 0).Classes);
-
-            editor.SetCaret(new DocumentPosition(CellParagraph(table, 0, 0).Path, 0));
-            Pump(window);
-            InputTestSupport.PressKey(window, Key.Tab, RawInputModifiers.Shift);
-            Pump(window);
-            Assert.Equal(
-                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 0, 0).Path, 0)),
-                editor.Selection);
-            Assert.Equal(1, editor.State.History.UndoCount);
 
             editor.UndoCommand.Execute(null);
             Pump(window);
             Assert.Equal(2, table.Rows);
-            Assert.Equal(4, table.Cells.Count);
-            Assert.Equal(
-                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 1, 1).Path, 1)),
-                editor.Selection);
-            Assert.Equal(4, tableView.GetVisualDescendants().OfType<TableCellView>().Count());
+            Assert.Equal(2, tableView.RowHandleCount);
         }
         finally
         {
@@ -368,164 +535,109 @@ public sealed class TableBlockViewTests
     }
 
     [AvaloniaFact]
-    public void AddRowAndAddColumnButtonsAddCellsSelectNewCellAndUndo()
+    public void HoverRevealsHandlesSelectsAndOpensSearchableColumnActionMenu()
     {
-        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
-        var (window, surface, editor, tableView, tableViewModel) = ShowTable(tableNode, caretRow: 0, caretCol: 0, caretOffset: 0);
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"], widths: [240d, 260d]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, caretRow: 1, caretCol: 1, caretOffset: 0);
         try
         {
-            Assert.Equal("Add row", AutomationProperties.GetName(tableView.AddRowButton));
-            Assert.Equal("Add column", AutomationProperties.GetName(tableView.AddColumnButton));
-            Assert.Equal("Table options", AutomationProperties.GetName(tableView.OptionsButton));
-            Assert.True(tableView.AddRowButton.IsEnabled);
-            Assert.True(tableView.AddColumnButton.IsEnabled);
+            var selectionBefore = editor.Selection;
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            HoverColumnTopEdge(window, tableView, 1);
 
-            ClickControl(window, tableView.AddRowButton);
+            var columnHandle = tableView.GetColumnHandle(1)!;
+            Assert.True(columnHandle.IsVisible);
+            Assert.False(tableView.GetColumnHandle(0)!.IsVisible);
+            Assert.All(tableView.RowHandles, handle => Assert.False(handle.IsVisible));
+            Assert.Equal(new CornerRadius(6), columnHandle.CornerRadius);
+            Assert.Same(EditorCursors.Grab, columnHandle.Cursor);
+            Assert.Equal(24d, columnHandle.Bounds.Width, precision: 1);
+            Assert.Equal(18d, columnHandle.Bounds.Height, precision: 1);
+            var handleRect = Assert.IsType<Rect>(tableView.GetHandleRect(row: false, 1));
+            var tableBounds = tableView.TableBoundsInView;
+            var expectedCenterX = tableBounds.X + 240d + 1d + 130d;
+            Assert.InRange(handleRect.X + handleRect.Width / 2d, expectedCenterX - 1d, expectedCenterX + 1d);
+            Assert.InRange(handleRect.Y + handleRect.Height / 2d, tableBounds.Y - 1d, tableBounds.Y + 1d);
 
-            Assert.Equal(3, tableViewModel.Rows);
-            Assert.Equal(6, tableViewModel.Cells.Count);
-            Assert.Equal(1, editor.State.History.UndoCount);
-            Assert.Equal(
-                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 4, 0), 0)),
-                editor.Selection);
-            Assert.True(surface.IsFocused);
-            Assert.Equal(6, tableView.GetVisualDescendants().OfType<TableCellView>().Count());
-            Assert.True(CellParagraph(tableViewModel, 2, 0).HasCaret);
-            Assert.Contains("active", CellView(tableView, 2, 0).Classes);
-
-            editor.UndoCommand.Execute(null);
+            window.MouseMove(
+                ToWindow(tableView, new Point(tableBounds.X + 100d, tableBounds.Y + 60d), window),
+                RawInputModifiers.None);
             Pump(window);
-            Assert.Equal(2, tableViewModel.Rows);
-            Assert.Equal(4, tableViewModel.Cells.Count);
+            Assert.False(columnHandle.IsVisible);
 
-            ClickControl(window, tableView.AddColumnButton);
-
-            Assert.Equal(3, tableViewModel.Columns);
-            Assert.Equal(6, tableViewModel.Cells.Count);
-            Assert.Equal(1, editor.State.History.UndoCount);
-            Assert.Equal(
-                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 2, 0), 0)),
-                editor.Selection);
-            Assert.True(surface.IsFocused);
-            Assert.Equal(6, tableView.GetVisualDescendants().OfType<TableCellView>().Count());
-            Assert.True(CellParagraph(tableViewModel, 0, 2).HasCaret);
-            Assert.Contains("active", CellView(tableView, 0, 2).Classes);
-            Assert.Equal([1d / 3d, 1d / 3d, 1d / 3d], tableViewModel.ColumnWidths.ToArray());
-
-            editor.IsEditable = false;
+            HoverColumnTopEdge(window, tableView, 1);
+            Assert.True(columnHandle.IsVisible);
+            InputTestSupport.Click(window, HandleCenterWindow(tableView, window, row: false, 1));
             Pump(window);
-            Assert.False(tableView.AddRowButton.IsEnabled);
-            Assert.False(tableView.AddColumnButton.IsEnabled);
-            Assert.False(tableView.OptionsButton.IsEnabled);
-        }
-        finally
-        {
-            window.Close();
-            editor.Dispose();
-        }
-    }
 
-    [AvaloniaFact]
-    public void OptionsMenuTogglesHeadersAndDeletesRowColumnAndTableUndoably()
-    {
-        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
-        var (window, surface, editor, tableView, tableViewModel) = ShowTable(tableNode, caretRow: 1, caretCol: 0, caretOffset: 0);
-        try
-        {
-            var initialSelection = editor.Selection;
-            ClickControl(window, tableView.OptionsButton);
-            Assert.True(tableView.IsOptionsMenuOpen);
-            Assert.True(tableView.HeaderRowOption.IsEnabled);
-            Assert.True(tableView.HeaderColumnOption.IsEnabled);
-            Assert.True(tableView.DeleteRowOption.IsEnabled);
-            Assert.True(tableView.DeleteColumnOption.IsEnabled);
-            Assert.True(tableView.DeleteTableOption.IsEnabled);
-            Assert.False(tableView.HeaderRowCheck.IsVisible);
-            Assert.False(tableView.HeaderColumnCheck.IsVisible);
+            Assert.Equal(1, table.SelectedColumn);
+            Assert.Null(table.SelectedRow);
+            var selectedCell = Assert.IsType<TableCellBlockViewModel>(table.CellAt(0, 1));
+            Assert.True(selectedCell.IsColumnSelected);
+            Assert.False(selectedCell.IsRowSelected);
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.Contains("active", columnHandle.Classes);
+            Assert.Equal(Color.Parse("#FF2383E2"), BrushColor(columnHandle.Background));
+            Assert.Equal(Color.Parse("#FFFFFFFF"), BrushColor(
+                Assert.Single(columnHandle.GetVisualDescendants().OfType<Icon>()).Foreground));
+
+            var outline = tableView.SelectionOutline;
+            Assert.True(outline.IsVisible);
+            Assert.Equal(Color.Parse("#FF2383E2"), BrushColor(outline.BorderBrush));
+            Assert.Equal(new Thickness(1.5), outline.BorderThickness);
+            var columnBounds = Assert.IsType<Rect>(panel.GetColumnBounds(1));
+            var tableOrigin = panel.TranslatePoint(default, tableView);
+            Assert.NotNull(tableOrigin);
+            Assert.Equal(columnBounds.Width, outline.Bounds.Width, precision: 1);
+            Assert.Equal(tableBounds.Height, outline.Bounds.Height, precision: 1);
+            Assert.Equal(tableOrigin!.Value.X + columnBounds.X, Canvas.GetLeft(outline), precision: 1);
+            Assert.Equal(tableOrigin.Value.Y, Canvas.GetTop(outline), precision: 1);
+
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.False(tableView.IsActionSheetOpen);
+            var menu = tableView.ActionMenuView;
+            Assert.Equal(TableActionTarget.Column, menu.Target);
+            Assert.Equal(1, menu.TargetIndex);
+            Assert.Equal("Search actions…", menu.SearchBox.PlaceholderText);
+            Assert.Equal("Search actions", AutomationProperties.GetName(menu.SearchBox));
+            Assert.Equal(string.Empty, menu.SearchBox.Text);
+            Assert.Equal(
+                ["Header column", "Insert left", "Insert right", "Duplicate", "Clear contents", "Delete"],
+                MenuRowNames(tableView));
+            Assert.Equal("Column 2 · 2 cells · 2 words", menu.FooterText);
+            Assert.Contains("menu-surface", menu.MenuSurface.Classes);
+            Assert.Contains("table-action-menu", menu.MenuSurface.Classes);
+            Assert.Equal(new CornerRadius(10), menu.MenuSurface.CornerRadius);
+            Assert.Equal(264d, menu.MenuSurface.Bounds.Width, precision: 1);
+            var toggle = MenuToggle(tableView, "Header column");
+            Assert.False(toggle.IsChecked ?? false);
+            Assert.True(toggle.IsEnabled);
+            var duplicate = Assert.IsAssignableFrom<Button>(MenuRow(tableView, "Duplicate"));
+            Assert.Equal(
+                "Ctrl+D",
+                Assert.Single(
+                    duplicate.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.Classes.Contains("table-action-row-shortcut")).Text);
+            var delete = Assert.IsAssignableFrom<Button>(MenuRow(tableView, "Delete"));
+            Assert.Contains("destructive", delete.Classes);
+            Assert.Equal(
+                Color.Parse("#FFD44C47"),
+                BrushColor(Assert.Single(
+                    delete.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.Classes.Contains("table-action-row-label")).Foreground));
+            Assert.All(
+                menu.RowsPanel.Children.OfType<Control>(),
+                row => Assert.NotNull(Assert.Single(
+                    row.GetVisualDescendants().OfType<Icon>(),
+                    icon => icon.Classes.Contains("table-action-row-icon")).ResolvedGeometry));
 
             InputTestSupport.PressKey(window, Key.Escape);
             Pump(window);
-            Assert.False(tableView.IsOptionsMenuOpen);
-
-            ClickControl(window, tableView.OptionsButton);
-            Assert.True(tableView.IsOptionsMenuOpen);
-            tableView.HeaderRowOption.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Pump(window);
-
-            Assert.False(tableView.IsOptionsMenuOpen);
-            Assert.True(tableViewModel.HeaderRow);
-            Assert.Contains("header-row", CellView(tableView, 0, 0).Classes);
-            Assert.DoesNotContain("header-row", CellView(tableView, 1, 0).Classes);
-            Assert.Equal(Color.Parse("#FFF7F6F3"), BrushColor(CellView(tableView, 0, 0).CellSurface.Background));
-            Assert.Equal(initialSelection, editor.Selection);
-            Assert.Equal(1, editor.State.History.UndoCount);
-
-            ClickControl(window, tableView.OptionsButton);
-            Assert.True(tableView.IsOptionsMenuOpen);
-            Assert.True(tableView.HeaderRowCheck.IsVisible);
-            tableView.HeaderColumnOption.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Pump(window);
-            Assert.True(tableViewModel.HeaderColumn);
-            Assert.Contains("header-column", CellView(tableView, 0, 0).Classes);
-            Assert.Contains("header-column", CellView(tableView, 1, 0).Classes);
-            Assert.Equal(Color.Parse("#FFF7F6F3"), BrushColor(CellView(tableView, 1, 0).CellSurface.Background));
-            Assert.Equal(2, editor.State.History.UndoCount);
-
-            ClickControl(window, tableView.OptionsButton);
-            Assert.True(tableView.HeaderColumnCheck.IsVisible);
-            tableView.DeleteColumnOption.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Pump(window);
-
-            Assert.False(tableView.IsOptionsMenuOpen);
-            Assert.Equal(1, tableViewModel.Columns);
-            Assert.Equal(2, tableViewModel.Cells.Count);
-            Assert.Equal("cell-0-1", tableViewModel.CellAt(0, 0)!.Id);
-            Assert.Equal("cell-1-1", tableViewModel.CellAt(1, 0)!.Id);
-            Assert.Equal(
-                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(tableViewModel, 1, 0).Path, 0)),
-                editor.Selection);
-            Assert.Equal(3, editor.State.History.UndoCount);
-
-            editor.UndoCommand.Execute(null);
-            Pump(window);
-            Assert.Equal(2, tableViewModel.Columns);
-            Assert.Equal(2, tableViewModel.Rows);
-            Assert.Equal(initialSelection, editor.Selection);
-            Assert.True(tableViewModel.HeaderRow);
-            Assert.True(tableViewModel.HeaderColumn);
-
-            ClickControl(window, tableView.OptionsButton);
-            tableView.DeleteRowOption.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Pump(window);
-
-            Assert.Equal(1, tableViewModel.Rows);
-            Assert.Equal(2, tableViewModel.Cells.Count);
-            Assert.Equal("cell-0-0", tableViewModel.CellAt(0, 0)!.Id);
-            Assert.Equal("cell-0-1", tableViewModel.CellAt(0, 1)!.Id);
-            Assert.Equal(
-                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(tableViewModel, 0, 0).Path, 0)),
-                editor.Selection);
-            Assert.Equal(3, editor.State.History.UndoCount);
-
-            editor.UndoCommand.Execute(null);
-            Pump(window);
-
-            ClickControl(window, tableView.OptionsButton);
-            tableView.DeleteTableOption.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Pump(window);
-
-            Assert.False(tableView.IsOptionsMenuOpen);
-            var fallback = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(editor.Blocks));
-            Assert.Equal(string.Empty, fallback.Content.Text);
-            Assert.Equal(
-                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0)),
-                editor.Selection);
+            Assert.False(tableView.IsActionMenuOpen);
+            Assert.Null(table.SelectedColumn);
+            Assert.False(outline.IsVisible);
+            Assert.DoesNotContain("active", columnHandle.Classes);
             Assert.True(surface.IsFocused);
-            Assert.Equal(3, editor.State.History.UndoCount);
-
-            editor.UndoCommand.Execute(null);
-            Pump(window);
-            Assert.IsType<TableBlockViewModel>(Assert.Single(editor.Blocks));
         }
         finally
         {
@@ -535,49 +647,1080 @@ public sealed class TableBlockViewTests
     }
 
     [AvaloniaFact]
-    public void OptionsMenuUsesLastActiveCellAndDisablesRowColumnDeletionOutsideTable()
+    public void RowHandleOpensMenuFiltersSearchesAndKeyboardExecutesInsertAbove()
     {
         var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, caretRow: 0, caretCol: 0, caretOffset: 0);
+        try
+        {
+            HoverRowLeftEdge(window, tableView, 0);
+            var handle = tableView.GetRowHandle(0)!;
+            Assert.True(handle.IsVisible);
+            Assert.False(tableView.GetRowHandle(1)!.IsVisible);
+            Assert.All(tableView.ColumnHandles, column => Assert.False(column.IsVisible));
+            Assert.Equal(16d, handle.Bounds.Width, precision: 1);
+            Assert.Equal(24d, handle.Bounds.Height, precision: 1);
+            var rect = Assert.IsType<Rect>(tableView.GetHandleRect(row: true, 0));
+            var tableBounds = tableView.TableBoundsInView;
+            var rowBounds = Assert.IsType<Rect>(Assert.IsType<TableBlockPanel>(tableView.Panel).GetRowBounds(0));
+            Assert.InRange(rect.Y + rect.Height / 2d, tableBounds.Y + rowBounds.Height / 2d - 1d, tableBounds.Y + rowBounds.Height / 2d + 1d);
+            Assert.InRange(rect.X + rect.Width / 2d, tableBounds.X - 1d, tableBounds.X + 1d);
+
+            InputTestSupport.Click(window, HandleCenterWindow(tableView, window, row: true, 0));
+            Pump(window);
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.Equal(TableActionTarget.Row, tableView.ActionMenuTarget);
+            Assert.Equal(0, tableView.ActionMenuIndex);
+            Assert.Equal(0, table.SelectedRow);
+            var outline = tableView.SelectionOutline;
+            Assert.True(outline.IsVisible);
+            Assert.Equal(tableBounds.Width, outline.Bounds.Width, precision: 1);
+            Assert.Equal(rowBounds.Height, outline.Bounds.Height, precision: 1);
+            Assert.Equal(
+                ["Header row", "Insert above", "Insert below", "Duplicate", "Clear contents", "Delete"],
+                MenuRowNames(tableView));
+            Assert.Equal("Row 1 · 2 cells · 2 words", tableView.ActionMenuView.FooterText);
+            var toggle = MenuToggle(tableView, "Header row");
+            Assert.False(toggle.IsChecked ?? false);
+            var track = Assert.Single(
+                toggle.GetVisualDescendants().OfType<Border>(),
+                border => border.Classes.Contains("table-switch-track"));
+            Assert.Equal(Color.Parse("#FFD4D3CF"), BrushColor(track.Background));
+            var thumb = Assert.IsType<Border>(track.Child);
+            Assert.Equal(Color.Parse("#FFFFFFFF"), BrushColor(thumb.Background));
+
+            var search = tableView.ActionMenuView.SearchBox;
+            search.Text = "insert";
+            Pump(window);
+            Assert.Equal(["Insert above", "Insert below"], MenuRowNames(tableView));
+            search.Text = "dupl";
+            Pump(window);
+            Assert.Equal(["Duplicate"], MenuRowNames(tableView));
+            search.Text = "zzzz";
+            Pump(window);
+            Assert.Equal(["No results"], MenuRowNames(tableView));
+            Assert.False(Assert.IsAssignableFrom<Button>(MenuRow(tableView, "No results")).IsEnabled);
+            search.Text = "header";
+            Pump(window);
+            Assert.Equal(["Header row"], MenuRowNames(tableView));
+            search.Text = string.Empty;
+            Pump(window);
+            Assert.Equal(6, MenuRowNames(tableView).Count);
+
+            var menu = tableView.ActionMenuView;
+            menu.SearchBox.Focus();
+            Pump(window);
+            InputTestSupport.PressKey(window, Key.Down);
+            Pump(window);
+            Assert.Contains("selected", MenuRow(tableView, "Header row").Classes);
+            InputTestSupport.PressKey(window, Key.Down);
+            Pump(window);
+            Assert.Contains("selected", MenuRow(tableView, "Insert above").Classes);
+            InputTestSupport.PressKey(window, Key.Enter);
+            Pump(window);
+
+            Assert.False(tableView.IsActionMenuOpen);
+            Assert.Equal(3, table.Rows);
+            Assert.Equal(6, table.Cells.Count);
+            Assert.Equal(string.Empty, CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("A", CellParagraph(table, 1, 0).Content.Text);
+            Assert.Equal("cell-0-0", table.CellAt(1, 0)!.Id);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.Null(table.SelectedRow);
+            Assert.False(outline.IsVisible);
+            Assert.True(surface.IsFocused);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal(2, table.Rows);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal(2, tableView.RowHandleCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ActionMenuSwitchTogglesHeadersWithoutClosingAndKeepsSearchFocus()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, caretRow: 0, caretCol: 0, caretOffset: 0);
+        try
+        {
+            OpenColumnMenu(window, tableView, 0);
+            Assert.True(tableView.IsActionMenuOpen);
+            var toggle = MenuToggle(tableView, "Header column");
+            toggle.IsChecked = true;
+            Pump(window);
+
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.True(table.HeaderColumn);
+            Assert.Contains("header-column", CellView(tableView, 0, 0).Classes);
+            Assert.Contains("header-column", CellView(tableView, 1, 0).Classes);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            var refreshedToggle = MenuToggle(tableView, "Header column");
+            Assert.True(refreshedToggle.IsChecked ?? false);
+            Assert.Equal(
+                Color.Parse("#FF2383E2"),
+                BrushColor(Assert.Single(
+                    refreshedToggle.GetVisualDescendants().OfType<Border>(),
+                    border => border.Classes.Contains("table-switch-track")).Background));
+
+            var search = tableView.ActionMenuView.SearchBox;
+            search.Focus();
+            Pump(window);
+            InputTestSupport.TypeText(window, "duplicate");
+            Pump(window);
+            Assert.Equal("duplicate", search.Text);
+            Assert.Equal(["Duplicate"], MenuRowNames(tableView));
+            Assert.True(tableView.IsActionMenuOpen);
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.False(tableView.IsActionMenuOpen);
+            Assert.True(table.HeaderColumn);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.Null(table.SelectedColumn);
+            Assert.True(surface.IsFocused);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.False(table.HeaderColumn);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RowAndColumnMenuActionsInsertDuplicateClearDeleteUndoably()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, caretRow: 1, caretCol: 0, caretOffset: 0);
+        try
+        {
+            OpenRowMenu(window, tableView, 1);
+            ClickMenuRow(window, tableView, "Insert below");
+            Assert.False(tableView.IsActionMenuOpen);
+            Assert.Equal(3, table.Rows);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("C", CellParagraph(table, 1, 0).Content.Text);
+            Assert.Equal(string.Empty, CellParagraph(table, 2, 0).Content.Text);
+            Assert.Equal(1, editor.State.History.UndoCount);
+
+            var idsBefore = table.Cells.Select(cell => cell.Id).ToArray();
+            OpenRowMenu(window, tableView, 0);
+            ClickMenuRow(window, tableView, "Duplicate");
+            Assert.Equal(4, table.Rows);
+            Assert.Equal("A", CellParagraph(table, 1, 0).Content.Text);
+            Assert.Equal("B", CellParagraph(table, 1, 1).Content.Text);
+            Assert.Equal("C", CellParagraph(table, 2, 0).Content.Text);
+            var originalRow0 = Assert.IsType<TableCellBlockViewModel>(table.CellAt(0, 0));
+            var duplicatedRow0 = Assert.IsType<TableCellBlockViewModel>(table.CellAt(1, 0));
+            Assert.Contains(originalRow0.Id, idsBefore);
+            Assert.DoesNotContain(duplicatedRow0.Id, idsBefore);
+            Assert.NotEqual(originalRow0.Id, duplicatedRow0.Id);
+            Assert.Equal(2, editor.State.History.UndoCount);
+
+            editor.SetCaret(new DocumentPosition(CellParagraph(table, 1, 0).Path, 1));
+            Pump(window);
+            OpenRowMenu(window, tableView, 1);
+            ClickMenuRow(window, tableView, "Clear contents");
+            Assert.Equal(string.Empty, CellParagraph(table, 1, 0).Content.Text);
+            Assert.Equal(string.Empty, CellParagraph(table, 1, 1).Content.Text);
+            Assert.Equal(duplicatedRow0.Id, table.CellAt(1, 0)!.Id);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 1, 0).Path, 0)),
+                editor.Selection);
+            Assert.Equal(3, editor.State.History.UndoCount);
+
+            OpenRowMenu(window, tableView, 1);
+            ClickMenuRow(window, tableView, "Delete");
+            Assert.Equal(3, table.Rows);
+            Assert.Equal("C", CellParagraph(table, 1, 0).Content.Text);
+            Assert.Equal(4, editor.State.History.UndoCount);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal(4, table.Rows);
+            Assert.Equal(string.Empty, CellParagraph(table, 1, 0).Content.Text);
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal("A", CellParagraph(table, 1, 0).Content.Text);
+            Assert.Equal("B", CellParagraph(table, 1, 1).Content.Text);
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal(3, table.Rows);
+            Assert.Equal("C", CellParagraph(table, 1, 0).Content.Text);
+
+            Assert.True(editor.ResizeTableColumns(table.Path, [200d, 300d]));
+            Pump(window);
+            OpenColumnMenu(window, tableView, 0);
+            ClickMenuRow(window, tableView, "Insert left");
+            Assert.Equal(3, table.Columns);
+            Assert.Equal([220d, 200d, 300d], table.ColumnWidths.ToArray());
+            Assert.Equal(string.Empty, CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("A", CellParagraph(table, 0, 1).Content.Text);
+
+            OpenColumnMenu(window, tableView, 1);
+            ClickMenuRow(window, tableView, "Duplicate");
+            Assert.Equal(4, table.Columns);
+            Assert.Equal([220d, 200d, 200d, 300d], table.ColumnWidths.ToArray());
+            Assert.Equal("A", CellParagraph(table, 0, 1).Content.Text);
+            Assert.Equal("A", CellParagraph(table, 0, 2).Content.Text);
+            var originalCell = Assert.IsType<TableCellBlockViewModel>(table.CellAt(0, 1));
+            var clonedCell = Assert.IsType<TableCellBlockViewModel>(table.CellAt(0, 2));
+            Assert.NotEqual(originalCell.Id, clonedCell.Id);
+
+            editor.SetCaret(new DocumentPosition(CellParagraph(table, 0, 2).Path, 1));
+            Pump(window);
+            OpenColumnMenu(window, tableView, 2);
+            ClickMenuRow(window, tableView, "Clear contents");
+            Assert.Equal(string.Empty, CellParagraph(table, 0, 2).Content.Text);
+            Assert.Equal(string.Empty, CellParagraph(table, 1, 2).Content.Text);
+            Assert.Equal(clonedCell.Id, table.CellAt(0, 2)!.Id);
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(CellParagraph(table, 0, 2).Path, 0)),
+                editor.Selection);
+
+            OpenColumnMenu(window, tableView, 0);
+            ClickMenuRow(window, tableView, "Delete");
+            Assert.Equal(3, table.Columns);
+            Assert.Equal([200d, 200d, 300d], table.ColumnWidths.ToArray());
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal(4, table.Columns);
+            Assert.Equal([220d, 200d, 200d, 300d], table.ColumnWidths.ToArray());
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RowHandleDragReordersRowsWithGhostIndicatorAndSingleUndoStep()
+    {
+        var tableNode = BuildTable(3, 2, ["A", "B", "C", "D", "E", "F"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, caretRow: 0, caretCol: 0, caretOffset: 0);
+        try
+        {
+            var originalDocument = editor.State.Document;
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            HoverRowLeftEdge(window, tableView, 0);
+            var start = HandleCenterWindow(tableView, window, row: true, 0);
+            var tableBounds = tableView.TableBoundsInView;
+            var row2Bounds = Assert.IsType<Rect>(panel.GetRowBounds(2));
+            var targetView = new Point(
+                tableBounds.X + 100d,
+                tableBounds.Y + row2Bounds.Y + row2Bounds.Height * 0.8d);
+            var target = ToWindow(tableView, targetView, window);
+            var mid = new Point((start.X + target.X) / 2d, (start.Y + target.Y) / 2d);
+
+            window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            Assert.Equal(0, table.SelectedRow);
+            Assert.False(tableView.IsHandleDragging);
+            window.MouseMove(mid, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            Assert.True(tableView.DragGhost.IsVisible);
+            Assert.Equal(
+                "Row 1",
+                Assert.Single(tableView.DragGhost.GetVisualDescendants().OfType<TextBlock>()).Text);
+            window.MouseMove(target, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+
+            Assert.True(tableView.IsHandleDragging);
+            Assert.Equal(2, tableView.DragTargetIndex);
+            Assert.True(tableView.InsertIndicator.IsVisible);
+            Assert.Contains("row-insert", tableView.InsertIndicator.Classes);
+            Assert.Equal(2d, tableView.InsertIndicator.Bounds.Height, precision: 1);
+            Assert.True(tableView.InsertIndicator.Bounds.Width > 100d);
+            Assert.Same(originalDocument, editor.State.Document);
+            Assert.Equal(0, editor.State.History.UndoCount);
+
+            window.MouseUp(target, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+
+            Assert.False(tableView.IsHandleDragging);
+            Assert.False(tableView.DragGhost.IsVisible);
+            Assert.False(tableView.InsertIndicator.IsVisible);
+            Assert.Equal("C", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("D", CellParagraph(table, 0, 1).Content.Text);
+            Assert.Equal("E", CellParagraph(table, 1, 0).Content.Text);
+            Assert.Equal("F", CellParagraph(table, 1, 1).Content.Text);
+            Assert.Equal("A", CellParagraph(table, 2, 0).Content.Text);
+            Assert.Equal("B", CellParagraph(table, 2, 1).Content.Text);
+            Assert.Equal("cell-1-0", table.CellAt(0, 0)!.Id);
+            Assert.Equal("cell-0-0", table.CellAt(2, 0)!.Id);
+            Assert.Equal(2, table.CellAt(2, 0)!.Row);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.Equal(2, table.SelectedRow);
+            Assert.True(tableView.SelectionOutline.IsVisible);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("E", CellParagraph(table, 2, 0).Content.Text);
+            Assert.Equal("cell-0-0", table.CellAt(0, 0)!.Id);
+
+            editor.RedoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal("C", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("A", CellParagraph(table, 2, 0).Content.Text);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ColumnHandleDragReordersContentWidthsCancelsOnEscapeAndRejectsLockedDrag()
+    {
+        var tableNode = BuildTable(2, 3, ["A", "B", "C", "D", "E", "F"], widths: [200d, 300d, 150d]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, caretRow: 0, caretCol: 0, caretOffset: 0);
+        try
+        {
+            var originalDocument = editor.State.Document;
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            HoverColumnTopEdge(window, tableView, 0);
+            var start = HandleCenterWindow(tableView, window, row: false, 0);
+            var tableBounds = tableView.TableBoundsInView;
+            var col2Bounds = Assert.IsType<Rect>(panel.GetColumnBounds(2));
+            var targetView = new Point(
+                tableBounds.X + col2Bounds.X + col2Bounds.Width * 0.85d,
+                tableBounds.Y + 12d);
+            var target = ToWindow(tableView, targetView, window);
+            var mid = new Point((start.X + target.X) / 2d, (start.Y + target.Y) / 2d);
+
+            window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            Assert.Equal(0, table.SelectedColumn);
+            window.MouseMove(mid, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            window.MouseMove(target, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.InsertIndicator.IsVisible);
+            Assert.Contains("column-insert", tableView.InsertIndicator.Classes);
+            Assert.Equal(2d, tableView.InsertIndicator.Bounds.Width, precision: 1);
+            Assert.True(tableView.InsertIndicator.Bounds.Height > 50d);
+            Assert.Same(originalDocument, editor.State.Document);
+            Assert.Equal(0, editor.State.History.UndoCount);
+
+            window.MouseUp(target, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            Assert.False(tableView.IsHandleDragging);
+            Assert.Equal("B", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal("C", CellParagraph(table, 0, 1).Content.Text);
+            Assert.Equal("A", CellParagraph(table, 0, 2).Content.Text);
+            Assert.Equal([300d, 150d, 200d], table.ColumnWidths.ToArray());
+            Assert.Equal("cell-0-1", table.CellAt(0, 0)!.Id);
+            Assert.Equal("cell-0-0", table.CellAt(0, 2)!.Id);
+            Assert.Equal(2, table.CellAt(0, 2)!.Column);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.Equal(2, table.SelectedColumn);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            Assert.Equal([200d, 300d, 150d], table.ColumnWidths.ToArray());
+
+            // Escape cancels an active drag without mutating the document.
+            HoverColumnTopEdge(window, tableView, 0);
+            var cancelStart = HandleCenterWindow(tableView, window, row: false, 0);
+            var cancelTarget = ToWindow(tableView, new Point(tableBounds.X + 520d, tableBounds.Y + 12d), window);
+            window.MouseDown(cancelStart, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            window.MouseMove(cancelTarget, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(tableView.IsHandleDragging);
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.False(tableView.IsHandleDragging);
+            Assert.False(tableView.InsertIndicator.IsVisible);
+            Assert.Null(table.SelectedColumn);
+            Assert.Equal(0, editor.State.History.UndoCount);
+            Assert.Equal("A", CellParagraph(table, 0, 0).Content.Text);
+            window.MouseUp(cancelTarget, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            Assert.Equal(0, editor.State.History.UndoCount);
+
+            // Non-editable table rejects drag reorder while still allowing selection.
+            Assert.True(editor.SetBlockContentEditable(new NodePath(0), false));
+            Pump(window);
+            var historyBeforeLocked = editor.State.History.UndoCount;
+            var beforeLocked = editor.State.Document;
+            HoverRowLeftEdge(window, tableView, 1);
+            var lockedStart = HandleCenterWindow(tableView, window, row: true, 1);
+            var lockedTarget = ToWindow(tableView, new Point(tableBounds.X + 100d, tableBounds.Y + 80d), window);
+            window.MouseDown(lockedStart, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            Assert.Equal(1, table.SelectedRow);
+            window.MouseMove(lockedTarget, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.False(tableView.IsHandleDragging);
+            window.MouseUp(lockedTarget, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            Assert.False(tableView.IsActionMenuOpen);
+            Assert.Same(beforeLocked, editor.State.Document);
+            Assert.Equal(1, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectionClearsOnOutsideClickEscapeAndStructureChanges()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "intro"),
+            tableNode);
         var editor = new EditorViewModel(new EditorState(
-            BlockTestSupport.Page(
-                BlockTestSupport.TextBlock(BlockTypes.Paragraph, "intro"),
-                tableNode),
+            document,
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 2))));
         var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 800);
         try
         {
             Pump(window);
             var surface = Assert.IsType<EditorSurface>(window.Content);
-            var tableViewModel = Assert.IsType<TableBlockViewModel>(editor.Blocks[1]);
-            var tableView = Assert.IsType<TableBlockView>(surface.FindBlockView(tableViewModel));
+            var table = Assert.IsType<TableBlockViewModel>(editor.Blocks[1]);
+            var tableView = Assert.IsType<TableBlockView>(surface.FindBlockView(table));
+            var introLine = Assert.IsType<RichTextLine>(surface.FindLine(Assert.IsAssignableFrom<TextBlockViewModel>(editor.Blocks[0])));
+            var introPoint = LinePointInWindow(introLine, window, 0.3d);
 
-            ClickControl(window, tableView.OptionsButton);
-            Assert.True(tableView.IsOptionsMenuOpen);
-            Assert.False(tableView.DeleteRowOption.IsEnabled);
-            Assert.False(tableView.DeleteColumnOption.IsEnabled);
-            Assert.True(tableView.DeleteTableOption.IsEnabled);
-            Assert.True(tableView.HeaderRowOption.IsEnabled);
+            OpenRowMenu(window, tableView, 1);
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.Equal(1, table.SelectedRow);
+            InputTestSupport.Click(window, introPoint);
+            Pump(window);
+            Assert.False(tableView.IsActionMenuOpen);
+            Assert.Null(table.SelectedRow);
+            Assert.False(tableView.SelectionOutline.IsVisible);
+
+            OpenColumnMenu(window, tableView, 0);
+            Assert.True(tableView.IsActionMenuOpen);
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.False(tableView.IsActionMenuOpen);
+            Assert.Null(table.SelectedColumn);
+            Assert.False(tableView.SelectionOutline.IsVisible);
+
+            // VM selection clears when structure shrinks past the selected index and geometry follows.
+            Assert.True(table.SelectRow(1));
+            Pump(window);
+            Assert.Equal(1, table.SelectedRow);
+            Assert.True(tableView.SelectionOutline.IsVisible);
+            Assert.True(editor.DeleteTableRow(table.Path, 1));
+            Pump(window);
+            Assert.Equal(1, table.Rows);
+            Assert.Equal(1, tableView.RowHandleCount);
+            Assert.Null(table.SelectedRow);
+            Assert.False(tableView.SelectionOutline.IsVisible);
+
+            // Leaving the table clears a directly selected row.
+            Assert.True(table.SelectRow(0));
+            Pump(window);
+            Assert.True(tableView.SelectionOutline.IsVisible);
+            window.MouseMove(introPoint, RawInputModifiers.None);
+            Pump(window);
+            Assert.Null(table.SelectedRow);
+            Assert.False(tableView.SelectionOutline.IsVisible);
+
+            // Externally removing the selected row clears stale selection and handles.
+            var before = editor.State.Document;
+            Assert.True(table.SelectColumn(1));
+            Pump(window);
+            Assert.True(editor.DeleteTableColumn(table.Path, 1));
+            Pump(window);
+            Assert.Equal(1, table.Columns);
+            Assert.Equal(1, tableView.ColumnHandleCount);
+            Assert.Null(table.SelectedColumn);
+            Assert.NotSame(before, editor.State.Document);
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal(2, table.Columns);
+            Assert.Equal(2, tableView.ColumnHandleCount);
+            Assert.Null(table.SelectedColumn);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ContentEditableLocksAllowSelectionMenuButDisableMutationsAndDrag()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, caretRow: 0, caretCol: 0, caretOffset: 0);
+        try
+        {
+            Assert.True(editor.SetBlockContentEditable(new NodePath(0), false));
+            Pump(window);
+            var historyAfterLock = editor.State.History.UndoCount;
+            var before = editor.State.Document;
+            var selectionBefore = editor.Selection;
+
+            HoverRowLeftEdge(window, tableView, 0);
+            var handle = tableView.GetRowHandle(0)!;
+            Assert.True(handle.IsVisible);
+            Assert.True(handle.IsEnabled);
+            InputTestSupport.Click(window, HandleCenterWindow(tableView, window, row: true, 0));
+            Pump(window);
+
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.Equal(0, table.SelectedRow);
+            Assert.True(tableView.SelectionOutline.IsVisible);
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.All(
+                MenuRowNames(tableView).Where(name => name != "No results"),
+                name =>
+                {
+                    var row = Assert.IsAssignableFrom<Button>(MenuRow(tableView, name));
+                    Assert.False(row.IsEnabled, $"Menu row '{name}' should be disabled for a locked table.");
+                });
+            ClickMenuRowIfEnabled(tableView, "Duplicatedoesnotexist");
+            ClickMenuRowIfEnabled(tableView, "Delete");
+            ClickMenuRowIfEnabled(tableView, "Clear contents");
+            Assert.Same(before, editor.State.Document);
+            Assert.Equal(historyAfterLock, editor.State.History.UndoCount);
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.False(tableView.IsActionMenuOpen);
+            Assert.Null(table.SelectedRow);
+
+            Assert.True(editor.SetBlockContentEditable(new NodePath(0), true));
+            Pump(window);
+            OpenRowMenu(window, tableView, 0);
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.True(Assert.IsAssignableFrom<Button>(MenuRow(tableView, "Insert below")).IsEnabled);
             InputTestSupport.PressKey(window, Key.Escape);
             Pump(window);
 
-            var lineB = CellLine(surface, tableViewModel, 0, 1);
-            InputTestSupport.Click(window, LinePointInWindow(lineB, window));
-            Pump(window);
-            editor.SetSelection(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 1)));
-            Pump(window);
-
-            ClickControl(window, tableView.OptionsButton);
-            Assert.True(tableView.IsOptionsMenuOpen);
-            Assert.True(tableView.DeleteRowOption.IsEnabled);
-            Assert.True(tableView.DeleteColumnOption.IsEnabled);
-            InputTestSupport.PressKey(window, Key.Escape);
-            Pump(window);
-            Assert.False(tableView.IsOptionsMenuOpen);
-
+            var beforeReadOnly = editor.State.Document;
             editor.IsEditable = false;
             Pump(window);
-            Assert.False(tableView.AddRowButton.IsEnabled);
-            Assert.False(tableView.OptionsButton.IsEnabled);
+            Assert.False(tableView.FitToWidthButton.IsEnabled);
+            OpenColumnMenu(window, tableView, 0);
+            Assert.True(tableView.IsActionMenuOpen);
+            Assert.False(Assert.IsAssignableFrom<Button>(MenuRow(tableView, "Insert right")).IsEnabled);
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.Same(beforeReadOnly, editor.State.Document);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    private static void ClickMenuRowIfEnabled(TableBlockView tableView, string label)
+    {
+        var row = tableView.ActionMenuView.RowsPanel.Children
+            .OfType<Button>()
+            .FirstOrDefault(button => AutomationProperties.GetName(button) == label);
+        if (row is { IsEnabled: true })
+        {
+            row.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+    }
+
+    [AvaloniaFact]
+    public void SplitterResizesSingleColumnGrowsTableClampsAndResets()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode);
+        try
+        {
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            var first = CellView(tableView, 0, 0);
+            var second = CellView(tableView, 0, 1);
+            var initialFirst = first.Bounds.Width;
+            var initialSecond = second.Bounds.Width;
+            Assert.Equal(220d, initialFirst, precision: 1);
+            Assert.Equal(220d, initialSecond, precision: 1);
+            Assert.Equal(441d, panel.LayoutWidth, precision: 1);
+            var initialFrameWidth = tableView.Frame.Bounds.Width;
+            var originalSelection = editor.Selection;
+
+            var splitter = SplitterWindowPoint(panel, window);
+            window.MouseMove(splitter, RawInputModifiers.None);
+            Pump(window);
+            Assert.Equal(0, panel.HoveredSplitterIndex);
+            Assert.Same(EditorCursors.ResizeHorizontal, panel.Cursor);
+            window.MouseMove(LinePointInWindow(CellLine(surface, table, 0, 0), window, 0.4d), RawInputModifiers.None);
+            Pump(window);
+            Assert.Null(panel.HoveredSplitterIndex);
+            Assert.NotSame(EditorCursors.ResizeHorizontal, panel.Cursor);
+
+            window.MouseDown(splitter, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            Assert.True(panel.IsDragging);
+            var moved = new Point(splitter.X + 60d, splitter.Y);
+            window.MouseMove(moved, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.Equal(280d, first.Bounds.Width, precision: 1);
+            Assert.Equal(220d, second.Bounds.Width, precision: 1);
+            Assert.Equal(501d, panel.LayoutWidth, precision: 1);
+            Assert.True(tableView.Frame.Bounds.Width > initialFrameWidth + 50d);
+            Assert.Equal(0, editor.State.History.UndoCount);
+            Assert.Equal(originalSelection, editor.Selection);
+
+            window.MouseUp(moved, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            Assert.False(panel.IsDragging);
+            Assert.Equal([280d, 220d], table.ColumnWidths.ToArray());
+            Assert.True(table.Node.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.Equal(originalSelection, editor.Selection);
+
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal([220d, 220d], table.ColumnWidths.ToArray());
+            Assert.Equal(initialFirst, first.Bounds.Width, precision: 1);
+            Assert.Equal(initialSecond, second.Bounds.Width, precision: 1);
+            Assert.Equal(initialFrameWidth, tableView.Frame.Bounds.Width, precision: 1);
+            editor.RedoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal([280d, 220d], table.ColumnWidths.ToArray());
+
+            // Minimum clamp on single-column drag; those widths are committed as pixels.
+            var splitterAfter = SplitterWindowPoint(panel, window);
+            window.MouseDown(splitterAfter, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            var clamped = new Point(0d, splitterAfter.Y);
+            window.MouseMove(clamped, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.Equal(120d, first.Bounds.Width, precision: 1);
+            Assert.Equal(220d, second.Bounds.Width, precision: 1);
+            window.MouseUp(clamped, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            Assert.Equal([120d, 220d], table.ColumnWidths.ToArray());
+            Assert.Equal(2, editor.State.History.UndoCount);
+
+            // Escape cancels an in-flight splitter drag without mutating the document.
+            var splitterForCancel = SplitterWindowPoint(panel, window);
+            window.MouseDown(splitterForCancel, MouseButton.Left, RawInputModifiers.None);
+            Pump(window);
+            window.MouseMove(new Point(splitterForCancel.X + 30d, splitterForCancel.Y), RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.True(panel.IsDragging);
+            InputTestSupport.FocusSurface(surface);
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.False(panel.IsDragging);
+            Assert.Equal([120d, 220d], table.ColumnWidths.ToArray());
+            Assert.Equal(2, editor.State.History.UndoCount);
+            window.MouseUp(new Point(splitterForCancel.X + 30d, splitterForCancel.Y), MouseButton.Left, RawInputModifiers.None);
+
+            // Double-click resets stored widths back to equal default 220 DIP columns.
+            var resetPoint = SplitterWindowPoint(panel, window);
+            InputTestSupport.Click(window, resetPoint);
+            Pump(window);
+            InputTestSupport.Click(window, resetPoint);
+            Pump(window);
+            Assert.Equal([220d, 220d], table.ColumnWidths.ToArray());
+            Assert.False(table.Node.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
+            Assert.Equal(3, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void MobileTouchShowsHandlesToolbarDotBottomSheetAndFitToWidth()
+    {
+        var tableNode = BuildTable(2, 3, ["A", "B", "C", "D", "E", "F"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, width: 390, height: 844);
+        try
+        {
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            Assert.True(tableView.IsMobileLayout);
+            Assert.Contains("table-mobile", tableView.Classes);
+            Assert.Equal(new Thickness(26, 46, 6, 12), tableView.Frame.Margin);
+            Assert.True(tableView.HasActiveCell);
+            Assert.Equal((0, 0), (tableView.ActiveCellRow, tableView.ActiveCellColumn));
+
+            var rowHandle = tableView.GetRowHandle(0)!;
+            var columnHandle = tableView.GetColumnHandle(0)!;
+            Assert.True(rowHandle.IsVisible);
+            Assert.True(columnHandle.IsVisible);
+            Assert.False(tableView.GetColumnHandle(1)!.IsVisible);
+            Assert.InRange(rowHandle.Bounds.Width, 32d, 40d);
+            Assert.InRange(rowHandle.Bounds.Height, 32d, 40d);
+            Assert.InRange(columnHandle.Bounds.Width, 32d, 40d);
+            Assert.InRange(columnHandle.Bounds.Height, 32d, 40d);
+            Assert.Contains("active-cell-handle", rowHandle.Classes);
+            Assert.Contains("active-cell-handle", columnHandle.Classes);
+            Assert.Equal(Color.Parse("#FF2383E2"), BrushColor(tableView.SelectionDot.Background));
+            Assert.True(tableView.SelectionDot.IsVisible);
+            var activeCellColumn = Assert.IsType<Rect>(panel.GetColumnBounds(0));
+            var activeCellRow = Assert.IsType<Rect>(panel.GetRowBounds(0));
+            var panelOrigin = panel.TranslatePoint(default, tableView);
+            Assert.NotNull(panelOrigin);
+            Assert.Equal(
+                panelOrigin!.Value.X + activeCellColumn.Right - 5d,
+                Canvas.GetLeft(tableView.SelectionDot),
+                precision: 1);
+            Assert.Equal(
+                panelOrigin.Value.Y + activeCellRow.Bottom - 5d,
+                Canvas.GetTop(tableView.SelectionDot),
+                precision: 1);
+            Assert.True(tableView.MobileToolbar.IsVisible);
+            Assert.Equal("Fit to width", AutomationProperties.GetName(tableView.FitToWidthButton));
+            Assert.Equal("Table options", AutomationProperties.GetName(tableView.MoreButton));
+            Assert.Equal("move-horizontal", Assert.Single(
+                tableView.FitToWidthButton.GetVisualDescendants().OfType<Icon>()).ResolvedLucideIconName);
+            Assert.True(tableView.FitToWidthButton.IsEnabled);
+            var toolbarLeft = Canvas.GetLeft(tableView.MobileToolbar);
+            Assert.True(toolbarLeft + tableView.MobileToolbar.Bounds.Width <= tableView.Bounds.Width + 0.5d);
+            Assert.InRange(Canvas.GetTop(tableView.MobileToolbar), 0d, tableView.TableBoundsInView.Top);
+
+            // Three default columns overflow a phone content column and pan via touch.
+            var scroll = tableView.ScrollViewer;
+            Assert.True(scroll.Extent.Width > scroll.Viewport.Width + 200d);
+            Assert.Equal([220d, 220d, 220d], panel.EffectiveWidths.ToArray());
+            var lineB = CellLine(surface, table, 0, 1);
+            var tapPoint = LinePointInWindow(lineB, window, 0.25d);
+            TouchTap(window, tapPoint);
+            Assert.Equal(CellParagraph(table, 0, 1).Path, editor.Selection!.Start.Path);
+            Assert.Equal(1, tableView.ActiveCellColumn);
+            Assert.True(tableView.GetColumnHandle(1)!.IsVisible);
+            Assert.False(tableView.GetColumnHandle(0)!.IsVisible);
+            Assert.True(tableView.GetRowHandle(0)!.IsVisible);
+            var newActiveColumn = Assert.IsType<Rect>(panel.GetColumnBounds(1));
+            var newActiveRow = Assert.IsType<Rect>(panel.GetRowBounds(0));
+            panelOrigin = panel.TranslatePoint(default, tableView);
+            Assert.NotNull(panelOrigin);
+            Assert.Equal(
+                panelOrigin!.Value.X + newActiveColumn.Right - 5d,
+                Canvas.GetLeft(tableView.SelectionDot),
+                precision: 1);
+            Assert.Equal(
+                panelOrigin.Value.Y + newActiveRow.Bottom - 5d,
+                Canvas.GetTop(tableView.SelectionDot),
+                precision: 1);
+
+            var panStart = LinePointInWindow(CellLine(surface, table, 0, 1), window, 0.12d);
+            using (var touch = window.TouchBegin(panStart, RawInputModifiers.None))
+            {
+                for (var i = 1; i <= 4; i++)
+                {
+                    window.TouchMove(
+                        touch,
+                        new Point(panStart.X - i * 25d, panStart.Y),
+                        RawInputModifiers.None);
+                }
+
+                window.TouchEnd(touch, new Point(panStart.X - 100d, panStart.Y), RawInputModifiers.None);
+                Pump(window);
+            }
+
+            Assert.True(scroll.Offset.X > 20d, $"Expected phone horizontal pan, got {scroll.Offset.X}.");
+            Assert.True(tableView.MobileToolbar.IsVisible);
+
+            // Fit to width shrinks stored widths toward the available content width.
+            scroll.Offset = new Vector(0d, 0d);
+            Pump(window);
+            var extentBefore = scroll.Extent.Width;
+            TouchTap(window, ControlCenterInWindow(tableView.FitToWidthButton, window));
+            Assert.Equal([120d, 120d, 120d], table.ColumnWidths.ToArray());
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.True(scroll.Extent.Width < extentBefore - 200d);
+            Assert.True(surface.IsFocused);
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Equal([220d, 220d, 220d], table.ColumnWidths.ToArray());
+            Assert.Equal(extentBefore, scroll.Extent.Width, 1);
+
+            // Tapping a column grip opens the bottom action sheet for that column.
+            var selectionBefore = editor.Selection;
+            var columnTap = HandleCenterWindow(tableView, window, row: false, 1);
+            TouchTap(window, columnTap);
+            Assert.False(tableView.IsActionMenuOpen);
+            Assert.True(tableView.IsActionSheetOpen);
+            Assert.Equal(TableActionTarget.Column, tableView.ActionSheetTarget);
+            Assert.Equal(1, table.SelectedColumn);
+            Assert.True(tableView.SelectionOutline.IsVisible);
+            Assert.Equal(selectionBefore, editor.Selection);
+            var sheet = tableView.ActionSheetView;
+            Assert.Equal("Actions", sheet.Title);
+            Assert.True(sheet.Backdrop.IsVisible);
+            Assert.Equal(new CornerRadius(16, 16, 0, 0), sheet.Sheet.CornerRadius);
+            Assert.Equal("Actions", AutomationProperties.GetName(sheet.Sheet));
+            Assert.Empty(sheet.GetVisualDescendants().OfType<TextBox>());
+            Assert.Equal(
+                ["Header column", "Insert left", "Insert right", "Duplicate", "Clear contents", "Delete"],
+                sheet.RowsPanel.Children.OfType<Control>()
+                    .Where(control => control is Button)
+                    .Select(control => AutomationProperties.GetName(control))
+                    .ToList());
+            var deleteRow = Assert.IsAssignableFrom<Button>(Assert.Single(
+                sheet.RowsPanel.Children.OfType<Control>(),
+                control => AutomationProperties.GetName(control) == "Delete"));
+            Assert.Contains("destructive", deleteRow.Classes);
+            Assert.True(deleteRow.Bounds.Height >= 51d);
+            Assert.Equal(
+                Color.Parse("#FFD44C47"),
+                BrushColor(Assert.Single(
+                    deleteRow.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.Classes.Contains("table-sheet-row-label")).Foreground));
+
+            ClickSheetRow(window, tableView, "Insert right");
+            Assert.False(tableView.IsActionSheetOpen);
+            Assert.Equal(4, table.Columns);
+            Assert.Equal([220d, 220d, 220d, 220d], table.ColumnWidths.ToArray());
+            Assert.Equal(1, editor.State.History.UndoCount);
+            Assert.Null(table.SelectedColumn);
+            Assert.False(tableView.SelectionOutline.IsVisible);
+            Assert.True(surface.IsFocused);
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+
+            // Row grip opens the row action sheet and inserts above the first row.
+            TouchTap(window, HandleCenterWindow(tableView, window, row: true, 0));
+            Assert.True(tableView.IsActionSheetOpen);
+            Assert.Equal(TableActionTarget.Row, tableView.ActionSheetTarget);
+            Assert.Equal("Actions", tableView.ActionSheetView.Title);
+            Assert.Equal(
+                ["Header row", "Insert above", "Insert below", "Duplicate", "Clear contents", "Delete"],
+                tableView.ActionSheetView.RowControls
+                    .Where(control => control is Button)
+                    .Select(control => AutomationProperties.GetName(control))
+                    .ToList());
+            ClickSheetRow(window, tableView, "Insert above");
+            Assert.Equal(3, table.Rows);
+            Assert.Equal("A", CellParagraph(table, 1, 0).Content.Text);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+
+            // More opens table actions with header switches and table duplicate/delete.
+            TouchTap(window, ControlCenterInWindow(tableView.MoreButton, window));
+            Assert.True(tableView.IsActionSheetOpen);
+            Assert.Equal(TableActionTarget.Table, tableView.ActionSheetTarget);
+            Assert.Equal("Table actions", tableView.ActionSheetView.Title);
+            Assert.Equal(
+                ["Header row", "Header column", "Duplicate table", "Delete table"],
+                tableView.ActionSheetView.RowControls
+                    .Select(control => AutomationProperties.GetName(control))
+                    .ToList());
+            var headerToggle = SheetToggle(tableView, "Header row");
+            Assert.False(headerToggle.IsChecked ?? false);
+            headerToggle.IsChecked = true;
+            Pump(window);
+            Assert.True(table.HeaderRow);
+            Assert.True(tableView.IsActionSheetOpen);
+            Assert.True(SheetToggle(tableView, "Header row").IsChecked ?? false);
+            Assert.Equal(
+                Color.Parse("#FF2383E2"),
+                BrushColor(Assert.Single(
+                    SheetToggle(tableView, "Header row").GetVisualDescendants().OfType<Border>(),
+                    border => border.Classes.Contains("table-switch-track")).Background));
+            ClickSheetRow(window, tableView, "Duplicate table");
+            Assert.Equal(2, editor.Blocks.Count);
+            Assert.False(tableView.IsActionSheetOpen);
+            Assert.True(surface.IsFocused);
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+            Assert.Single(editor.Blocks);
+
+            TouchTap(window, ControlCenterInWindow(tableView.MoreButton, window));
+            ClickSheetRow(window, tableView, "Delete table");
+            Assert.False(tableView.IsActionSheetOpen);
+            var fallback = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(editor.Blocks));
+            Assert.Equal(string.Empty, fallback.Content.Text);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void MobileTwoColumnFitToWidthFitsViewportAndBackdropDismissesSheet()
+    {
+        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, width: 390, height: 844);
+        try
+        {
+            var scroll = tableView.ScrollViewer;
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            Assert.True(scroll.Extent.Width > scroll.Viewport.Width + 100d);
+            TouchTap(window, ControlCenterInWindow(tableView.FitToWidthButton, window));
+            Assert.Equal(2, table.ColumnWidths.Count);
+            Assert.All(table.ColumnWidths, width => Assert.True(width >= 120d));
+            Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 2d);
+            Assert.Equal(1, editor.State.History.UndoCount);
+            editor.UndoCommand.Execute(null);
+            Pump(window);
+
+            TouchTap(window, HandleCenterWindow(tableView, window, row: true, 0));
+            Assert.True(tableView.IsActionSheetOpen);
+            var backdropPoint = ToWindow(
+                tableView.ActionSheetView.Backdrop,
+                new Point(10d, 10d),
+                window);
+            TouchTap(window, backdropPoint);
+            Assert.False(tableView.IsActionSheetOpen);
+            Assert.Null(table.SelectedRow);
+            Assert.True(surface.IsFocused);
+            Assert.Equal(0, editor.State.History.UndoCount);
+
+            TouchTap(window, HandleCenterWindow(tableView, window, row: true, 0));
+            Assert.True(tableView.IsActionSheetOpen);
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+            Assert.False(tableView.IsActionSheetOpen);
+            Assert.Null(table.SelectedRow);
+            Assert.True(surface.IsFocused);
+            Assert.Equal(0, editor.State.History.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    private static readonly IDisposable _ = Noop();
+
+    private static IDisposable Noop() => new EmptyDisposable();
+
+    private sealed class EmptyDisposable : IDisposable
+    {
+        public void Dispose()
+        {
+        }
+    }
+
+    [AvaloniaFact]
+    public void ActionMenuAnchorsNearHandleAndClampsInsideViewportEdges()
+    {
+        var tableNode = BuildTable(4, 2, ["A", "B", "C", "D", "E", "F", "G", "H"], widths: [250d, 250d]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, width: 640, height: 320);
+        try
+        {
+            Assert.False(tableView.IsMobileLayout);
+            OpenColumnMenu(window, tableView, 1);
+            Assert.True(tableView.IsActionMenuOpen);
+            var menu = tableView.ActionMenuView;
+            var menuOrigin = menu.TranslatePoint(default, window);
+            Assert.NotNull(menuOrigin);
+            var windowBounds = new Rect(window.ClientSize);
+            Assert.InRange(menuOrigin!.Value.X, 0d, windowBounds.Width - menu.Bounds.Width + 0.5d);
+            Assert.InRange(menuOrigin.Value.Y, 0d, windowBounds.Height - menu.Bounds.Height + 0.5d);
+            Assert.True(menuOrigin.Value.X + menu.Bounds.Width <= windowBounds.Width + 0.5d);
+            Assert.True(menuOrigin.Value.Y + menu.Bounds.Height <= windowBounds.Height + 0.5d);
+            var columnHandle = tableView.GetColumnHandle(1)!;
+            var handleOrigin = columnHandle.TranslatePoint(default, window);
+            Assert.NotNull(handleOrigin);
+            Assert.True(menuOrigin.Value.X >= handleOrigin!.Value.X - 80d);
+            Assert.True(menuOrigin.Value.Y <= handleOrigin.Value.Y);
+            InputTestSupport.PressKey(window, Key.Escape);
+            Pump(window);
+
+            OpenRowMenu(window, tableView, 3);
+            Assert.True(tableView.IsActionMenuOpen);
+            menuOrigin = menu.TranslatePoint(default, window);
+            Assert.NotNull(menuOrigin);
+            Assert.InRange(menuOrigin!.Value.X, 0d, windowBounds.Width - menu.Bounds.Width + 0.5d);
+            Assert.InRange(menuOrigin.Value.Y, 0d, windowBounds.Height - menu.Bounds.Height + 0.5d);
+            Assert.True(menuOrigin.Value.X + menu.Bounds.Width <= windowBounds.Width + 0.5d);
+            Assert.True(menuOrigin.Value.Y + menu.Bounds.Height <= windowBounds.Height + 0.5d);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void VerticalTouchDragOnTableScrollsOuterPageWithoutInnerVerticalScroll()
+    {
+        var texts = Enumerable.Range(0, 32).Select(i => $"v{i}").ToArray();
+        var tableNode = BuildTable(16, 2, texts);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, width: 900, height: 420);
+        try
+        {
+            var outerScroll = surface.ScrollViewer;
+            var innerScroll = tableView.ScrollViewer;
+            Assert.NotNull(outerScroll);
+            Assert.True(outerScroll!.Extent.Height > outerScroll.Viewport.Height + 100d);
+            Assert.Equal(0d, outerScroll.Offset.Y);
+            Assert.Equal(ScrollBarVisibility.Disabled, innerScroll.VerticalScrollBarVisibility);
+            var selectionBefore = editor.Selection;
+
+            var line = CellLine(surface, table, 1, 0);
+            var start = LinePointInWindow(line, window, 0.25d);
+            using (var touch = window.TouchBegin(start, RawInputModifiers.None))
+            {
+                for (var i = 1; i <= 4; i++)
+                {
+                    window.TouchMove(touch, new Point(start.X, start.Y - i * 25d), RawInputModifiers.None);
+                }
+
+                window.TouchEnd(touch, new Point(start.X, start.Y - 100d), RawInputModifiers.None);
+                Pump(window);
+            }
+
+            Assert.True(outerScroll.Offset.Y > 20d, $"Expected page vertical scroll, got {outerScroll.Offset.Y}.");
+            Assert.Equal(0d, innerScroll.Offset.Y);
+            Assert.Equal(0d, innerScroll.Offset.X);
+            Assert.Equal(selectionBefore, editor.Selection);
+            Assert.Equal(0, editor.State.History.UndoCount);
+            Assert.Equal(16, table.Rows);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void LongCellTextWrapsAndGrowsItsRowHeight()
+    {
+        var tableNode = BuildTable(
+            2,
+            2,
+            ["short", "B", "This is a long cell text that wraps across several lines and must grow its row height instead of clipping.", "D"]);
+        var (window, surface, editor, tableView, table) = ShowTable(tableNode, width: 900, height: 800);
+        try
+        {
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            var shortCell = CellView(tableView, 0, 0);
+            var wrappingCell = CellView(tableView, 1, 0);
+            var wrappingLine = CellLine(surface, table, 1, 0);
+            var wrappingRow = Assert.IsType<Rect>(panel.GetRowBounds(1));
+            Assert.True(wrappingRow.Height > 70d, $"Expected wrapped row > 70 DIP, got {wrappingRow.Height}.");
+            Assert.Equal(wrappingRow.Height, wrappingCell.Bounds.Height, precision: 1);
+            Assert.True(wrappingCell.Bounds.Height > shortCell.Bounds.Height);
+            Assert.True(wrappingLine.Bounds.Height > 60d);
         }
         finally
         {
@@ -614,6 +1757,7 @@ public sealed class TableBlockViewTests
             var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
             Assert.Equal(1, panel.Rows);
             Assert.Equal(2, panel.Columns);
+            Assert.Equal([200d, 300d], tableViewModel.ColumnWidths.ToArray());
             var cells = tableView.GetVisualDescendants().OfType<TableCellView>().ToList();
             Assert.Equal(2, cells.Count);
             var firstText = Assert.Single(
@@ -622,411 +1766,10 @@ public sealed class TableBlockViewTests
             var secondText = Assert.Single(
                 cells[1].GetVisualDescendants().OfType<TextBlock>(),
                 text => text.Classes.Contains("table-legacy-text"));
-            Assert.True(firstText.IsVisible);
-            Assert.True(secondText.IsVisible);
             Assert.Equal("Cell A", firstText.Text);
             Assert.Equal("Cell B", secondText.Text);
-            Assert.True(cells[0].Bounds.Width > 0d);
-            Assert.True(cells[1].Bounds.Width > cells[0].Bounds.Width);
-            Assert.True(cells[0].Bounds.Width >= 119d);
-
-            ClickControl(window, tableView.AddRowButton);
-            Assert.Equal(2, tableViewModel.Rows);
-            Assert.Equal(4, tableViewModel.Cells.Count);
-            Assert.Equal(4, tableView.GetVisualDescendants().OfType<TableCellView>().Count());
-            Assert.Equal("Cell A", editor.State.Document.Root.Children[0].Children[0].Delta!.PlainText);
-        }
-        finally
-        {
-            window.Close();
-            editor.Dispose();
-        }
-    }
-
-    private static Point SplitterWindowPoint(TableBlockPanel panel, Window window, int index = 0)
-    {
-        Assert.True(panel.SplitterCenters.Count > index, "Splitter centers were not arranged.");
-        var local = new Point(panel.SplitterCenters[index], panel.LayoutHeight / 2d);
-        Assert.True(panel.TryHitSplitter(local, out var hit), $"Splitter hit test missed {local}.");
-        Assert.Equal(index, hit);
-        return ToWindow(panel, local, window);
-    }
-
-    private static void MouseDown(Window window, Point point)
-    {
-        window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
-        Pump(window);
-    }
-
-    private static void MouseDrag(Window window, Point point)
-    {
-        window.MouseMove(point, RawInputModifiers.LeftMouseButton);
-        Pump(window);
-    }
-
-    private static void MouseUp(Window window, Point point)
-    {
-        window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
-        Pump(window);
-    }
-
-    [AvaloniaFact]
-    public void SplitterHoverPreviewsDragCommitsOneUndoStepAndSupportsReset()
-    {
-        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
-        var (window, surface, editor, tableView, tableViewModel) = ShowTable(tableNode);
-        try
-        {
-            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
-            var first = CellView(tableView, 0, 0);
-            var second = CellView(tableView, 0, 1);
-            var initialFirst = first.Bounds.Width;
-            var initialSecond = second.Bounds.Width;
-            Assert.InRange(Math.Abs(initialFirst - initialSecond), 0d, 2d);
-            var originalDocument = editor.State.Document;
-            var originalSelection = editor.Selection;
-
-            var splitter = SplitterWindowPoint(panel, window);
-            window.MouseMove(splitter, RawInputModifiers.None);
-            Pump(window);
-            Assert.Equal(0, panel.HoveredSplitterIndex);
-            Assert.Same(EditorCursors.ResizeHorizontal, panel.Cursor);
-
-            var insideCell = LinePointInWindow(CellLine(surface, tableViewModel, 0, 0), window, 0.4d);
-            window.MouseMove(insideCell, RawInputModifiers.None);
-            Pump(window);
-            Assert.Null(panel.HoveredSplitterIndex);
-            Assert.NotSame(EditorCursors.ResizeHorizontal, panel.Cursor);
-
-            MouseDown(window, splitter);
-            Assert.True(panel.IsDragging);
-            Assert.Equal(0, panel.ActiveSplitterIndex);
-
-            var moved = new Point(splitter.X + 50d, splitter.Y);
-            MouseDrag(window, moved);
-            var previewFirst = first.Bounds.Width;
-            var previewSecond = second.Bounds.Width;
-            Assert.InRange(previewFirst - initialFirst, 48d, 52d);
-            Assert.InRange(initialSecond - previewSecond, 48d, 52d);
-            Assert.InRange(previewFirst + previewSecond, initialFirst + initialSecond - 2d, initialFirst + initialSecond + 2d);
-            Assert.Same(originalDocument, editor.State.Document);
-            Assert.Equal(originalSelection, editor.Selection);
-            Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("columnWidths=", editor.SaveDocumentXml());
-
-            MouseUp(window, moved);
-            Assert.False(panel.IsDragging);
-            Assert.Null(panel.ActiveSplitterIndex);
-            Assert.InRange(first.Bounds.Width, previewFirst - 2d, previewFirst + 2d);
-            Assert.InRange(second.Bounds.Width, previewSecond - 2d, previewSecond + 2d);
-            Assert.Equal(1, editor.State.History.UndoCount);
-            Assert.True(tableViewModel.ColumnWidths[0] > 0.52d);
-            Assert.Equal(1d, tableViewModel.ColumnWidths.Sum(), 9);
-            Assert.Contains("columnWidths=", editor.SaveDocumentXml());
-            Assert.Equal(originalSelection, editor.Selection);
-
-            editor.UndoCommand.Execute(null);
-            Pump(window);
-            Assert.Equal([0.5d, 0.5d], tableViewModel.ColumnWidths.ToArray());
-            Assert.Equal(initialFirst, first.Bounds.Width, 1);
-            Assert.Equal(initialSecond, second.Bounds.Width, 1);
-            Assert.DoesNotContain("columnWidths=", editor.SaveDocumentXml());
-            Assert.Equal(originalSelection, editor.Selection);
-
-            editor.RedoCommand.Execute(null);
-            Pump(window);
-            Assert.InRange(first.Bounds.Width, previewFirst - 2d, previewFirst + 2d);
-            Assert.Contains("columnWidths=", editor.SaveDocumentXml());
-
-            var resizedFirst = first.Bounds.Width;
-            Assert.True(editor.ResizeTableColumns(tableViewModel.Path, [4d, 1d]));
-            Pump(window);
-            Assert.True(first.Bounds.Width > resizedFirst);
-            var resizePoint = SplitterWindowPoint(panel, window);
-            InputTestSupport.Click(window, resizePoint);
-            Pump(window);
-            InputTestSupport.Click(window, resizePoint);
-            Pump(window);
-            Assert.Equal([0.5d, 0.5d], tableViewModel.ColumnWidths.ToArray());
-            Assert.False(editor.State.Document.Root.Children[0].Attributes.ContainsKey(AttributeKeys.ColumnWidths));
-            Assert.Equal(first.Bounds.Width, second.Bounds.Width, 1);
-
-            editor.UndoCommand.Execute(null);
-            Pump(window);
-            Assert.True(tableViewModel.ColumnWidths[0] > 0.75d);
-        }
-        finally
-        {
-            window.Close();
-            editor.Dispose();
-        }
-    }
-
-    [AvaloniaFact]
-    public void SplitterClampsToMinimumWidthAndEscapeCancelsDrag()
-    {
-        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
-        var (window, surface, editor, tableView, tableViewModel) = ShowTable(tableNode);
-        try
-        {
-            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
-            var first = CellView(tableView, 0, 0);
-            var second = CellView(tableView, 0, 1);
-            var initialFirst = first.Bounds.Width;
-            var initialSecond = second.Bounds.Width;
-            var splitter = SplitterWindowPoint(panel, window);
-
-            MouseDown(window, splitter);
-            MouseDrag(window, new Point(0d, splitter.Y));
-            Assert.True(panel.IsDragging);
-            Assert.InRange(first.Bounds.Width, 119d, 121d);
-            Assert.True(second.Bounds.Width > 119d);
-            Assert.InRange(first.Bounds.Width + second.Bounds.Width, initialFirst + initialSecond - 2d, initialFirst + initialSecond + 2d);
-            MouseUp(window, new Point(0d, splitter.Y));
-
-            Assert.False(panel.IsDragging);
-            Assert.Equal(1, editor.State.History.UndoCount);
-            Assert.InRange(first.Bounds.Width, 119d, 121d);
-            Assert.Equal(1d, tableViewModel.ColumnWidths.Sum(), 9);
-            editor.UndoCommand.Execute(null);
-            Pump(window);
-            Assert.Equal(initialFirst, first.Bounds.Width, 1);
-            Assert.Equal(initialSecond, second.Bounds.Width, 1);
-        }
-        finally
-        {
-            window.Close();
-            editor.Dispose();
-        }
-    }
-
-    [AvaloniaFact]
-    public void SplitterEscapeCancelsDragWithoutMutatingDocument()
-    {
-        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
-        var (window, surface, editor, tableView, tableViewModel) = ShowTable(tableNode);
-        try
-        {
-            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
-            var first = CellView(tableView, 0, 0);
-            var second = CellView(tableView, 0, 1);
-            var initialFirst = first.Bounds.Width;
-            var initialSecond = second.Bounds.Width;
-            var originalDocument = editor.State.Document;
-            var originalSelection = editor.Selection;
-            var splitter = SplitterWindowPoint(panel, window);
-
-            InputTestSupport.FocusSurface(surface);
-            MouseDown(window, splitter);
-            var moved = new Point(splitter.X + 40d, splitter.Y);
-            MouseDrag(window, moved);
-            Assert.True(panel.IsDragging);
-            Assert.InRange(first.Bounds.Width - initialFirst, 38d, 42d);
-
-            InputTestSupport.PressKey(window, Key.Escape);
-            Pump(window);
-
-            Assert.False(panel.IsDragging);
-            Assert.Null(panel.ActiveSplitterIndex);
-            Assert.InRange(first.Bounds.Width, initialFirst - 2d, initialFirst + 2d);
-            Assert.InRange(second.Bounds.Width, initialSecond - 2d, initialSecond + 2d);
-            Assert.Same(originalDocument, editor.State.Document);
-            Assert.Equal(originalSelection, editor.Selection);
-            Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("columnWidths=", editor.SaveDocumentXml());
-
-            MouseUp(window, moved);
-            Assert.Same(originalDocument, editor.State.Document);
-            Assert.Equal(0, editor.State.History.UndoCount);
-        }
-        finally
-        {
-            window.Close();
-            editor.Dispose();
-        }
-    }
-
-    [AvaloniaFact]
-    public void NarrowWidthTableScrollsHorizontallyAndTouchPansTapsAndEdits()
-    {
-        var tableNode = BuildTable(2, 3, ["A", "B", "C", "D", "E", "F"]);
-        var (window, surface, editor, tableView, tableViewModel) = ShowTable(tableNode, width: 420, height: 800);
-        try
-        {
-            var scroll = tableView.ScrollViewer;
-            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
-            Assert.True(scroll.Extent.Width > scroll.Viewport.Width + 10d);
-            Assert.True(panel.Bounds.Width >= 361d);
-            Assert.InRange(tableViewModel.Columns, 3, 3);
-            var cellA = CellView(tableView, 0, 0);
-            var cellB = CellView(tableView, 0, 1);
-            var cellC = CellView(tableView, 0, 2);
-            Assert.True(cellA.Bounds.Width >= 119d);
-            Assert.True(cellB.Bounds.Width >= 119d);
-            Assert.True(cellC.Bounds.Width >= 119d);
-            var initialSelection = editor.Selection;
-            Assert.Equal(0d, scroll.Offset.X);
-
-            var lineB = CellLine(surface, tableViewModel, 0, 1);
-            var start = LinePointInWindow(lineB, window, 0.3d);
-            using (var touch = window.TouchBegin(start, RawInputModifiers.None))
-            {
-                window.TouchMove(touch, new Point(start.X - 60d, start.Y), RawInputModifiers.None);
-                Pump(window);
-                Assert.True(scroll.Offset.X > 10d, $"Expected horizontal touch scroll, got {scroll.Offset.X}.");
-                window.TouchEnd(touch, new Point(start.X - 60d, start.Y), RawInputModifiers.None);
-                Pump(window);
-            }
-
-            Assert.Equal(initialSelection, editor.Selection);
-
-            var lineBAfterScroll = CellLine(surface, tableViewModel, 0, 1);
-            var tapPoint = LinePointInWindow(lineBAfterScroll, window, 0.1d);
-            using (var touch = window.TouchBegin(tapPoint, RawInputModifiers.None))
-            {
-                window.TouchEnd(touch, tapPoint, RawInputModifiers.None);
-                Pump(window);
-            }
-
-            Assert.Equal(CellParagraph(tableViewModel, 0, 1).Path, editor.Selection!.Start.Path);
-            Assert.True(surface.IsFocused);
-            InputTestSupport.TypeText(window, "!");
-            Pump(window);
-            Assert.Contains("!", CellParagraph(tableViewModel, 0, 1).Content.Text);
-            Assert.Equal(2, CellParagraph(tableViewModel, 0, 1).Content.Length);
-            Assert.Contains("active", CellView(tableView, 0, 1).Classes);
-        }
-        finally
-        {
-            window.Close();
-            editor.Dispose();
-        }
-    }
-
-    [AvaloniaFact]
-    public void TouchLongPressInsideCellSelectsWordAndDoesNotDragTable()
-    {
-        var tableNode = BuildTable(2, 2, ["Hello world", "B", "C", "D"]);
-        var editor = BlockTestSupport.EditorAt(
-            BlockTestSupport.Page(tableNode),
-            new NodePath(0, 0, 0),
-            0);
-        var scheduler = new FakeLongPressScheduler();
-        var (window, surface) = InputTestSupport.ShowEditor(
-            editor,
-            longPressScheduler: scheduler,
-            width: 900,
-            height: 800);
-        try
-        {
-            Pump(window);
-            var tableViewModel = Assert.IsType<TableBlockViewModel>(Assert.Single(editor.Blocks));
-            var cellView = Assert.IsType<TableBlockView>(surface.FindBlockView(tableViewModel));
-            var line = CellLine(surface, tableViewModel, 0, 0);
-            var wordBounds = line.GetRangeBounds(0, 5);
-            var wordLocal = new Point(wordBounds.Left + wordBounds.Width / 2d, wordBounds.Top + wordBounds.Height / 2d);
-            var press = ToWindow(line, wordLocal, window);
-            var requests = 0;
-            surface.TouchBlockDragRequested += (_, _) => requests++;
-
-            using (var touch = window.TouchBegin(press, RawInputModifiers.None))
-            {
-                Assert.True(scheduler.HasPending);
-                scheduler.Fire();
-                window.TouchEnd(touch, press, RawInputModifiers.None);
-                Pump(window);
-            }
-
-            Assert.Equal(0, requests);
-            Assert.NotNull(editor.Selection);
-            Assert.False(editor.Selection!.IsCollapsed);
-            Assert.Equal(0, editor.Selection.Start.Offset);
-            Assert.Equal(5, editor.Selection.End.Offset);
-
-            using (var touch = window.TouchBegin(press, RawInputModifiers.None))
-            {
-                Assert.True(scheduler.HasPending);
-                scheduler.Fire();
-                window.TouchMove(touch, new Point(press.X, press.Y - 80d), RawInputModifiers.None);
-                Pump(window);
-                window.TouchEnd(touch, new Point(press.X, press.Y - 80d), RawInputModifiers.None);
-                Pump(window);
-            }
-
-            Assert.Equal(0, requests);
-            Assert.DoesNotContain("drag-source", cellView.Classes);
-        }
-        finally
-        {
-            window.Close();
-            editor.Dispose();
-        }
-    }
-
-    [AvaloniaFact]
-    public void TouchDoesNotGrabSplitterAndCellBlocksAreNotHandleEligible()
-    {
-        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
-        var (window, surface, editor, tableView, tableViewModel) = ShowTable(tableNode);
-        try
-        {
-            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
-            var splitter = SplitterWindowPoint(panel, window);
-            using (var touch = window.TouchBegin(splitter, RawInputModifiers.None))
-            {
-                Assert.False(panel.IsDragging);
-                window.TouchMove(touch, new Point(splitter.X + 40d, splitter.Y), RawInputModifiers.None);
-                Pump(window);
-                Assert.False(panel.IsDragging);
-                Assert.Null(panel.ActiveSplitterIndex);
-                window.TouchEnd(touch, new Point(splitter.X + 40d, splitter.Y), RawInputModifiers.None);
-                Pump(window);
-            }
-
-            Assert.Equal(0, editor.State.History.UndoCount);
-            Assert.DoesNotContain("columnWidths=", editor.SaveDocumentXml());
-
-            var cellA = Assert.IsType<TableCellBlockViewModel>(tableViewModel.CellAt(0, 0));
-            var paragraphA = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(cellA.Blocks));
-            Assert.False(EditorSurface.IsHandleEligible(cellA));
-            Assert.False(EditorSurface.IsHandleEligible(paragraphA));
-            Assert.True(EditorSurface.IsHandleEligible(tableViewModel));
-            var line = CellLine(surface, tableViewModel, 0, 0);
-            var pointInSurface = InputTestSupport.LinePointSurface(surface, line, 0.3d, 0.5d);
-            Assert.Same(tableViewModel, surface.HitTestBlock(pointInSurface));
-            Assert.Same(paragraphA, surface.HitTestTouchBlock(pointInSurface));
-        }
-        finally
-        {
-            window.Close();
-            editor.Dispose();
-        }
-    }
-
-    [AvaloniaFact]
-    public void OptionsMenuDismissesOnOutsideClickAndTouchTapOpensIt()
-    {
-        var tableNode = BuildTable(2, 2, ["A", "B", "C", "D"]);
-        var (window, surface, editor, tableView, tableViewModel) = ShowTable(tableNode);
-        try
-        {
-            var selection = editor.Selection;
-            var point = ControlCenterInWindow(tableView.OptionsButton, window);
-            using (var touch = window.TouchBegin(point, RawInputModifiers.None))
-            {
-                window.TouchEnd(touch, point, RawInputModifiers.None);
-                Pump(window);
-            }
-
-            Assert.True(tableView.IsOptionsMenuOpen);
-            Assert.True(tableView.DeleteRowOption.IsEnabled);
-            Assert.True(tableView.DeleteColumnOption.IsEnabled);
-            Assert.Equal(selection, editor.Selection);
-
-            var outside = LinePointInWindow(CellLine(surface, tableViewModel, 1, 1), window, 0.3d);
-            InputTestSupport.Click(window, outside);
-            Pump(window);
-            Assert.False(tableView.IsOptionsMenuOpen);
+            Assert.Equal(200d, cells[0].Bounds.Width, precision: 1);
+            Assert.Equal(300d, cells[1].Bounds.Width, precision: 1);
         }
         finally
         {

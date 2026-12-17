@@ -108,10 +108,10 @@ public sealed class TableCommandsTests
         Assert.Equal(BlockTypes.Table, table.Type);
         Assert.Equal(2, table.Attributes.GetInt(AttributeKeys.ColsLen));
         Assert.Equal(2, table.Attributes.GetInt(AttributeKeys.RowsLen));
-        Assert.Equal(160d, table.Attributes.Get(
+        Assert.Equal(220d, table.Attributes.Get(
             AttributeKeys.ColDefaultWidth)!.GetValue<double>());
         Assert.Equal(40d, table.Attributes.Get(AttributeKeys.RowDefaultHeight)!.GetValue<double>());
-        Assert.Equal(40d, table.Attributes.Get(AttributeKeys.ColMinimumWidth)!.GetValue<double>());
+        Assert.Equal(120d, table.Attributes.Get(AttributeKeys.ColMinimumWidth)!.GetValue<double>());
         Assert.Equal(4, table.Children.Count);
         for (var i = 0; i < 4; i++)
         {
@@ -298,7 +298,7 @@ public sealed class TableCommandsTests
         var document = Page(Table(2, 2));
         var state = State(document, new NodePath(0, 0, 0), 0);
 
-        Assert.False(TableCommands.AddRow(state, new NodePath(0), afterRow: -1));
+        Assert.False(TableCommands.AddRow(state, new NodePath(0), afterRow: -2));
         Assert.False(TableCommands.AddRow(state, new NodePath(0), afterRow: 2));
         Assert.False(TableCommands.AddRow(state, new NodePath(5)));
         Assert.False(TableCommands.AddRow(state, new NodePath(0, 0)));
@@ -343,7 +343,7 @@ public sealed class TableCommandsTests
         Assert.Equal(3, updated.Attributes.GetInt(AttributeKeys.ColsLen));
         Assert.Equal(2, updated.Attributes.GetInt(AttributeKeys.RowsLen));
         Assert.Equal(6, updated.Children.Count);
-        AssertWidths([1d / 6d, 0.5d, 1d / 3d], updated);
+        AssertWidths([120d, 330d, 220d], updated);
         Assert.True(updated.Attributes.Get(AttributeKeys.ColumnWidths) is { IsList: true });
         Assert.Equal("c00", updated.Children[0].Id);
         Assert.Equal("D", updated.Children[4].Children[0].Delta!.PlainText);
@@ -363,7 +363,7 @@ public sealed class TableCommandsTests
 
         Assert.True(state.Undo());
         Assert.Equal(2, state.Document.Root.Children[0].Attributes.GetInt(AttributeKeys.ColsLen));
-        AssertWidths([0.25d, 0.75d], state.Document.Root.Children[0]);
+        AssertWidths([120d, 330d], state.Document.Root.Children[0]);
         Assert.Equal(
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 3, 0), 1)),
             state.Selection);
@@ -390,7 +390,7 @@ public sealed class TableCommandsTests
         Assert.True(TableCommands.AddColumn(state, new NodePath(0), afterColumn: 0));
 
         var updated = state.Document.Root.Children[0];
-        AssertWidths([1d / 6d, 1d / 3d, 0.5d], updated);
+        AssertWidths([120d, 220d, 330d], updated);
         Assert.Equal(["A", "", "B", "C", "", "D"], updated.Children.Select(cell =>
             cell.Children[0].Delta!.PlainText).ToArray());
         Assert.Equal([0, 0, 0, 1, 1, 1], updated.Children.Select(cell =>
@@ -413,13 +413,13 @@ public sealed class TableCommandsTests
         Assert.True(TableCommands.AddColumn(state, new NodePath(0)));
         var updated = state.Document.Root.Children[0];
         Assert.False(updated.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
-        AssertWidths([1d / 3d, 1d / 3d, 1d / 3d], updated);
+        AssertWidths([220d, 220d, 220d], updated);
         Assert.Equal(0, updated.Children[0].Attributes.GetInt(AttributeKeys.ColPosition));
         Assert.Equal(1, updated.Children[1].Attributes.GetInt(AttributeKeys.ColPosition));
         Assert.Equal(2, updated.Children[2].Attributes.GetInt(AttributeKeys.ColPosition));
 
         var invalidState = State(Page(Table(1, 2)), new NodePath(0, 0, 0), 0);
-        Assert.False(TableCommands.AddColumn(invalidState, new NodePath(0), afterColumn: -1));
+        Assert.False(TableCommands.AddColumn(invalidState, new NodePath(0), afterColumn: -2));
         Assert.False(TableCommands.AddColumn(invalidState, new NodePath(0), afterColumn: 2));
         Assert.False(TableCommands.AddColumn(invalidState, new NodePath(3)));
         Assert.False(TableCommands.AddColumn(invalidState, new NodePath(0, 0)));
@@ -595,7 +595,7 @@ public sealed class TableCommandsTests
         Assert.Equal("c10", updated.Children[1].Id);
         Assert.Equal(0, updated.Children[0].Attributes.GetInt(AttributeKeys.ColPosition));
         Assert.Equal(1, updated.Children[1].Attributes.GetInt(AttributeKeys.RowPosition));
-        AssertWidths([1d], updated);
+        AssertWidths([120d], updated);
         Assert.True(updated.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
         Assert.Equal(
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1, 0), 0)),
@@ -604,7 +604,7 @@ public sealed class TableCommandsTests
 
         Assert.True(state.Undo());
         Assert.Equal(2, state.Document.Root.Children[0].Attributes.GetInt(AttributeKeys.ColsLen));
-        AssertWidths([0.25d, 0.75d], state.Document.Root.Children[0]);
+        AssertWidths([120d, 330d], state.Document.Root.Children[0]);
         Assert.Equal(
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 3, 0), 1)),
             state.Selection);
@@ -632,7 +632,7 @@ public sealed class TableCommandsTests
         Assert.Equal(["B", "D"], updated.Children.Select(cell => cell.Children[0].Delta!.PlainText).ToArray());
         Assert.Equal("c01", updated.Children[0].Id);
         Assert.Equal("c11", updated.Children[1].Id);
-        AssertWidths([1d], updated);
+        AssertWidths([330d], updated);
         Assert.Equal(
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1, 0), 1)),
             state.Selection);
@@ -744,46 +744,46 @@ public sealed class TableCommandsTests
         var state = State(Page(table), new NodePath(0, 1, 0), 0);
         var originalSelection = state.Selection;
 
-        Assert.True(TableCommands.ResizeColumns(state, new NodePath(0), [1d, 1d, 2d]));
+        Assert.True(TableCommands.ResizeColumns(state, new NodePath(0), [200d, 200d, 400d]));
 
         var resized = state.Document.Root.Children[0];
-        AssertWidths([0.25d, 0.25d, 0.5d], resized);
+        AssertWidths([200d, 200d, 400d], resized);
         var stored = resized.Attributes.Get(AttributeKeys.ColumnWidths)!;
         Assert.True(stored.IsList);
         Assert.Equal(3, stored.Count);
-        Assert.Equal(0.25d, stored[0]!.GetValue<double>(), precision: 9);
-        Assert.Equal(0.25d, stored[1]!.GetValue<double>(), precision: 9);
-        Assert.Equal(0.5d, stored[2]!.GetValue<double>(), precision: 9);
+        Assert.Equal(200d, stored[0]!.GetValue<double>(), precision: 9);
+        Assert.Equal(200d, stored[1]!.GetValue<double>(), precision: 9);
+        Assert.Equal(400d, stored[2]!.GetValue<double>(), precision: 9);
         Assert.Equal(["a", "b", "c"], resized.Children.Select(cell => cell.Id).ToArray());
         Assert.True(resized.Attributes.GetBool("custom"));
         Assert.Equal(DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1, 0), 0)), state.Selection);
         Assert.Equal(originalSelection, state.Selection);
         Assert.Equal(1, state.History.UndoCount);
 
-        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [1d, 1d, 2d]));
-        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [1d, 4d]));
-        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [1d, 0d, 2d]));
-        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [1d, -1d, 2d]));
-        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [1d, double.NaN, 2d]));
-        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [1d, double.PositiveInfinity, 2d]));
-        Assert.False(TableCommands.ResizeColumns(state, new NodePath(5), [1d, 1d, 1d]));
-        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0, 0), [1d, 1d, 1d]));
+        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [200d, 200d, 400d]));
+        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [200d, 400d]));
+        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [200d, 0d, 400d]));
+        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [200d, -1d, 400d]));
+        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [200d, double.NaN, 400d]));
+        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [200d, double.PositiveInfinity, 400d]));
+        Assert.False(TableCommands.ResizeColumns(state, new NodePath(5), [200d, 200d, 200d]));
+        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0, 0), [200d, 200d, 200d]));
         Assert.Equal(1, state.History.UndoCount);
 
         Assert.True(TableCommands.ResetColumnWidths(state, new NodePath(0)));
         Assert.False(state.Document.Root.Children[0].Attributes.ContainsKey(AttributeKeys.ColumnWidths));
-        AssertWidths([1d / 3d, 1d / 3d, 1d / 3d], state.Document.Root.Children[0]);
+        AssertWidths([220d, 220d, 220d], state.Document.Root.Children[0]);
         Assert.Equal(2, state.History.UndoCount);
         Assert.False(TableCommands.ResetColumnWidths(state, new NodePath(0)));
         Assert.False(TableCommands.ResetColumnWidths(state, new NodePath(5)));
         Assert.Equal(2, state.History.UndoCount);
 
         Assert.True(state.Undo());
-        AssertWidths([0.25d, 0.25d, 0.5d], state.Document.Root.Children[0]);
+        AssertWidths([200d, 200d, 400d], state.Document.Root.Children[0]);
         Assert.True(state.Undo());
         Assert.False(state.Document.Root.Children[0].Attributes.ContainsKey(AttributeKeys.ColumnWidths));
         Assert.True(state.Redo());
-        AssertWidths([0.25d, 0.25d, 0.5d], state.Document.Root.Children[0]);
+        AssertWidths([200d, 200d, 400d], state.Document.Root.Children[0]);
     }
 
     [Fact]
@@ -791,17 +791,18 @@ public sealed class TableCommandsTests
     {
         var state = State(Page(Table(1, 2)), new NodePath(0, 0, 0), 0);
 
-        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [1d, 1d]));
+        Assert.False(TableCommands.ResizeColumns(state, new NodePath(0), [220d, 220d]));
         Assert.Equal(0, state.History.UndoCount);
 
-        Assert.True(TableCommands.ResizeColumns(state, new NodePath(0), [1d, 3d]));
-        AssertWidths([0.25d, 0.75d], state.Document.Root.Children[0]);
-        Assert.True(TableCommands.ResizeColumns(state, new NodePath(0), [1d, 1d]));
-        AssertWidths([0.5d, 0.5d], state.Document.Root.Children[0]);
+        Assert.True(TableCommands.ResizeColumns(state, new NodePath(0), [300d, 100d]));
+        AssertWidths([300d, 120d], state.Document.Root.Children[0]);
+        Assert.True(TableCommands.ResizeColumns(state, new NodePath(0), [120d, 120d]));
+        AssertWidths([120d, 120d], state.Document.Root.Children[0]);
         Assert.True(state.Document.Root.Children[0].Attributes.ContainsKey(AttributeKeys.ColumnWidths));
         Assert.Equal(2, state.History.UndoCount);
         Assert.True(TableCommands.ResetColumnWidths(state, new NodePath(0)));
         Assert.False(state.Document.Root.Children[0].Attributes.ContainsKey(AttributeKeys.ColumnWidths));
+        AssertWidths([220d, 220d], state.Document.Root.Children[0]);
     }
 
     [Fact]
@@ -1130,7 +1131,7 @@ public sealed class TableCommandsTests
         Assert.True(layout.IsCanonical);
         Assert.True(layout.HeaderRow);
         Assert.True(layout.HeaderColumn);
-        AssertWidths([0.3d, 0.7d], reloadedTable);
+        AssertWidths([120d, 168.7d], reloadedTable);
         Assert.Equal(120.5d, reloadedTable.Attributes.Get(AttributeKeys.ColDefaultWidth)!.GetValue<double>());
         Assert.Equal("kept", reloadedTable.Attributes.GetString("extra"));
         Assert.Equal(xml, DocumentXml.Serialize(reloaded, indented: true));

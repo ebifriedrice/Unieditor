@@ -6,9 +6,10 @@ namespace Unieditor.ViewModels.Blocks;
 /// <summary>
 /// View model for one <c>table/cell</c> container. <see cref="Blocks"/> aliases the
 /// reconciled child collection hosting normal editable blocks, while <see cref="Row"/>,
-/// <see cref="Column"/>, <see cref="IsHeaderRow"/> and <see cref="IsHeaderColumn"/> expose
-/// resolved grid context so cell views can style header rows, header columns and focus
-/// without reading the parent table. Legacy cells carrying a direct delta and no child
+/// <see cref="Column"/>, <see cref="IsHeaderRow"/>, <see cref="IsHeaderColumn"/> and the
+/// row/column selection flags expose resolved grid context so cell views can style header
+/// rows, header columns, focus and selection without reading the parent table. Legacy cells
+/// carrying a direct delta and no child
 /// blocks expose that text through <see cref="LegacyText"/> for a read-only fallback.
 /// </summary>
 public sealed class TableCellBlockViewModel : BlockViewModel
@@ -17,6 +18,8 @@ public sealed class TableCellBlockViewModel : BlockViewModel
     private int _column;
     private bool _isHeaderRow;
     private bool _isHeaderColumn;
+    private bool _isRowSelected;
+    private bool _isColumnSelected;
     private string? _legacyText;
 
     public TableCellBlockViewModel(EditorViewModel editor, Node node, NodePath path, int depth)
@@ -39,6 +42,12 @@ public sealed class TableCellBlockViewModel : BlockViewModel
 
     public bool IsHeader => _isHeaderRow || _isHeaderColumn;
 
+    /// <summary>True when the parent table has selected this cell's row.</summary>
+    public bool IsRowSelected => _isRowSelected;
+
+    /// <summary>True when the parent table has selected this cell's column.</summary>
+    public bool IsColumnSelected => _isColumnSelected;
+
     /// <summary>One-based grid description used as the cell's accessible name.</summary>
     public string AccessibleName => $"Table cell row {_row + 1} column {_column + 1}";
 
@@ -51,6 +60,21 @@ public sealed class TableCellBlockViewModel : BlockViewModel
         base.OnNodeUpdated(node);
         UpdateLegacyText(node);
         SyncTableContext();
+    }
+
+    internal void SetSelectionState(bool rowSelected, bool columnSelected)
+    {
+        if (_isRowSelected != rowSelected)
+        {
+            _isRowSelected = rowSelected;
+            OnPropertyChanged(nameof(IsRowSelected));
+        }
+
+        if (_isColumnSelected != columnSelected)
+        {
+            _isColumnSelected = columnSelected;
+            OnPropertyChanged(nameof(IsColumnSelected));
+        }
     }
 
     internal void SyncTableContext()

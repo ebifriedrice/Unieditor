@@ -36,6 +36,10 @@ public sealed class IconTests
         "table",
         "table-header-row",
         "table-header-column",
+        "arrow-left",
+        "arrow-right",
+        "circle-x",
+        "fit-to-width",
         "plus",
         "drag-handle",
         "more-horizontal",
@@ -191,6 +195,10 @@ public sealed class IconTests
             Assert.Equal("image", byKey["image"].ResolvedLucideIconName);
             Assert.Equal("smile", byKey["emoji"].ResolvedLucideIconName);
             Assert.Equal("DragHandle", byKey["drag-handle"].NormalizedIconKey);
+            Assert.Equal("arrow-left", byKey["arrow-left"].ResolvedLucideIconName);
+            Assert.Equal("arrow-right", byKey["arrow-right"].ResolvedLucideIconName);
+            Assert.Equal("circle-x", byKey["circle-x"].ResolvedLucideIconName);
+            Assert.Equal("move-horizontal", byKey["fit-to-width"].ResolvedLucideIconName);
         }
         finally
         {

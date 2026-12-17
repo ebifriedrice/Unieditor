@@ -129,6 +129,45 @@ public sealed class UnieditorThemeTests
     }
 
     [AvaloniaFact]
+    public void ThemeProvidesTableHandleSelectionMenuAndSheetTokens()
+    {
+        var theme = new UnieditorTheme();
+
+        AssertBrush(theme, "UnieditorTableHandleBackgroundBrush", "#FFEDECE9", "#FF2E2E2D");
+        AssertBrush(theme, "UnieditorTableHandleForegroundBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorTableHandleHoverBackgroundBrush", "#FFE3E2DF", "#FF3D3C3A");
+        AssertBrush(theme, "UnieditorTableHandleHoverForegroundBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorTableHandleActiveBackgroundBrush", "#FF2383E2", "#FF2383E2");
+        AssertBrush(theme, "UnieditorTableHandleActiveForegroundBrush", "#FFFFFFFF", "#FFFFFFFF");
+        AssertBrush(theme, "UnieditorTableSelectionOutlineBrush", "#FF2383E2", "#FF5C9EE6");
+        AssertBrush(theme, "UnieditorTableInsertIndicatorBrush", "#FF2383E2", "#FF5C9EE6");
+        AssertBrush(theme, "UnieditorTableSwitchTrackOffBrush", "#FFD4D3CF", "#FF4A4947");
+        AssertBrush(theme, "UnieditorTableSwitchTrackOnBrush", "#FF2383E2", "#FF2383E2");
+        AssertBrush(theme, "UnieditorTableSwitchThumbBrush", "#FFFFFFFF", "#FFFFFFFF");
+        AssertBrush(theme, "UnieditorTableMobileToolbarBackgroundBrush", "#FF2C2C2B", "#FF2F2F2E");
+        AssertBrush(theme, "UnieditorTableMobileToolbarBorderBrush", "#FF3D3C3A", "#FF3D3C3A");
+        AssertBrush(theme, "UnieditorTableMobileToolbarForegroundBrush", "#FFF0EFED", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorTableSheetBackgroundBrush", "#FFFFFFFF", "#FF1F1F1E");
+        AssertBrush(theme, "UnieditorTableSheetBackdropBrush", "#66000000", "#99000000");
+        AssertBrush(theme, "UnieditorTableSheetTextBrush", "#FF2C2C2B", "#FFF0EFED");
+        AssertBrush(theme, "UnieditorTableSheetDividerBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorTableMenuSearchBackgroundBrush", "#FFF7F7F5", "#FF1E1E1D");
+        AssertBrush(theme, "UnieditorTableMenuSearchBorderBrush", "#FFE6E5E3", "#FF383836");
+        AssertBrush(theme, "UnieditorTableMenuSearchFocusBorderBrush", "#FF2383E2", "#FF5C9EE6");
+
+        Assert.True(theme.TryGetResource("UnieditorTableDefaultColumnWidth", null, out var defaultWidth));
+        Assert.Equal(220d, Assert.IsType<double>(defaultWidth));
+        Assert.True(theme.TryGetResource("UnieditorTableBlockPadding", null, out var padding));
+        Assert.Equal(new Thickness(8, 12, 0, 8), Assert.IsType<Thickness>(padding));
+        Assert.True(theme.TryGetResource("UnieditorTableBlockMobilePadding", null, out var mobilePadding));
+        Assert.Equal(new Thickness(26, 46, 6, 12), Assert.IsType<Thickness>(mobilePadding));
+        Assert.True(theme.TryGetResource("UnieditorTableHandleTouchHeight", null, out var touchHeight));
+        Assert.Equal(36d, Assert.IsType<double>(touchHeight));
+        Assert.True(theme.TryGetResource("UnieditorTableSheetMaxHeight", null, out var sheetMax));
+        Assert.Equal(520d, Assert.IsType<double>(sheetMax));
+    }
+
+    [AvaloniaFact]
     public void ThemeProvidesNotionTypographyAndLayoutTokens()
     {
         var theme = new UnieditorTheme();

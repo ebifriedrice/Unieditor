@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Unieditor.Avalonia.Views.TableActionMenuView"
+             x:Name="Root"
+             Classes="table-action-menu-view"
+             Focusable="False">
+  <Border x:Name="PART_MenuSurface"
+          Classes="menu-surface table-action-menu">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <Border Grid.Row="0"
+              Classes="table-action-search-area">
+        <TextBox x:Name="PART_SearchBox"
+                 Classes="table-action-search"
+                 PlaceholderText="Search actions…"
+                 AutomationProperties.Name="Search actions"
+                 KeyDown="OnSearchKeyDown" />
+      </Border>
+      <ScrollViewer x:Name="PART_Scroll"
+                    Grid.Row="1"
+                    Classes="table-action-scroll"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto"
+                    Focusable="False">
+        <StackPanel x:Name="PART_Rows"
+                    Classes="table-action-rows" />
+      </ScrollViewer>
+      <Border x:Name="PART_Footer"
+              Grid.Row="2"
+              Classes="table-action-footer">
+        <TextBlock x:Name="PART_CountText"
+                   Classes="table-action-count" />
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

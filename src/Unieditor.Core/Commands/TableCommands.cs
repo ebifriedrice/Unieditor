@@ -27,9 +27,9 @@ public static class TableCommands
     public const int MaxRows = 100;
     public const int MaxColumns = 20;
 
-    public const double DefaultColumnWidth = 160d;
+    public const double DefaultColumnWidth = TableColumnSizing.DefaultColumnWidth;
     public const double DefaultRowHeight = 40d;
-    public const double DefaultMinColumnWidth = 40d;
+    public const double DefaultMinColumnWidth = TableColumnSizing.DefaultMinColumnWidth;
 
     private const string LegacyColCountKey = "col_count";
     private const string LegacyRowCountKey = "row_count";
@@ -113,7 +113,8 @@ public static class TableCommands
 
     /// <summary>
     /// Inserts an empty row after <paramref name="afterRow"/> (or appends after the last row
-    /// when omitted). Existing cells keep their ids, content and unrelated attributes while
+    /// when omitted); <c>afterRow = -1</c> inserts at the top before the first row. Existing
+    /// cells keep their ids, content and unrelated attributes while
     /// later rows receive incremented <c>rowPosition</c> attributes and the table dimensions
     /// are updated. Selection inside the table follows its cell when positions shift;
     /// selection outside the table is unchanged.
@@ -134,7 +135,7 @@ public static class TableCommands
         }
 
         var insertRow = afterRow ?? layout.RowCount - 1;
-        if (insertRow < 0 || insertRow >= layout.RowCount)
+        if (insertRow < -1 || insertRow >= layout.RowCount)
         {
             return false;
         }
@@ -192,11 +193,12 @@ public static class TableCommands
 
     /// <summary>
     /// Inserts an empty column after <paramref name="afterColumn"/> (or appends after the
-    /// last column when omitted). Existing cells keep their ids and content while later
-    /// columns receive incremented <c>colPosition</c> attributes. Stored <c>columnWidths</c>
-    /// ratios are rescaled so the new column receives the average share while existing
-    /// proportions are preserved. Selection is remapped inside the table and untouched
-    /// outside it.
+    /// last column when omitted); <c>afterColumn = -1</c> inserts at the leading edge before
+    /// the first column. Existing cells keep their ids and content while later
+    /// columns receive incremented <c>colPosition</c> attributes. Stored intrinsic
+    /// <c>columnWidths</c> pixel widths are preserved and the new column receives the table's
+    /// default width, growing the table horizontally instead of squeezing existing columns.
+    /// Selection is remapped inside the table and untouched outside it.
     /// </summary>
     public static bool AddColumn(EditorState state, NodePath tablePath, int? afterColumn = null)
     {
@@ -214,7 +216,7 @@ public static class TableCommands
         }
 
         var insertColumn = afterColumn ?? layout.ColumnCount - 1;
-        if (insertColumn < 0 || insertColumn >= layout.ColumnCount)
+        if (insertColumn < -1 || insertColumn >= layout.ColumnCount)
         {
             return false;
         }
@@ -242,7 +244,7 @@ public static class TableCommands
         }
 
         var attributes = WithDimensions(table.Attributes, rows, newColumns);
-        attributes = AdjustWidthsForColumnInsert(attributes, oldColumns, insertIndex);
+        attributes = AdjustWidthsForColumnInsert(table, attributes, oldColumns, insertIndex);
         var newTable = RebuildTable(table, layout, grid, rows, newColumns, attributes, out var childIndexMap);
         var selection = state.Selection;
         DocumentSelection? newSelection = null;
@@ -354,11 +356,11 @@ public static class TableCommands
     /// <summary>
     /// Deletes the column at <paramref name="columnIndex"/>. Deleting the only remaining
     /// column removes the table block through <see cref="BlockCommands.DeleteBlock"/>.
-    /// Otherwise later columns shift left, stored <c>columnWidths</c> ratios are renormalized
-    /// without that column, and selection inside the deleted column collapses at the start of
-    /// the nearest surviving cell in the same row (preferring the right neighbour, then the
-    /// left). Selection in other cells is remapped and selection outside the table is
-    /// unchanged.
+    /// Otherwise later columns shift left, the deleted column's stored pixel width is dropped
+    /// while surviving columns keep their intrinsic widths, and selection inside the deleted
+    /// column collapses at the start of the nearest surviving cell in the same row (preferring
+    /// the right neighbour, then the left). Selection in other cells is remapped and selection
+    /// outside the table is unchanged.
     /// </summary>
     public static bool DeleteColumn(EditorState state, NodePath tablePath, int columnIndex)
     {
@@ -396,7 +398,7 @@ public static class TableCommands
         }
 
         var attributes = WithDimensions(table.Attributes, rows, newColumns);
-        attributes = AdjustWidthsForColumnDelete(attributes, oldColumns, columnIndex);
+        attributes = AdjustWidthsForColumnDelete(table.Attributes, attributes, oldColumns, columnIndex);
         var newTable = RebuildTable(table, layout, grid, rows, newColumns, attributes, out var childIndexMap);
         var removedTargets = new Dictionary<int, (int Row, int Column)>();
         var targetColumn = columnIndex < newColumns ? columnIndex : columnIndex - 1;
@@ -420,6 +422,473 @@ public static class TableCommands
                 removedTargets,
                 rows,
                 newColumns,
+                out newSelection);
+        }
+
+        var transaction = state.CreateTransaction();
+        transaction.SetNode(tablePath, newTable);
+        if (newSelection is not null)
+        {
+            transaction.SetSelection(newSelection);
+        }
+
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Moves the row at <paramref name="fromRow"/> to <paramref name="toRow"/>. Existing cells
+    /// keep their ids, content and unrelated attributes while <c>rowPosition</c> attributes
+    /// and the flat row-major child order are rebuilt; column widths and header flags are
+    /// preserved. Selection inside the moved row follows its cell and selection outside the
+    /// table is unchanged. Same-index moves and invalid ranges are rejected without history.
+    /// </summary>
+    public static bool MoveRow(EditorState state, NodePath tablePath, int fromRow, int toRow)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath) ||
+            fromRow < 0 || fromRow >= layout.RowCount ||
+            toRow < 0 || toRow >= layout.RowCount ||
+            fromRow == toRow)
+        {
+            return false;
+        }
+
+        var rows = layout.RowCount;
+        var columns = layout.ColumnCount;
+        var oldGrid = BuildGrid(layout);
+        var grid = new Node?[rows][];
+        for (var row = 0; row < rows; row++)
+        {
+            grid[row] = new Node?[columns];
+            var sourceRow = ReorderSourceIndex(row, fromRow, toRow);
+            for (var column = 0; column < columns; column++)
+            {
+                grid[row][column] = oldGrid[sourceRow][column];
+            }
+        }
+
+        var attributes = WithDimensions(table.Attributes, rows, columns);
+        var newTable = RebuildTable(table, layout, grid, rows, columns, attributes, out var childIndexMap);
+        var selection = state.Selection;
+        DocumentSelection? newSelection = null;
+        if (selection is not null)
+        {
+            newTable = RemapSelection(
+                newTable,
+                tablePath,
+                selection,
+                childIndexMap,
+                new Dictionary<int, (int Row, int Column)>(),
+                rows,
+                columns,
+                out newSelection);
+        }
+
+        var transaction = state.CreateTransaction();
+        transaction.SetNode(tablePath, newTable);
+        if (newSelection is not null)
+        {
+            transaction.SetSelection(newSelection);
+        }
+
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Moves the column at <paramref name="fromColumn"/> to <paramref name="toColumn"/>.
+    /// Cells keep their ids, content and attributes while <c>colPosition</c> and the row-major
+    /// child order are rebuilt; stored intrinsic <c>columnWidths</c> pixel widths move with
+    /// their columns so the table keeps its exact width and proportions. Selection in moved
+    /// cells follows them and same-index or invalid moves are rejected without history.
+    /// </summary>
+    public static bool MoveColumn(EditorState state, NodePath tablePath, int fromColumn, int toColumn)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath) ||
+            fromColumn < 0 || fromColumn >= layout.ColumnCount ||
+            toColumn < 0 || toColumn >= layout.ColumnCount ||
+            fromColumn == toColumn)
+        {
+            return false;
+        }
+
+        var rows = layout.RowCount;
+        var columns = layout.ColumnCount;
+        var oldGrid = BuildGrid(layout);
+        var grid = new Node?[rows][];
+        for (var row = 0; row < rows; row++)
+        {
+            grid[row] = new Node?[columns];
+            for (var column = 0; column < columns; column++)
+            {
+                grid[row][column] = oldGrid[row][ReorderSourceIndex(column, fromColumn, toColumn)];
+            }
+        }
+
+        var attributes = WithDimensions(table.Attributes, rows, columns);
+        attributes = ReorderColumnWidths(table, attributes, columns, fromColumn, toColumn);
+        var newTable = RebuildTable(table, layout, grid, rows, columns, attributes, out var childIndexMap);
+        var selection = state.Selection;
+        DocumentSelection? newSelection = null;
+        if (selection is not null)
+        {
+            newTable = RemapSelection(
+                newTable,
+                tablePath,
+                selection,
+                childIndexMap,
+                new Dictionary<int, (int Row, int Column)>(),
+                rows,
+                columns,
+                out newSelection);
+        }
+
+        var transaction = state.CreateTransaction();
+        transaction.SetNode(tablePath, newTable);
+        if (newSelection is not null)
+        {
+            transaction.SetSelection(newSelection);
+        }
+
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Duplicates the row at <paramref name="rowIndex"/> immediately below itself. Cloned
+    /// cells and their descendants receive fresh ids while copying content, unknown
+    /// attributes and extension fields; existing cells keep their ids and positions shift as
+    /// needed. Selection follows surviving original cells and remains unchanged outside the
+    /// table. One structural undo step; rejected at <see cref="MaxRows"/> or when invalid.
+    /// </summary>
+    public static bool DuplicateRow(EditorState state, NodePath tablePath, int rowIndex)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath) ||
+            layout.RowCount >= MaxRows ||
+            rowIndex < 0 || rowIndex >= layout.RowCount)
+        {
+            return false;
+        }
+
+        var rows = layout.RowCount;
+        var columns = layout.ColumnCount;
+        var newRows = rows + 1;
+        var oldGrid = BuildGrid(layout);
+        var grid = new Node?[newRows][];
+        for (var row = 0; row < newRows; row++)
+        {
+            grid[row] = new Node?[columns];
+            if (row < newRows && row <= rowIndex)
+            {
+                for (var column = 0; column < columns; column++)
+                {
+                    grid[row][column] = oldGrid[row][column];
+                }
+            }
+            else if (row == rowIndex + 1)
+            {
+                for (var column = 0; column < columns; column++)
+                {
+                    grid[row][column] = oldGrid[rowIndex][column]?.CloneWithNewIds();
+                }
+            }
+            else
+            {
+                for (var column = 0; column < columns; column++)
+                {
+                    grid[row][column] = oldGrid[row - 1][column];
+                }
+            }
+        }
+
+        var attributes = WithDimensions(table.Attributes, newRows, columns);
+        var newTable = RebuildTable(table, layout, grid, newRows, columns, attributes, out var childIndexMap);
+        var selection = state.Selection;
+        DocumentSelection? newSelection = null;
+        if (selection is not null)
+        {
+            newTable = RemapSelection(
+                newTable,
+                tablePath,
+                selection,
+                childIndexMap,
+                new Dictionary<int, (int Row, int Column)>(),
+                newRows,
+                columns,
+                out newSelection);
+        }
+
+        var transaction = state.CreateTransaction();
+        transaction.SetNode(tablePath, newTable);
+        if (newSelection is not null)
+        {
+            transaction.SetSelection(newSelection);
+        }
+
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Duplicates the column at <paramref name="columnIndex"/> immediately to its right.
+    /// Cloned cells and their descendants receive fresh ids while copying content and
+    /// attributes; surviving cells keep their ids and shift right as needed. Stored intrinsic
+    /// column widths insert a copy of the duplicated column's width so table width grows by
+    /// that column; selection follows original cells. One structural undo step; rejected at
+    /// <see cref="MaxColumns"/> or when invalid.
+    /// </summary>
+    public static bool DuplicateColumn(EditorState state, NodePath tablePath, int columnIndex)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath) ||
+            layout.ColumnCount >= MaxColumns ||
+            columnIndex < 0 || columnIndex >= layout.ColumnCount)
+        {
+            return false;
+        }
+
+        var rows = layout.RowCount;
+        var columns = layout.ColumnCount;
+        var newColumns = columns + 1;
+        var insertIndex = columnIndex + 1;
+        var oldGrid = BuildGrid(layout);
+        var grid = new Node?[rows][];
+        for (var row = 0; row < rows; row++)
+        {
+            grid[row] = new Node?[newColumns];
+            for (var column = 0; column < newColumns; column++)
+            {
+                if (column < insertIndex)
+                {
+                    grid[row][column] = oldGrid[row][column];
+                }
+                else if (column == insertIndex)
+                {
+                    grid[row][column] = oldGrid[row][columnIndex]?.CloneWithNewIds();
+                }
+                else
+                {
+                    grid[row][column] = oldGrid[row][column - 1];
+                }
+            }
+        }
+
+        var attributes = WithDimensions(table.Attributes, rows, newColumns);
+        attributes = InsertDuplicateColumnWidth(table, attributes, columns, columnIndex);
+        var newTable = RebuildTable(table, layout, grid, rows, newColumns, attributes, out var childIndexMap);
+        var selection = state.Selection;
+        DocumentSelection? newSelection = null;
+        if (selection is not null)
+        {
+            newTable = RemapSelection(
+                newTable,
+                tablePath,
+                selection,
+                childIndexMap,
+                new Dictionary<int, (int Row, int Column)>(),
+                rows,
+                newColumns,
+                out newSelection);
+        }
+
+        var transaction = state.CreateTransaction();
+        transaction.SetNode(tablePath, newTable);
+        if (newSelection is not null)
+        {
+            transaction.SetSelection(newSelection);
+        }
+
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Replaces the content of every cell in <paramref name="rowIndex"/> with one empty
+    /// paragraph while preserving cell ids, grid positions and unrelated attributes. Selection
+    /// endpoints inside a cleared cell collapse to the start of its fresh paragraph; other
+    /// selection is remapped or left outside the table. Returns false without history when the
+    /// row is already empty or invalid/non-editable.
+    /// </summary>
+    public static bool ClearRowContents(EditorState state, NodePath tablePath, int rowIndex)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath) ||
+            rowIndex < 0 || rowIndex >= layout.RowCount)
+        {
+            return false;
+        }
+
+        var hasContent = false;
+        foreach (var cell in layout.Cells)
+        {
+            if (cell.Row == rowIndex && !IsCellContentEmpty(cell.Node))
+            {
+                hasContent = true;
+                break;
+            }
+        }
+
+        if (!hasContent)
+        {
+            return false;
+        }
+
+        var rows = layout.RowCount;
+        var columns = layout.ColumnCount;
+        var oldGrid = BuildGrid(layout);
+        var grid = new Node?[rows][];
+        for (var row = 0; row < rows; row++)
+        {
+            grid[row] = new Node?[columns];
+            for (var column = 0; column < columns; column++)
+            {
+                var source = oldGrid[row][column];
+                if (row == rowIndex && source is not null && !IsCellContentEmpty(source))
+                {
+                    grid[row][column] = ClearCellContent(source);
+                }
+                else
+                {
+                    grid[row][column] = source;
+                }
+            }
+        }
+
+        var attributes = WithDimensions(table.Attributes, rows, columns);
+        var newTable = RebuildTable(table, layout, grid, rows, columns, attributes, out var childIndexMap);
+        var removedTargets = new Dictionary<int, (int Row, int Column)>();
+        foreach (var cell in layout.Cells)
+        {
+            if (cell.Row == rowIndex && !IsCellContentEmpty(cell.Node))
+            {
+                childIndexMap.Remove(cell.ChildIndex);
+                removedTargets[cell.ChildIndex] = (rowIndex, cell.Column);
+            }
+        }
+
+        return ApplyContentClear(
+            state,
+            tablePath,
+            layout,
+            newTable,
+            childIndexMap,
+            removedTargets,
+            rows,
+            columns);
+    }
+
+    /// <summary>
+    /// Replaces the content of every cell in <paramref name="columnIndex"/> with one empty
+    /// paragraph while preserving cell ids, grid positions, attributes and column widths.
+    /// Selection endpoints inside a cleared cell collapse to the start of its fresh paragraph;
+    /// other selection is remapped or left outside the table. Returns false without history
+    /// when the column is already empty or invalid/non-editable.
+    /// </summary>
+    public static bool ClearColumnContents(EditorState state, NodePath tablePath, int columnIndex)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath) ||
+            columnIndex < 0 || columnIndex >= layout.ColumnCount)
+        {
+            return false;
+        }
+
+        var hasContent = false;
+        foreach (var cell in layout.Cells)
+        {
+            if (cell.Column == columnIndex && !IsCellContentEmpty(cell.Node))
+            {
+                hasContent = true;
+                break;
+            }
+        }
+
+        if (!hasContent)
+        {
+            return false;
+        }
+
+        var rows = layout.RowCount;
+        var columns = layout.ColumnCount;
+        var oldGrid = BuildGrid(layout);
+        var grid = new Node?[rows][];
+        for (var row = 0; row < rows; row++)
+        {
+            grid[row] = new Node?[columns];
+            for (var column = 0; column < columns; column++)
+            {
+                var source = oldGrid[row][column];
+                if (column == columnIndex && source is not null && !IsCellContentEmpty(source))
+                {
+                    grid[row][column] = ClearCellContent(source);
+                }
+                else
+                {
+                    grid[row][column] = source;
+                }
+            }
+        }
+
+        var attributes = WithDimensions(table.Attributes, rows, columns);
+        var newTable = RebuildTable(table, layout, grid, rows, columns, attributes, out var childIndexMap);
+        var removedTargets = new Dictionary<int, (int Row, int Column)>();
+        foreach (var cell in layout.Cells)
+        {
+            if (cell.Column == columnIndex && !IsCellContentEmpty(cell.Node))
+            {
+                childIndexMap.Remove(cell.ChildIndex);
+                removedTargets[cell.ChildIndex] = (cell.Row, columnIndex);
+            }
+        }
+
+        return ApplyContentClear(
+            state,
+            tablePath,
+            layout,
+            newTable,
+            childIndexMap,
+            removedTargets,
+            rows,
+            columns);
+    }
+
+    private static bool ApplyContentClear(
+        EditorState state,
+        NodePath tablePath,
+        TableLayout layout,
+        Node newTable,
+        Dictionary<int, int> childIndexMap,
+        Dictionary<int, (int Row, int Column)> removedTargets,
+        int rows,
+        int columns)
+    {
+        var selection = state.Selection;
+        DocumentSelection? newSelection = null;
+        if (selection is not null)
+        {
+            newTable = RemapSelection(
+                newTable,
+                tablePath,
+                selection,
+                childIndexMap,
+                removedTargets,
+                rows,
+                columns,
                 out newSelection);
         }
 
@@ -498,11 +967,13 @@ public static class TableCommands
     }
 
     /// <summary>
-    /// Stores normalized column width ratios on the table at <paramref name="tablePath"/>.
+    /// Stores intrinsic pixel column widths on the table at <paramref name="tablePath"/>.
     /// <paramref name="widths"/> must contain one positive finite value per resolved column;
-    /// they are normalized to sum to one and stored as the table's <c>columnWidths</c> array.
-    /// The command is a no-op without history when the requested layout matches the effective
-    /// layout. Cell ids, content, attributes and selection are preserved.
+    /// each value is clamped to the table's minimum column width and stored as the table's
+    /// <c>columnWidths</c> array. Widening a column grows the table horizontally rather than
+    /// stealing room from its neighbours. The command is a no-op without history when the
+    /// clamped widths match the current effective layout. Cell ids, content, attributes and
+    /// selection are preserved.
     /// </summary>
     public static bool ResizeColumns(
         EditorState state,
@@ -514,18 +985,21 @@ public static class TableCommands
         if (!TryGetTable(state, tablePath, out var table, out var layout) ||
             layout.IsEmpty ||
             layout.ColumnCount != widths.Count ||
-            !ColumnLayout.TryNormalizeWidths(widths, out var normalized) ||
+            !TableColumnSizing.TryClampForStorage(
+                widths,
+                TableColumnSizing.ResolveMinimumWidth(table),
+                out var clamped) ||
             !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, tablePath))
         {
             return false;
         }
 
-        if (ColumnLayout.WidthsAreEquivalent(layout.ColumnWidths, normalized))
+        if (ColumnLayout.WidthsAreEquivalent(layout.ColumnWidths, clamped))
         {
             return false;
         }
 
-        var attributes = table.Attributes.Set(AttributeKeys.ColumnWidths, CreateWidthArray(normalized));
+        var attributes = table.Attributes.Set(AttributeKeys.ColumnWidths, CreateWidthArray(clamped));
         var transaction = state.CreateTransaction();
         transaction.SetNode(tablePath, table.WithAttributes(attributes));
         transaction.HistoryKind = HistoryKind.Structural;
@@ -533,10 +1007,48 @@ public static class TableCommands
     }
 
     /// <summary>
+    /// Fits the columns of the table at <paramref name="tablePath"/> into
+    /// <paramref name="availableWidth"/> DIP by giving every column an equal share of the space
+    /// left after the <paramref name="gap"/> DIP gridlines, clamped to the minimum column width
+    /// and stored as intrinsic pixel widths. Records one structural undo step and returns false
+    /// without history for invalid widths, a non-editable table or a layout that already matches.
+    /// </summary>
+    public static bool FitColumnsToWidth(
+        EditorState state,
+        NodePath tablePath,
+        double availableWidth,
+        double gap = 1d)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!double.IsFinite(availableWidth) ||
+            availableWidth <= 0d ||
+            !double.IsFinite(gap) ||
+            gap < 0d ||
+            !TryGetTable(state, tablePath, out var table, out var layout) ||
+            layout.IsEmpty)
+        {
+            return false;
+        }
+
+        var columns = layout.ColumnCount;
+        var totalGap = gap * Math.Max(0, columns - 1);
+        var share = (availableWidth - totalGap) / columns;
+        if (!double.IsFinite(share) || share <= 0d)
+        {
+            return false;
+        }
+
+        var minWidth = TableColumnSizing.ResolveMinimumWidth(table);
+        var fitted = new double[columns];
+        Array.Fill(fitted, TableColumnSizing.ClampWidth(share, minWidth));
+        return ResizeColumns(state, tablePath, fitted);
+    }
+
+    /// <summary>
     /// Removes the stored <c>columnWidths</c> attribute from the table at
-    /// <paramref name="tablePath"/> so its columns fall back to equal shares. Returns false
-    /// without recording history when the path is not a table or no stored ratios exist.
-    /// Node ids, content and selection are preserved.
+    /// <paramref name="tablePath"/> so its columns fall back to the table's equal default
+    /// intrinsic width. Returns false without recording history when the path is not a table
+    /// or no stored widths exist. Node ids, content and selection are preserved.
     /// </summary>
     public static bool ResetColumnWidths(EditorState state, NodePath tablePath)
     {
@@ -916,85 +1428,190 @@ public static class TableCommands
                 .Set(AttributeKeys.ColPosition, XmlValue.From(column)));
     }
 
-    private static Attributes AdjustWidthsForColumnInsert(Attributes attributes, int oldColumns, int insertIndex)
+    private static Attributes AdjustWidthsForColumnInsert(
+        Node table,
+        Attributes attributes,
+        int oldColumns,
+        int insertIndex)
     {
-        if (!TryReadStoredWidths(attributes, oldColumns, out var ratios))
+        var defaultWidth = TableColumnSizing.ResolveDefaultWidth(table);
+        if (!TryReadStoredColumnWidths(table, oldColumns, out var widths))
         {
             return attributes;
         }
 
+        var minWidth = TableColumnSizing.ResolveMinimumWidth(table);
         var newColumns = oldColumns + 1;
-        var scale = (double)oldColumns / newColumns;
         var updated = new double[newColumns];
-        var targetIndex = 0;
+        var target = 0;
         for (var i = 0; i < newColumns; i++)
         {
-            if (i == insertIndex)
-            {
-                updated[i] = 1d / newColumns;
-            }
-            else
-            {
-                updated[i] = ratios[targetIndex++] * scale;
-            }
+            updated[i] = i == insertIndex
+                ? TableColumnSizing.ClampWidth(defaultWidth, minWidth)
+                : TableColumnSizing.ClampWidth(widths[target++], minWidth);
         }
 
         return attributes.Set(AttributeKeys.ColumnWidths, CreateWidthArray(updated));
     }
 
-    private static Attributes AdjustWidthsForColumnDelete(Attributes attributes, int oldColumns, int deleteIndex)
+    private static Attributes AdjustWidthsForColumnDelete(
+        Attributes sourceAttributes,
+        Attributes attributes,
+        int oldColumns,
+        int deleteIndex)
     {
-        if (!TryReadStoredWidths(attributes, oldColumns, out var ratios))
+        return TryReadStoredColumnWidths(sourceAttributes, oldColumns, out var widths)
+            ? attributes.Set(
+                AttributeKeys.ColumnWidths,
+                CreateWidthArray(RemoveWidth(widths, deleteIndex)))
+            : attributes;
+    }
+
+    private static Attributes ReorderColumnWidths(
+        Node table,
+        Attributes attributes,
+        int columns,
+        int fromColumn,
+        int toColumn)
+    {
+        if (!TryReadStoredColumnWidths(table, columns, out var widths))
         {
             return attributes;
         }
 
-        var remaining = new double[oldColumns - 1];
+        var reordered = new double[columns];
+        for (var i = 0; i < columns; i++)
+        {
+            reordered[i] = widths[ReorderSourceIndex(i, fromColumn, toColumn)];
+        }
+
+        return attributes.Set(AttributeKeys.ColumnWidths, CreateWidthArray(reordered));
+    }
+
+    private static Attributes InsertDuplicateColumnWidth(
+        Node table,
+        Attributes attributes,
+        int oldColumns,
+        int sourceIndex)
+    {
+        if (!TryReadStoredColumnWidths(table, oldColumns, out var widths))
+        {
+            return attributes;
+        }
+
+        var insertIndex = sourceIndex + 1;
+        var updated = new double[oldColumns + 1];
+        for (var i = 0; i < updated.Length; i++)
+        {
+            updated[i] = i < insertIndex
+                ? widths[i]
+                : i == insertIndex
+                    ? widths[sourceIndex]
+                    : widths[i - 1];
+        }
+
+        return attributes.Set(AttributeKeys.ColumnWidths, CreateWidthArray(updated));
+    }
+
+    private static bool TryReadStoredColumnWidths(Node table, int columnCount, out double[] widths)
+    {
+        var defaultWidth = TableColumnSizing.ResolveDefaultWidth(table);
+        if (!TableColumnSizing.TryGetStoredWidths(table.Attributes, columnCount, defaultWidth, out widths))
+        {
+            return false;
+        }
+
+        var minWidth = TableColumnSizing.ResolveMinimumWidth(table);
+        for (var i = 0; i < widths.Length; i++)
+        {
+            widths[i] = TableColumnSizing.ClampWidth(widths[i], minWidth);
+        }
+
+        return true;
+    }
+
+    private static bool TryReadStoredColumnWidths(
+        Attributes attributes,
+        int columnCount,
+        out double[] widths)
+    {
+        if (!TableColumnSizing.TryGetStoredWidths(attributes, columnCount, out widths))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < widths.Length; i++)
+        {
+            widths[i] = TableColumnSizing.ClampWidth(widths[i], TableColumnSizing.DefaultMinColumnWidth);
+        }
+
+        return true;
+    }
+
+    private static double[] RemoveWidth(double[] widths, int deleteIndex)
+    {
+        var remaining = new double[widths.Length - 1];
         var target = 0;
-        for (var i = 0; i < oldColumns; i++)
+        for (var i = 0; i < widths.Length; i++)
         {
             if (i != deleteIndex)
             {
-                remaining[target++] = ratios[i];
+                remaining[target++] = widths[i];
             }
         }
 
-        if (!ColumnLayout.TryNormalizeWidths(remaining, out var normalized))
-        {
-            return attributes.Remove(AttributeKeys.ColumnWidths);
-        }
-
-        return attributes.Set(AttributeKeys.ColumnWidths, CreateWidthArray(normalized));
+        return remaining;
     }
 
-    private static bool TryReadStoredWidths(Attributes attributes, int columnCount, out double[] ratios)
+    private static int ReorderSourceIndex(int targetIndex, int fromIndex, int toIndex)
     {
-        ratios = Array.Empty<double>();
-        if (!attributes.TryGetValue(AttributeKeys.ColumnWidths, out var node) ||
-            node is not { IsList: true } list ||
-            list.Count != columnCount)
+        if (targetIndex == toIndex)
+        {
+            return fromIndex;
+        }
+
+        if (fromIndex < toIndex && targetIndex >= fromIndex && targetIndex < toIndex)
+        {
+            return targetIndex + 1;
+        }
+
+        if (fromIndex > toIndex && targetIndex > toIndex && targetIndex <= fromIndex)
+        {
+            return targetIndex - 1;
+        }
+
+        return targetIndex;
+    }
+
+    private static Node ClearCellContent(Node cell)
+    {
+        var paragraph = new Node(BlockTypes.Paragraph, delta: TextDelta.Empty);
+        return cell.WithChildren([paragraph]).WithoutDelta();
+    }
+
+    private static bool IsCellContentEmpty(Node cell)
+    {
+        if (cell.Delta is { } delta && !delta.IsEmpty)
         {
             return false;
         }
 
-        var raw = new double[columnCount];
-        for (var i = 0; i < columnCount; i++)
+        if (cell.Children.Count == 0)
         {
-            if (!TableLayout.TryReadNumber(list[i], out var value) || !double.IsFinite(value) || value <= 0d)
-            {
-                return false;
-            }
-
-            raw[i] = value;
+            return true;
         }
 
-        if (!ColumnLayout.TryNormalizeWidths(raw, out var normalized))
+        if (cell.Children.Count != 1)
         {
             return false;
         }
 
-        ratios = normalized;
-        return true;
+        var child = cell.Children[0];
+        return string.Equals(child.Type, BlockTypes.Paragraph, StringComparison.Ordinal) &&
+            child.Children.Count == 0 &&
+            (child.Delta is null || child.Delta.IsEmpty) &&
+            child.Attributes.IsEmpty &&
+            child.ExtraFields.Count == 0;
     }
 
     private static XmlValue CreateWidthArray(IReadOnlyList<double> widths)

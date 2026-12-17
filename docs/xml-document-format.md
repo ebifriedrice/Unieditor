@@ -144,8 +144,10 @@ Built-in block types map to the following element names:
 Node attributes (`Attributes`) are serialized as XML attributes on the block element using the
 typed lexical form described below. Attribute names are the document attribute keys, so
 `align="left"`, `level="2"`, `checked="true"`, `language="csharp"`, `latex="x^2"`, `colsLen="3"`,
-`rowsLen="3"`, `rowPosition="0"`, `columnWidths="[0.5, 0.5]"` and `contenteditable="false"` work
-exactly as expected. Link card metadata (`url`, `title`, `description`, `site_name`,
+`rowsLen="3"`, `rowPosition="0"`, `columnWidths="[220.0, 220.0]"` and
+`contenteditable="false"` work exactly as expected. Table `columnWidths` stores intrinsic
+pixel widths per column (default 220 DIP, minimum 120 DIP); normalized ratio arrays from
+earlier documents are converted to pixels when read. Link card metadata (`url`, `title`, `description`, `site_name`,
 `thumbnail_url`, `provider`, `file_name`) and file/image attachment metadata (`url`,
 `file_name`, `file_size`, `mime_type`, `media_kind`) are ordinary node attributes and
 round-trip through the same mechanism.
@@ -223,7 +225,7 @@ for every node attribute, inline attribute and extension value:
 | Boolean | `true` / `false` | `checked="true"` |
 | Integer | optional sign and decimal digits (64-bit) | `level="2"`, `offset="-3"` |
 | Floating point | decimal with `.`/exponent, or `NaN`, `Infinity`, `-Infinity` | `width="320.5"`, `ratio="1.0"` |
-| List | `[value, value, ...]` | `columnWidths="[0.5, 0.5]"` |
+| List | `[value, value, ...]` | `columnWidths="[220.0, 220.0]"` |
 | Object | `{key: value, ...}` with deterministic sorted keys | `customMeta="{filters: [none], source: upload}"` |
 | Null | `null` (inside lists/objects or extension values) | `{value: null}` |
 
@@ -279,7 +281,7 @@ primitives.
       <code language="csharp">
         <text>var blocks = new[] { "code", "callout" };</text>
       </code>
-      <table colDefaultWidth="160.0" colsLen="2" columnWidths="[0.5, 0.5]" headerRow="true" rowsLen="2">
+      <table colDefaultWidth="220.0" colsLen="2" columnWidths="[220.0, 220.0]" headerRow="true" rowsLen="2">
         <cell colPosition="0" rowPosition="0">
           <paragraph>
             <text>Feature</text>

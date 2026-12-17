@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Unieditor.Avalonia.Views.TableActionSheetView"
+             x:Name="Root"
+             Classes="table-action-sheet-view"
+             Focusable="False">
+  <Grid Classes="table-sheet-root">
+    <Border x:Name="PART_Backdrop"
+            Classes="table-sheet-backdrop"
+            AutomationProperties.Name="Dismiss actions"
+            PointerPressed="OnBackdropPointerPressed" />
+    <Border x:Name="PART_Sheet"
+            Classes="table-sheet"
+            VerticalAlignment="Bottom"
+            HorizontalAlignment="Stretch"
+            AutomationProperties.Name="Actions">
+      <Grid Classes="table-sheet-layout" RowDefinitions="Auto,Auto,*,Auto">
+        <Border Grid.Row="0"
+                Classes="table-sheet-grabber"
+                HorizontalAlignment="Center" />
+        <TextBlock Grid.Row="1"
+                   x:Name="PART_Title"
+                   Classes="table-sheet-title"
+                   Text="Actions"
+                   HorizontalAlignment="Center"
+                   AutomationProperties.Name="Actions title" />
+        <ScrollViewer x:Name="PART_Scroll"
+                      Grid.Row="2"
+                      Classes="table-sheet-scroll"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto"
+                      Focusable="False">
+          <StackPanel x:Name="PART_Rows"
+                      Classes="table-sheet-rows" />
+        </ScrollViewer>
+        <Border x:Name="PART_Footer"
+                Grid.Row="3"
+                Classes="table-sheet-footer"
+                IsVisible="False">
+          <TextBlock x:Name="PART_FooterText"
+                     Classes="table-sheet-footer-text" />
+        </Border>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
