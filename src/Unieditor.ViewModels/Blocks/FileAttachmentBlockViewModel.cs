@@ -161,7 +161,7 @@ public abstract partial class FileAttachmentBlockViewModel : BlockViewModel
     public bool SetAttachment(StoredFileAttachment attachment)
     {
         ArgumentNullException.ThrowIfNull(attachment);
-        if (!Editor.IsEditable ||
+        if (!IsContentEditable ||
             string.IsNullOrWhiteSpace(attachment.Url) ||
             !CanAccept(attachment.MediaKind) ||
             !IsExpectedBlock())
@@ -196,7 +196,7 @@ public abstract partial class FileAttachmentBlockViewModel : BlockViewModel
     /// </summary>
     public bool ClearAttachment()
     {
-        if (!Editor.IsEditable || !IsExpectedBlock())
+        if (!IsContentEditable || !IsExpectedBlock())
         {
             return false;
         }

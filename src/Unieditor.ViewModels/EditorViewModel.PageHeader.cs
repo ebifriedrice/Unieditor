@@ -59,7 +59,7 @@ public partial class EditorViewModel
 
     private bool SetPageHeaderAttribute(string key, string? value, HistoryKind historyKind)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsPageContentEditable)
         {
             return false;
         }

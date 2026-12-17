@@ -11,7 +11,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool SetLink(string? url)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -25,7 +25,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool RemoveLink()
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }

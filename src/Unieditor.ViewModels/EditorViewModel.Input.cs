@@ -9,7 +9,7 @@ public partial class EditorViewModel
 {
     public void InsertText(string text)
     {
-        if (!IsEditable || string.IsNullOrEmpty(text))
+        if (!IsEditable || !IsSelectionContentEditable || string.IsNullOrEmpty(text))
         {
             return;
         }
@@ -63,7 +63,7 @@ public partial class EditorViewModel
 
     public bool InsertNewline()
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -151,7 +151,7 @@ public partial class EditorViewModel
                 return true;
 
             case EditorCommandIds.Cut:
-                if (!IsEditable)
+                if (!IsEditable || !IsSelectionContentEditable)
                 {
                     return false;
                 }
@@ -160,7 +160,7 @@ public partial class EditorViewModel
                 return true;
 
             case EditorCommandIds.Paste:
-                if (!IsEditable)
+                if (!IsEditable || !IsSelectionContentEditable)
                 {
                     return false;
                 }
@@ -184,7 +184,7 @@ public partial class EditorViewModel
                 return ExecuteEditable(ToggleInlineCode);
 
             case EditorCommandIds.OpenLink:
-                if (!IsEditable || !Toolbar.IsVisible)
+                if (!IsEditable || !Toolbar.IsVisible || !CanEditSelection)
                 {
                     return false;
                 }
@@ -301,7 +301,7 @@ public partial class EditorViewModel
 
     private bool ExecuteEditable(Action action)
     {
-        if (!IsEditable)
+        if (!IsEditable || !CanEditSelection)
         {
             return false;
         }

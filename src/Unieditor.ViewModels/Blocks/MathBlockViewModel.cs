@@ -43,7 +43,7 @@ public sealed partial class MathBlockViewModel : BlockViewModel
     [RelayCommand]
     public void BeginEdit()
     {
-        if (IsEditing)
+        if (IsEditing || !IsContentEditable)
         {
             return;
         }
@@ -56,7 +56,7 @@ public sealed partial class MathBlockViewModel : BlockViewModel
     [RelayCommand]
     public void CommitEdit()
     {
-        if (!IsEditing || !Editor.IsEditable)
+        if (!IsEditing || !Editor.IsEditable || !IsContentEditable)
         {
             return;
         }
@@ -92,6 +92,14 @@ public sealed partial class MathBlockViewModel : BlockViewModel
     {
         base.OnNodeUpdated(node);
         Latex = ReadLatex(node);
+        if (!IsContentEditable && IsEditing)
+        {
+            DraftLatex = Latex;
+            IsEditing = false;
+            OnPropertyChanged(nameof(PreviewLatex));
+            return;
+        }
+
         if (!IsEditing)
         {
             DraftLatex = Latex;
