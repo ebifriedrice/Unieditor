@@ -114,6 +114,7 @@ public partial class UnieditorView : UserControl
     private BlockViewModel? _fileDragBlock;
     private Control? _fileDragHighlightView;
     private int _fileDropNoticeVersion;
+    private DispatcherTimer? _dropHighlightTimer;
 
     public UnieditorView()
     {
@@ -281,7 +282,14 @@ public partial class UnieditorView : UserControl
 
     public TextBlock DragGhostText => PART_DragGhostText;
 
+    public RichTextLine DragGhostLine => PART_DragGhostLine;
+
     public bool IsDragGhostVisible => PART_DragGhostOverlay.IsVisible;
+
+    public Border DropHighlight => PART_DropHighlight;
+
+    public bool IsDropHighlightVisible =>
+        PART_PlacementOverlay.IsVisible && PART_DropHighlight.IsVisible;
 
     public BlockActionsMenuView ActionsMenuView => PART_ActionsMenu;
 
@@ -911,6 +919,7 @@ public partial class UnieditorView : UserControl
         PART_InsertMenu.LayoutUpdated -= OnInsertMenuLayoutUpdated;
         SizeChanged -= OnViewSizeChanged;
         CancelDrag(releaseCapture: true, hideGutter: false);
+        HideDropHighlight();
         ClearFileDragState();
         HideActionsMenuCore();
         HideGutterCore();
@@ -1757,6 +1766,7 @@ public partial class UnieditorView : UserControl
 
     private void OnGutterDragHandlePointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        HideDropHighlight();
         if (_dragPointer is not null)
         {
             return;
@@ -1791,6 +1801,7 @@ public partial class UnieditorView : UserControl
 
     private void OnSurfaceTouchBlockDragRequested(object? sender, TouchBlockDragRequestedEventArgs e)
     {
+        HideDropHighlight();
         if (_dragPointer is not null)
         {
             return;
@@ -1853,6 +1864,7 @@ public partial class UnieditorView : UserControl
 
     private void OnSurfacePointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        HideDropHighlight();
         var editor = Editor;
         if (editor is null)
         {
@@ -3599,6 +3611,7 @@ public partial class UnieditorView : UserControl
 
         HideGutterCore();
         var editor = Editor;
+        var moved = false;
         if (source is not null &&
             target is not null &&
             editor is not null &&
@@ -3606,11 +3619,19 @@ public partial class UnieditorView : UserControl
             IsValidDropTarget(source, target))
         {
             editor.MoveBlock(source.Path, target.Path, before);
+            moved = true;
         }
 
         if (editor is not null)
         {
             FocusEditor();
+            if (moved &&
+                editor.Selection is { } selection &&
+                editor.TryFindBlock(selection.Start.Path, out var movedBlock) &&
+                movedBlock is not null)
+            {
+                ShowDropHighlight(movedBlock);
+            }
         }
     }
 
@@ -3643,6 +3664,7 @@ public partial class UnieditorView : UserControl
         _dragIsTouch = false;
         ClearDropIndicator();
         HideDragGhost();
+        HideDropHighlight();
         if (source is not null)
         {
             var view = PART_Surface.FindBlockView(source);
@@ -3678,9 +3700,105 @@ public partial class UnieditorView : UserControl
             PART_DragGhost.Classes.Add(blockClass);
         }
 
+        var line = PART_DragGhostLine;
+        if (line is not null)
+        {
+            line.Classes.Remove("code-line");
+            line.Content = null;
+            line.SyntaxLanguage = null;
+            line.ShowPlaceholder = false;
+            line.HasCaret = false;
+            line.IsVisible = false;
+        }
+
+        if (block is TextBlockViewModel textBlock &&
+            !string.IsNullOrEmpty(textBlock.Content.Text) &&
+            line is not null)
+        {
+            line.Content = textBlock.Content;
+            if (block is CodeBlockViewModel codeBlock)
+            {
+                line.Classes.Add("code-line");
+                line.SyntaxLanguage = codeBlock.Language;
+            }
+
+            line.IsVisible = true;
+            PART_DragGhostText.IsVisible = false;
+        }
+        else
+        {
+            PART_DragGhostText.IsVisible = true;
+        }
+
         if (PART_DragGhostOverlay is not null)
         {
             PART_DragGhostOverlay.IsVisible = true;
+        }
+    }
+
+    private void ShowDropHighlight(BlockViewModel block)
+    {
+        var overlay = PART_PlacementOverlay;
+        var highlight = PART_DropHighlight;
+        if (overlay is null || highlight is null)
+        {
+            return;
+        }
+
+        HideDropHighlight();
+        PART_Surface.UpdateLayout();
+        if (!TryGetBlockRectInView(block, out var rect) ||
+            rect.Width <= 0d ||
+            rect.Height <= 0d)
+        {
+            return;
+        }
+
+        if (TryGetSurfaceViewportInView(out var viewport) &&
+            (rect.Bottom <= viewport.Top || rect.Top >= viewport.Bottom))
+        {
+            return;
+        }
+
+        highlight.Width = rect.Width;
+        highlight.Height = rect.Height;
+        Canvas.SetLeft(highlight, rect.Left);
+        Canvas.SetTop(highlight, rect.Top);
+        highlight.IsVisible = true;
+        overlay.IsVisible = true;
+        var timer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(420),
+        };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (ReferenceEquals(_dropHighlightTimer, timer))
+            {
+                _dropHighlightTimer = null;
+                HideDropHighlight();
+            }
+        };
+        _dropHighlightTimer = timer;
+        timer.Start();
+    }
+
+    private void HideDropHighlight()
+    {
+        if (_dropHighlightTimer is not null)
+        {
+            _dropHighlightTimer.Stop();
+            _dropHighlightTimer = null;
+        }
+
+        if (PART_DropHighlight is not null)
+        {
+            PART_DropHighlight.IsVisible = false;
+        }
+
+        if (PART_PlacementOverlay is not null)
+        {
+            PART_PlacementOverlay.IsVisible = false;
         }
     }
 

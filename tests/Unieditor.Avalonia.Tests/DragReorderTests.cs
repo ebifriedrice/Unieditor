@@ -10,6 +10,7 @@ using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Views;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
+using Unieditor.Core.Text;
 using Unieditor.ViewModels;
 using Unieditor.ViewModels.Blocks;
 using Xunit;
@@ -482,6 +483,10 @@ public sealed class DragReorderTests
             Assert.False(view.DragGhostOverlay.IsHitTestVisible);
             Assert.False(view.DragGhost.IsHitTestVisible);
             Assert.Equal("alpha", view.DragGhostText.Text);
+            Assert.False(view.DragGhostText.IsVisible);
+            Assert.True(view.DragGhostLine.IsVisible);
+            Assert.NotNull(view.DragGhostLine.Content);
+            Assert.Equal("alpha", view.DragGhostLine.Content!.Text);
             var typeIcon = Assert.Single(
                 view.DragGhost.GetVisualDescendants().OfType<Icon>(),
                 icon => icon.Classes.Contains("drag-ghost-icon"));
@@ -517,6 +522,61 @@ public sealed class DragReorderTests
             Assert.Equal(1d, sourceView.Opacity, precision: 2);
             Assert.Equal(["alpha", "bravo", "charlie"], editor.Blocks.Select(block => ((TextBlockViewModel)block).Content.Text));
             Assert.True(view.Surface.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DesktopDropHighlightsMovedBlockAndKeepsRichGhostRuns()
+    {
+        var delta = new Unieditor.Core.Text.TextDelta(
+            new Unieditor.Core.Text.TextInsert("plain "),
+            new Unieditor.Core.Text.TextInsert("bold", BlockTestSupport.Attrs((Unieditor.Core.Documents.InlineKeys.Bold, true))),
+            new Unieditor.Core.Text.TextInsert(" and "),
+            new Unieditor.Core.Text.TextInsert("italic", BlockTestSupport.Attrs((Unieditor.Core.Documents.InlineKeys.Italic, true))));
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.RichTextBlock(BlockTypes.Paragraph, delta),
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "target"));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(document, new NodePath(1), 0);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var handle = HandleCenterInView(view);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var dropPoint = new Point(targetRect.Left + 100d, targetRect.Bottom - 4d);
+
+            MouseDown(window, view, handle);
+            MouseDrag(window, view, dropPoint);
+
+            Assert.True(view.DragGhostLine.IsVisible);
+            var runs = view.DragGhostLine.Content!.Runs;
+            Assert.Contains(runs, run => run is { Text: "bold", Bold: true });
+            Assert.Contains(runs, run => run is { Text: "italic", Italic: true });
+            Assert.False(view.DragGhostText.IsVisible);
+            Assert.Equal("plain bold and italic", view.DragGhostText.Text);
+
+            MouseUp(window, view, dropPoint);
+            window.UpdateLayout();
+
+            Assert.True(view.IsDropHighlightVisible);
+            Assert.True(view.DropHighlight.IsVisible);
+            Assert.Contains("drop-highlight", view.DropHighlight.Classes);
+            var moved = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var movedView = view.Surface.FindBlockView(moved);
+            Assert.NotNull(movedView);
+            var highlightRect = BlockOverlayTestSupport.ControlRectInView(view, view.DropHighlight);
+            var movedRect = BlockOverlayTestSupport.ControlRectInView(view, movedView!);
+            Assert.Equal(movedRect.Left, highlightRect.Left, precision: 1);
+            Assert.Equal(movedRect.Top, highlightRect.Top, precision: 1);
+            Assert.Equal(movedRect.Width, highlightRect.Width, precision: 1);
+            Assert.Equal(movedRect.Height, highlightRect.Height, precision: 1);
+            Assert.False(view.DropHighlight.IsHitTestVisible);
         }
         finally
         {

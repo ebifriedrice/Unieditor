@@ -50,6 +50,16 @@
               Classes="drop-indicator"
               IsVisible="False" />
     </Canvas>
+    <Canvas Grid.Row="0"
+            x:Name="PART_PlacementOverlay"
+            Classes="placement-overlay"
+            IsVisible="False"
+            IsHitTestVisible="False">
+      <Border x:Name="PART_DropHighlight"
+              Classes="drop-highlight"
+              IsVisible="False"
+              IsHitTestVisible="False" />
+    </Canvas>
     <Border Grid.Row="0"
             x:Name="PART_FileDropOverlay"
             Classes="file-drop-overlay"
@@ -84,6 +94,10 @@
                          Classes="drag-ghost-icon"
                          IconKey="text"
                          IsHitTestVisible="False" />
+          <controls:RichTextLine x:Name="PART_DragGhostLine"
+                                 Classes="drag-ghost-line"
+                                 IsVisible="False"
+                                 IsHitTestVisible="False" />
           <TextBlock x:Name="PART_DragGhostText"
                      Classes="drag-ghost-text"
                      IsHitTestVisible="False" />
