@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -41,14 +42,26 @@ public sealed class FullWidthPageTests
             id: $"cell-{row}-{column}");
     }
 
-    private static Node Table()
+    private static Node Table(double[]? widths = null)
     {
+        var attributes = Attributes.Empty
+            .Set(AttributeKeys.ColsLen, AttributeValue.From(2))
+            .Set(AttributeKeys.RowsLen, AttributeValue.From(2))
+            .Set(AttributeKeys.HeaderRow, AttributeValue.From(true));
+        if (widths is not null)
+        {
+            var items = new List<AttributeValue?>();
+            foreach (var width in widths)
+            {
+                items.Add(AttributeValue.From(width));
+            }
+
+            attributes = attributes.Set(AttributeKeys.ColumnWidths, AttributeValue.List(items));
+        }
+
         return new Node(
             BlockTypes.Table,
-            Attributes.Empty
-                .Set(AttributeKeys.ColsLen, AttributeValue.From(2))
-                .Set(AttributeKeys.RowsLen, AttributeValue.From(2))
-                .Set(AttributeKeys.HeaderRow, AttributeValue.From(true)),
+            attributes,
             children:
             [
                 Cell(0, 0, "Feature"),
@@ -57,6 +70,11 @@ public sealed class FullWidthPageTests
                 Cell(1, 1, "Wide"),
             ],
             id: "table-id");
+    }
+
+    private static Document TableDocument(double[] widths)
+    {
+        return new Document(new Node(BlockTypes.Page, children: [Table(widths)]));
     }
 
     private static Node ColumnList()
@@ -317,13 +335,19 @@ public sealed class FullWidthPageTests
                 tableView.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_Frame");
             var tablePanel = Assert.Single(tableView.GetVisualDescendants().OfType<TableBlockPanel>());
-            // Tables keep their intrinsic column widths from the table UX rework and scroll
-            // horizontally when wider than the page; full-width still widens the page column.
-            Assert.True(tableFrame.Bounds.Width > 0d);
-            Assert.True(
-                tableFrame.Bounds.Width <= DesktopFullWidthPageWidth,
-                $"table frame width {tableFrame.Bounds.Width}");
+            // The table frame spans the full-width page content width; the default columns
+            // stretch proportionally to fill the grid viewport.
+            Assert.Equal(DesktopFullWidthPageWidth - 48d - 8d, tableFrame.Bounds.Width, precision: 1);
+            Assert.Equal(tableView.Bounds.Width - 8d, tableFrame.Bounds.Width, precision: 1);
+            Assert.True(tableFrame.Bounds.Width > 1000d, $"table frame width {tableFrame.Bounds.Width}");
+            Assert.Equal(tableFrame.Bounds.Width - 2d, tablePanel.LayoutWidth, precision: 1);
+            Assert.Equal(tablePanel.LayoutWidth, tablePanel.ViewportWidth, precision: 1);
             Assert.InRange(tablePanel.Bounds.Width, tableFrame.Bounds.Width - 4d, tableFrame.Bounds.Width);
+            var tableModel = Assert.IsType<TableBlockViewModel>(editor.Blocks[5]);
+            Assert.Equal([220d, 220d], tableModel.ColumnWidths.ToArray());
+            Assert.False(tableModel.Node.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
+            Assert.True(
+                tableView.ScrollViewer.Extent.Width <= tableView.ScrollViewer.Viewport.Width + 1d);
 
             var columnView = Assert.IsType<ColumnListBlockView>(BlockView(surface, editor, 6));
             var columnPanel = Assert.Single(columnView.GetVisualDescendants().OfType<ColumnListPanel>());
@@ -352,6 +376,11 @@ public sealed class FullWidthPageTests
             Assert.Equal(720d, page.Bounds.Width, precision: 1);
             Assert.DoesNotContain("full-width", page.Classes);
             Assert.Equal(672d, BlockView(surface, editor, 0).Bounds.Width, precision: 1);
+            Assert.Equal(664d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(662d, tablePanel.LayoutWidth, precision: 1);
+            Assert.Equal(tablePanel.LayoutWidth, tablePanel.ViewportWidth, precision: 1);
+            Assert.Equal([220d, 220d], tableModel.ColumnWidths.ToArray());
+            Assert.False(tableModel.Node.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
         }
         finally
         {
@@ -564,6 +593,19 @@ public sealed class FullWidthPageTests
             var columnPanel = Assert.Single(columnView.GetVisualDescendants().OfType<ColumnListPanel>());
             Assert.True(columnPanel.Children[0].Bounds.Top < columnPanel.Children[1].Bounds.Top);
 
+            var phoneTableView = Assert.IsType<TableBlockView>(BlockView(surface, editor, 5));
+            var phoneTableFrame = Assert.Single(
+                phoneTableView.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_Frame");
+            var phoneTablePanel = Assert.Single(phoneTableView.GetVisualDescendants().OfType<TableBlockPanel>());
+            Assert.Equal(PhoneFullWidthPageWidth - 48d - 32d, phoneTableFrame.Bounds.Width, precision: 1);
+            Assert.Equal(260d, phoneTablePanel.ViewportWidth, precision: 1);
+            Assert.Equal(441d, phoneTablePanel.LayoutWidth, precision: 1);
+            Assert.Equal([220d, 220d], Assert.IsType<TableBlockViewModel>(editor.Blocks[5]).ColumnWidths.ToArray());
+            Assert.Equal(ScrollBarVisibility.Disabled, phoneTableView.ScrollViewer.VerticalScrollBarVisibility);
+            Assert.True(
+                phoneTableView.ScrollViewer.Extent.Width > phoneTableView.ScrollViewer.Viewport.Width + 100d);
+
             var scrollViewer = Assert.IsType<ScrollViewer>(surface.ScrollViewer);
             Assert.True(
                 scrollViewer.Extent.Width <= PhoneWidth + 0.5d,
@@ -714,6 +756,115 @@ public sealed class FullWidthPageTests
             window.Close();
             firstEditor.Dispose();
             secondEditor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TableFillsCurrentColumnAcrossDefaultFullWidthAndWindowResizeWithoutChangingStoredWidths()
+    {
+        var editor = new EditorViewModel(TableDocument([200d, 300d]));
+        var window = TestThemeSupport.ShowEditor(editor, width: DesktopWidth, height: 900);
+        try
+        {
+            Pump(window);
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var table = Assert.IsType<TableBlockViewModel>(Assert.Single(editor.Blocks));
+            var tableView = Assert.IsType<TableBlockView>(surface.FindBlockView(table));
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            var scroll = tableView.ScrollViewer;
+            Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
+            Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out var stored));
+            Assert.Equal([200d, 300d], stored);
+            Assert.Equal(662d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(664d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(264.4d, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(396.6d, panel.EffectiveWidths[1], precision: 1);
+            Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
+
+            Assert.True(editor.SetFullWidth(true));
+            Pump(window);
+            Assert.True(editor.IsFullWidth);
+            Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
+            Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out stored));
+            Assert.Equal([200d, 300d], stored);
+            Assert.Equal(1190d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(1190d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(1192d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal(
+                tableView.Bounds.Width - tableView.Frame.Margin.Left - tableView.Frame.Margin.Right,
+                tableView.Frame.Bounds.Width,
+                precision: 1);
+            Assert.Equal(475.6d, panel.EffectiveWidths[0], precision: 1);
+            Assert.Equal(713.4d, panel.EffectiveWidths[1], precision: 1);
+            Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
+
+            window.Width = DesktopWidth - 240d;
+            Pump(window);
+            Assert.Equal(950d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(950d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(952d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
+            Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out stored));
+            Assert.Equal([200d, 300d], stored);
+            Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1d);
+
+            Assert.True(editor.SetFullWidth(false));
+            Pump(window);
+            Assert.Equal(662d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(662d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(664d, tableView.Frame.Bounds.Width, precision: 1);
+            Assert.Equal([200d, 300d], table.ColumnWidths.ToArray());
+            Assert.True(TableColumnSizing.TryGetStoredWidths(table.Node.Attributes, 2, out stored));
+            Assert.Equal([200d, 300d], stored);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void OverflowingTablePreservesHorizontalScrollOffsetAcrossFullWidthToggle()
+    {
+        var editor = new EditorViewModel(TableDocument([800d, 800d]));
+        var window = TestThemeSupport.ShowEditor(editor, width: DesktopWidth, height: 900);
+        try
+        {
+            Pump(window);
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var table = Assert.IsType<TableBlockViewModel>(Assert.Single(editor.Blocks));
+            var tableView = Assert.IsType<TableBlockView>(surface.FindBlockView(table));
+            var panel = Assert.IsType<TableBlockPanel>(tableView.Panel);
+            var scroll = tableView.ScrollViewer;
+            Assert.Equal(1601d, panel.LayoutWidth, precision: 1);
+            Assert.Equal(662d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(ScrollBarVisibility.Auto, scroll.HorizontalScrollBarVisibility);
+            Assert.Equal(ScrollBarVisibility.Disabled, scroll.VerticalScrollBarVisibility);
+            scroll.Offset = new Vector(300d, 0d);
+            Pump(window);
+            Assert.Equal(300d, scroll.Offset.X, precision: 1);
+            Assert.Equal(0d, scroll.Offset.Y);
+
+            Assert.True(editor.SetFullWidth(true));
+            Pump(window);
+            Assert.Equal(1190d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(1601d, panel.LayoutWidth, precision: 1);
+            Assert.Equal([800d, 800d], table.ColumnWidths.ToArray());
+            Assert.Equal(300d, scroll.Offset.X, precision: 1);
+            Assert.Equal(0d, scroll.Offset.Y);
+
+            Assert.True(editor.SetFullWidth(false));
+            Pump(window);
+            Assert.Equal(662d, panel.ViewportWidth, precision: 1);
+            Assert.Equal(300d, scroll.Offset.X, precision: 1);
+            Assert.Equal([800d, 800d], table.ColumnWidths.ToArray());
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
         }
     }
 
