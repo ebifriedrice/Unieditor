@@ -8,7 +8,7 @@ namespace Unieditor.Core.Documents;
 /// null is distinct from an absent key and survives XML serialization. Instances are
 /// immutable so they can be shared safely between persistent document snapshots.
 /// </summary>
-public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, IEquatable<DocumentMetadata>
+public sealed record DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>
 {
     private readonly Dictionary<string, XmlValue?> _values;
 
@@ -213,8 +213,6 @@ public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, I
         return true;
     }
 
-    public override bool Equals(object? obj) => Equals(obj as DocumentMetadata);
-
     public override int GetHashCode()
     {
         var keys = new List<string>(_values.Keys);
@@ -230,13 +228,6 @@ public sealed class DocumentMetadata : IReadOnlyDictionary<string, XmlValue?>, I
 
         return hash.ToHashCode();
     }
-
-    public static bool operator ==(DocumentMetadata? left, DocumentMetadata? right)
-    {
-        return ReferenceEquals(left, right) || (left is not null && left.Equals(right));
-    }
-
-    public static bool operator !=(DocumentMetadata? left, DocumentMetadata? right) => !(left == right);
 
     public IEnumerator<KeyValuePair<string, XmlValue?>> GetEnumerator()
     {
