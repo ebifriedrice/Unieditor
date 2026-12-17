@@ -1,7 +1,7 @@
 namespace Unieditor.Core.Documents;
 
 /// <summary>
-/// Thrown when document JSON is malformed or does not match the AppFlowy document schema.
+/// Thrown when document XML is malformed or does not match the Unieditor document schema.
 /// </summary>
 public sealed class DocumentFormatException : FormatException
 {

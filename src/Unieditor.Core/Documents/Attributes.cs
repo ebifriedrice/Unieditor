@@ -1,28 +1,27 @@
 using System.Collections;
-using System.Text.Json.Nodes;
 
 namespace Unieditor.Core.Documents;
 
 /// <summary>
-/// An immutable map of attribute names to JSON values. Values are cloned on the way in and
-/// on the way out so callers can never mutate shared state. Null entries are allowed in the
-/// map because delta retain patches use them to express attribute removal; node attributes
-/// and text insert attributes strip null entries at their boundaries.
+/// An immutable map of attribute names to typed XML values. Values are immutable so shared
+/// entries are safe across document snapshots. Null entries are allowed in the map because
+/// delta retain patches use them to express attribute removal; node attributes and text
+/// insert attributes strip null entries at their boundaries.
 /// </summary>
-public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePair<string, JsonNode?>>
+public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePair<string, XmlValue?>>
 {
-    private readonly Dictionary<string, JsonNode?> _values;
+    private readonly Dictionary<string, XmlValue?> _values;
 
-    public static Attributes Empty { get; } = new(new Dictionary<string, JsonNode?>(StringComparer.Ordinal), takeOwnership: true);
+    public static Attributes Empty { get; } = new(new Dictionary<string, XmlValue?>(StringComparer.Ordinal), takeOwnership: true);
 
-    public Attributes(IEnumerable<KeyValuePair<string, JsonNode?>>? values = null, bool includeNulls = false)
+    public Attributes(IEnumerable<KeyValuePair<string, XmlValue?>>? values = null, bool includeNulls = false)
         : this(BuildDictionary(values, includeNulls), takeOwnership: true)
     {
     }
 
-    private Attributes(Dictionary<string, JsonNode?> values, bool takeOwnership)
+    private Attributes(Dictionary<string, XmlValue?> values, bool takeOwnership)
     {
-        _values = takeOwnership ? values : new Dictionary<string, JsonNode?>(values, StringComparer.Ordinal);
+        _values = takeOwnership ? values : new Dictionary<string, XmlValue?>(values, StringComparer.Ordinal);
     }
 
     public int Count => _values.Count;
@@ -31,49 +30,26 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
 
     public IEnumerable<string> Keys => _values.Keys;
 
+    public XmlValue? this[string key] => Get(key);
+
     public bool ContainsKey(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
         return _values.ContainsKey(key);
     }
 
-    public static Attributes From(IEnumerable<KeyValuePair<string, JsonNode?>>? values, bool includeNulls = false)
+    public static Attributes From(IEnumerable<KeyValuePair<string, XmlValue?>>? values, bool includeNulls = false)
     {
         var dictionary = BuildDictionary(values, includeNulls);
         return dictionary.Count == 0 ? Empty : new Attributes(dictionary, takeOwnership: true);
     }
 
-    public static Attributes FromJsonObject(JsonObject? json, bool includeNulls = false)
-    {
-        if (json is null)
-        {
-            return Empty;
-        }
-
-        return From(json, includeNulls);
-    }
-
-    public static Attributes FromJson(JsonNode? json, bool includeNulls = false)
-    {
-        if (json is null)
-        {
-            return Empty;
-        }
-
-        if (json is not JsonObject obj)
-        {
-            throw new FormatException("Attributes JSON must be an object.");
-        }
-
-        return FromJsonObject(obj, includeNulls);
-    }
-
-    public bool TryGetValue(string key, out JsonNode? value)
+    public bool TryGetValue(string key, out XmlValue? value)
     {
         ArgumentNullException.ThrowIfNull(key);
         if (_values.TryGetValue(key, out var stored))
         {
-            value = Clone(stored);
+            value = stored;
             return true;
         }
 
@@ -81,18 +57,20 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
         return false;
     }
 
-    public JsonNode? Get(string key)
+    public XmlValue? Get(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
-        return _values.TryGetValue(key, out var value) ? Clone(value) : null;
+        return _values.TryGetValue(key, out var value) ? value : null;
     }
 
     public string? GetString(string key, string? defaultValue = null)
     {
         ArgumentNullException.ThrowIfNull(key);
-        if (_values.TryGetValue(key, out var node) && TryGetPrimitive(node, out string? value) && value is not null)
+        if (_values.TryGetValue(key, out var value) &&
+            value is not null &&
+            value.TryGetValue<string>(out var text))
         {
-            return value;
+            return text;
         }
 
         return defaultValue;
@@ -101,9 +79,11 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
     public bool GetBool(string key, bool defaultValue = false)
     {
         ArgumentNullException.ThrowIfNull(key);
-        if (_values.TryGetValue(key, out var node) && TryGetPrimitive(node, out bool value))
+        if (_values.TryGetValue(key, out var value) &&
+            value is not null &&
+            value.TryGetBool(out var boolean))
         {
-            return value;
+            return boolean;
         }
 
         return defaultValue;
@@ -112,81 +92,57 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
     public int GetInt(string key, int defaultValue = 0)
     {
         ArgumentNullException.ThrowIfNull(key);
-        if (_values.TryGetValue(key, out var node))
+        if (_values.TryGetValue(key, out var value) &&
+            value is not null &&
+            value.TryGetInt(out var integer))
         {
-            if (TryGetPrimitive(node, out int value))
-            {
-                return value;
-            }
-
-            if (node is JsonValue jsonValue)
-            {
-                if (jsonValue.TryGetValue<long>(out var longValue) && longValue is >= int.MinValue and <= int.MaxValue)
-                {
-                    return (int)longValue;
-                }
-
-                if (jsonValue.TryGetValue<double>(out var doubleValue) &&
-                    double.IsFinite(doubleValue) &&
-                    Math.Floor(doubleValue) == doubleValue &&
-                    doubleValue is >= int.MinValue and <= int.MaxValue)
-                {
-                    return (int)doubleValue;
-                }
-            }
+            return integer;
         }
 
         return defaultValue;
     }
 
     /// <summary>
-    /// Reads a 64-bit integer attribute. Values stored as JSON numbers are accepted when they
-    /// fit in <see cref="long"/>; missing keys, non-numeric values and out-of-range numbers
-    /// return <paramref name="defaultValue"/>.
+    /// Reads a 64-bit integer attribute. Integer values are accepted when they fit in
+    /// <see cref="long"/>; integral floating-point values are accepted as well. Missing keys,
+    /// non-numeric values and out-of-range numbers return <paramref name="defaultValue"/>.
     /// </summary>
     public long GetLong(string key, long defaultValue = 0)
     {
         ArgumentNullException.ThrowIfNull(key);
-        if (!_values.TryGetValue(key, out var node))
+        if (_values.TryGetValue(key, out var value) &&
+            value is not null &&
+            value.TryGetLong(out var integer))
         {
-            return defaultValue;
-        }
-
-        if (node is JsonValue jsonValue)
-        {
-            if (jsonValue.TryGetValue<long>(out var longValue))
-            {
-                return longValue;
-            }
-
-            if (jsonValue.TryGetValue<int>(out var intValue))
-            {
-                return intValue;
-            }
-
-            if (jsonValue.TryGetValue<double>(out var doubleValue) &&
-                double.IsFinite(doubleValue) &&
-                Math.Floor(doubleValue) == doubleValue &&
-                doubleValue >= long.MinValue &&
-                doubleValue <= long.MaxValue)
-            {
-                return (long)doubleValue;
-            }
+            return integer;
         }
 
         return defaultValue;
     }
 
-    public Attributes Set(string key, JsonNode? value)
+    public double GetDouble(string key, double defaultValue = 0d)
     {
         ArgumentNullException.ThrowIfNull(key);
-        if (_values.TryGetValue(key, out var existing) && JsonNodeEquals(existing, value))
+        if (_values.TryGetValue(key, out var value) &&
+            value is not null &&
+            value.TryGetDouble(out var number))
+        {
+            return number;
+        }
+
+        return defaultValue;
+    }
+
+    public Attributes Set(string key, XmlValue? value)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (_values.TryGetValue(key, out var existing) && XmlValue.AreEqual(existing, value))
         {
             return this;
         }
 
-        var copy = new Dictionary<string, JsonNode?>(_values, StringComparer.Ordinal);
-        copy[key] = Clone(value);
+        var copy = new Dictionary<string, XmlValue?>(_values, StringComparer.Ordinal);
+        copy[key] = value;
         return new Attributes(copy, takeOwnership: true);
     }
 
@@ -198,7 +154,7 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
             return this;
         }
 
-        var copy = new Dictionary<string, JsonNode?>(_values, StringComparer.Ordinal);
+        var copy = new Dictionary<string, XmlValue?>(_values, StringComparer.Ordinal);
         copy.Remove(key);
         return copy.Count == 0 ? Empty : new Attributes(copy, takeOwnership: true);
     }
@@ -220,12 +176,12 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
             return this;
         }
 
-        var copy = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+        var copy = new Dictionary<string, XmlValue?>(StringComparer.Ordinal);
         foreach (var pair in _values)
         {
             if (pair.Value is not null)
             {
-                copy[pair.Key] = Clone(pair.Value);
+                copy[pair.Key] = pair.Value;
             }
         }
 
@@ -244,42 +200,28 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
             return this;
         }
 
-        var copy = new Dictionary<string, JsonNode?>(_values, StringComparer.Ordinal);
+        var copy = new Dictionary<string, XmlValue?>(_values, StringComparer.Ordinal);
         foreach (var pair in newer._values)
         {
-            copy[pair.Key] = Clone(pair.Value);
+            copy[pair.Key] = pair.Value;
         }
 
         return new Attributes(copy, takeOwnership: true);
     }
 
-    public JsonObject ToJsonObject(bool includeNulls = true)
+    /// <summary>
+    /// Returns the deterministic typed lexical form of the attribute map, matching the object
+    /// literal syntax used by <see cref="XmlValue"/>.
+    /// </summary>
+    public string ToXmlString()
     {
-        var result = new JsonObject();
+        var entries = new List<KeyValuePair<string, XmlValue?>>(_values.Count);
         foreach (var pair in _values)
         {
-            if (pair.Value is null)
-            {
-                if (includeNulls)
-                {
-                    result[pair.Key] = null;
-                }
-            }
-            else
-            {
-                result[pair.Key] = pair.Value.DeepClone();
-            }
+            entries.Add(pair);
         }
 
-        return result;
-    }
-
-    public string ToJsonString(bool indented = false)
-    {
-        return ToJsonObject().ToJsonString(new System.Text.Json.JsonSerializerOptions
-        {
-            WriteIndented = indented,
-        });
+        return XmlValue.Object(entries).ToXmlString();
     }
 
     public bool Equals(Attributes? other)
@@ -297,7 +239,7 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
         foreach (var pair in _values)
         {
             if (!other._values.TryGetValue(pair.Key, out var otherValue) ||
-                !JsonNodeEquals(pair.Value, otherValue))
+                !XmlValue.AreEqual(pair.Value, otherValue))
             {
                 return false;
             }
@@ -318,7 +260,7 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
         foreach (var key in keys)
         {
             hash.Add(key, StringComparer.Ordinal);
-            hash.Add(JsonNodeHash.Compute(_values[key]));
+            hash.Add(_values[key]?.GetHashCode() ?? 0);
         }
 
         return hash.ToHashCode();
@@ -331,23 +273,25 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
 
     public static bool operator !=(Attributes? left, Attributes? right) => !(left == right);
 
-    public IEnumerator<KeyValuePair<string, JsonNode?>> GetEnumerator()
+    public static bool ValueEquals(XmlValue? left, XmlValue? right) => XmlValue.AreEqual(left, right);
+
+    public IEnumerator<KeyValuePair<string, XmlValue?>> GetEnumerator()
     {
         foreach (var pair in _values)
         {
-            yield return new KeyValuePair<string, JsonNode?>(pair.Key, Clone(pair.Value));
+            yield return new KeyValuePair<string, XmlValue?>(pair.Key, pair.Value);
         }
     }
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    public override string ToString() => ToJsonString();
+    public override string ToString() => ToXmlString();
 
-    private static Dictionary<string, JsonNode?> BuildDictionary(
-        IEnumerable<KeyValuePair<string, JsonNode?>>? values,
+    private static Dictionary<string, XmlValue?> BuildDictionary(
+        IEnumerable<KeyValuePair<string, XmlValue?>>? values,
         bool includeNulls)
     {
-        var result = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
+        var result = new Dictionary<string, XmlValue?>(StringComparer.Ordinal);
         if (values is null)
         {
             return result;
@@ -373,91 +317,10 @@ public sealed class Attributes : IEquatable<Attributes>, IEnumerable<KeyValuePai
             }
             else
             {
-                result[pair.Key] = Clone(pair.Value);
+                result[pair.Key] = pair.Value;
             }
         }
 
         return result;
-    }
-
-    private static bool TryGetPrimitive<T>(JsonNode? node, out T value)
-    {
-        if (node is JsonValue jsonValue && jsonValue.TryGetValue<T>(out var parsed))
-        {
-            value = parsed!;
-            return true;
-        }
-
-        value = default!;
-        return false;
-    }
-
-    private static JsonNode? Clone(JsonNode? node) => node?.DeepClone();
-
-    internal static bool JsonNodeEquals(JsonNode? left, JsonNode? right)
-    {
-        if (ReferenceEquals(left, right))
-        {
-            return true;
-        }
-
-        if (left is null || right is null)
-        {
-            return false;
-        }
-
-        return JsonNode.DeepEquals(left, right);
-    }
-}
-
-internal static class JsonNodeHash
-{
-    public static int Compute(JsonNode? node)
-    {
-        if (node is null)
-        {
-            return 0;
-        }
-
-        var hash = new HashCode();
-        switch (node)
-        {
-            case JsonObject obj:
-                hash.Add(1);
-                var keys = new List<string>();
-                foreach (var pair in obj)
-                {
-                    keys.Add(pair.Key);
-                }
-
-                keys.Sort(StringComparer.Ordinal);
-                foreach (var key in keys)
-                {
-                    hash.Add(key, StringComparer.Ordinal);
-                    hash.Add(Compute(obj[key]));
-                }
-
-                break;
-
-            case JsonArray array:
-                hash.Add(2);
-                foreach (var item in array)
-                {
-                    hash.Add(Compute(item));
-                }
-
-                break;
-
-            case JsonValue value:
-                hash.Add(3);
-                hash.Add(value.ToJsonString(), StringComparer.Ordinal);
-                break;
-
-            default:
-                hash.Add(4);
-                break;
-        }
-
-        return hash.ToHashCode();
     }
 }

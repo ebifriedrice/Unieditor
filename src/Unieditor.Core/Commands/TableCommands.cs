@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Text;
@@ -6,8 +5,8 @@ using Unieditor.Core.Text;
 namespace Unieditor.Core.Commands;
 
 /// <summary>
-/// Notion-like table commands over <see cref="EditorState"/>. Tables use the
-/// AppFlowy-compatible schema resolved by <see cref="TableLayout"/>: a <c>table</c> node
+/// Notion-like table commands over <see cref="EditorState"/>. Tables use the document table
+/// schema resolved by <see cref="TableLayout"/>: a <c>table</c> node
 /// with <c>colsLen</c>, <c>rowsLen</c>, default sizing attributes and a flat row-major list
 /// of <c>table/cell</c> children carrying <c>rowPosition</c> and <c>colPosition</c>, each
 /// holding an editable paragraph. Header flags (<c>headerRow</c>, <c>headerColumn</c>) and
@@ -526,13 +525,7 @@ public static class TableCommands
             return false;
         }
 
-        var array = new JsonArray();
-        for (var i = 0; i < normalized.Length; i++)
-        {
-            array.Add(JsonValue.Create(normalized[i]));
-        }
-
-        var attributes = table.Attributes.Set(AttributeKeys.ColumnWidths, array);
+        var attributes = table.Attributes.Set(AttributeKeys.ColumnWidths, CreateWidthArray(normalized));
         var transaction = state.CreateTransaction();
         transaction.SetNode(tablePath, table.WithAttributes(attributes));
         transaction.HistoryKind = HistoryKind.Structural;
@@ -653,7 +646,7 @@ public static class TableCommands
         }
 
         var attributes = enabled
-            ? table.Attributes.Set(key, JsonValue.Create(true))
+            ? table.Attributes.Set(key, XmlValue.From(true))
             : table.Attributes.Remove(key);
         var transaction = state.CreateTransaction();
         transaction.SetNode(tablePath, table.WithAttributes(attributes));
@@ -763,11 +756,11 @@ public static class TableCommands
     private static Attributes CreateTableAttributes(int rows, int columns)
     {
         return Attributes.Empty
-            .Set(AttributeKeys.ColsLen, JsonValue.Create(columns))
-            .Set(AttributeKeys.RowsLen, JsonValue.Create(rows))
-            .Set(AttributeKeys.ColDefaultWidth, JsonValue.Create(DefaultColumnWidth))
-            .Set(AttributeKeys.RowDefaultHeight, JsonValue.Create(DefaultRowHeight))
-            .Set(AttributeKeys.ColMinimumWidth, JsonValue.Create(DefaultMinColumnWidth));
+            .Set(AttributeKeys.ColsLen, XmlValue.From(columns))
+            .Set(AttributeKeys.RowsLen, XmlValue.From(rows))
+            .Set(AttributeKeys.ColDefaultWidth, XmlValue.From(DefaultColumnWidth))
+            .Set(AttributeKeys.RowDefaultHeight, XmlValue.From(DefaultRowHeight))
+            .Set(AttributeKeys.ColMinimumWidth, XmlValue.From(DefaultMinColumnWidth));
     }
 
     private static Node CreateEmptyCell(int row, int column)
@@ -775,8 +768,8 @@ public static class TableCommands
         return new Node(
             BlockTypes.TableCell,
             Attributes.Empty
-                .Set(AttributeKeys.RowPosition, JsonValue.Create(row))
-                .Set(AttributeKeys.ColPosition, JsonValue.Create(column)),
+                .Set(AttributeKeys.RowPosition, XmlValue.From(row))
+                .Set(AttributeKeys.ColPosition, XmlValue.From(column)),
             children: [new Node(BlockTypes.Paragraph, delta: TextDelta.Empty)]);
     }
 
@@ -854,16 +847,16 @@ public static class TableCommands
     private static Attributes WithDimensions(Attributes attributes, int rows, int columns)
     {
         var result = attributes
-            .Set(AttributeKeys.ColsLen, JsonValue.Create(columns))
-            .Set(AttributeKeys.RowsLen, JsonValue.Create(rows));
+            .Set(AttributeKeys.ColsLen, XmlValue.From(columns))
+            .Set(AttributeKeys.RowsLen, XmlValue.From(rows));
         if (result.ContainsKey(LegacyColCountKey))
         {
-            result = result.Set(LegacyColCountKey, JsonValue.Create(columns));
+            result = result.Set(LegacyColCountKey, XmlValue.From(columns));
         }
 
         if (result.ContainsKey(LegacyRowCountKey))
         {
-            result = result.Set(LegacyRowCountKey, JsonValue.Create(rows));
+            result = result.Set(LegacyRowCountKey, XmlValue.From(rows));
         }
 
         return result;
@@ -919,8 +912,8 @@ public static class TableCommands
 
         return cell.WithAttributes(
             attributes
-                .Set(AttributeKeys.RowPosition, JsonValue.Create(row))
-                .Set(AttributeKeys.ColPosition, JsonValue.Create(column)));
+                .Set(AttributeKeys.RowPosition, XmlValue.From(row))
+                .Set(AttributeKeys.ColPosition, XmlValue.From(column)));
     }
 
     private static Attributes AdjustWidthsForColumnInsert(Attributes attributes, int oldColumns, int insertIndex)
@@ -978,8 +971,8 @@ public static class TableCommands
     {
         ratios = Array.Empty<double>();
         if (!attributes.TryGetValue(AttributeKeys.ColumnWidths, out var node) ||
-            node is not JsonArray array ||
-            array.Count != columnCount)
+            node is not { IsList: true } list ||
+            list.Count != columnCount)
         {
             return false;
         }
@@ -987,7 +980,7 @@ public static class TableCommands
         var raw = new double[columnCount];
         for (var i = 0; i < columnCount; i++)
         {
-            if (!TableLayout.TryReadNumber(array[i], out var value) || !double.IsFinite(value) || value <= 0d)
+            if (!TableLayout.TryReadNumber(list[i], out var value) || !double.IsFinite(value) || value <= 0d)
             {
                 return false;
             }
@@ -1004,15 +997,15 @@ public static class TableCommands
         return true;
     }
 
-    private static JsonArray CreateWidthArray(IReadOnlyList<double> widths)
+    private static XmlValue CreateWidthArray(IReadOnlyList<double> widths)
     {
-        var array = new JsonArray();
+        var items = new List<XmlValue?>(widths.Count);
         foreach (var width in widths)
         {
-            array.Add(JsonValue.Create(width));
+            items.Add(XmlValue.From(width));
         }
 
-        return array;
+        return XmlValue.List(items);
     }
 
     private static Node RemapSelection(

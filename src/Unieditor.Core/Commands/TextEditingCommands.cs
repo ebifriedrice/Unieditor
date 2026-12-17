@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Blocks;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -162,16 +161,14 @@ public static class TextEditingCommands
         return false;
     }
 
-    private static bool IsSuppressedValue(JsonNode? value)
+    private static bool IsSuppressedValue(XmlValue? value)
     {
         if (value is null)
         {
             return true;
         }
 
-        return value is JsonValue jsonValue &&
-            jsonValue.TryGetValue<bool>(out var flag) &&
-            !flag;
+        return value.TryGetBool(out var flag) && !flag;
     }
 
     /// <summary>

@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 
 namespace Unieditor.Core.Documents;
 
@@ -24,8 +23,8 @@ public sealed record TablePosition(
     int ColumnCount);
 
 /// <summary>
-/// Resolves the effective grid of a <see cref="BlockTypes.Table"/> node using the
-/// AppFlowy-compatible schema: table attributes <c>colsLen</c>, <c>rowsLen</c> and flat
+/// Resolves the effective grid of a <see cref="BlockTypes.Table"/> node using the document
+/// table schema: table attributes <c>colsLen</c>, <c>rowsLen</c> and flat
 /// row-major <c>table/cell</c> children carrying <c>rowPosition</c> and <c>colPosition</c>.
 /// Width ratios are stored on the table as a normalized <c>columnWidths</c> array of
 /// positive finite doubles summing to one; when absent, columns share the width equally.
@@ -325,44 +324,15 @@ public sealed class TableLayout
         return TryGetTablePosition(document, path, out _);
     }
 
-    internal static bool TryReadNumber(JsonNode? node, out double value)
+    internal static bool TryReadNumber(XmlValue? node, out double value)
     {
+        if (node is not null && node.TryGetDouble(out var number))
+        {
+            value = number;
+            return true;
+        }
+
         value = 0d;
-        if (node is not JsonValue jsonValue)
-        {
-            return false;
-        }
-
-        if (jsonValue.TryGetValue<double>(out var doubleValue))
-        {
-            value = doubleValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<float>(out var floatValue))
-        {
-            value = floatValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<long>(out var longValue))
-        {
-            value = longValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<int>(out var intValue))
-        {
-            value = intValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<decimal>(out var decimalValue))
-        {
-            value = (double)decimalValue;
-            return true;
-        }
-
         return false;
     }
 
@@ -548,39 +518,18 @@ public sealed class TableLayout
     private static bool TryReadInt(Attributes attributes, string key, out int value)
     {
         value = 0;
-        if (!attributes.TryGetValue(key, out var node) || node is not JsonValue jsonValue)
+        if (!attributes.TryGetValue(key, out var node) || node is null)
         {
             return false;
         }
 
-        if (jsonValue.TryGetValue<int>(out var intValue))
-        {
-            value = intValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<long>(out var longValue) && longValue is >= int.MinValue and <= int.MaxValue)
-        {
-            value = (int)longValue;
-            return true;
-        }
-
-        if (jsonValue.TryGetValue<double>(out var doubleValue) &&
-            double.IsFinite(doubleValue) &&
-            Math.Floor(doubleValue) == doubleValue &&
-            doubleValue is >= int.MinValue and <= int.MaxValue)
-        {
-            value = (int)doubleValue;
-            return true;
-        }
-
-        return false;
+        return node.TryGetInt(out value);
     }
 
-    private static bool TryReadRatios(JsonNode? node, int columnCount, out IReadOnlyList<double> ratios)
+    private static bool TryReadRatios(XmlValue? node, int columnCount, out IReadOnlyList<double> ratios)
     {
         ratios = Array.Empty<double>();
-        if (node is not JsonArray array || array.Count != columnCount)
+        if (node is not { IsList: true } list || list.Count != columnCount)
         {
             return false;
         }
@@ -588,7 +537,7 @@ public sealed class TableLayout
         var values = new double[columnCount];
         for (var i = 0; i < columnCount; i++)
         {
-            if (!TryReadNumber(array[i], out var value) ||
+            if (!TryReadNumber(list[i], out var value) ||
                 !double.IsFinite(value) ||
                 value <= 0d)
             {

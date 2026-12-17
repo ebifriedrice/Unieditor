@@ -1,7 +1,8 @@
 namespace Unieditor.Core.Documents;
 
 /// <summary>
-/// Block type strings used by the AppFlowy document schema.
+/// Block type identifiers used by the document model. XML serialization maps the built-in types
+/// to semantic element names in <see cref="DocumentXml"/>.
 /// </summary>
 public static class BlockTypes
 {

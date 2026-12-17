@@ -1,7 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 
 namespace Unieditor.Core.Text;
@@ -10,7 +8,7 @@ namespace Unieditor.Core.Text;
 /// An immutable sequence of Quill-style insert/retain/delete operations. The internal
 /// representation is always normalised: zero-length operations are dropped and adjacent
 /// operations of the same kind with equal attributes are merged. Offsets are UTF-16
-/// code-unit counts, matching .NET strings and AppFlowy.
+/// code-unit counts, matching .NET strings.
 /// </summary>
 public sealed class TextDelta : IEquatable<TextDelta>
 {
@@ -134,97 +132,6 @@ public sealed class TextDelta : IEquatable<TextDelta>
     {
         ArgumentNullException.ThrowIfNull(text);
         return text.Length == 0 ? Empty : new TextDelta(new TextInsert(text));
-    }
-
-    public static TextDelta FromJson(JsonNode? json)
-    {
-        if (json is null)
-        {
-            return Empty;
-        }
-
-        if (json is not JsonArray array)
-        {
-            throw new FormatException("Text delta JSON must be an array of operations.");
-        }
-
-        var operations = new List<TextOperation>(array.Count);
-        for (var i = 0; i < array.Count; i++)
-        {
-            if (array[i] is not JsonObject operationObject)
-            {
-                throw new FormatException($"Text delta operation at index {i} must be an object.");
-            }
-
-            operations.Add(ParseOperation(operationObject, i));
-        }
-
-        return CreateNormalized(operations.ToArray());
-    }
-
-    public static TextDelta Parse(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-        {
-            return Empty;
-        }
-
-        JsonNode? node;
-        try
-        {
-            node = JsonNode.Parse(json);
-        }
-        catch (JsonException ex)
-        {
-            throw new FormatException("Text delta JSON is not valid JSON.", ex);
-        }
-
-        return FromJson(node);
-    }
-
-    public JsonArray ToJson()
-    {
-        var result = new JsonArray();
-        foreach (var operation in _operations)
-        {
-            var operationObject = new JsonObject();
-            switch (operation)
-            {
-                case TextInsert insert:
-                    operationObject["insert"] = insert.Text;
-                    if (insert.Attributes is { IsEmpty: false } insertAttributes)
-                    {
-                        operationObject["attributes"] = insertAttributes.ToJsonObject(includeNulls: false);
-                    }
-
-                    break;
-
-                case TextRetain retain:
-                    operationObject["retain"] = retain.Length;
-                    if (retain.Attributes is { IsEmpty: false } retainAttributes)
-                    {
-                        operationObject["attributes"] = retainAttributes.ToJsonObject(includeNulls: true);
-                    }
-
-                    break;
-
-                case TextDelete delete:
-                    operationObject["delete"] = delete.Length;
-                    break;
-            }
-
-            result.Add(operationObject);
-        }
-
-        return result;
-    }
-
-    public string ToJsonString(bool indented = false)
-    {
-        return ToJson().ToJsonString(new JsonSerializerOptions
-        {
-            WriteIndented = indented,
-        });
     }
 
     /// <summary>
@@ -542,106 +449,7 @@ public sealed class TextDelta : IEquatable<TextDelta>
 
     public static bool operator !=(TextDelta? left, TextDelta? right) => !(left == right);
 
-    public override string ToString() => ToJsonString();
-
-    private static TextOperation ParseOperation(JsonObject operation, int index)
-    {
-        var hasInsert = operation.TryGetPropertyValue("insert", out var insertNode);
-        var hasRetain = operation.TryGetPropertyValue("retain", out var retainNode);
-        var hasDelete = operation.TryGetPropertyValue("delete", out var deleteNode);
-        var kindCount = (hasInsert ? 1 : 0) + (hasRetain ? 1 : 0) + (hasDelete ? 1 : 0);
-        if (kindCount != 1)
-        {
-            throw new FormatException(
-                $"Text delta operation at index {index} must contain exactly one of 'insert', 'retain' or 'delete'.");
-        }
-
-        var attributes = ParseAttributes(operation, index, allowNulls: !hasInsert);
-        if (hasInsert)
-        {
-            if (insertNode is not JsonValue insertValue ||
-                !insertValue.TryGetValue<string>(out var text) ||
-                text is null)
-            {
-                throw new FormatException(
-                    $"Text delta operation at index {index} must use a string 'insert'; only string inserts are supported.");
-            }
-
-            return new TextInsert(text, attributes);
-        }
-
-        if (hasRetain)
-        {
-            var length = ParseLength(retainNode, index, "retain");
-            return new TextRetain(length, attributes);
-        }
-
-        if (attributes is not null)
-        {
-            throw new FormatException(
-                $"Text delta operation at index {index} cannot carry attributes on a 'delete' operation.");
-        }
-
-        return new TextDelete(ParseLength(deleteNode, index, "delete"));
-    }
-
-    private static Attributes? ParseAttributes(JsonObject operation, int index, bool allowNulls)
-    {
-        if (!operation.TryGetPropertyValue("attributes", out var attributesNode) || attributesNode is null)
-        {
-            return null;
-        }
-
-        if (attributesNode is not JsonObject attributesObject)
-        {
-            throw new FormatException(
-                $"Text delta operation at index {index} must have an object 'attributes' property.");
-        }
-
-        var attributes = Attributes.FromJsonObject(attributesObject, includeNulls: allowNulls);
-        return attributes.IsEmpty ? null : attributes;
-    }
-
-    private static int ParseLength(JsonNode? node, int index, string kind)
-    {
-        if (node is null)
-        {
-            throw new FormatException(
-                $"Text delta operation at index {index} has a null '{kind}' length.");
-        }
-
-        if (node is JsonValue value)
-        {
-            if (value.TryGetValue<int>(out var intLength))
-            {
-                if (intLength < 0)
-                {
-                    throw new FormatException(
-                        $"Text delta operation at index {index} has a negative '{kind}' length.");
-                }
-
-                return intLength;
-            }
-
-            if (value.TryGetValue<long>(out var longLength) &&
-                longLength is >= 0 and <= int.MaxValue)
-            {
-                return (int)longLength;
-            }
-
-            if (value.TryGetValue<double>(out var doubleLength) &&
-                double.IsFinite(doubleLength) &&
-                doubleLength >= 0 &&
-                doubleLength <= int.MaxValue &&
-                Math.Floor(doubleLength) == doubleLength)
-            {
-                return (int)doubleLength;
-            }
-        }
-
-        throw new FormatException(
-            $"Text delta operation at index {index} must have a non-negative integer '{kind}' length.");
-    }
+    public override string ToString() => PlainText;
 
     /// <summary>
     /// Composes this delta followed by <paramref name="other"/>, following Quill's delta
@@ -771,7 +579,7 @@ public sealed class TextDelta : IEquatable<TextDelta>
 
     private static Attributes? InvertAttributes(Attributes patch, Attributes baseAttributes)
     {
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var pair in patch)
         {
             var baseHasKey = baseAttributes.TryGetValue(pair.Key, out var baseValue);
@@ -779,19 +587,19 @@ public sealed class TextDelta : IEquatable<TextDelta>
             {
                 if (baseHasKey)
                 {
-                    entries.Add(new KeyValuePair<string, JsonNode?>(pair.Key, baseValue));
+                    entries.Add(new KeyValuePair<string, XmlValue?>(pair.Key, baseValue));
                 }
             }
             else if (baseHasKey)
             {
-                if (!Attributes.JsonNodeEquals(pair.Value, baseValue))
+                if (!XmlValue.AreEqual(pair.Value, baseValue))
                 {
-                    entries.Add(new KeyValuePair<string, JsonNode?>(pair.Key, baseValue));
+                    entries.Add(new KeyValuePair<string, XmlValue?>(pair.Key, baseValue));
                 }
             }
             else
             {
-                entries.Add(new KeyValuePair<string, JsonNode?>(pair.Key, null));
+                entries.Add(new KeyValuePair<string, XmlValue?>(pair.Key, null));
             }
         }
 

@@ -4,7 +4,7 @@ namespace Unieditor.Core.Blocks;
 
 /// <summary>
 /// Maps block type strings to <see cref="BlockDefinition"/> metadata. Built-in definitions
-/// cover the AppFlowy document schema; extension code can register additional block types.
+/// cover the core document block types; extension code can register additional block types.
 /// Unknown types resolve to a safe fallback definition: a non-text leaf whose Enter behavior
 /// inserts a new paragraph after it.
 /// </summary>
