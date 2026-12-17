@@ -235,6 +235,8 @@ public class Icon : Control
             ["MoveUp"] = "arrow-up",
             ["MoveDown"] = "arrow-down",
             ["Move"] = "arrow-up-down",
+            ["Pencil"] = "pencil",
+            ["PencilOff"] = "pencil-off",
             ["Copy"] = "clipboard",
             ["InsertAbove"] = "arrow-up-from-line",
             ["InsertBelow"] = "arrow-down-to-line",

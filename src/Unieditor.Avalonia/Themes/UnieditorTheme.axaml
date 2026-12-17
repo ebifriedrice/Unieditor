@@ -177,6 +177,8 @@
       <SolidColorBrush x:Key="UnieditorPageControlHoverBackgroundBrush" Color="#0F37352F" />
       <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorContentEditableOffBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorContentEditableOffBackgroundBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
@@ -415,6 +417,8 @@
       <SolidColorBrush x:Key="UnieditorPageControlHoverBackgroundBrush" Color="#0F37352F" />
       <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FF7D7A75" />
       <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0F37352F" />
+      <SolidColorBrush x:Key="UnieditorContentEditableOffBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorContentEditableOffBackgroundBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
@@ -651,6 +655,8 @@
       <SolidColorBrush x:Key="UnieditorPageControlHoverBackgroundBrush" Color="#0EFFFFFF" />
       <SolidColorBrush x:Key="UnieditorGutterForegroundBrush" Color="#FFADA9A3" />
       <SolidColorBrush x:Key="UnieditorGutterHoverBackgroundBrush" Color="#0EFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorContentEditableOffBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorContentEditableOffBackgroundBrush" Color="#FF2B2B2A" />
       <SolidColorBrush x:Key="UnieditorDropIndicatorBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorTooltipBackgroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTooltipBorderBrush" Color="#FF363636" />
