@@ -109,17 +109,54 @@ public static class BlockDropResolver
         var halfStep = indentStep / 2d;
         if (offset >= halfStep)
         {
-            return ResolveInto(sourcePath, target, indentStep);
+            return ResolveInto(rows, sourcePath, target, indentStep);
         }
 
         if (offset <= -halfStep)
         {
-            var levels = (int)Math.Round(-offset / indentStep, MidpointRounding.AwayFromZero);
-            var requestedDepth = Math.Max(0, target.Depth - Math.Max(1, levels));
+            var requestedDepth = ResolveOutdentDepth(rows, target, pointerX, offset, indentStep);
             return ResolveOutdent(rows, sourcePath, target, requestedDepth, pointerY);
         }
 
         return ResolveSibling(sourcePath, target, pointerY);
+    }
+
+    private static int ResolveOutdentDepth(
+        IReadOnlyList<BlockDropRow> rows,
+        BlockDropRow target,
+        double pointerX,
+        double offset,
+        double indentStep)
+    {
+        var levels = Math.Max(
+            1,
+            (int)Math.Round(-offset / indentStep, MidpointRounding.AwayFromZero));
+        var requestedDepth = Math.Max(0, target.Depth - levels);
+
+        // Real layouts add block padding and marker columns on top of the nominal indent
+        // token, so snap to the realized ancestor content left when one is available. This
+        // keeps deeply nested lists and paragraphs intuitive while the token still decides
+        // whether the pointer crossed into outdent territory.
+        var bestDepth = -1;
+        var bestDistance = double.PositiveInfinity;
+        for (var depth = 0; depth < target.Depth; depth++)
+        {
+            var ancestor = FindRow(rows, TruncatePath(target.Path, depth + 1));
+            if (ancestor is null)
+            {
+                continue;
+            }
+
+            var distance = Math.Abs(pointerX - ancestor.Value.ContentLeft);
+            if (distance < bestDistance - Epsilon ||
+                (Math.Abs(distance - bestDistance) <= Epsilon && depth > bestDepth))
+            {
+                bestDepth = depth;
+                bestDistance = distance;
+            }
+        }
+
+        return bestDepth >= 0 ? bestDepth : requestedDepth;
     }
 
     private static bool TryFindTargetRow(
@@ -227,6 +264,7 @@ public static class BlockDropResolver
     }
 
     private static BlockDropResolution? ResolveInto(
+        IReadOnlyList<BlockDropRow> rows,
         NodePath sourcePath,
         BlockDropRow target,
         double indentStep)
@@ -243,14 +281,28 @@ public static class BlockDropResolver
             return null;
         }
 
+        var childIndent = indentStep;
+        foreach (var row in rows)
+        {
+            if (row.ParentPath == target.Path && row.Depth == target.Depth + 1)
+            {
+                var realizedIndent = row.ContentLeft - target.ContentLeft;
+                if (realizedIndent > Epsilon)
+                {
+                    childIndent = realizedIndent;
+                    break;
+                }
+            }
+        }
+
         return new BlockDropResolution(
             BlockDropIntent.Into,
             target.Path,
             target.Path,
             target.Depth + 1,
-            target.ContentLeft + indentStep,
-            Math.Max(0d, target.ContentWidth - indentStep),
-            indentStep,
+            target.ContentLeft + childIndent,
+            Math.Max(0d, target.ContentWidth - childIndent),
+            childIndent,
             HasGuide: true);
     }
 

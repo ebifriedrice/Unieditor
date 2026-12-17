@@ -93,9 +93,10 @@ public sealed class BlockDropResolverTests
         Assert.Equal(Indent, exactHalf.Value.IndentOffset);
         Assert.True(exactHalf.Value.HasGuide);
 
-        var customStep = BlockDropResolver.Resolve(rows, source, 120d, 10d, 20d);
+        var customStep = BlockDropResolver.Resolve(rows, Path(0, 0, 0), 120d, 112d, 20d);
         Assert.NotNull(customStep);
         Assert.Equal(BlockDropIntent.Into, customStep.Value.Intent);
+        Assert.Equal(Path(1), customStep.Value.TargetPath);
         Assert.Equal(120d, customStep.Value.ContentLeft);
         Assert.Equal(680d, customStep.Value.ContentWidth);
         Assert.Equal(20d, customStep.Value.IndentOffset);
@@ -222,6 +223,51 @@ public sealed class BlockDropResolverTests
             Row([1], 100d, 32d, 32d),
         };
         Assert.Null(BlockDropResolver.Resolve(nonEditable, Path(1), 104d, 10d, Indent));
+    }
+
+    [Fact]
+    public void IntoUsesRealizedChildIndentWhenChildrenExist()
+    {
+        var rows = new List<BlockDropRow>
+        {
+            Row([0], 100d, 0d, 72d, ownHeight: 32d, childCount: 1),
+            Row([0, 0], 138d, 32d, 40d, width: 662d),
+            Row([1], 100d, 72d, 32d),
+        };
+
+        var resolution = BlockDropResolver.Resolve(rows, Path(1), 140d, 10d, Indent);
+        Assert.NotNull(resolution);
+        Assert.Equal(BlockDropIntent.Into, resolution.Value.Intent);
+        Assert.Equal(138d, resolution.Value.ContentLeft);
+        Assert.Equal(662d, resolution.Value.ContentWidth);
+        Assert.Equal(38d, resolution.Value.IndentOffset);
+        Assert.True(resolution.Value.HasGuide);
+    }
+
+    [Fact]
+    public void OutdentSnapsToNearestRealizedAncestorContentLeft()
+    {
+        var rows = new List<BlockDropRow>
+        {
+            Row([0], 0d, 0d, 120d, ownHeight: 32d, childCount: 1, width: 700d),
+            Row([0, 0], 64d, 32d, 60d, ownHeight: 32d, childCount: 1, width: 636d),
+            Row([0, 0, 0], 128d, 64d, 32d, width: 572d),
+            Row([1], 0d, 120d, 32d),
+        };
+
+        var intermediate = BlockDropResolver.Resolve(rows, Path(5), 76d, 70d, Indent);
+        Assert.NotNull(intermediate);
+        Assert.Equal(BlockDropIntent.After, intermediate.Value.Intent);
+        Assert.Equal(Path(0, 0), intermediate.Value.TargetPath);
+        Assert.Equal(1, intermediate.Value.Depth);
+        Assert.Equal(64d, intermediate.Value.ContentLeft);
+
+        var outer = BlockDropResolver.Resolve(rows, Path(5), 4d, 70d, Indent);
+        Assert.NotNull(outer);
+        Assert.Equal(BlockDropIntent.After, outer.Value.Intent);
+        Assert.Equal(Path(0), outer.Value.TargetPath);
+        Assert.Equal(0, outer.Value.Depth);
+        Assert.Equal(0d, outer.Value.ContentLeft);
     }
 
     [Fact]
