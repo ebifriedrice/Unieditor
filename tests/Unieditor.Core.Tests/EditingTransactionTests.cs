@@ -48,8 +48,8 @@ public sealed class EditingTransactionTests
 
         var marks = Attributes.From(
             [
-                new KeyValuePair<string, System.Text.Json.Nodes.JsonNode?>(InlineKeys.Bold, true),
-                new KeyValuePair<string, System.Text.Json.Nodes.JsonNode?>(InlineKeys.Italic, null),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, true),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Italic, null),
             ],
             includeNulls: true);
         transaction.SetPendingMarks(marks);

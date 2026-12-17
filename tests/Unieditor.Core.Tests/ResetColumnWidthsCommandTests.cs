@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -9,12 +8,12 @@ namespace Unieditor.Core.Tests;
 
 public sealed class ResetColumnWidthsCommandTests
 {
-    private static Attributes Attrs(params (string Key, JsonNode? Value)[] pairs)
+    private static Attributes Attrs(params (string Key, XmlValue? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var (key, value) in pairs)
         {
-            entries.Add(new KeyValuePair<string, JsonNode?>(key, value));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, value));
         }
 
         return Attributes.From(entries);
@@ -67,9 +66,9 @@ public sealed class ResetColumnWidthsCommandTests
     public void ResetColumnWidthsRemovesWidthsAndRecordsOneUndoStep()
     {
         var columnAttributes = Attrs(
-            (AttributeKeys.ColumnWidth, JsonValue.Create(0.25d)),
+            (AttributeKeys.ColumnWidth, XmlValue.From(0.25d)),
             (AttributeKeys.Align, "center"));
-        var state = StateWithColumns(columnAttributes, Attrs((AttributeKeys.ColumnWidth, JsonValue.Create(0.75d))));
+        var state = StateWithColumns(columnAttributes, Attrs((AttributeKeys.ColumnWidth, XmlValue.From(0.75d))));
         var originalSelection = state.Selection;
         var originalList = state.Document.Root.Children[1];
         var firstCell = originalList.Children[0].Children[0];
@@ -116,8 +115,8 @@ public sealed class ResetColumnWidthsCommandTests
     public void ResetColumnWidthsRemovesPartialAndMalformedWidths()
     {
         var state = StateWithColumns(
-            Attrs((AttributeKeys.ColumnWidth, JsonValue.Create(0.4d))),
-            Attrs((AttributeKeys.ColumnWidth, JsonValue.Create("malformed"))));
+            Attrs((AttributeKeys.ColumnWidth, XmlValue.From(0.4d))),
+            Attrs((AttributeKeys.ColumnWidth, XmlValue.From("malformed"))));
 
         Assert.True(BlockCommands.ResetColumnWidths(state, new NodePath(1)));
         Assert.All(
@@ -150,8 +149,8 @@ public sealed class ResetColumnWidthsCommandTests
     public void ResetColumnWidthsRejectsInvalidPathsAndShapes()
     {
         var state = StateWithColumns(
-            Attrs((AttributeKeys.ColumnWidth, JsonValue.Create(0.25d))),
-            Attrs((AttributeKeys.ColumnWidth, JsonValue.Create(0.75d))));
+            Attrs((AttributeKeys.ColumnWidth, XmlValue.From(0.25d))),
+            Attrs((AttributeKeys.ColumnWidth, XmlValue.From(0.75d))));
         var originalDocument = state.Document;
 
         Assert.False(BlockCommands.ResetColumnWidths(state, NodePath.Root));
@@ -164,14 +163,14 @@ public sealed class ResetColumnWidthsCommandTests
 
         var single = Page(ColumnList(
             "single",
-            Column("only", Attrs((AttributeKeys.ColumnWidth, JsonValue.Create(1d))))));
+            Column("only", Attrs((AttributeKeys.ColumnWidth, XmlValue.From(1d))))));
         var singleState = new EditorState(single);
         Assert.False(BlockCommands.ResetColumnWidths(singleState, new NodePath(0)));
         Assert.Equal(0, singleState.History.UndoCount);
 
         var mixed = Page(ColumnList(
             "mixed",
-            Column("col", Attrs((AttributeKeys.ColumnWidth, JsonValue.Create(0.5d)))),
+            Column("col", Attrs((AttributeKeys.ColumnWidth, XmlValue.From(0.5d)))),
             new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("paragraph"))));
         var mixedState = new EditorState(mixed);
         Assert.False(BlockCommands.ResetColumnWidths(mixedState, new NodePath(0)));

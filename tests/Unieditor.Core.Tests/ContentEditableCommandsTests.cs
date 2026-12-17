@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -164,7 +163,7 @@ public sealed class ContentEditableCommandsTests
     }
 
     [Fact]
-    public void JsonRoundTripPreservesContentEditableOnPageBlockAndContainer()
+    public void XmlRoundTripPreservesContentEditableOnPageBlockAndContainer()
     {
         var nested = Paragraph("nested", contentEditable: false, id: "nested-id");
         var column = new Node(
@@ -183,12 +182,12 @@ public sealed class ContentEditableCommandsTests
                 ],
                 id: "page-id"));
 
-        var json = DocumentJson.Serialize(document);
+        var xml = DocumentXml.Serialize(document);
 
-        Assert.Contains("\"contenteditable\":false", json);
-        Assert.Contains("\"contenteditable\":true", json);
-        Assert.DoesNotContain("\"readonly\"", json);
-        var roundTripped = DocumentJson.Deserialize(json);
+        Assert.Contains("contenteditable=\"false\"", xml);
+        Assert.Contains("contenteditable=\"true\"", xml);
+        Assert.DoesNotContain("readonly", xml);
+        var roundTripped = DocumentXml.Deserialize(xml);
         Assert.False(roundTripped.Root.Attributes.GetBool(AttributeKeys.ContentEditable, defaultValue: true));
         Assert.False(roundTripped.Root.Children[0].Attributes.GetBool(AttributeKeys.ContentEditable, defaultValue: true));
         Assert.False(roundTripped.Root.Children[1].Attributes.ContainsKey(AttributeKeys.ContentEditable));

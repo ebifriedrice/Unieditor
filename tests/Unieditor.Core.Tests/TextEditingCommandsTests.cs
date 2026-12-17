@@ -11,18 +11,18 @@ public sealed class TextEditingCommandsTests
 {
     private static Attributes Attrs(params (string Key, object? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, System.Text.Json.Nodes.JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var (key, value) in pairs)
         {
-            System.Text.Json.Nodes.JsonNode? node = value switch
+            XmlValue? node = value switch
             {
                 null => null,
-                bool boolean => System.Text.Json.Nodes.JsonValue.Create(boolean),
-                string text => System.Text.Json.Nodes.JsonValue.Create(text),
-                int number => System.Text.Json.Nodes.JsonValue.Create(number),
+                bool boolean => XmlValue.From(boolean),
+                string text => XmlValue.From(text),
+                int number => XmlValue.From(number),
                 _ => throw new ArgumentException("Unsupported test attribute value."),
             };
-            entries.Add(new KeyValuePair<string, System.Text.Json.Nodes.JsonNode?>(key, node));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, node));
         }
 
         return Attributes.From(entries, includeNulls: true);

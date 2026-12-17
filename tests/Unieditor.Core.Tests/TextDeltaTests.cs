@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Text;
 using Xunit;
@@ -10,19 +9,28 @@ public sealed class TextDeltaTests
     private static Attributes Bold => Attributes.Empty.Set(InlineKeys.Bold, true);
 
     [Fact]
-    public void JsonParseAndSerializePreserveOperationsAndUnknownInlineAttributes()
+    public void OperationsPreserveUnknownInlineAttributesAndNullRemovalPatches()
     {
-        const string json = """
+        var styledAttributes = Attributes.From(
             [
-              {"insert":"Hello "},
-              {"insert":"world","attributes":{"bold":true,"font_color":"#ff0000","custom_unknown":{"nested":[1,2]}}},
-              {"retain":3,"attributes":{"italic":true,"bold":null}},
-              {"insert":"!","attributes":{"href":"https://example.com"}},
-              {"delete":2}
-            ]
-            """;
-
-        var delta = TextDelta.Parse(json);
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, true),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.FontColor, "#ff0000"),
+                new KeyValuePair<string, XmlValue?>(
+                    "custom_unknown",
+                    XmlValue.Object(("nested", XmlValue.List(1, 2)))),
+            ]);
+        var retainAttributes = Attributes.From(
+            [
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Italic, true),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, null),
+            ],
+            includeNulls: true);
+        var delta = new TextDelta(
+            new TextInsert("Hello "),
+            new TextInsert("world", styledAttributes),
+            new TextRetain(3, retainAttributes),
+            new TextInsert("!", Attributes.Empty.Set(InlineKeys.Href, "https://example.com")),
+            new TextDelete(2));
 
         Assert.Equal(5, delta.Operations.Count);
 
@@ -48,20 +56,12 @@ public sealed class TextDeltaTests
 
         var delete = Assert.IsType<TextDelete>(delta.Operations[4]);
         Assert.Equal(2, delete.Length);
-
-        var roundTrip = delta.ToJsonString();
-        var reparsed = TextDelta.Parse(roundTrip);
-        Assert.Equal(delta, reparsed);
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(json), JsonNode.Parse(roundTrip)));
+        Assert.Equal("Hello world!", delta.ToString());
     }
 
     [Fact]
-    public void EmptyFactoryMethodsAndParseTolerateEmptyInput()
+    public void EmptyFactoryMethodsTolerateEmptyInput()
     {
-        Assert.Equal(TextDelta.Empty, TextDelta.FromJson(null));
-        Assert.Equal(TextDelta.Empty, TextDelta.Parse(null));
-        Assert.Equal(TextDelta.Empty, TextDelta.Parse(""));
-        Assert.Equal(TextDelta.Empty, TextDelta.Parse("[]"));
         Assert.Equal(TextDelta.Empty, TextDelta.FromPlainText(""));
         Assert.True(TextDelta.Empty.IsEmpty);
         Assert.True(TextDelta.Empty.IsInsertOnly);
@@ -69,7 +69,7 @@ public sealed class TextDeltaTests
         Assert.Equal("", TextDelta.Empty.PlainText);
         Assert.Empty(TextDelta.Empty.Operations);
         Assert.Empty(TextDelta.Empty.Runs);
-        Assert.Equal("[]", TextDelta.Empty.ToJsonString());
+        Assert.Equal("", TextDelta.Empty.ToString());
     }
 
     [Fact]
@@ -115,9 +115,12 @@ public sealed class TextDeltaTests
         Assert.True(normalized == TextDelta.FromPlainText("ab"));
         Assert.Equal(normalized.GetHashCode(), TextDelta.FromPlainText("ab").GetHashCode());
 
-        var parsed = TextDelta.Parse("""[{"insert":"a"},{"insert":"b"},{"retain":0}]""");
-        Assert.Single(parsed.Operations);
-        Assert.Equal("ab", parsed.PlainText);
+        var withZeroRetain = new TextDelta(
+            new TextInsert("a"),
+            new TextInsert("b"),
+            new TextRetain(0));
+        Assert.Single(withZeroRetain.Operations);
+        Assert.Equal("ab", withZeroRetain.PlainText);
     }
 
     [Fact]
@@ -159,8 +162,8 @@ public sealed class TextDeltaTests
     {
         var dirty = Attributes.From(
             [
-                new KeyValuePair<string, JsonNode?>(InlineKeys.Bold, JsonValue.Create(true)),
-                new KeyValuePair<string, JsonNode?>(InlineKeys.Italic, null),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, XmlValue.From(true)),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Italic, null),
             ],
             includeNulls: true);
 
@@ -172,14 +175,14 @@ public sealed class TextDeltaTests
         var onlyNull = new TextInsert(
             "y",
             Attributes.From(
-                [new KeyValuePair<string, JsonNode?>(InlineKeys.Bold, null)],
+                [new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, null)],
                 includeNulls: true));
         Assert.Null(onlyNull.Attributes);
 
         var retainWithNull = new TextRetain(
             2,
             Attributes.From(
-                [new KeyValuePair<string, JsonNode?>(InlineKeys.Bold, null)],
+                [new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, null)],
                 includeNulls: true));
         Assert.NotNull(retainWithNull.Attributes);
         Assert.True(retainWithNull.Attributes!.ContainsKey(InlineKeys.Bold));
@@ -520,27 +523,29 @@ public sealed class TextDeltaTests
     }
 
     [Fact]
-    public void JsonParserRejectsMalformedOperations()
+    public void AttributePatchesKeepExplicitNullsSeparateFromAbsentKeys()
     {
-        Assert.Throws<FormatException>(() => TextDelta.FromJson(JsonNode.Parse("{}")));
-        Assert.Throws<FormatException>(() => TextDelta.Parse("{bad"));
-        Assert.Throws<FormatException>(() => TextDelta.Parse("""[{"insert":123}]"""));
-        Assert.Throws<FormatException>(() => TextDelta.Parse("""[{"insert":{"object":"value"}}]"""));
-        Assert.Throws<FormatException>(() => TextDelta.Parse("""[{"retain":-1}]"""));
-        Assert.Throws<FormatException>(() => TextDelta.Parse("""[{"retain":"3"}]"""));
-        Assert.Throws<FormatException>(() => TextDelta.Parse("""[{"delete":1.5}]"""));
-        Assert.Throws<FormatException>(() => TextDelta.Parse("""[{"unknown":1}]"""));
-        Assert.Throws<FormatException>(() => TextDelta.Parse("""[{"insert":"a","delete":1}]"""));
-        Assert.Throws<FormatException>(() => TextDelta.Parse("""[42]"""));
-        Assert.Throws<FormatException>(
-            () => TextDelta.Parse("""[{"insert":"a","attributes":[1]}]"""));
-        Assert.Throws<FormatException>(
-            () => TextDelta.Parse("""[{"delete":1,"attributes":{"bold":true}}]"""));
-
-        var tolerant = TextDelta.Parse(
-            """[{"retain":1,"attributes":{"bold":"custom","unknown_key":{"nested":true}},"extra":true}]""");
-        var retain = Assert.IsType<TextRetain>(Assert.Single(tolerant.Operations));
+        var attributes = Attributes.From(
+            [
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, "custom"),
+                new KeyValuePair<string, XmlValue?>(
+                    "unknown_key",
+                    XmlValue.Object(("nested", true))),
+            ]);
+        var retain = new TextRetain(1, attributes);
         Assert.Equal("custom", retain.Attributes!.GetString(InlineKeys.Bold));
         Assert.True(retain.Attributes.Get("unknown_key")!["nested"]!.GetValue<bool>());
+
+        var removal = new TextRetain(3, Attributes.Empty.Set(InlineKeys.Bold, null));
+        Assert.True(removal.Attributes!.ContainsKey(InlineKeys.Bold));
+        Assert.Null(removal.Attributes.Get(InlineKeys.Bold));
+        Assert.False(removal.Attributes.ContainsKey(InlineKeys.Italic));
+
+        var insert = new TextInsert(
+            "x",
+            Attributes.From(
+                [new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, null)],
+                includeNulls: true));
+        Assert.Null(insert.Attributes);
     }
 }

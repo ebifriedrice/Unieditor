@@ -10,7 +10,7 @@ namespace Unieditor.Core.Tests;
 public sealed class ClipboardPasteBlockTests
 {
     private const string TwoBlockRich = """
-        {"document":{"type":"page","children":[{"type":"paragraph","data":{"delta":[{"insert":"First"}]}},{"type":"heading","data":{"level":2,"delta":[{"insert":"Second"}]}}]}}
+        <uneditor version="1"><document><page><paragraph><text>First</text></paragraph><heading level="2"><text>Second</text></heading></page></document></uneditor>
         """;
 
     [Fact]
@@ -115,11 +115,11 @@ public sealed class ClipboardPasteBlockTests
             2,
             new NodePath(2),
             3);
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"paragraph","data":{"delta":[{"insert":"A"}]}},{"type":"paragraph","data":{"delta":[{"insert":"B"}]}}]}}
+        const string xml = """
+            <uneditor version="1"><document><page><paragraph><text>A</text></paragraph><paragraph><text>B</text></paragraph></page></document></uneditor>
             """;
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("A\nB", json)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("A\nB", xml)));
 
         Assert.Equal(4, state.Document.Root.Children.Count);
         Assert.Equal("He", state.Document.Root.Children[0].Delta!.PlainText);
@@ -142,13 +142,13 @@ public sealed class ClipboardPasteBlockTests
     [Fact]
     public void PasteClonedBlocksGetFreshIdsAndPreserveChildrenOnEveryPaste()
     {
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"paragraph","data":{"delta":[{"insert":"A"}]}},{"type":"table","children":[{"type":"table/cell","data":{"delta":[{"insert":"Cell"}]}}]}]}}
+        const string xml = """
+            <uneditor version="1"><document><page><paragraph><text>A</text></paragraph><table><cell><text>Cell</text></cell></table></page></document></uneditor>
             """;
         var document = ClipboardTestHelpers.Page(ClipboardTestHelpers.Paragraph("Base"));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 4);
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("A\nCell", json)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("A\nCell", xml)));
         Assert.Equal(3, state.Document.Root.Children.Count);
         Assert.Equal("Base", state.Document.Root.Children[0].Delta!.PlainText);
         Assert.Equal("A", state.Document.Root.Children[1].Delta!.PlainText);
@@ -165,7 +165,7 @@ public sealed class ClipboardPasteBlockTests
         var secondState = new EditorState(
             state.Document,
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 4)));
-        Assert.True(ClipboardCommands.Paste(secondState, new ClipboardPayload("A\nCell", json)));
+        Assert.True(ClipboardCommands.Paste(secondState, new ClipboardPayload("A\nCell", xml)));
         Assert.Equal(5, secondState.Document.Root.Children.Count);
         var secondParagraphId = secondState.Document.Root.Children[1].Id;
         var secondTable = secondState.Document.Root.Children[2];
@@ -186,13 +186,13 @@ public sealed class ClipboardPasteBlockTests
     [Fact]
     public void PasteNonTextRichBlockSplitsCurrentBlockAndHandlesMissingSelectionAtRoot()
     {
-        var dividerJson = """
-            {"document":{"type":"page","children":[{"type":"divider"}]}}
+        var dividerXml = """
+            <uneditor version="1"><document><page><divider/></page></document></uneditor>
             """;
         var document = ClipboardTestHelpers.Page(ClipboardTestHelpers.Paragraph("Hello"));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 2);
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("", dividerJson)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("", dividerXml)));
 
         Assert.Equal(3, state.Document.Root.Children.Count);
         Assert.Equal("He", state.Document.Root.Children[0].Delta!.PlainText);
@@ -206,10 +206,10 @@ public sealed class ClipboardPasteBlockTests
         var noSelectionDocument = ClipboardTestHelpers.Page(new Node(BlockTypes.Divider));
         var noSelectionState = new EditorState(noSelectionDocument);
         Assert.Null(noSelectionState.Selection);
-        const string paragraphJson = """
-            {"document":{"type":"page","children":[{"type":"paragraph","data":{"delta":[{"insert":"Hi"}]}}]}}
+        const string paragraphXml = """
+            <uneditor version="1"><document><page><paragraph><text>Hi</text></paragraph></page></document></uneditor>
             """;
-        Assert.True(ClipboardCommands.Paste(noSelectionState, new ClipboardPayload("Hi", paragraphJson)));
+        Assert.True(ClipboardCommands.Paste(noSelectionState, new ClipboardPayload("Hi", paragraphXml)));
         Assert.Equal(2, noSelectionState.Document.Root.Children.Count);
         Assert.Equal(BlockTypes.Divider, noSelectionState.Document.Root.Children[0].Type);
         Assert.Equal("Hi", noSelectionState.Document.Root.Children[1].Delta!.PlainText);
@@ -237,13 +237,13 @@ public sealed class ClipboardPasteBlockTests
             EnterMode = EnterMode.SplitTextBlock,
             ContinuationType = "card",
         });
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"panel","data":{"gap":8},"children":[{"type":"card","data":{"tone":"info"}},{"type":"card","data":{"delta":[{"insert":"Second"}]}}]}]}}
+        const string xml = """
+            <uneditor version="1"><document><page><block type="panel" gap="8"><block type="card" tone="info"/><block type="card"><text>Second</text></block></block></page></document></uneditor>
             """;
         var document = ClipboardTestHelpers.Page(new Node(BlockTypes.Paragraph, delta: TextDelta.Empty));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 0, registry);
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Second", json)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Second", xml)));
 
         var panel = Assert.Single(state.Document.Root.Children);
         Assert.Equal("panel", panel.Type);

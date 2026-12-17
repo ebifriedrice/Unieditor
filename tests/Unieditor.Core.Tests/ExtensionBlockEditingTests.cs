@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Blocks;
 using Unieditor.Core.Commands;
 using Unieditor.Core.Documents;
@@ -12,18 +11,18 @@ public sealed class ExtensionBlockEditingTests
 {
     private static Attributes Attrs(params (string Key, object? Value)[] pairs)
     {
-        var entries = new List<KeyValuePair<string, JsonNode?>>();
+        var entries = new List<KeyValuePair<string, XmlValue?>>();
         foreach (var (key, value) in pairs)
         {
-            JsonNode? node = value switch
+            XmlValue? node = value switch
             {
                 null => null,
-                bool boolean => JsonValue.Create(boolean),
-                string text => JsonValue.Create(text),
-                int number => JsonValue.Create(number),
+                bool boolean => XmlValue.From(boolean),
+                string text => XmlValue.From(text),
+                int number => XmlValue.From(number),
                 _ => throw new ArgumentException("Unsupported test attribute value."),
             };
-            entries.Add(new KeyValuePair<string, JsonNode?>(key, node));
+            entries.Add(new KeyValuePair<string, XmlValue?>(key, node));
         }
 
         return Attributes.From(entries, includeNulls: true);

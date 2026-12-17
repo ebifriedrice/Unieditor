@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
 using Unieditor.Core.Text;
@@ -10,15 +9,15 @@ public sealed class EditingEditorStatePendingMarksTests
 {
     private static Attributes BoldMarks()
     {
-        return Attributes.From([new KeyValuePair<string, JsonNode?>(InlineKeys.Bold, true)]);
+        return Attributes.From([new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, true)]);
     }
 
     private static Attributes MarksWithSuppression()
     {
         return Attributes.From(
             [
-                new KeyValuePair<string, JsonNode?>(InlineKeys.Bold, true),
-                new KeyValuePair<string, JsonNode?>(InlineKeys.Italic, null),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Bold, true),
+                new KeyValuePair<string, XmlValue?>(InlineKeys.Italic, null),
             ],
             includeNulls: true);
     }

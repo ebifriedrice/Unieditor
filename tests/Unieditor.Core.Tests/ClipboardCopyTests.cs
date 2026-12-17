@@ -38,7 +38,8 @@ public sealed class ClipboardCopyTests
         Assert.False(copied.Delta.Runs[0].Attributes.ContainsKey(InlineKeys.Bold));
         Assert.Equal("Wo", copied.Delta.Runs[1].Text);
         Assert.True(copied.Delta.Runs[1].Attributes.GetBool(InlineKeys.Bold));
-        Assert.DoesNotContain("\"id\"", payload.RichJson);
+        Assert.StartsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?><uneditor version=\"1\">", payload.RichXml);
+        Assert.DoesNotContain(" id=", payload.RichXml);
     }
 
     [Fact]

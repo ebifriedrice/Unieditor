@@ -130,13 +130,13 @@ public sealed class BlockAnchorInsertionTests
 
     private sealed class AttributesBuilder
     {
-        private readonly List<KeyValuePair<string, System.Text.Json.Nodes.JsonNode?>> _entries = new();
+        private readonly List<KeyValuePair<string, XmlValue?>> _entries = new();
 
         public AttributesBuilder WithUrl(string url)
         {
-            _entries.Add(new KeyValuePair<string, System.Text.Json.Nodes.JsonNode?>(
+            _entries.Add(new KeyValuePair<string, XmlValue?>(
                 AttributeKeys.Url,
-                System.Text.Json.Nodes.JsonValue.Create(url)));
+                XmlValue.From(url)));
             return this;
         }
 

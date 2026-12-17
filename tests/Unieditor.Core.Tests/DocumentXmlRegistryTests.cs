@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Unieditor.Core.Blocks;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Text;
@@ -6,8 +5,10 @@ using Xunit;
 
 namespace Unieditor.Core.Tests;
 
-public sealed class DocumentJsonRegistryTests
+public sealed class DocumentXmlRegistryTests
 {
+    private const string XmlDeclaration = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
+
     private static BlockRegistry CreateCustomRegistry()
     {
         var registry = BlockRegistry.CreateDefault();
@@ -33,11 +34,11 @@ public sealed class DocumentJsonRegistryTests
     public void CustomTextBlockWithoutDeltaGetsEmptyDeltaOnLoadAndRoundTrips()
     {
         var registry = CreateCustomRegistry();
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"card","data":{"color":"amber","custom":{"nested":true}}}]}}
+        const string xml = """
+            <uneditor version="1"><document><page><block type="card" color="amber" custom="{nested: true}"/></page></document></uneditor>
             """;
 
-        var document = DocumentJson.Deserialize(json, registry);
+        var document = DocumentXml.Deserialize(xml, registry);
 
         var callout = document.Root.Children[0];
         Assert.Equal("card", callout.Type);
@@ -46,12 +47,11 @@ public sealed class DocumentJsonRegistryTests
         Assert.Equal("amber", callout.Attributes.GetString("color"));
         Assert.True(callout.Attributes.Get("custom")!["nested"]!.GetValue<bool>());
 
-        var serialized = DocumentJson.Serialize(document, registry);
-        var node = JsonNode.Parse(serialized)!["document"]!["children"]![0]!;
-        Assert.Equal("card", node["type"]!.GetValue<string>());
-        Assert.False(node["data"]!.AsObject().ContainsKey(AttributeKeys.Delta));
+        var serialized = DocumentXml.Serialize(document, registry, indented: false);
+        Assert.Contains("<block type=\"card\" color=\"amber\" custom=\"{nested: true}\"/>", serialized);
+        Assert.DoesNotContain("<text", serialized);
 
-        var reloaded = DocumentJson.Deserialize(serialized, registry);
+        var reloaded = DocumentXml.Deserialize(serialized, registry);
         Assert.Equal(TextDelta.Empty, reloaded.Root.Children[0].Delta);
         Assert.Equal("amber", reloaded.Root.Children[0].Attributes.GetString("color"));
         Assert.True(reloaded.Root.Children[0].IsTextBlock);
@@ -61,11 +61,11 @@ public sealed class DocumentJsonRegistryTests
     public void CustomTextBlockWithRichDeltaRoundTripsInlineAttributes()
     {
         var registry = CreateCustomRegistry();
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"card","data":{"delta":[{"insert":"Note "},{"insert":"bold","attributes":{"bold":true}}],"emoji":"note"}}]}}
+        const string xml = """
+            <uneditor version="1"><document><page><block type="card" emoji="note"><text>Note </text><text bold="true">bold</text></block></page></document></uneditor>
             """;
 
-        var document = DocumentJson.Deserialize(json, registry);
+        var document = DocumentXml.Deserialize(xml, registry);
 
         var callout = document.Root.Children[0];
         Assert.Equal("Note bold", callout.Delta!.PlainText);
@@ -73,24 +73,24 @@ public sealed class DocumentJsonRegistryTests
         Assert.True(callout.Delta.Runs[1].Attributes.GetBool(InlineKeys.Bold));
         Assert.Equal("note", callout.Attributes.GetString("emoji"));
 
-        var serialized = DocumentJson.Serialize(document, registry);
-        var reloaded = DocumentJson.Deserialize(serialized, registry);
+        var serialized = DocumentXml.Serialize(document, registry, indented: false);
+        Assert.Equal(XmlDeclaration + xml, serialized);
+        var reloaded = DocumentXml.Deserialize(serialized, registry);
         var reloadedCallout = reloaded.Root.Children[0];
         Assert.Equal("Note bold", reloadedCallout.Delta!.PlainText);
         Assert.True(reloadedCallout.Delta.Runs[1].Attributes.GetBool(InlineKeys.Bold));
         Assert.Equal("note", reloadedCallout.Attributes.GetString("emoji"));
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(json), JsonNode.Parse(serialized)));
     }
 
     [Fact]
     public void CustomContainerAndUnknownTypesRoundTripWithoutInventingDeltas()
     {
         var registry = CreateCustomRegistry();
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"panel","data":{"gap":12},"children":[{"type":"card"},{"type":"mystery","data":{"payload":{"a":1}},"extraTop":"kept"}]}]}}
+        const string xml = """
+            <uneditor version="1"><document><page><block type="panel" gap="12"><block type="card"/><block type="mystery" payload="{a: 1}"><extension name="extraTop" value="kept"/></block></block></page></document></uneditor>
             """;
 
-        var document = DocumentJson.Deserialize(json, registry);
+        var document = DocumentXml.Deserialize(xml, registry);
 
         var columns = document.Root.Children[0];
         Assert.Equal("panel", columns.Type);
@@ -105,10 +105,10 @@ public sealed class DocumentJsonRegistryTests
         Assert.Equal(1, mystery.Attributes.Get("payload")!["a"]!.GetValue<int>());
         Assert.Equal("kept", mystery.ExtraFields["extraTop"]!.GetValue<string>());
 
-        var serialized = DocumentJson.Serialize(document, registry);
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(json), JsonNode.Parse(serialized)));
+        var serialized = DocumentXml.Serialize(document, registry, indented: false);
+        Assert.Equal(XmlDeclaration + xml, serialized);
 
-        var reloaded = DocumentJson.Deserialize(serialized, registry);
+        var reloaded = DocumentXml.Deserialize(serialized, registry);
         Assert.Null(reloaded.Root.Children[0].Delta);
         Assert.Null(reloaded.Root.Children[0].Children[1].Delta);
         Assert.Equal("kept", reloaded.Root.Children[0].Children[1].ExtraFields["extraTop"]!.GetValue<string>());
@@ -134,20 +134,14 @@ public sealed class DocumentJsonRegistryTests
                     Attributes.Empty.Set(AttributeKeys.Latex, "\\int_0^1 x^2 dx")),
             ]));
 
-        var json = DocumentJson.Serialize(document, registry);
+        var xml = DocumentXml.Serialize(document, registry, indented: false);
 
-        var parsedChildren = JsonNode.Parse(json)!["document"]!["children"]!;
-        var mathInsert = parsedChildren[0]!["data"]![AttributeKeys.Delta]![1]!;
-        Assert.Equal(InlineMathFormat.Placeholder, mathInsert!["insert"]!.GetValue<string>());
-        Assert.Equal(
-            "\\frac{1}{2}",
-            mathInsert["attributes"]![InlineKeys.InlineMath]!.GetValue<string>());
-        Assert.Equal(BlockTypes.Math, parsedChildren[1]!["type"]!.GetValue<string>());
-        Assert.Equal(
-            "\\int_0^1 x^2 dx",
-            parsedChildren[1]!["data"]![AttributeKeys.Latex]!.GetValue<string>());
+        Assert.Contains("<text>Before </text>", xml);
+        Assert.Contains($"<text inline_math=\"\\frac{{1}}{{2}}\">{InlineMathFormat.Placeholder}</text>", xml);
+        Assert.Contains("<math latex=\"\\int_0^1 x^2 dx\"/>", xml);
+        Assert.Equal(new[] { BlockTypes.Paragraph, BlockTypes.Math }, document.Root.Children.Select(child => child.Type));
 
-        var reloaded = DocumentJson.Deserialize(json, registry);
+        var reloaded = DocumentXml.Deserialize(xml, registry);
         var paragraph = reloaded.Root.Children[0];
         Assert.Equal("Before \uFFFC after", paragraph.Delta!.PlainText);
         Assert.Equal("Before $\\frac{1}{2}$ after", InlineMathFormat.ToPlainText(paragraph.Delta));
@@ -161,7 +155,7 @@ public sealed class DocumentJsonRegistryTests
         Assert.Equal(BlockTypes.Math, math.Type);
         Assert.Null(math.Delta);
         Assert.Equal("\\int_0^1 x^2 dx", math.Attributes.GetString(AttributeKeys.Latex));
-        Assert.Equal(json, DocumentJson.Serialize(reloaded, registry));
+        Assert.Equal(xml, DocumentXml.Serialize(reloaded, registry, indented: false));
     }
 
     [Fact]
@@ -193,33 +187,12 @@ public sealed class DocumentJsonRegistryTests
                         .Set(AttributeKeys.FileName, "guide.pdf")),
             ]));
 
-        var json = DocumentJson.Serialize(document, registry);
-        var parsed = JsonNode.Parse(json)!["document"]!["children"]!.AsArray();
-        Assert.Equal(3, parsed.Count);
-        Assert.Equal(BlockTypes.Bookmark, parsed[0]!["type"]!.GetValue<string>());
-        Assert.Equal(
-            "https://avaloniaui.net",
-            parsed[0]!["data"]![AttributeKeys.Url]!.GetValue<string>());
-        Assert.Equal(
-            "Avalonia UI",
-            parsed[0]!["data"]![AttributeKeys.Title]!.GetValue<string>());
-        Assert.Equal(
-            "Cross-platform .NET UI framework",
-            parsed[0]!["data"]![AttributeKeys.Description]!.GetValue<string>());
-        Assert.Equal(
-            "Avalonia",
-            parsed[0]!["data"]![AttributeKeys.SiteName]!.GetValue<string>());
-        Assert.Equal(
-            "YouTube",
-            parsed[1]!["data"]![AttributeKeys.Provider]!.GetValue<string>());
-        Assert.Equal(
-            "https://i.ytimg.com/vi/example/hqdefault.jpg",
-            parsed[1]!["data"]![AttributeKeys.ThumbnailUrl]!.GetValue<string>());
-        Assert.Equal(
-            "guide.pdf",
-            parsed[2]!["data"]![AttributeKeys.FileName]!.GetValue<string>());
+        var xml = DocumentXml.Serialize(document, registry, indented: false);
+        Assert.Contains("<bookmark description=\"Cross-platform .NET UI framework\" site_name=\"Avalonia\" title=\"Avalonia UI\" url=\"https://avaloniaui.net\"/>", xml);
+        Assert.Contains("<video provider=\"YouTube\" thumbnail_url=\"https://i.ytimg.com/vi/example/hqdefault.jpg\" title=\"Getting started\" url=\"https://www.youtube.com/watch?v=example\"/>", xml);
+        Assert.Contains("<pdf file_name=\"guide.pdf\" url=\"https://example.com/files/guide.pdf\"/>", xml);
 
-        var reloaded = DocumentJson.Deserialize(json, registry);
+        var reloaded = DocumentXml.Deserialize(xml, registry);
         Assert.Equal(3, reloaded.Root.Children.Count);
         var bookmark = reloaded.Root.Children[0];
         Assert.Equal(BlockTypes.Bookmark, bookmark.Type);
@@ -240,36 +213,35 @@ public sealed class DocumentJsonRegistryTests
         Assert.Null(pdf.Delta);
         Assert.Equal("guide.pdf", pdf.Attributes.GetString(AttributeKeys.FileName));
 
-        Assert.Equal(json, DocumentJson.Serialize(reloaded, registry));
+        Assert.Equal(xml, DocumentXml.Serialize(reloaded, registry, indented: false));
     }
 
     [Fact]
     public void NodeOverloadsUseRegistryAndRejectNullRegistry()
     {
         var registry = CreateCustomRegistry();
-        var calloutObject = JsonNode.Parse("""{"type":"card","data":{"delta":[{"insert":"hi"}]}}""")!.AsObject();
+        const string nodeXml = """<block type="card"><text>hi</text></block>""";
 
-        var node = DocumentJson.DeserializeNode(calloutObject, registry);
+        var node = DocumentXml.DeserializeNode(nodeXml, registry);
         Assert.Equal("hi", node.Delta!.PlainText);
 
-        var serializedNode = DocumentJson.SerializeNode(node, registry);
-        Assert.Equal("hi", serializedNode["data"]![AttributeKeys.Delta]![0]!["insert"]!.GetValue<string>());
+        var serializedNode = DocumentXml.SerializeNode(node, registry, indented: false);
+        Assert.Equal(nodeXml, serializedNode);
 
-        Assert.Throws<ArgumentNullException>(() => DocumentJson.Deserialize("{}", null!));
-        Assert.Throws<ArgumentNullException>(() => DocumentJson.Serialize(Document.Blank(), null!));
-        Assert.Throws<ArgumentNullException>(() => DocumentJson.DeserializeNode(calloutObject, null!));
-        Assert.Throws<ArgumentNullException>(() => DocumentJson.SerializeNode(node, null!));
+        var documentXml = "<uneditor version=\"1\"><document><page/></document></uneditor>";
+        Assert.Throws<ArgumentNullException>(() => DocumentXml.Deserialize(documentXml, null!));
+        Assert.Throws<ArgumentNullException>(() => DocumentXml.Serialize(Document.Blank(), null!));
+        Assert.Throws<ArgumentNullException>(() => DocumentXml.DeserializeNode(nodeXml, null!));
+        Assert.Throws<ArgumentNullException>(() => DocumentXml.SerializeNode(node, null!));
     }
 
     [Fact]
     public void DefaultOverloadsMatchRegistryOverloadsForBuiltInBlocks()
     {
-        const string json = """
-            {"document":{"type":"page","children":[{"type":"paragraph","data":{"align":"left"}},{"type":"divider"},{"type":"heading","data":{"delta":[{"insert":"Title","attributes":{"italic":true}}],"level":2}}]}}
-            """;
+        const string xml = "<uneditor version=\"1\"><document><page><paragraph align=\"left\"/><divider/><heading level=\"2\"><text italic=\"true\">Title</text></heading></page></document></uneditor>";
 
-        var defaultDocument = DocumentJson.Deserialize(json);
-        var registryDocument = DocumentJson.Deserialize(json, BlockRegistry.CreateDefault());
+        var defaultDocument = DocumentXml.Deserialize(xml);
+        var registryDocument = DocumentXml.Deserialize(xml, BlockRegistry.CreateDefault());
 
         Assert.Equal(TextDelta.Empty, defaultDocument.Root.Children[0].Delta);
         Assert.Null(defaultDocument.Root.Children[1].Delta);
@@ -277,10 +249,8 @@ public sealed class DocumentJsonRegistryTests
         Assert.Null(registryDocument.Root.Children[1].Delta);
         Assert.True(defaultDocument.Root.Children[2].Delta!.Runs[0].Attributes.GetBool(InlineKeys.Italic));
 
-        Assert.Equal(DocumentJson.Serialize(defaultDocument), DocumentJson.Serialize(registryDocument));
-        Assert.True(
-            JsonNode.DeepEquals(
-                JsonNode.Parse(json),
-                JsonNode.Parse(DocumentJson.Serialize(registryDocument, BlockRegistry.CreateDefault()))));
+        var defaultSerialized = DocumentXml.Serialize(defaultDocument);
+        Assert.Equal(defaultSerialized, DocumentXml.Serialize(registryDocument));
+        Assert.Equal(XmlDeclaration + xml, DocumentXml.Serialize(registryDocument, BlockRegistry.CreateDefault(), indented: false));
     }
 }

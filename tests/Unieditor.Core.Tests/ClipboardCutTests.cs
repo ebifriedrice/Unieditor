@@ -32,7 +32,7 @@ public sealed class ClipboardCutTests
         Assert.NotNull(expected);
         Assert.NotNull(payload);
         Assert.Equal(expected.PlainText, payload.PlainText);
-        Assert.Equal(expected.RichJson, payload.RichJson);
+        Assert.Equal(expected.RichXml, payload.RichXml);
         Assert.Equal("llo\nWor", payload.PlainText);
 
         Assert.Single(cutState.Document.Root.Children);

@@ -69,13 +69,13 @@ public sealed class ClipboardPasteFallbackTests
     }
 
     [Fact]
-    public void PasteMalformedOrEmptyRichJsonFallsBackToPlainText()
+    public void PasteMalformedOrEmptyRichXmlFallsBackToPlainText()
     {
         string[] malformed =
         [
-            "{not json",
-            """{"document":{"type":"page","children":[1]}}""",
-            """{"document":{"type":"page"}}""",
+            "not xml",
+            """<uneditor version="1"><document><page><unknown/></page></document></uneditor>""",
+            """<uneditor version="1"><document/></uneditor>""",
         ];
 
         foreach (var rich in malformed)
@@ -94,16 +94,16 @@ public sealed class ClipboardPasteFallbackTests
     }
 
     [Fact]
-    public void PasteRichBareRootNodeUsesFirstNodeAsPastedBlock()
+    public void PasteRichSingleBlockDocumentUsesFirstNodeAsPastedBlock()
     {
         var document = ClipboardTestHelpers.Page(
             ClipboardTestHelpers.Paragraph("Hello"));
         var state = ClipboardTestHelpers.Caret(document, new NodePath(0), 5);
-        const string json = """
-            {"type":"paragraph","data":{"delta":[{"insert":"Bare","attributes":{"bold":true}}]}}
+        const string xml = """
+            <uneditor version="1"><document><paragraph><text bold="true">Bare</text></paragraph></document></uneditor>
             """;
 
-        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Bare", json)));
+        Assert.True(ClipboardCommands.Paste(state, new ClipboardPayload("Bare", xml)));
 
         var block = Assert.Single(state.Document.Root.Children);
         Assert.Equal("HelloBare", block.Delta!.PlainText);
@@ -125,10 +125,10 @@ public sealed class ClipboardPasteFallbackTests
         Assert.False(ClipboardCommands.Paste(state, new ClipboardPayload(string.Empty, "   ")));
         Assert.False(ClipboardCommands.Paste(
             state,
-            new ClipboardPayload(string.Empty, """{"document":{"type":"page"}}""")));
+            new ClipboardPayload(string.Empty, """<uneditor version="1"><document><page/></document></uneditor>""")));
         Assert.False(ClipboardCommands.Paste(
             state,
-            new ClipboardPayload(string.Empty, """{"document":{"type":"page","children":[{"type":"paragraph"}]}}""")));
+            new ClipboardPayload(string.Empty, """<uneditor version="1"><document><page><paragraph/></page></document></uneditor>""")));
 
         Assert.Same(document, state.Document);
         Assert.Equal(0, state.History.UndoCount);
