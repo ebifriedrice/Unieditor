@@ -32,7 +32,6 @@ public class BlockRow : Panel
     private const double FallbackButtonSize = 24d;
     private const double FallbackFirstLineOffset = 0d;
     private const double FallbackDropIndicatorThickness = 2d;
-    private const double FallbackDropGuideThickness = 3d;
 
     public static readonly StyledProperty<BlockViewModel?> BlockProperty =
         AvaloniaProperty.Register<BlockRow, BlockViewModel?>(nameof(Block));
@@ -301,11 +300,11 @@ public class BlockRow : Panel
     }
 
     /// <summary>
-    /// Shows the resolved drop placement anchored to this row: a tokenized placeholder box
-    /// spanning the destination content width shifted by <paramref name="indentOffset"/>, an
-    /// insertion line at the slot edge, and for <see cref="BlockDropIntent.Into"/> a vertical
-    /// nesting guide at the child indentation. A non-positive placeholder height falls back to
-    /// the row content height (legacy indicator-only behavior).
+    /// Shows the resolved drop placement as a compact horizontal insertion line kept inside
+    /// this row's content bounds, shifted by <paramref name="indentOffset"/> and narrowed to
+    /// the destination content width. Before lines sit at the row top edge; After and Into
+    /// lines sit inside the row bottom edge (Into at the child indentation), with no outlined
+    /// placeholder or vertical bar extending above the destination row.
     /// </summary>
     public void SetDropPlacement(
         BlockDropIntent intent,
@@ -315,13 +314,12 @@ public class BlockRow : Panel
         var visible = intent != BlockDropIntent.None;
         var offset = Math.Max(0d, indentOffset);
         var height = Math.Max(0d, placeholderHeight);
-        var guideVisible = visible && intent == BlockDropIntent.Into;
         if (_dropIntent == intent &&
             Math.Abs(_dropIndentOffset - offset) <= 0.001d &&
             Math.Abs(_dropPlaceholderHeight - height) <= 0.001d &&
             _dropIndicator.IsVisible == visible &&
-            _dropPlaceholder.IsVisible == visible &&
-            _dropGuide.IsVisible == guideVisible)
+            !_dropPlaceholder.IsVisible &&
+            !_dropGuide.IsVisible)
         {
             return;
         }
@@ -335,14 +333,14 @@ public class BlockRow : Panel
             _dropIndicator.IsVisible = visible;
         }
 
-        if (_dropPlaceholder.IsVisible != visible)
+        if (_dropPlaceholder.IsVisible)
         {
-            _dropPlaceholder.IsVisible = visible;
+            _dropPlaceholder.IsVisible = false;
         }
 
-        if (_dropGuide.IsVisible != guideVisible)
+        if (_dropGuide.IsVisible)
         {
-            _dropGuide.IsVisible = guideVisible;
+            _dropGuide.IsVisible = false;
         }
 
         SetClass("row-drop-before", visible && intent == BlockDropIntent.Before);
@@ -414,14 +412,7 @@ public class BlockRow : Panel
         var dropWidth = double.IsFinite(contentSize.Width)
             ? Math.Max(0d, contentSize.Width - _dropIndentOffset)
             : contentSize.Width;
-        var placeholderHeight = _dropPlaceholderHeight > 0d
-            ? _dropPlaceholderHeight
-            : contentSize.Height;
         _dropIndicator.Measure(new Size(dropWidth, double.PositiveInfinity));
-        _dropPlaceholder.Measure(new Size(dropWidth, placeholderHeight));
-        _dropGuide.Measure(new Size(
-            ResolveDouble("UnieditorDropGuideThickness", FallbackDropGuideThickness),
-            contentSize.Height + placeholderHeight));
         _dropHighlight.Measure(new Size(contentSize.Width, contentSize.Height));
         return new Size(
             content is null ? 0d : contentSize.Width + _effectiveLaneWidth,
@@ -460,34 +451,15 @@ public class BlockRow : Panel
         var dropWidth = Math.Max(0d, contentRect.Width - indentOffset);
         _dropIndentX = dropLeft;
         _dropWidth = dropWidth;
-        var placeholderHeight = _dropPlaceholderHeight > 0d
-            ? _dropPlaceholderHeight
-            : contentRect.Height;
         var indicatorHeight = _dropIndicator.DesiredSize.Height > 0d
             ? _dropIndicator.DesiredSize.Height
             : ResolveDouble("UnieditorDropIndicatorThickness", FallbackDropIndicatorThickness);
         var indicatorTop = _dropIntent == BlockDropIntent.Before
             ? contentRect.Top
-            : contentRect.Bottom;
+            : Math.Max(contentRect.Top, contentRect.Bottom - indicatorHeight);
         _dropIndicator.Arrange(new Rect(dropLeft, indicatorTop, dropWidth, indicatorHeight));
-
-        var placeholderTop = _dropIntent == BlockDropIntent.Before
-            ? contentRect.Top - placeholderHeight
-            : contentRect.Bottom;
-        _dropPlaceholder.Arrange(new Rect(dropLeft, placeholderTop, dropWidth, placeholderHeight));
-
-        if (_dropIntent == BlockDropIntent.Into)
-        {
-            var guideThickness = ResolveDouble("UnieditorDropGuideThickness", FallbackDropGuideThickness);
-            var guideHeight = contentRect.Height + placeholderHeight;
-            _dropGuide.Arrange(
-                new Rect(dropLeft, contentRect.Top, Math.Min(guideThickness, dropWidth), guideHeight));
-        }
-        else
-        {
-            _dropGuide.Arrange(new Rect(dropLeft, contentRect.Top, 0d, 0d));
-        }
-
+        _dropPlaceholder.Arrange(default);
+        _dropGuide.Arrange(default);
         _dropHighlight.Arrange(contentRect);
         return finalSize;
     }

@@ -158,10 +158,11 @@ public sealed class DragReorderTests
             MouseDown(window, view, handleCenter);
             MouseDrag(window, view, dropPoint);
             Assert.True(view.IsDropIndicatorVisible);
-            Assert.Equal(
-                targetRect.Bottom,
-                BlockOverlayTestSupport.ControlRectInView(view, view.DropTargetRow!.DropIndicator).Top,
-                precision: 1);
+            var afterIndicatorRect = BlockOverlayTestSupport.ControlRectInView(
+                view,
+                view.DropTargetRow!.DropIndicator);
+            Assert.Equal(targetRect.Bottom - 2d, afterIndicatorRect.Top, precision: 1);
+            Assert.True(afterIndicatorRect.Bottom <= targetRect.Bottom + 0.5d);
 
             InputTestSupport.PressKey(window, Key.Escape);
             window.UpdateLayout();
@@ -611,7 +612,6 @@ public sealed class DragReorderTests
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
-            var sourceRect = BlockOverlayTestSupport.BlockRectInView(view, source);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var targetRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(target));
             BlockOverlayTestSupport.HoverBlock(window, view, source);
@@ -626,8 +626,10 @@ public sealed class DragReorderTests
             Assert.Equal(BlockDropIntent.Into, view.DropIntent);
             Assert.Equal(BlockDropIntent.Into, targetRow.DropIntent);
             Assert.True(view.IsDropIndicatorVisible);
-            Assert.True(view.IsDropPlaceholderVisible);
-            Assert.True(view.IsDropGuideVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropGuideVisible);
+            Assert.False(targetRow.DropPlaceholder.IsVisible);
+            Assert.False(targetRow.DropGuide.IsVisible);
             Assert.False(view.DropIndicatorBefore);
             Assert.Contains("row-drop-into", targetRow.Classes);
             Assert.Contains("row-drop-target", targetRow.Classes);
@@ -641,18 +643,11 @@ public sealed class DragReorderTests
             var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropIndicator);
             Assert.Equal(expectedLeft, indicatorRect.Left, precision: 1);
             Assert.Equal(expectedWidth, indicatorRect.Width, precision: 1);
-            Assert.Equal(targetRect.Bottom, indicatorRect.Top, precision: 1);
+            Assert.Equal(targetRect.Bottom - 2d, indicatorRect.Top, precision: 1);
+            Assert.Equal(2d, indicatorRect.Height, precision: 1);
+            Assert.True(indicatorRect.Top >= targetRect.Top);
+            Assert.True(indicatorRect.Bottom <= targetRect.Bottom + 0.5d);
             Assert.True(indicatorRect.Width < targetRect.Width - 10d);
-            var placeholderRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropPlaceholder);
-            Assert.Equal(expectedLeft, placeholderRect.Left, precision: 1);
-            Assert.Equal(expectedWidth, placeholderRect.Width, precision: 1);
-            Assert.Equal(targetRect.Bottom, placeholderRect.Top, precision: 1);
-            Assert.Equal(sourceRect.Height, placeholderRect.Height, precision: 1);
-            var guideRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropGuide);
-            Assert.Equal(expectedLeft, guideRect.Left, precision: 1);
-            Assert.Equal(3d, guideRect.Width, precision: 1);
-            Assert.Equal(targetRect.Top, guideRect.Top, precision: 1);
-            Assert.Equal(targetRect.Height + sourceRect.Height, guideRect.Height, precision: 1);
             Assert.False(targetRow.DropPlaceholder.IsHitTestVisible);
             Assert.False(targetRow.DropGuide.IsHitTestVisible);
 
@@ -724,7 +719,7 @@ public sealed class DragReorderTests
             Assert.Equal(BlockDropIntent.After, parentRow.DropIntent);
             Assert.False(view.DropIndicatorBefore);
             Assert.True(view.IsDropIndicatorVisible);
-            Assert.True(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
             Assert.False(view.IsDropGuideVisible);
             Assert.Contains("row-drop-after", parentRow.Classes);
             Assert.Contains("row-drop-target", parentRow.Classes);
@@ -734,13 +729,10 @@ public sealed class DragReorderTests
             var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, parentRow.DropIndicator);
             Assert.Equal(parentRect.Left, indicatorRect.Left, precision: 1);
             Assert.Equal(parentRect.Width, indicatorRect.Width, precision: 1);
-            Assert.Equal(parentRect.Bottom, indicatorRect.Top, precision: 1);
+            Assert.Equal(parentRect.Bottom - 2d, indicatorRect.Top, precision: 1);
+            Assert.True(indicatorRect.Top >= parentRect.Top);
+            Assert.True(indicatorRect.Bottom <= parentRect.Bottom + 0.5d);
             Assert.True(indicatorRect.Left < childRect.Left - 10d);
-            var placeholderRect = BlockOverlayTestSupport.ControlRectInView(view, parentRow.DropPlaceholder);
-            Assert.Equal(parentRect.Left, placeholderRect.Left, precision: 1);
-            Assert.Equal(parentRect.Width, placeholderRect.Width, precision: 1);
-            Assert.Equal(parentRect.Bottom, placeholderRect.Top, precision: 1);
-            Assert.Equal(childRect.Height, placeholderRect.Height, precision: 1);
 
             MouseUp(window, view, dropPoint);
 
@@ -816,7 +808,7 @@ public sealed class DragReorderTests
             MouseDrag(window, view, beforePoint);
 
             Assert.True(view.IsDropIndicatorVisible);
-            Assert.True(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
             Assert.Same(dividerRow, view.DropTargetRow);
             Assert.Equal(BlockDropIntent.Before, view.DropIntent);
             Assert.Contains("row-drop-before", dividerRow.Classes);
@@ -860,7 +852,9 @@ public sealed class DragReorderTests
 
             Assert.Same(targetRow, view.DropTargetRow);
             Assert.Equal(BlockDropIntent.Into, view.DropIntent);
-            Assert.True(view.IsDropGuideVisible);
+            Assert.False(view.IsDropGuideVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
+            Assert.True(view.IsDropIndicatorVisible);
             Assert.Equal(targetRect.Left + 32d, view.DropIndentX, precision: 1);
             Assert.Equal(targetRect.Width - 32d, view.DropPlaceholderWidth, precision: 1);
 
@@ -988,4 +982,5 @@ public sealed class DragReorderTests
             editor.Dispose();
         }
     }
+
 }

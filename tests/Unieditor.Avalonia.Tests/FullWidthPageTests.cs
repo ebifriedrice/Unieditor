@@ -941,8 +941,9 @@ public sealed class FullWidthPageTests
             var indicatorRect = RectIn(view.DropTargetRow!.DropIndicator, view);
             Assert.Equal(secondRect.Left, indicatorRect.Left, precision: 1);
             Assert.Equal(secondRect.Width, indicatorRect.Width, precision: 1);
-            Assert.Equal(secondRect.Bottom, indicatorRect.Top, precision: 1);
+            Assert.Equal(secondRect.Bottom - 2d, indicatorRect.Top, precision: 1);
             Assert.Equal(2d, indicatorRect.Height, precision: 1);
+            Assert.True(indicatorRect.Bottom <= secondRect.Bottom + 0.5d);
             Assert.True(indicatorRect.Right <= DesktopWidth + 0.5d);
 
             window.MouseUp(

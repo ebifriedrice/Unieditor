@@ -216,10 +216,11 @@ public sealed class TouchBlockDragTests
             window.UpdateLayout();
 
             Assert.True(view.IsDropIndicatorVisible);
-            Assert.Equal(
-                targetRect.Bottom,
-                BlockOverlayTestSupport.ControlRectInView(view, view.DropTargetRow!.DropIndicator).Top,
-                precision: 1);
+            var afterIndicatorRect = BlockOverlayTestSupport.ControlRectInView(
+                view,
+                view.DropTargetRow!.DropIndicator);
+            Assert.Equal(targetRect.Bottom - 2d, afterIndicatorRect.Top, precision: 1);
+            Assert.True(afterIndicatorRect.Bottom <= targetRect.Bottom + 0.5d);
 
             window.TouchEnd(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
@@ -1094,7 +1095,6 @@ public sealed class TouchBlockDragTests
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
-            var sourceRect = BlockOverlayTestSupport.BlockRectInView(view, source);
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var targetRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(target));
             var startInView = BlockOverlayTestSupport.BlockCenterInView(view, source);
@@ -1110,20 +1110,18 @@ public sealed class TouchBlockDragTests
             Assert.Same(targetRow, view.DropTargetRow);
             Assert.Equal(BlockDropIntent.Into, view.DropIntent);
             Assert.True(view.IsDropIndicatorVisible);
-            Assert.True(view.IsDropPlaceholderVisible);
-            Assert.True(view.IsDropGuideVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropGuideVisible);
             Assert.Equal(targetRect.Left + 32d, view.DropIndentX, precision: 1);
             Assert.Equal(targetRect.Width - 32d, view.DropPlaceholderWidth, precision: 1);
             var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropIndicator);
             Assert.Equal(targetRect.Left + 32d, indicatorRect.Left, precision: 1);
             Assert.Equal(targetRect.Width - 32d, indicatorRect.Width, precision: 1);
-            Assert.Equal(targetRect.Bottom, indicatorRect.Top, precision: 1);
-            var placeholderRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropPlaceholder);
-            Assert.Equal(targetRect.Left + 32d, placeholderRect.Left, precision: 1);
-            Assert.Equal(targetRect.Width - 32d, placeholderRect.Width, precision: 1);
-            Assert.Equal(sourceRect.Height, placeholderRect.Height, precision: 1);
-            var guideRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropGuide);
-            Assert.Equal(targetRect.Left + 32d, guideRect.Left, precision: 1);
+            Assert.Equal(targetRect.Bottom - 2d, indicatorRect.Top, precision: 1);
+            Assert.True(indicatorRect.Top >= targetRect.Top);
+            Assert.True(indicatorRect.Bottom <= targetRect.Bottom + 0.5d);
+            Assert.False(targetRow.DropPlaceholder.IsVisible);
+            Assert.False(targetRow.DropGuide.IsVisible);
 
             window.TouchEnd(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
@@ -1191,13 +1189,16 @@ public sealed class TouchBlockDragTests
             Assert.Same(parentBlock, view.DropTargetBlock);
             Assert.Equal(BlockDropIntent.After, view.DropIntent);
             Assert.True(view.IsDropIndicatorVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
             Assert.False(view.IsDropGuideVisible);
             Assert.Equal(parentRect.Left, view.DropIndentX, precision: 1);
             Assert.Equal(parentRect.Width, view.DropPlaceholderWidth, precision: 1);
             var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, parentRow.DropIndicator);
             Assert.Equal(parentRect.Left, indicatorRect.Left, precision: 1);
             Assert.Equal(parentRect.Width, indicatorRect.Width, precision: 1);
-            Assert.Equal(parentRect.Bottom, indicatorRect.Top, precision: 1);
+            Assert.Equal(parentRect.Bottom - 2d, indicatorRect.Top, precision: 1);
+            Assert.True(indicatorRect.Top >= parentRect.Top);
+            Assert.True(indicatorRect.Bottom <= parentRect.Bottom + 0.5d);
             Assert.True(indicatorRect.Left < childRect.Left - 10d);
 
             window.TouchEnd(touch, drop, RawInputModifiers.None);
