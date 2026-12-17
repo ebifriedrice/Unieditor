@@ -190,7 +190,7 @@ public sealed class PageHeaderViewTests
             Assert.True(iconButton.IsVisible);
             var iconText = FindClass<TextBlock>(header, "page-icon");
             Assert.Equal("📝", iconText.Text);
-            Assert.Equal(64d, iconText.FontSize);
+            Assert.Equal(48d, iconText.FontSize);
             Assert.Equal(64d, iconButton.Width);
             Assert.Equal(64d, iconButton.Height);
 
@@ -673,7 +673,8 @@ public sealed class PageHeaderViewTests
             ["UnieditorPageTitleFontSize"] = 52d,
             ["UnieditorPageTitleLineHeight"] = 62d,
             ["UnieditorPageTitleFontWeight"] = FontWeight.SemiBold,
-            ["UnieditorPageIconSize"] = 80d,
+            ["UnieditorPageIconButtonSize"] = 80d,
+            ["UnieditorPageIconFontSize"] = 60d,
             ["UnieditorPageControlHeight"] = 34d,
             ["UnieditorPageControlRadius"] = new CornerRadius(8),
             ["UnieditorPlaceholderBrush"] = new SolidColorBrush(placeholderColor),
@@ -709,7 +710,12 @@ public sealed class PageHeaderViewTests
             var iconButton = FindClass<Button>(header, "page-icon-button");
             Assert.Equal(80d, iconButton.Width);
             Assert.Equal(80d, iconButton.Height);
-            Assert.Equal(80d, FindClass<TextBlock>(header, "page-icon").FontSize);
+            var iconText = FindClass<TextBlock>(header, "page-icon");
+            Assert.Equal(60d, iconText.FontSize);
+            Assert.True(iconText.Bounds.Width + 0.1d >= iconText.TextLayout.Width,
+                $"icon layout width {iconText.TextLayout.Width} exceeds arranged width {iconText.Bounds.Width}");
+            Assert.True(iconText.Bounds.Height + 0.1d >= iconText.TextLayout.Height,
+                $"icon layout height {iconText.TextLayout.Height} exceeds arranged height {iconText.Bounds.Height}");
 
             var removeCover = FindButton(header, "remove-cover-button");
             Assert.Equal(34d, removeCover.Height);
