@@ -79,6 +79,7 @@ public partial class ColumnListBlockView : UserControl
         if (_panel is not null)
         {
             _panel.ColumnWidths = _viewModel?.ColumnWidths;
+            _panel.IsResizeEnabled = _viewModel is not null && _viewModel.IsDocumentSubtreeContentEditable;
         }
     }
 
@@ -95,7 +96,12 @@ public partial class ColumnListBlockView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(ColumnListBlockViewModel.ColumnWidths) or "" or null))
+        if (e.PropertyName is not (nameof(ColumnListBlockViewModel.ColumnWidths)
+            or nameof(BlockViewModel.IsContentEditable)
+            or nameof(BlockViewModel.IsDocumentContentEditable)
+            or nameof(BlockViewModel.IsSubtreeContentEditable)
+            or nameof(BlockViewModel.IsDocumentSubtreeContentEditable)
+            or "" or null))
         {
             return;
         }
@@ -103,6 +109,7 @@ public partial class ColumnListBlockView : UserControl
         if (_panel is not null && _viewModel is not null)
         {
             _panel.ColumnWidths = _viewModel.ColumnWidths;
+            _panel.IsResizeEnabled = _viewModel.IsDocumentSubtreeContentEditable;
         }
     }
 
@@ -125,6 +132,7 @@ public partial class ColumnListBlockView : UserControl
         _panel.ResizeCommitted += OnPanelResizeCommitted;
         _panel.ResetRequested += OnPanelResetRequested;
         _panel.ColumnWidths = _viewModel?.ColumnWidths;
+        _panel.IsResizeEnabled = _viewModel is not null && _viewModel.IsDocumentSubtreeContentEditable;
     }
 
     private void UnwirePanel()

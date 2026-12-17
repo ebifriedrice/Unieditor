@@ -21,7 +21,7 @@
                 Grid.Column="0"
                 Classes="file-upload-area"
                 Click="OnBrowseClicked"
-                IsEnabled="{Binding Editor.IsEditable}">
+                IsEnabled="{Binding IsContentEditable}">
           <Grid Classes="file-upload-area-layout">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -47,7 +47,7 @@
                 Classes="file-upload-browse-button"
                 Content="Browse"
                 Click="OnBrowseClicked"
-                IsEnabled="{Binding Editor.IsEditable}" />
+                IsEnabled="{Binding IsContentEditable}" />
       </Grid>
       <Grid x:Name="PART_UploadingState"
             Classes="file-upload-uploading-state"
@@ -118,7 +118,7 @@
                   Classes="file-upload-browse-button"
                   Content="Replace"
                   Click="OnBrowseClicked"
-                  IsEnabled="{Binding Editor.IsEditable}"
+                  IsEnabled="{Binding IsContentEditable}"
                   AutomationProperties.Name="Choose another file" />
         </StackPanel>
       </Grid>

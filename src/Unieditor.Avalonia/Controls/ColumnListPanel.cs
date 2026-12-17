@@ -41,6 +41,9 @@ public class ColumnListPanel : Panel
     public static readonly StyledProperty<double> SplitterThicknessProperty =
         AvaloniaProperty.Register<ColumnListPanel, double>(nameof(SplitterThickness), 2d);
 
+    public static readonly StyledProperty<bool> IsResizeEnabledProperty =
+        AvaloniaProperty.Register<ColumnListPanel, bool>(nameof(IsResizeEnabled), defaultValue: true);
+
     private const double SplitterHitWidth = 10d;
     private const double DoubleClickDistance = 6d;
     private static readonly TimeSpan DoubleClickInterval = TimeSpan.FromMilliseconds(500);
@@ -172,6 +175,16 @@ public class ColumnListPanel : Panel
     }
 
     /// <summary>
+    /// Whether splitter hover, drag and double-click reset interactions are allowed. Views
+    /// clear this when the owning table or column list is read-only.
+    /// </summary>
+    public bool IsResizeEnabled
+    {
+        get => GetValue(IsResizeEnabledProperty);
+        set => SetValue(IsResizeEnabledProperty, value);
+    }
+
+    /// <summary>
     /// The ratios currently used for layout, including a live drag preview when one is
     /// active. Malformed committed widths fall back to equal shares.
     /// </summary>
@@ -202,6 +215,11 @@ public class ColumnListPanel : Panel
     public bool TryHitSplitter(Point point, out int splitterIndex)
     {
         splitterIndex = -1;
+        if (!IsResizeEnabled)
+        {
+            return false;
+        }
+
         if (!_layoutIsRow || _layoutSplitterCenters.Length == 0)
         {
             return false;
@@ -415,6 +433,19 @@ public class ColumnListPanel : Panel
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == IsResizeEnabledProperty)
+        {
+            if (!IsResizeEnabled)
+            {
+                CancelActiveDrag(releaseCapture: true, invalidate: false);
+                ClearHover(invalidate: false);
+                InvalidateSplitterVisual();
+            }
+
+            return;
+        }
+
+
         if (change.Property == ColumnWidthsProperty)
         {
             _committedWidthsVersion++;

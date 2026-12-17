@@ -132,14 +132,14 @@
                       Orientation="Horizontal">
             <Button Classes="file-action-button"
                     Click="OnReplaceClick"
-                    IsEnabled="{Binding Editor.IsEditable}"
+                    IsEnabled="{Binding IsContentEditable}"
                     AutomationProperties.Name="Replace video"
                     ToolTip.Tip="Replace">
               <controls:Icon Classes="file-action-icon" IconKey="upload" />
             </Button>
             <Button Classes="file-action-button"
                     Click="OnRemoveClick"
-                    IsEnabled="{Binding Editor.IsEditable}"
+                    IsEnabled="{Binding IsContentEditable}"
                     AutomationProperties.Name="Remove video"
                     ToolTip.Tip="Remove">
               <controls:Icon Classes="file-action-icon" IconKey="trash" />
@@ -197,14 +197,14 @@
                 </Button>
                 <Button Classes="media-toolbar-button"
                         Click="OnReplaceClick"
-                        IsEnabled="{Binding Editor.IsEditable}"
+                        IsEnabled="{Binding IsContentEditable}"
                         AutomationProperties.Name="Replace PDF"
                         ToolTip.Tip="Replace">
                   <controls:Icon Classes="media-toolbar-icon" IconKey="upload" />
                 </Button>
                 <Button Classes="media-toolbar-button"
                         Click="OnRemoveClick"
-                        IsEnabled="{Binding Editor.IsEditable}"
+                        IsEnabled="{Binding IsContentEditable}"
                         AutomationProperties.Name="Remove PDF"
                         ToolTip.Tip="Remove">
                   <controls:Icon Classes="media-toolbar-icon" IconKey="trash" />
@@ -248,14 +248,14 @@
                 </Button>
                 <Button Classes="media-toolbar-button"
                         Click="OnReplaceClick"
-                        IsEnabled="{Binding Editor.IsEditable}"
+                        IsEnabled="{Binding IsContentEditable}"
                         AutomationProperties.Name="Replace image"
                         ToolTip.Tip="Replace">
                   <controls:Icon Classes="media-toolbar-icon" IconKey="upload" />
                 </Button>
                 <Button Classes="media-toolbar-button"
                         Click="OnRemoveClick"
-                        IsEnabled="{Binding Editor.IsEditable}"
+                        IsEnabled="{Binding IsContentEditable}"
                         AutomationProperties.Name="Remove image"
                         ToolTip.Tip="Remove">
                   <controls:Icon Classes="media-toolbar-icon" IconKey="trash" />
@@ -324,14 +324,14 @@
             </Button>
             <Button Classes="file-action-button"
                     Click="OnReplaceClick"
-                    IsEnabled="{Binding Editor.IsEditable}"
+                    IsEnabled="{Binding IsContentEditable}"
                     AutomationProperties.Name="Replace file"
                     ToolTip.Tip="Replace">
               <controls:Icon Classes="file-action-icon" IconKey="upload" />
             </Button>
             <Button Classes="file-action-button"
                     Click="OnRemoveClick"
-                    IsEnabled="{Binding Editor.IsEditable}"
+                    IsEnabled="{Binding IsContentEditable}"
                     AutomationProperties.Name="Remove file"
                     ToolTip.Tip="Remove">
               <controls:Icon Classes="file-action-icon" IconKey="trash" />

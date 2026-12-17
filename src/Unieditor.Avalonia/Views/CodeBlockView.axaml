@@ -10,7 +10,7 @@
     <StackPanel Classes="code-layout">
       <Button x:Name="LanguageButton"
               Classes="code-language-button"
-              IsEnabled="{Binding Editor.IsEditable}"
+              IsEnabled="{Binding IsContentEditable}"
               AutomationProperties.Name="{Binding LanguageButtonName}"
               ToolTip.Tip="{Binding LanguageButtonName}"
               Click="OnLanguageButtonClick">

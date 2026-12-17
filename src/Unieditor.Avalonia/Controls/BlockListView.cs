@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -98,6 +99,31 @@ public class BlockListView : ItemsControl
             view.Classes.Add("block-view");
         }
 
+        ApplyContentEditableClass(view, block);
+        PropertyChangedEventHandler handler = (_, args) =>
+        {
+            if (args.PropertyName is nameof(BlockViewModel.IsContentEditable) or null or "")
+            {
+                ApplyContentEditableClass(view, block);
+            }
+        };
+        block.PropertyChanged += handler;
+        view.DetachedFromVisualTree += (_, _) => block.PropertyChanged -= handler;
         return view;
+    }
+
+    private static void ApplyContentEditableClass(Control view, BlockViewModel block)
+    {
+        if (!block.IsContentEditable)
+        {
+            if (!view.Classes.Contains("contenteditable-false"))
+            {
+                view.Classes.Add("contenteditable-false");
+            }
+        }
+        else
+        {
+            view.Classes.Remove("contenteditable-false");
+        }
     }
 }

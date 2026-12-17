@@ -36,14 +36,14 @@
               </Button>
               <Button Classes="media-toolbar-button"
                       Click="OnReplaceClick"
-                      IsEnabled="{Binding Editor.IsEditable}"
+                      IsEnabled="{Binding IsContentEditable}"
                       AutomationProperties.Name="Replace image"
                       ToolTip.Tip="Replace">
                 <controls:Icon Classes="media-toolbar-icon" IconKey="upload" />
               </Button>
               <Button Classes="media-toolbar-button"
                       Click="OnRemoveClick"
-                      IsEnabled="{Binding Editor.IsEditable}"
+                      IsEnabled="{Binding IsContentEditable}"
                       AutomationProperties.Name="Remove image"
                       ToolTip.Tip="Remove">
                 <controls:Icon Classes="media-toolbar-icon" IconKey="trash" />

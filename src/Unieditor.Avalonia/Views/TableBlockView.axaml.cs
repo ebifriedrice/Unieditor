@@ -211,6 +211,10 @@ public partial class TableBlockView : UserControl
             or nameof(TableBlockViewModel.HeaderRow)
             or nameof(TableBlockViewModel.HeaderColumn)
             or nameof(TableBlockViewModel.HasCells)
+            or nameof(BlockViewModel.IsContentEditable)
+            or nameof(BlockViewModel.IsDocumentContentEditable)
+            or nameof(BlockViewModel.IsSubtreeContentEditable)
+            or nameof(BlockViewModel.IsDocumentSubtreeContentEditable)
             or null
             or "")
         {
@@ -286,6 +290,7 @@ public partial class TableBlockView : UserControl
         _panel.Columns = _viewModel.Columns;
         _panel.Rows = _viewModel.Rows;
         _panel.ColumnWidths = _viewModel.ColumnWidths;
+        _panel.IsResizeEnabled = _viewModel.IsDocumentSubtreeContentEditable;
         UpdateViewportWidth();
         _panel.InvalidateMeasure();
     }
@@ -311,11 +316,17 @@ public partial class TableBlockView : UserControl
 
     private void UpdateControlState()
     {
-        var editable = _viewModel is not null && _viewModel.Editor.IsEditable;
+        var editable = _viewModel is not null &&
+            _viewModel.Editor.IsEditable &&
+            _viewModel.IsDocumentSubtreeContentEditable;
         var hasCells = _viewModel is not null && _viewModel.HasCells;
         PART_AddRowButton.IsEnabled = editable && hasCells;
         PART_AddColumnButton.IsEnabled = editable && hasCells;
         PART_OptionsButton.IsEnabled = editable && hasCells;
+        if (_panel is not null && _viewModel is not null)
+        {
+            _panel.IsResizeEnabled = _viewModel.IsDocumentSubtreeContentEditable;
+        }
     }
 
     private void OnPanelResizeCommitted(object? sender, ColumnResizeEventArgs e)
@@ -440,7 +451,9 @@ public partial class TableBlockView : UserControl
     {
         var viewModel = _viewModel;
         var editor = viewModel?.Editor;
-        var editable = editor?.IsEditable == true;
+        var editable = editor?.IsEditable == true &&
+            viewModel is not null &&
+            viewModel.IsDocumentSubtreeContentEditable;
         var hasTable = viewModel is not null;
         int? targetRow = null;
         int? targetColumn = null;

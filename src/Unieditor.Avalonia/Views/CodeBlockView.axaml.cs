@@ -27,7 +27,7 @@ public partial class CodeBlockView : UserControl
 
     private void OnLanguageButtonClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not CodeBlockViewModel { Editor.IsEditable: true })
+        if (DataContext is not CodeBlockViewModel { IsContentEditable: true })
         {
             return;
         }
