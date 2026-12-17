@@ -14,9 +14,9 @@ public enum FileMediaKind
 }
 
 /// <summary>
-/// Serialization helpers for the document <c>media_kind</c> attribute. Unknown or missing
-/// values fall back to <see cref="FileMediaKind.Generic"/> so documents written by future
-/// versions keep loading safely.
+/// Attribute conversion helpers for the document <c>media_kind</c> attribute. Unknown or
+/// missing values fall back to <see cref="FileMediaKind.Generic"/> so documents written by
+/// future versions keep loading safely.
 /// </summary>
 public static class FileMediaKindExtensions
 {
