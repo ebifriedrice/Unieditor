@@ -9,13 +9,55 @@ namespace Unieditor.Core.Documents;
 /// </summary>
 public sealed class Document
 {
-    public Document(Node root)
+    public Document(Node root, IEnumerable<KeyValuePair<string, XmlValue?>>? metadata = null)
     {
         ArgumentNullException.ThrowIfNull(root);
         Root = root;
+        Metadata = DocumentMetadata.From(metadata);
     }
 
     public Node Root { get; }
+
+    /// <summary>
+    /// Immutable document-level metadata map. Metadata is preserved across every document
+    /// mutation, including <see cref="SetRoot"/>, and defaults to empty for newly constructed
+    /// documents. Entries may hold typed <see cref="XmlValue"/> instances or explicit nulls.
+    /// </summary>
+    public DocumentMetadata Metadata { get; }
+
+    /// <summary>
+    /// Returns a document with <paramref name="metadata"/> replacing the current metadata and
+    /// the same root node. Passing null clears the metadata map. Returns the same instance
+    /// when the normalized metadata equals the current map.
+    /// </summary>
+    public Document WithMetadata(IEnumerable<KeyValuePair<string, XmlValue?>>? metadata)
+    {
+        var updated = DocumentMetadata.From(metadata);
+        return updated.Equals(Metadata) ? this : new Document(Root, updated);
+    }
+
+    /// <summary>
+    /// Sets the document-level metadata key to <paramref name="value"/> (which may be an
+    /// explicit null entry) and returns the updated immutable document, or this instance when
+    /// the key already holds an equal value.
+    /// </summary>
+    public Document SetMetadata(string key, XmlValue? value)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        var updated = Metadata.Set(key, value);
+        return ReferenceEquals(updated, Metadata) ? this : new Document(Root, updated);
+    }
+
+    /// <summary>
+    /// Removes the document-level metadata key and returns the updated immutable document, or
+    /// this instance when the key is absent.
+    /// </summary>
+    public Document RemoveMetadata(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        var updated = Metadata.Remove(key);
+        return ReferenceEquals(updated, Metadata) ? this : new Document(Root, updated);
+    }
 
     public static Document Blank(bool withInitialText = true)
     {
@@ -73,7 +115,7 @@ public sealed class Document
     public Document SetRoot(Node root)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return ReferenceEquals(root, Root) ? this : new Document(root);
+        return ReferenceEquals(root, Root) ? this : new Document(root, Metadata);
     }
 
     public Document SetNode(NodePath path, Node node)
@@ -244,12 +286,12 @@ public sealed class Document
                 throw new InvalidOperationException("The node update function returned null.");
             }
 
-            return ReferenceEquals(updatedRoot, Root) ? this : new Document(updatedRoot);
+            return ReferenceEquals(updatedRoot, Root) ? this : new Document(updatedRoot, Metadata);
         }
 
         var segments = path.Segments;
         var newRoot = UpdateAtRecursive(Root, path, segments, 0, update);
-        return ReferenceEquals(newRoot, Root) ? this : new Document(newRoot);
+        return ReferenceEquals(newRoot, Root) ? this : new Document(newRoot, Metadata);
     }
 
     private static Node UpdateAtRecursive(
