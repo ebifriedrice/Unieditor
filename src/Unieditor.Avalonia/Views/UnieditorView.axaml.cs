@@ -2591,10 +2591,32 @@ public partial class UnieditorView : UserControl
             return;
         }
 
+        if (IsPointOverBlockingOverlay(pointInView))
+        {
+            HideGutterCore();
+            return;
+        }
+
         var hit = PART_Surface.HitTestBlock(pointInSurface);
         if (hit is not null && IsBlockStillPresent(hit, editor))
         {
             ShowGutterFor(hit);
+            return;
+        }
+
+        if (_hoveredBlock is not null &&
+            IsBlockStillPresent(_hoveredBlock, editor) &&
+            TryGetGutterGeometry(_hoveredBlock, out _, out var currentPanelRect, out _, out _) &&
+            currentPanelRect.Contains(pointInView))
+        {
+            ShowGutterFor(_hoveredBlock);
+            return;
+        }
+
+        var gutterBlock = FindBlockInLeftGutter(pointInView, editor);
+        if (gutterBlock is not null)
+        {
+            ShowGutterFor(gutterBlock);
             return;
         }
 
@@ -2608,6 +2630,110 @@ public partial class UnieditorView : UserControl
         }
 
         HideGutterCore();
+    }
+
+    private BlockViewModel? FindBlockInLeftGutter(Point pointInView, EditorViewModel editor)
+    {
+        if (!TryGetSurfaceViewportInView(out var viewport) || !viewport.Contains(pointInView))
+        {
+            return null;
+        }
+
+        var blocks = new List<(BlockViewModel Block, Rect BoundsInView)>();
+        double contentColumnLeft = double.PositiveInfinity;
+        foreach (var (block, boundsInSurface) in PART_Surface.EnumerateRealizedBlockBounds())
+        {
+            if (!EditorSurface.IsHandleEligible(block) ||
+                !IsBlockStillPresent(block, editor) ||
+                !TryTranslateRect(boundsInSurface, PART_Surface, out var boundsInView))
+            {
+                continue;
+            }
+
+            blocks.Add((block, boundsInView));
+            contentColumnLeft = Math.Min(contentColumnLeft, boundsInView.Left);
+        }
+
+        if (blocks.Count == 0 ||
+            pointInView.X > contentColumnLeft ||
+            pointInView.X < viewport.Left ||
+            pointInView.Y < viewport.Top ||
+            pointInView.Y > viewport.Bottom)
+        {
+            return null;
+        }
+
+        BlockViewModel? best = null;
+        var bestDepth = -1;
+        var bestLeft = double.PositiveInfinity;
+        var bestArea = double.PositiveInfinity;
+        foreach (var (block, boundsInView) in blocks)
+        {
+            if (pointInView.Y < boundsInView.Top ||
+                pointInView.Y > boundsInView.Bottom)
+            {
+                continue;
+            }
+
+            var area = boundsInView.Width * boundsInView.Height;
+            bool better = block.Depth > bestDepth;
+            if (block.Depth == bestDepth)
+            {
+                if (boundsInView.Left < bestLeft - 0.5d)
+                {
+                    better = true;
+                }
+                else if (Math.Abs(boundsInView.Left - bestLeft) <= 0.5d && area < bestArea)
+                {
+                    better = true;
+                }
+            }
+
+            if (!better)
+            {
+                continue;
+            }
+
+            best = block;
+            bestDepth = block.Depth;
+            bestLeft = boundsInView.Left;
+            bestArea = area;
+        }
+
+        return best;
+    }
+
+    private bool IsPointOverBlockingOverlay(Point pointInView)
+    {
+        if (PART_ToolbarOverlay.IsVisible &&
+            PART_Toolbar.IsVisible &&
+            TryTranslateRect(new Rect(PART_Toolbar.Bounds.Size), PART_Toolbar, out var toolbarRect) &&
+            toolbarRect.Contains(pointInView))
+        {
+            return true;
+        }
+
+        if (PART_MenuOverlay.IsVisible || PART_ActionsMenuOverlay.IsVisible)
+        {
+            return true;
+        }
+
+        if (PART_MobilePopoverOverlay.IsVisible &&
+            TryTranslateRect(
+                new Rect(PART_MobilePopoverOverlay.Bounds.Size),
+                PART_MobilePopoverOverlay,
+                out var popoverRect) &&
+            popoverRect.Contains(pointInView))
+        {
+            return true;
+        }
+
+        return PART_MobileSheetOverlay.IsVisible &&
+            TryTranslateRect(
+                new Rect(PART_MobileSheetOverlay.Bounds.Size),
+                PART_MobileSheetOverlay,
+                out var sheetRect) &&
+            sheetRect.Contains(pointInView);
     }
 
     private static bool IsPointInGutterHoverZone(Point pointInView, Rect blockRect, Rect panelRect)
