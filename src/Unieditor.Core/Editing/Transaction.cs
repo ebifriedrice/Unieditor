@@ -136,6 +136,24 @@ public sealed class Transaction
         }
     }
 
+    public void SetDocumentMetadata(string key, XmlValue? value)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ApplyDocumentMetadata(_document.Metadata.Set(key, value));
+    }
+
+    public void RemoveDocumentMetadata(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ApplyDocumentMetadata(_document.Metadata.Remove(key));
+    }
+
+    public void SetDocumentMetadata(DocumentMetadata metadata)
+    {
+        ArgumentNullException.ThrowIfNull(metadata);
+        ApplyDocumentMetadata(metadata);
+    }
+
     public void SetDelta(NodePath path, TextDelta delta)
     {
         ArgumentNullException.ThrowIfNull(delta);
@@ -149,6 +167,19 @@ public sealed class Transaction
         var next = _document.SetNode(path, newNode);
         _document = next;
         _operations.Add(new UpdateNodeOperation(path, oldNode, newNode));
+    }
+
+    private void ApplyDocumentMetadata(DocumentMetadata metadata)
+    {
+        ArgumentNullException.ThrowIfNull(metadata);
+        var oldMetadata = _document.Metadata;
+        if (ReferenceEquals(oldMetadata, metadata) || oldMetadata.Equals(metadata))
+        {
+            return;
+        }
+
+        _document = _document.WithMetadata(metadata);
+        _operations.Add(new UpdateDocumentMetadataOperation(oldMetadata, metadata));
     }
 
     private static IReadOnlyList<Node> MaterializeNodes(IEnumerable<Node> nodes, string paramName)
