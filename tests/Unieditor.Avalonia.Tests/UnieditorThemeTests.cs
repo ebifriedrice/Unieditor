@@ -106,6 +106,9 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorGutterHoverBackgroundBrush", "#0F37352F", "#0EFFFFFF");
         AssertBrush(theme, "UnieditorGutterHoverForegroundBrush", "#FF2C2C2B", "#FFF0EFED");
         AssertBrush(theme, "UnieditorGutterPressedBackgroundBrush", "#2937352F", "#1AFFFFFF");
+        AssertBrush(theme, "UnieditorBlockRowControlsActiveBackgroundBrush", "#00000000", "#00000000");
+        AssertBrush(theme, "UnieditorBlockRowControlsPinnedBackgroundBrush", "#00000000", "#00000000");
+        AssertBrush(theme, "UnieditorBlockRowDropTargetBackgroundBrush", "#00000000", "#00000000");
         AssertBrush(theme, "UnieditorContentEditableOffBrush", "#FF7D7A75", "#FFADA9A3");
         AssertBrush(theme, "UnieditorContentEditableOffBackgroundBrush", "#FFF0EFED", "#FF2B2B2A");
         AssertBrush(theme, "UnieditorDropIndicatorBrush", "#FF2383E2", "#FF2383E2");
@@ -329,6 +332,16 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorCoverCheckSize", 18d);
         AssertCornerRadius(theme, "UnieditorCoverCheckCornerRadius", new CornerRadius(9));
         AssertDouble(theme, "UnieditorGutterIconSize", 16d);
+        AssertDouble(theme, "UnieditorBlockRowControlsLaneWidth", 52d);
+        AssertDouble(theme, "UnieditorBlockRowControlsTrailingGap", 4d);
+        AssertDouble(theme, "UnieditorBlockRowControlsFirstLineOffset", 0d);
+        AssertDouble(theme, "UnieditorBlockRowControlsHiddenOpacity", 0d);
+        AssertDouble(theme, "UnieditorBlockRowControlsVisibleOpacity", 1d);
+        AssertDouble(theme, "UnieditorBlockRowControlsActiveOpacity", 1d);
+        AssertDouble(theme, "UnieditorBlockRowControlsPinnedOpacity", 1d);
+        AssertDouble(theme, "UnieditorBlockRowDropIndicatorOpacity", 1d);
+        AssertDouble(theme, "UnieditorBlockRowDropHighlightOpacity", 1d);
+        AssertDouble(theme, "UnieditorBlockRowDropHighlightDuration", 420d);
         AssertDouble(theme, "UnieditorDropIndicatorThickness", 2d);
         AssertDouble(theme, "UnieditorDragGhostIconSize", 16d);
         AssertDouble(theme, "UnieditorDragGhostGripSize", 14d);

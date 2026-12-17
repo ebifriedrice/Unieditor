@@ -1,0 +1,532 @@
+using System.ComponentModel;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.VisualTree;
+using Unieditor.ViewModels.Blocks;
+
+namespace Unieditor.Avalonia.Controls;
+
+/// <summary>
+/// Layout wrapper for a single block view. A leading controls lane sits immediately before
+/// the block content and the row bleeds left by the lane width through a negative margin so
+/// the content view keeps the exact page column geometry it had before the lanes existed.
+/// Both the lane width and the content slot are arranged in row-local coordinates; the lane's
+/// top edge is aligned to the first realized text line of the content (falling back to the
+/// content top for non-text blocks) without any global Canvas coordinates. The lane stays
+/// reserved while its controls are hidden by row state classes, so hover and menus never
+/// shift the page.
+/// </summary>
+public class BlockRow : Panel
+{
+    private const double FallbackLaneWidth = 52d;
+    private const double FallbackTrailingGap = 4d;
+    private const double FallbackButtonSize = 24d;
+    private const double FallbackFirstLineOffset = 0d;
+    private const double FallbackDropIndicatorThickness = 2d;
+
+    public static readonly StyledProperty<BlockViewModel?> BlockProperty =
+        AvaloniaProperty.Register<BlockRow, BlockViewModel?>(nameof(Block));
+
+    public static readonly StyledProperty<Control?> BlockContentProperty =
+        AvaloniaProperty.Register<BlockRow, Control?>(nameof(BlockContent));
+
+    public static readonly StyledProperty<bool> IsLaneEnabledProperty =
+        AvaloniaProperty.Register<BlockRow, bool>(nameof(IsLaneEnabled), defaultValue: true);
+
+    public static readonly StyledProperty<bool> IsLaneCollapsedProperty =
+        AvaloniaProperty.Register<BlockRow, bool>(nameof(IsLaneCollapsed));
+
+    private readonly Border _lane;
+    private readonly FlexPanel _laneControls;
+    private readonly Button _plusButton;
+    private readonly Button _contentEditableButton;
+    private readonly Button _dragHandle;
+    private readonly Border _dropIndicator;
+    private readonly Border _dropHighlight;
+    private double _effectiveLaneWidth;
+    private bool _dropIndicatorBefore;
+    private bool _subscribedToBlock;
+
+    static BlockRow()
+    {
+        BackgroundProperty.OverrideDefaultValue<BlockRow>(Brushes.Transparent);
+        AffectsMeasure<BlockRow>(IsLaneEnabledProperty, IsLaneCollapsedProperty);
+    }
+
+    public BlockRow()
+    {
+        Classes.Add("block-row");
+        ClipToBounds = false;
+
+        var plusIcon = new Icon
+        {
+            IconKey = "plus",
+        };
+        plusIcon.Classes.Add("gutter-icon");
+        plusIcon.Classes.Add("plus-icon");
+        _plusButton = CreateLaneButton("PART_PlusButton", "plus-button", "block-row-plus", plusIcon);
+
+        var editableIcon = new Icon
+        {
+            IconKey = "pencil-off",
+        };
+        editableIcon.Classes.Add("gutter-icon");
+        editableIcon.Classes.Add("contenteditable-off-icon");
+        _contentEditableButton = CreateLaneButton(
+            "PART_ContentEditableButton",
+            "contenteditable-button",
+            "block-row-editable",
+            editableIcon);
+        _contentEditableButton.IsVisible = false;
+
+        var dragIcon = new Icon
+        {
+            IconKey = "drag-handle",
+        };
+        dragIcon.Classes.Add("gutter-icon");
+        dragIcon.Classes.Add("drag-handle-icon");
+        _dragHandle = CreateLaneButton(
+            "PART_DragHandle",
+            "drag-handle",
+            "block-row-drag-handle",
+            dragIcon);
+        _dragHandle.Cursor = EditorCursors.Grab;
+
+        _laneControls = new FlexPanel
+        {
+            Direction = FlexDirection.Row,
+            AlignItems = FlexAlignItems.FlexStart,
+            JustifyContent = FlexJustifyContent.FlexStart,
+            Wrap = FlexWrap.NoWrap,
+            ColumnSpacing = 0d,
+            RowSpacing = 0d,
+        };
+        _laneControls.Classes.Add("block-row-lane-controls");
+        _laneControls.Children.Add(_plusButton);
+        _laneControls.Children.Add(_contentEditableButton);
+        _laneControls.Children.Add(_dragHandle);
+
+        _lane = new Border
+        {
+            Child = _laneControls,
+        };
+        _lane.Classes.Add("block-row-lane");
+        _lane.Classes.Add("block-gutter");
+        _lane.IsVisible = false;
+
+        _dropIndicator = new Border
+        {
+            IsVisible = false,
+            IsHitTestVisible = false,
+        };
+        _dropIndicator.Classes.Add("drop-indicator");
+        _dropIndicator.Classes.Add("block-row-drop-indicator");
+
+        _dropHighlight = new Border
+        {
+            IsVisible = false,
+            IsHitTestVisible = false,
+        };
+        _dropHighlight.Classes.Add("drop-highlight");
+        _dropHighlight.Classes.Add("block-row-drop-highlight");
+
+        Children.Add(_lane);
+        Children.Add(_dropIndicator);
+        Children.Add(_dropHighlight);
+        _lane.ZIndex = 10;
+        _dropIndicator.ZIndex = 30;
+        _dropHighlight.ZIndex = 20;
+
+        ResourcesChanged += (_, _) =>
+        {
+            UpdateLaneMetrics();
+            UpdateState();
+        };
+        ActualThemeVariantChanged += (_, _) => UpdateState();
+
+        ApplyState();
+        UpdateLaneMetrics();
+    }
+
+    /// <summary>The block rendered by this row, or null for a standalone row.</summary>
+    public BlockViewModel? Block
+    {
+        get => GetValue(BlockProperty);
+        set => SetValue(BlockProperty, value);
+    }
+
+    /// <summary>The registry-created block view hosted in the content slot.</summary>
+    public Control? BlockContent
+    {
+        get => GetValue(BlockContentProperty);
+        set => SetValue(BlockContentProperty, value);
+    }
+
+    /// <summary>
+    /// Whether this row is allowed to reserve a leading controls lane. Structural containers
+    /// and table-internal blocks clear this to preserve the original handle hide rules.
+    /// </summary>
+    public bool IsLaneEnabled
+    {
+        get => GetValue(IsLaneEnabledProperty);
+        set => SetValue(IsLaneEnabledProperty, value);
+    }
+
+    /// <summary>Whether responsive page layout has collapsed the leading lane.</summary>
+    public bool IsLaneCollapsed
+    {
+        get => GetValue(IsLaneCollapsedProperty);
+        set => SetValue(IsLaneCollapsedProperty, value);
+    }
+
+    /// <summary>The controls lane hosting insert, editability and drag-handle buttons.</summary>
+    public Border Lane => _lane;
+
+    /// <summary>The built-in FlexPanel laying out the lane controls.</summary>
+    public FlexPanel LaneControls => _laneControls;
+
+    public Button PlusButton => _plusButton;
+
+    public Button ContentEditableButton => _contentEditableButton;
+
+    public Button DragHandle => _dragHandle;
+
+    /// <summary>Row-local insertion indicator shown above or below the content during a drag.</summary>
+    public Border DropIndicator => _dropIndicator;
+
+    /// <summary>Row-local post-drop highlight overlay covering the content bounds.</summary>
+    public Border DropHighlight => _dropHighlight;
+
+    /// <summary>The lane width currently reserved for controls in this row.</summary>
+    public double EffectiveLaneWidth => _effectiveLaneWidth;
+
+    /// <summary>True when this row currently reserves a non-zero leading lane.</summary>
+    public bool HasLane => _effectiveLaneWidth > 0d;
+
+    public bool IsDropIndicatorVisible => _dropIndicator.IsVisible;
+
+    public bool DropIndicatorBefore => _dropIndicatorBefore;
+
+    /// <summary>Shows the row-local insertion indicator above or below the content.</summary>
+    public void SetDropIndicator(bool visible, bool before)
+    {
+        _dropIndicatorBefore = before;
+        if (_dropIndicator.IsVisible != visible)
+        {
+            _dropIndicator.IsVisible = visible;
+        }
+
+        SetClass("row-drop-before", visible && before);
+        SetClass("row-drop-after", visible && !before);
+        SetClass("row-drop-target", visible);
+        InvalidateArrange();
+    }
+
+    /// <summary>Shows or hides the row-local post-drop highlight overlay.</summary>
+    public void SetDropHighlight(bool visible)
+    {
+        if (_dropHighlight.IsVisible != visible)
+        {
+            _dropHighlight.IsVisible = visible;
+        }
+
+        SetClass("row-drop-highlight", visible);
+    }
+
+    /// <summary>Updates the drag handle cursor for all rows' drag feedback.</summary>
+    public void SetDraggingCursor(bool grabbing)
+    {
+        var cursor = grabbing ? EditorCursors.Grabbing : EditorCursors.Grab;
+        if (cursor is not null)
+        {
+            _dragHandle.Cursor = cursor;
+        }
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var content = BlockContent;
+        var contentWidth = double.IsInfinity(availableSize.Width)
+            ? double.PositiveInfinity
+            : Math.Max(0d, availableSize.Width - _effectiveLaneWidth);
+        var contentSize = default(Size);
+        if (content is not null)
+        {
+            content.Measure(new Size(contentWidth, availableSize.Height));
+            contentSize = content.DesiredSize;
+        }
+
+        if (_effectiveLaneWidth > 0d && _lane.IsVisible)
+        {
+            _lane.Measure(new Size(_effectiveLaneWidth, double.PositiveInfinity));
+        }
+        else
+        {
+            _lane.Measure(new Size(0d, 0d));
+        }
+
+        _dropIndicator.Measure(new Size(contentSize.Width, double.PositiveInfinity));
+        _dropHighlight.Measure(new Size(contentSize.Width, contentSize.Height));
+        return new Size(
+            content is null ? 0d : contentSize.Width + _effectiveLaneWidth,
+            contentSize.Height);
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var contentWidth = Math.Max(0d, finalSize.Width - _effectiveLaneWidth);
+        var contentRect = new Rect(_effectiveLaneWidth, 0d, contentWidth, finalSize.Height);
+        var content = BlockContent;
+        if (content is not null)
+        {
+            content.Arrange(contentRect);
+        }
+
+        if (_effectiveLaneWidth > 0d && _lane.IsVisible)
+        {
+            var laneHeight = _lane.DesiredSize.Height > 0d
+                ? _lane.DesiredSize.Height
+                : ResolveDouble("UnieditorGutterButtonSize", FallbackButtonSize);
+            var lineTop = content is not null
+                ? FindFirstLineTop(content, contentRect)
+                : contentRect.Top;
+            var maxTop = Math.Max(0d, finalSize.Height - laneHeight);
+            var top = Math.Clamp(lineTop, 0d, maxTop);
+            _lane.Arrange(new Rect(0d, top, _effectiveLaneWidth, laneHeight));
+        }
+        else
+        {
+            _lane.Arrange(new Rect(0d, 0d, 0d, 0d));
+        }
+
+        var indicatorHeight = _dropIndicator.DesiredSize.Height > 0d
+            ? _dropIndicator.DesiredSize.Height
+            : ResolveDouble("UnieditorDropIndicatorThickness", FallbackDropIndicatorThickness);
+        var indicatorTop = _dropIndicatorBefore ? contentRect.Top : contentRect.Bottom;
+        _dropIndicator.Arrange(new Rect(contentRect.X, indicatorTop, contentRect.Width, indicatorHeight));
+        _dropHighlight.Arrange(contentRect);
+        return finalSize;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == BlockProperty)
+        {
+            OnBlockChanged(
+                change.GetOldValue<BlockViewModel?>(),
+                change.GetNewValue<BlockViewModel?>());
+        }
+        else if (change.Property == BlockContentProperty)
+        {
+            OnBlockContentChanged(
+                change.GetOldValue<Control?>(),
+                change.GetNewValue<Control?>());
+        }
+        else if (change.Property == IsLaneEnabledProperty ||
+                 change.Property == IsLaneCollapsedProperty)
+        {
+            UpdateLaneMetrics();
+        }
+        else if (change.Property == IsKeyboardFocusWithinProperty)
+        {
+            SetClass("focus-within", change.GetNewValue<bool>());
+        }
+    }
+
+    private void OnBlockChanged(BlockViewModel? oldBlock, BlockViewModel? newBlock)
+    {
+        if (_subscribedToBlock && oldBlock is not null)
+        {
+            oldBlock.PropertyChanged -= OnBlockPropertyChanged;
+        }
+
+        _subscribedToBlock = false;
+        if (newBlock is not null)
+        {
+            newBlock.PropertyChanged += OnBlockPropertyChanged;
+            _subscribedToBlock = true;
+        }
+
+        IsLaneEnabled = newBlock is null || EditorSurface.IsHandleEligible(newBlock);
+        ApplyState();
+        UpdateLaneMetrics();
+    }
+
+    private void OnBlockPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is null or ""
+            or nameof(BlockViewModel.IsContentEditable)
+            or nameof(BlockViewModel.IsDocumentContentEditable)
+            or nameof(BlockViewModel.Path))
+        {
+            if (Block is { } block)
+            {
+                IsLaneEnabled = EditorSurface.IsHandleEligible(block);
+            }
+
+            ApplyState();
+        }
+    }
+
+    private void OnBlockContentChanged(Control? oldContent, Control? newContent)
+    {
+        if (oldContent is not null)
+        {
+            Children.Remove(oldContent);
+        }
+
+        if (newContent is not null && !Children.Contains(newContent))
+        {
+            newContent.ZIndex = 0;
+            Children.Add(newContent);
+        }
+
+        InvalidateMeasure();
+    }
+
+    private void UpdateLaneMetrics()
+    {
+        var laneWidthToken = ResolveDouble("UnieditorBlockRowControlsLaneWidth", FallbackLaneWidth);
+        var trailingGap = ResolveDouble("UnieditorBlockRowControlsTrailingGap", FallbackTrailingGap);
+        var buttonSize = ResolveDouble("UnieditorGutterButtonSize", FallbackButtonSize);
+        var controlsWidth = buttonSize * 2d + trailingGap;
+        var requestedWidth = Math.Max(laneWidthToken, controlsWidth);
+        var effectiveWidth = IsLaneEnabled && !IsLaneCollapsed ? requestedWidth : 0d;
+        _lane.Padding = new Thickness(0d, 0d, trailingGap, 0d);
+        _lane.IsVisible = effectiveWidth > 0d;
+        if (Math.Abs(_effectiveLaneWidth - effectiveWidth) > 0.001d)
+        {
+            _effectiveLaneWidth = effectiveWidth;
+        }
+
+        var margin = effectiveWidth > 0d
+            ? new Thickness(-effectiveWidth, 0d, 0d, 0d)
+            : new Thickness(0d);
+        if (Margin != margin)
+        {
+            Margin = margin;
+        }
+
+        InvalidateMeasure();
+    }
+
+    private void ApplyState()
+    {
+        var nonEditable = Block is { IsContentEditable: false };
+        _plusButton.IsVisible = !nonEditable;
+        _contentEditableButton.IsVisible = nonEditable;
+        SetClassOn(_lane, "contenteditable-off", nonEditable);
+        SetClassOn(this, "contenteditable-off", nonEditable);
+
+        var plusHint = TooltipHint.CreateGutterPlus();
+        ToolTip.SetTip(_plusButton, plusHint);
+        AutomationProperties.SetName(_plusButton, TooltipHint.AccessibleNameOf(plusHint));
+
+        var dragHint = nonEditable
+            ? TooltipHint.CreateGutterContentEditableOff()
+            : TooltipHint.CreateGutterDragHandle();
+        ToolTip.SetTip(_dragHandle, dragHint);
+        AutomationProperties.SetName(_dragHandle, TooltipHint.AccessibleNameOf(dragHint));
+
+        var editableHint = TooltipHint.CreateGutterContentEditableOff();
+        ToolTip.SetTip(_contentEditableButton, editableHint);
+        AutomationProperties.SetName(
+            _contentEditableButton,
+            TooltipHint.AccessibleNameOf(editableHint));
+    }
+
+    private void UpdateState()
+    {
+        ApplyState();
+    }
+
+    private double FindFirstLineTop(Control content, Rect contentRect)
+    {
+        var bestTop = double.PositiveInfinity;
+        if (content is RichTextLine selfLine && IsRealizedLine(selfLine))
+        {
+            bestTop = 0d;
+        }
+
+        foreach (var line in content.GetVisualDescendants().OfType<RichTextLine>())
+        {
+            if (!IsRealizedLine(line))
+            {
+                continue;
+            }
+
+            var origin = line.TranslatePoint(default, content);
+            if (origin is null)
+            {
+                continue;
+            }
+
+            if (origin.Value.Y < bestTop)
+            {
+                bestTop = origin.Value.Y;
+            }
+        }
+
+        var offset = ResolveDouble("UnieditorBlockRowControlsFirstLineOffset", FallbackFirstLineOffset);
+        return contentRect.Top + (double.IsFinite(bestTop) ? bestTop : 0d) + offset;
+    }
+
+    private static bool IsRealizedLine(RichTextLine line)
+    {
+        return line.IsEffectivelyVisible && line.Bounds.Width > 0d && line.Bounds.Height > 0d;
+    }
+
+    private double ResolveDouble(string key, double fallback)
+    {
+        return this.TryFindResource(key, out var value) &&
+            value is double number &&
+            double.IsFinite(number) &&
+            number >= 0d
+                ? number
+                : fallback;
+    }
+
+    private static Button CreateLaneButton(
+        string name,
+        string firstClass,
+        string secondClass,
+        Control content)
+    {
+        var button = new Button
+        {
+            Name = name,
+            Content = content,
+            Focusable = false,
+            IsTabStop = false,
+        };
+        button.Classes.Add("gutter-button");
+        button.Classes.Add(firstClass);
+        button.Classes.Add(secondClass);
+        return button;
+    }
+
+    private void SetClass(string className, bool enabled)
+    {
+        SetClassOn(this, className, enabled);
+    }
+
+    private static void SetClassOn(Control control, string className, bool enabled)
+    {
+        if (enabled)
+        {
+            if (!control.Classes.Contains(className))
+            {
+                control.Classes.Add(className);
+            }
+        }
+        else
+        {
+            control.Classes.Remove(className);
+        }
+    }
+}
