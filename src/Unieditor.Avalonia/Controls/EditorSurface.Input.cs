@@ -14,6 +14,47 @@ public partial class EditorSurface
     private EditorViewModel? _subscribedEditor;
     private bool _isAttached;
     private bool _pointerInteractionActive = false;
+    private int _externalPointerInteractionDepth;
+
+    private bool IsPointerInteractionActive => _pointerInteractionActive || _externalPointerInteractionDepth > 0;
+
+    /// <summary>
+    /// Marks a pointer interaction owned by a nested control, such as a table handle drag, as
+    /// active so document and selection updates raised during it do not scroll the page back to
+    /// the caret. Dispose the returned scope when the interaction completes, is cancelled or
+    /// loses pointer capture.
+    /// </summary>
+    internal IDisposable BeginExternalPointerInteraction()
+    {
+        _externalPointerInteractionDepth++;
+        return new ExternalPointerInteractionScope(this);
+    }
+
+    private void EndExternalPointerInteraction()
+    {
+        if (_externalPointerInteractionDepth > 0)
+        {
+            _externalPointerInteractionDepth--;
+        }
+    }
+
+    private sealed class ExternalPointerInteractionScope : IDisposable
+    {
+        private EditorSurface? _owner;
+
+        public ExternalPointerInteractionScope(EditorSurface owner)
+        {
+            _owner = owner;
+        }
+
+        public void Dispose()
+        {
+            var owner = _owner;
+            _owner = null;
+            owner?.EndExternalPointerInteraction();
+        }
+    }
+
     private void OnEditorChanged(EditorViewModel? oldEditor, EditorViewModel? newEditor)
     {
         ResetVerticalGoalPartial();
@@ -93,7 +134,7 @@ public partial class EditorSurface
         {
             ResetCaretBlink();
             SyncTouchSelectionWithState();
-            if (!_pointerInteractionActive && HasCaretOrSelectionChange(e))
+            if (!IsPointerInteractionActive && HasCaretOrSelectionChange(e))
             {
                 BringCaretIntoView();
             }
