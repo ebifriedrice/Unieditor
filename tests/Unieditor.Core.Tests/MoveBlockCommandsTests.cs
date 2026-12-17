@@ -289,4 +289,235 @@ public sealed class MoveBlockCommandsTests
             DocumentSelection.Collapsed(new DocumentPosition(new NodePath(2), 0)),
             state.Selection);
     }
+
+    [Fact]
+    public void MoveBlockIntoAppendsAsLastChildPreservingIdentityChildrenAttributesAndSelection()
+    {
+        var child = Paragraph("child", "child-id");
+        var source = Plain("source", "source-id", [child]);
+        source = source.WithAttributes(Attrs((AttributeKeys.Align, "center"), ("custom", 7)));
+        var existing = Paragraph("existing", "existing-id");
+        var parent = Paragraph("parent", "parent-id", [existing]);
+        var document = Page(parent, source);
+        var selection = DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 2));
+        var state = new EditorState(document, selection);
+
+        Assert.True(BlockCommands.MoveBlockInto(state, new NodePath(1), new NodePath(0)));
+
+        var root = state.Document.Root;
+        Assert.Equal(["parent-id"], root.Children.Select(node => node.Id));
+        var movedParent = root.Children[0];
+        Assert.Equal(["existing-id", "source-id"], movedParent.Children.Select(node => node.Id));
+        var moved = movedParent.Children[1];
+        Assert.Same(source, moved);
+        Assert.Equal("center", moved.Attributes.GetString(AttributeKeys.Align));
+        Assert.Equal(7, moved.Attributes.GetInt("custom"));
+        Assert.Equal("child-id", Assert.Single(moved.Children).Id);
+        Assert.Same(child, Assert.Single(moved.Children));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1), 0)),
+            state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+        Assert.Equal(HistoryKind.Structural, state.History.UndoEntries[^1].Kind);
+
+        Assert.True(state.Undo());
+        Assert.Same(document, state.Document);
+        Assert.Equal(selection, state.Selection);
+        Assert.True(state.Redo());
+        Assert.Equal(["existing-id", "source-id"], state.Document.Root.Children[0].Children.Select(node => node.Id));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1), 0)),
+            state.Selection);
+    }
+
+    [Fact]
+    public void MoveBlockIntoAllowsParagraphHeadingAndListParents()
+    {
+        var cases = new[]
+        {
+            BlockTypes.Paragraph,
+            BlockTypes.Heading,
+            BlockTypes.BulletedList,
+            BlockTypes.NumberedList,
+            BlockTypes.TodoList,
+        };
+
+        foreach (var parentType in cases)
+        {
+            var parent = new Node(
+                parentType,
+                delta: TextDelta.FromPlainText("parent"),
+                children: [Paragraph("existing", "existing-id")],
+                id: "parent-id");
+            var source = Paragraph("source", "source-id");
+            var document = Page(parent, source);
+            var state = Collapsed(document, new NodePath(0), 1);
+
+            Assert.True(BlockCommands.MoveBlockInto(state, new NodePath(1), new NodePath(0)));
+
+            var movedParent = Assert.Single(state.Document.Root.Children);
+            Assert.Equal(["existing-id", "source-id"], movedParent.Children.Select(node => node.Id));
+            Assert.Equal(
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1), 0)),
+                state.Selection);
+            Assert.Equal(1, state.History.UndoCount);
+        }
+    }
+
+    [Fact]
+    public void MoveBlockToParentUsesPostRemovalIndexAndRejectsNoOpAndOutOfRangeIndexes()
+    {
+        var a = Paragraph("A", "a-id");
+        var b = Paragraph("B", "b-id");
+        var c = Paragraph("C", "c-id");
+        var parent = Paragraph("P", "p-id", [a, b, c]);
+        var document = Page(parent);
+        var state = Collapsed(document, new NodePath(0, 1), 1);
+
+        Assert.False(BlockCommands.MoveBlockToParent(state, new NodePath(0, 1), new NodePath(0), index: 1));
+        Assert.False(BlockCommands.MoveBlockInto(state, new NodePath(0, 2), new NodePath(0)));
+        Assert.False(BlockCommands.MoveBlockToParent(state, new NodePath(0, 1), new NodePath(0), index: -1));
+        Assert.False(BlockCommands.MoveBlockToParent(state, new NodePath(0, 1), new NodePath(0), index: 3));
+        Assert.Same(document, state.Document);
+        Assert.Equal(0, state.History.UndoCount);
+
+        Assert.True(BlockCommands.MoveBlockToParent(state, new NodePath(0, 1), new NodePath(0), index: 2));
+        Assert.Equal(
+            ["a-id", "c-id", "b-id"],
+            state.Document.Root.Children[0].Children.Select(node => node.Id));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 2), 0)),
+            state.Selection);
+
+        Assert.True(BlockCommands.MoveBlockToParent(state, new NodePath(0, 2), new NodePath(0), index: 0));
+        Assert.Equal(
+            ["b-id", "a-id", "c-id"],
+            state.Document.Root.Children[0].Children.Select(node => node.Id));
+
+        Assert.False(BlockCommands.MoveBlockInto(state, new NodePath(0, 2), new NodePath(0)));
+        Assert.False(BlockCommands.MoveBlockToParent(state, new NodePath(0), new NodePath(0), index: 0));
+    }
+
+    [Fact]
+    public void MoveBlockIntoMapsTargetParentIndexWhenSourceIsBeforeIt()
+    {
+        var source = Paragraph("source", "source-id");
+        var x = Paragraph("x", "x-id");
+        var y = Paragraph("y", "y-id");
+        var parent = Paragraph("parent", "parent-id", [x, y]);
+        var document = Page(source, parent);
+        var state = Collapsed(document, new NodePath(0), 1);
+
+        Assert.True(BlockCommands.MoveBlockToParent(state, new NodePath(0), new NodePath(1), index: 1));
+
+        var root = state.Document.Root;
+        Assert.Equal(["parent-id"], root.Children.Select(node => node.Id));
+        var movedParent = root.Children[0];
+        Assert.Equal(["x-id", "source-id", "y-id"], movedParent.Children.Select(node => node.Id));
+        Assert.Same(source, movedParent.Children[1]);
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0, 1), 0)),
+            state.Selection);
+        Assert.Equal(1, state.History.UndoCount);
+    }
+
+    [Fact]
+    public void MoveBlockIntoEmptyColumnRepairsSourceParentAndPreservesNonEmptySourceParent()
+    {
+        var source = Paragraph("source", "source-id");
+        var column = new Node(BlockTypes.Column, children: [source], id: "col-id");
+        var list = new Node(BlockTypes.ColumnList, children: [column], id: "list-id");
+        var target = Paragraph("target", "target-id");
+        var document = Page(list, target);
+        var state = Collapsed(document, new NodePath(0, 0, 0), 2);
+
+        Assert.True(BlockCommands.MoveBlockInto(state, new NodePath(0, 0, 0), new NodePath(1)));
+
+        var root = state.Document.Root;
+        Assert.Equal(["list-id", "target-id"], root.Children.Select(node => node.Id));
+        var emptiedColumn = Assert.Single(root.Children[0].Children);
+        Assert.Equal("col-id", emptiedColumn.Id);
+        var replacement = Assert.Single(emptiedColumn.Children);
+        Assert.Equal(BlockTypes.Paragraph, replacement.Type);
+        Assert.Equal(TextDelta.Empty, replacement.Delta);
+        Assert.NotEqual("source-id", replacement.Id);
+        var movedTarget = root.Children[1];
+        Assert.Equal(["source-id"], movedTarget.Children.Select(node => node.Id));
+        Assert.Same(source, Assert.Single(movedTarget.Children));
+        Assert.Equal(
+            DocumentSelection.Collapsed(new DocumentPosition(new NodePath(1, 0), 0)),
+            state.Selection);
+
+        Assert.True(state.Undo());
+        Assert.Same(document, state.Document);
+        Assert.Equal(new DocumentPosition(new NodePath(0, 0, 0), 2), state.Selection!.Start);
+    }
+
+    [Fact]
+    public void MoveBlockIntoRejectsInvalidPathsCyclesLeavesAndNonEditableContent()
+    {
+        var child = Paragraph("child", "child-id");
+        var grandchild = Paragraph("grandchild", "grandchild-id", [child]);
+        var source = Paragraph("source", "source-id");
+        var divider = new Node(BlockTypes.Divider, id: "divider-id");
+        var math = new Node(BlockTypes.Math, id: "math-id");
+        var bookmark = new Node(BlockTypes.Bookmark, id: "bookmark-id");
+        var code = new Node(BlockTypes.Code, delta: TextDelta.FromPlainText("code"), id: "code-id");
+        var callout = new Node(BlockTypes.Callout, delta: TextDelta.FromPlainText("callout"), id: "callout-id");
+        var document = Page(source, grandchild, divider, math, bookmark, code, callout);
+        var state = Collapsed(document, new NodePath(0), 1);
+
+        Assert.False(BlockCommands.MoveBlockToParent(state, NodePath.Root, new NodePath(1)));
+        Assert.False(BlockCommands.MoveBlockToParent(state, new NodePath(1), NodePath.Root));
+        Assert.False(BlockCommands.MoveBlockToParent(state, new NodePath(98), new NodePath(1)));
+        Assert.False(BlockCommands.MoveBlockToParent(state, new NodePath(0), new NodePath(98)));
+        Assert.False(BlockCommands.MoveBlockToParent(state, new NodePath(1), new NodePath(1)));
+        Assert.False(BlockCommands.MoveBlockToParent(state, new NodePath(1), new NodePath(1, 0)));
+        Assert.False(BlockCommands.MoveBlockToParent(state, new NodePath(1, 0), new NodePath(1)));
+        Assert.False(BlockCommands.MoveBlockInto(state, new NodePath(1), new NodePath(1, 0)));
+        Assert.False(BlockCommands.MoveBlockInto(state, new NodePath(1), new NodePath(1, 0, 0)));
+        Assert.False(BlockCommands.MoveBlockInto(state, new NodePath(0), new NodePath(2)));
+        Assert.False(BlockCommands.MoveBlockInto(state, new NodePath(0), new NodePath(3)));
+        Assert.False(BlockCommands.MoveBlockInto(state, new NodePath(0), new NodePath(4)));
+        Assert.False(BlockCommands.MoveBlockInto(state, new NodePath(0), new NodePath(5)));
+        Assert.False(BlockCommands.MoveBlockInto(state, new NodePath(0), new NodePath(6)));
+        Assert.Same(document, state.Document);
+        Assert.Equal(0, state.History.UndoCount);
+
+        var nonEditableSource = new Node(
+            BlockTypes.Paragraph,
+            attributes: Attrs((AttributeKeys.ContentEditable, false)),
+            delta: TextDelta.FromPlainText("locked"));
+        var nonEditableParent = new Node(
+            BlockTypes.Paragraph,
+            attributes: Attrs((AttributeKeys.ContentEditable, false)),
+            delta: TextDelta.FromPlainText("locked parent"),
+            children: [Paragraph("inside", "inside-id")]);
+        var nonEditableTarget = new Node(
+            BlockTypes.Paragraph,
+            attributes: Attrs((AttributeKeys.ContentEditable, false)),
+            delta: TextDelta.FromPlainText("locked target"));
+        var nonEditableColumn = new Node(
+            BlockTypes.Column,
+            attributes: Attrs((AttributeKeys.ContentEditable, false)),
+            children:
+            [
+                Paragraph("island", "island-id"),
+            ]);
+        var editableDocument = Page(
+            nonEditableSource,
+            nonEditableParent,
+            nonEditableTarget,
+            nonEditableColumn,
+            Paragraph("target", "target-id"));
+        var editableState = Collapsed(editableDocument, new NodePath(3), 1);
+
+        Assert.False(BlockCommands.MoveBlockToParent(editableState, new NodePath(0), new NodePath(4)));
+        Assert.False(BlockCommands.MoveBlockToParent(editableState, new NodePath(1, 0), new NodePath(4)));
+        Assert.False(BlockCommands.MoveBlockToParent(editableState, new NodePath(4), new NodePath(2)));
+        Assert.False(BlockCommands.MoveBlockToParent(editableState, new NodePath(4), new NodePath(1)));
+        Assert.False(BlockCommands.MoveBlockToParent(editableState, new NodePath(4), new NodePath(3, 0)));
+        Assert.Same(editableDocument, editableState.Document);
+        Assert.Equal(0, editableState.History.UndoCount);
+    }
 }

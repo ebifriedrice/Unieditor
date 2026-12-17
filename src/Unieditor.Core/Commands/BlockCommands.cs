@@ -763,6 +763,99 @@ public static class BlockCommands
     }
 
     /// <summary>
+    /// Moves the subtree rooted at <paramref name="sourcePath"/> into the block at
+    /// <paramref name="targetParentPath"/> as a child. <paramref name="index"/> is the final
+    /// insertion index in the destination parent's child list after the source subtree has
+    /// been removed (zero-based); null appends the moved subtree as the last child. The
+    /// target parent must be a registered block definition that allows children and is not
+    /// void. Root source or target parent paths, missing paths, self/descendant cycles, a
+    /// non-editable source subtree, source parent or target parent, out-of-range indexes and
+    /// moves that leave the block at the same parent and index are rejected without recording
+    /// history. The moved subtree keeps its node identities, attributes and children. When
+    /// the source's old parent is a <c>column</c> or the page root and becomes empty, an
+    /// empty paragraph is inserted there. Selection collapses at the start of the first text
+    /// block inside the moved subtree, falling back like <see cref="MoveBlock"/>. Records one
+    /// structural undo step with the resulting selection.
+    /// </summary>
+    public static bool MoveBlockToParent(
+        EditorState state,
+        NodePath sourcePath,
+        NodePath targetParentPath,
+        int? index = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (sourcePath.IsRoot ||
+            targetParentPath.IsRoot ||
+            sourcePath == targetParentPath ||
+            sourcePath.IsAncestorOf(targetParentPath))
+        {
+            return false;
+        }
+
+        if (!state.Document.TryGetNode(sourcePath, out var source) ||
+            source is null ||
+            !state.Document.TryGetNode(targetParentPath, out var targetParent) ||
+            targetParent is null ||
+            !ContentEditablePolicy.IsSubtreeContentEditable(state.Document, sourcePath) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, sourcePath) ||
+            !ContentEditablePolicy.IsContentEditable(state.Document, targetParentPath) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, targetParentPath))
+        {
+            return false;
+        }
+
+        var targetDefinition = state.BlockRegistry.Get(targetParent.Type);
+        if (!targetDefinition.AllowsChildren || targetDefinition.IsVoid)
+        {
+            return false;
+        }
+
+        var sourceParentPath = sourcePath.Parent!.Value;
+        var sourceIndex = sourcePath.Segments[^1];
+        var sameParent = sourceParentPath == targetParentPath;
+        var remainingCount = sameParent
+            ? targetParent.Children.Count - 1
+            : targetParent.Children.Count;
+        var destinationIndex = index ?? remainingCount;
+        if (destinationIndex < 0 || destinationIndex > remainingCount)
+        {
+            return false;
+        }
+
+        if (sameParent && destinationIndex == sourceIndex)
+        {
+            return false;
+        }
+
+        var mappedParentPath = MapPathAfterRemoval(
+            targetParentPath,
+            sourceParentPath,
+            sourceIndex);
+        var transaction = state.CreateTransaction();
+        var movedNodes = transaction.RemoveChildren(sourceParentPath, sourceIndex, 1);
+        if (!sameParent)
+        {
+            RepairAfterMove(transaction, sourceParentPath);
+        }
+
+        transaction.InsertChildren(mappedParentPath, destinationIndex, movedNodes);
+        var newPath = mappedParentPath.Append(destinationIndex);
+        SetSelectionToTextHome(transaction, newPath);
+        transaction.HistoryKind = HistoryKind.Structural;
+        return state.Apply(transaction);
+    }
+
+    /// <summary>
+    /// Moves the subtree rooted at <paramref name="sourcePath"/> into the block at
+    /// <paramref name="targetParentPath"/> as its last child. Equivalent to
+    /// <see cref="MoveBlockToParent"/> with a null index.
+    /// </summary>
+    public static bool MoveBlockInto(EditorState state, NodePath sourcePath, NodePath targetParentPath)
+    {
+        return MoveBlockToParent(state, sourcePath, targetParentPath, index: null);
+    }
+
+    /// <summary>
     /// Inserts a deep copy of the subtree at <paramref name="path"/> immediately after the
     /// source block. Every node in the clone receives a fresh runtime id while attributes,
     /// deltas, children and unknown fields are preserved. Missing paths and the page root are
