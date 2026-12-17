@@ -236,6 +236,12 @@ public partial class UnieditorView : UserControl
     /// <summary>The row whose leading lane currently owns the block controls, or null.</summary>
     public BlockRow? ActiveRow => _activeRow;
 
+    /// <summary>The pinned row currently showing the selected-block highlight, or null.</summary>
+    public BlockRow? SelectedRow => _activeRow is { IsRowSelected: true } row ? row : null;
+
+    /// <summary>True while the active pinned row shows its selected-block highlight.</summary>
+    public bool IsRowSelectionHighlightVisible => _activeRow is { IsRowSelected: true };
+
     public Border GutterPanel =>
         _activeRow?.Lane ?? throw new InvalidOperationException("No active block row.");
 
@@ -1356,7 +1362,12 @@ public partial class UnieditorView : UserControl
         _menuFromSlash = false;
         if (_insertMenuGutterBlock is not null)
         {
-            PART_Surface.FindBlockRow(_insertMenuGutterBlock)?.Classes.Remove("row-pinned");
+            var row = PART_Surface.FindBlockRow(_insertMenuGutterBlock);
+            if (row is not null)
+            {
+                row.Classes.Remove("row-pinned");
+                row.SetRowSelected(false);
+            }
         }
 
         _insertMenuAnchorControl = null;
@@ -1818,6 +1829,7 @@ public partial class UnieditorView : UserControl
         }
 
         e.Handled = true;
+        ClearRowSelectionHighlight();
         PART_Surface.Focus();
         _dragPointer = e.Pointer;
         _dragSource = block;
@@ -2821,6 +2833,18 @@ public partial class UnieditorView : UserControl
         SetRowClass(row, "row-active", true);
         SetRowClass(row, "row-pinned", pinned);
         SetRowClass(row, "row-hover", hovered);
+        row.SetRowSelected(pinned);
+    }
+
+    private void ClearRowSelectionHighlight()
+    {
+        foreach (var row in PART_Surface.EnumerateBlockRows())
+        {
+            if (row.IsRowSelected)
+            {
+                row.SetRowSelected(false);
+            }
+        }
     }
 
     private static void SetRowClass(BlockRow row, string className, bool enabled)
@@ -2843,6 +2867,7 @@ public partial class UnieditorView : UserControl
         row.Classes.Remove("row-active");
         row.Classes.Remove("row-hover");
         row.Classes.Remove("row-pinned");
+        row.SetRowSelected(false);
     }
 
     private void HideGutterCore()
@@ -3050,7 +3075,12 @@ public partial class UnieditorView : UserControl
         ClearActionsMenuSizeConstraints();
         if (_actionsBlock is not null)
         {
-            PART_Surface.FindBlockRow(_actionsBlock)?.Classes.Remove("row-pinned");
+            var row = PART_Surface.FindBlockRow(_actionsBlock);
+            if (row is not null)
+            {
+                row.Classes.Remove("row-pinned");
+                row.SetRowSelected(false);
+            }
         }
 
         _actionsBlock = null;
@@ -3343,6 +3373,7 @@ public partial class UnieditorView : UserControl
         }
 
         PART_Surface.Focus();
+        ClearRowSelectionHighlight();
         var view = PART_Surface.FindBlockView(source);
         if (view is not null && !view.Classes.Contains("drag-source"))
         {
@@ -3649,6 +3680,7 @@ public partial class UnieditorView : UserControl
         _dragSource = null;
         _dragActive = false;
         _dragIsTouch = false;
+        ClearRowSelectionHighlight();
         ClearDropIndicator();
         HideDragGhost();
         HideDropHighlight();

@@ -462,4 +462,74 @@ public sealed class BlockRowTests
         }
     }
 
+    [AvaloniaFact]
+    public void RowSelectedHighlightCoversContentOnlyWithTokensAndNoLayoutShift()
+    {
+        var (window, host, row, content) = ShowRow(new Border { Height = 40 }, hostWidth: 360);
+        try
+        {
+            var contentRect = RectIn(content, window);
+            var hostRect = RectIn(host, window);
+            var rowRect = RectIn(row, window);
+            Assert.False(row.IsRowSelected);
+            Assert.False(row.IsRowSelectionHighlightVisible);
+
+            row.SetRowSelected(true);
+            Pump(window);
+            Assert.True(row.IsRowSelected);
+            Assert.True(row.IsRowSelectionHighlightVisible);
+            Assert.Contains("row-selected", row.Classes);
+            Assert.Equal(contentRect, RectIn(content, window));
+            Assert.Equal(hostRect, RectIn(host, window));
+            Assert.Equal(rowRect, RectIn(row, window));
+
+            var highlightRect = RectIn(row.RowSelectionHighlight, window);
+            Assert.Equal(contentRect.Left, highlightRect.Left, precision: 1);
+            Assert.Equal(contentRect.Top, highlightRect.Top, precision: 1);
+            Assert.Equal(contentRect.Width, highlightRect.Width, precision: 1);
+            Assert.Equal(contentRect.Height, highlightRect.Height, precision: 1);
+            Assert.True(highlightRect.Left > rowRect.Left + 10d);
+            Assert.False(row.RowSelectionHighlight.IsHitTestVisible);
+            Assert.Contains("row-selection-highlight", row.RowSelectionHighlight.Classes);
+            Assert.Contains("block-row-selection-highlight", row.RowSelectionHighlight.Classes);
+            Assert.Equal(
+                Color.Parse("#1F2383E2"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.RowSelectionHighlight.Background).Color);
+            Assert.Equal(
+                Color.Parse("#4D2383E2"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.RowSelectionHighlight.BorderBrush).Color);
+            Assert.Equal(new Thickness(1), row.RowSelectionHighlight.BorderThickness);
+            Assert.Equal(new CornerRadius(6), row.RowSelectionHighlight.CornerRadius);
+
+            window.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                ["UnieditorBlockRowSelectedBackgroundBrush"] = new SolidColorBrush(Color.Parse("#3300AAFF")),
+                ["UnieditorBlockRowSelectedBorderBrush"] = new SolidColorBrush(Color.Parse("#FF0055FF")),
+                ["UnieditorBlockRowSelectedBorderThickness"] = new Thickness(2),
+                ["UnieditorBlockRowSelectedCornerRadius"] = new CornerRadius(9),
+                ["UnieditorBlockRowSelectedOpacity"] = 0.8d,
+            });
+            Pump(window);
+            Assert.Equal(
+                Color.Parse("#3300AAFF"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.RowSelectionHighlight.Background).Color);
+            Assert.Equal(
+                Color.Parse("#FF0055FF"),
+                Assert.IsAssignableFrom<ISolidColorBrush>(row.RowSelectionHighlight.BorderBrush).Color);
+            Assert.Equal(new Thickness(2), row.RowSelectionHighlight.BorderThickness);
+            Assert.Equal(new CornerRadius(9), row.RowSelectionHighlight.CornerRadius);
+            Assert.Equal(0.8d, row.RowSelectionHighlight.Opacity, precision: 2);
+            Assert.Equal(contentRect, RectIn(content, window));
+
+            row.SetRowSelected(false);
+            Pump(window);
+            Assert.False(row.IsRowSelected);
+            Assert.False(row.IsRowSelectionHighlightVisible);
+            Assert.DoesNotContain("row-selected", row.Classes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

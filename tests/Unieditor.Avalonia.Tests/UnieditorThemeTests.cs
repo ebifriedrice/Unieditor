@@ -115,6 +115,8 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorDropPlaceholderBrush", "#242383E2", "#2E8AB4F8");
         AssertBrush(theme, "UnieditorDropPlaceholderBorderBrush", "#992383E2", "#B35C9EE6");
         AssertBrush(theme, "UnieditorDropGuideBrush", "#FF2383E2", "#FF5C9EE6");
+        AssertBrush(theme, "UnieditorBlockRowSelectedBackgroundBrush", "#1F2383E2", "#2A8AB4F8");
+        AssertBrush(theme, "UnieditorBlockRowSelectedBorderBrush", "#4D2383E2", "#665C9EE6");
         AssertBrush(theme, "UnieditorTooltipBackgroundBrush", "#FF2C2C2B", "#FF2C2C2B");
         AssertBrush(theme, "UnieditorTooltipBorderBrush", "#FF363636", "#FF363636");
         AssertBrush(theme, "UnieditorTooltipForegroundBrush", "#FFF0EFED", "#FFF0EFED");
@@ -348,12 +350,15 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorBlockRowDropIndicatorOpacity", 1d);
         AssertDouble(theme, "UnieditorBlockRowDropPlaceholderOpacity", 1d);
         AssertDouble(theme, "UnieditorBlockRowDropGuideOpacity", 1d);
+        AssertDouble(theme, "UnieditorBlockRowSelectedOpacity", 1d);
         AssertDouble(theme, "UnieditorBlockRowDropHighlightOpacity", 1d);
         AssertDouble(theme, "UnieditorBlockRowDropHighlightDuration", 420d);
         AssertDouble(theme, "UnieditorDropIndicatorThickness", 2d);
         AssertDouble(theme, "UnieditorDropGuideThickness", 3d);
         AssertThickness(theme, "UnieditorDropPlaceholderBorderThickness", new Thickness(1));
         AssertCornerRadius(theme, "UnieditorDropPlaceholderCornerRadius", new CornerRadius(6));
+        AssertThickness(theme, "UnieditorBlockRowSelectedBorderThickness", new Thickness(1));
+        AssertCornerRadius(theme, "UnieditorBlockRowSelectedCornerRadius", new CornerRadius(6));
         AssertDouble(theme, "UnieditorDragGhostIconSize", 16d);
         AssertDouble(theme, "UnieditorDragGhostGripSize", 14d);
         AssertDouble(theme, "UnieditorDragGhostContentMaxWidth", 300d);

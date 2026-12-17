@@ -64,8 +64,10 @@ public class BlockRow : Panel
     private readonly Border _dropHighlight;
     private readonly Border _dropPlaceholder;
     private readonly Border _dropGuide;
+    private readonly Border _rowSelectionHighlight;
     private double _effectiveLaneWidth;
     private bool _dropIndicatorBefore;
+    private bool _rowSelected;
     private BlockDropIntent _dropIntent = BlockDropIntent.None;
     private double _dropIndentOffset;
     private double _dropPlaceholderHeight;
@@ -181,12 +183,22 @@ public class BlockRow : Panel
         _dropGuide.Classes.Add("drop-guide");
         _dropGuide.Classes.Add("block-row-drop-guide");
 
+        _rowSelectionHighlight = new Border
+        {
+            IsVisible = false,
+            IsHitTestVisible = false,
+        };
+        _rowSelectionHighlight.Classes.Add("row-selection-highlight");
+        _rowSelectionHighlight.Classes.Add("block-row-selection-highlight");
+
         Children.Add(_lane);
         Children.Add(_dropIndicator);
         Children.Add(_dropHighlight);
         Children.Add(_dropPlaceholder);
         Children.Add(_dropGuide);
+        Children.Add(_rowSelectionHighlight);
         _lane.ZIndex = 10;
+        _rowSelectionHighlight.ZIndex = 5;
         _dropHighlight.ZIndex = 20;
         _dropPlaceholder.ZIndex = 25;
         _dropGuide.ZIndex = 28;
@@ -257,6 +269,15 @@ public class BlockRow : Panel
 
     /// <summary>Row-local post-drop highlight overlay covering the content bounds.</summary>
     public Border DropHighlight => _dropHighlight;
+
+    /// <summary>Row-local selected-block highlight overlay covering the content and child rows.</summary>
+    public Border RowSelectionHighlight => _rowSelectionHighlight;
+
+    /// <summary>True while this row is the dragged/menu-pinned selected block.</summary>
+    public bool IsRowSelected => _rowSelected;
+
+    /// <summary>True while the selected-block highlight overlay is visible.</summary>
+    public bool IsRowSelectionHighlightVisible => _rowSelectionHighlight.IsVisible;
 
     /// <summary>The lane width currently reserved for controls in this row.</summary>
     public double EffectiveLaneWidth => _effectiveLaneWidth;
@@ -362,6 +383,28 @@ public class BlockRow : Panel
         SetClass("row-drop-highlight", visible);
     }
 
+    /// <summary>
+    /// Shows or hides the selected-block highlight covering this row's full content bounds,
+    /// including nested child rows, while the actions menu is open or the row is pinned.
+    /// </summary>
+    public void SetRowSelected(bool selected)
+    {
+        if (_rowSelected == selected &&
+            _rowSelectionHighlight.IsVisible == selected)
+        {
+            return;
+        }
+
+        _rowSelected = selected;
+        if (_rowSelectionHighlight.IsVisible != selected)
+        {
+            _rowSelectionHighlight.IsVisible = selected;
+        }
+
+        SetClass("row-selected", selected);
+        InvalidateArrange();
+    }
+
     /// <summary>Updates the drag handle cursor for all rows' drag feedback.</summary>
     public void SetDraggingCursor(bool grabbing)
     {
@@ -414,6 +457,7 @@ public class BlockRow : Panel
             : contentSize.Width;
         _dropIndicator.Measure(new Size(dropWidth, double.PositiveInfinity));
         _dropHighlight.Measure(new Size(contentSize.Width, contentSize.Height));
+        _rowSelectionHighlight.Measure(new Size(contentSize.Width, contentSize.Height));
         return new Size(
             content is null ? 0d : contentSize.Width + _effectiveLaneWidth,
             contentSize.Height);
@@ -461,6 +505,7 @@ public class BlockRow : Panel
         _dropPlaceholder.Arrange(default);
         _dropGuide.Arrange(default);
         _dropHighlight.Arrange(contentRect);
+        _rowSelectionHighlight.Arrange(contentRect);
         return finalSize;
     }
 

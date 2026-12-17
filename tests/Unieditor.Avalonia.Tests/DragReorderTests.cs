@@ -983,4 +983,50 @@ public sealed class DragReorderTests
         }
     }
 
+    [AvaloniaFact]
+    public void DragStartClearsSelectedRowHighlightBeforeDropIndicatorAppears()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(["alpha", "bravo", "charlie"]);
+        try
+        {
+            var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            BlockOverlayTestSupport.HoverBlock(window, view, source);
+            var sourceRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(source));
+            sourceRow.SetRowSelected(true);
+            window.UpdateLayout();
+            Assert.True(sourceRow.IsRowSelected);
+            Assert.True(view.IsRowSelectionHighlightVisible);
+
+            var handleCenter = HandleCenterInView(view);
+            var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
+            var dropPoint = new Point(targetRect.Left + 4d, targetRect.Top + 8d);
+            MouseDown(window, view, handleCenter);
+
+            Assert.False(sourceRow.IsRowSelected);
+            Assert.False(sourceRow.IsRowSelectionHighlightVisible);
+            Assert.DoesNotContain("row-selected", sourceRow.Classes);
+            Assert.False(view.IsRowSelectionHighlightVisible);
+
+            MouseDrag(window, view, dropPoint);
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.False(sourceRow.IsRowSelected);
+            Assert.False(view.IsRowSelectionHighlightVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropGuideVisible);
+
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+            Assert.False(view.IsDropIndicatorVisible);
+            Assert.False(sourceRow.IsRowSelected);
+            Assert.False(view.IsRowSelectionHighlightVisible);
+            Assert.False(view.IsDropPlaceholderVisible);
+            Assert.False(view.IsDropGuideVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
