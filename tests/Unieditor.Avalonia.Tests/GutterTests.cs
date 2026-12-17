@@ -427,4 +427,286 @@ public sealed class GutterTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void HoveringDirectlyInLeftGutterShowsGutterAlignedToBlock()
+    {
+        var (window, view, editor) = ShowView(["alpha", "bravo", "charlie"]);
+        try
+        {
+            var first = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var second = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var firstRect = BlockRectInView(view, first);
+            Assert.True(firstRect.Left >= 56d, $"block left {firstRect.Left}");
+            var gutterX = Math.Max(2d, firstRect.Left - 60d);
+            var firstPoint = new Point(gutterX, firstRect.Top + firstRect.Height / 2d);
+            Assert.False(firstRect.Contains(firstPoint));
+
+            MoveMouse(window, view, firstPoint);
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(first, view.GutterBlock);
+            Assert.True(view.GutterPlusButton.IsVisible);
+            var plusRect = ControlRectInView(view, view.GutterPlusButton);
+            Assert.Equal(firstRect.Left - 52d, plusRect.Left, precision: 1);
+            Assert.Equal(firstRect.Top + 8d, plusRect.Top, precision: 1);
+
+            var secondRect = BlockRectInView(view, second);
+            MoveMouse(window, view, new Point(gutterX, secondRect.Top + secondRect.Height / 2d));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(second, view.GutterBlock);
+            plusRect = ControlRectInView(view, view.GutterPlusButton);
+            Assert.Equal(secondRect.Left - 52d, plusRect.Left, precision: 1);
+            Assert.Equal(secondRect.Top + 8d, plusRect.Top, precision: 1);
+            Assert.Equal(24d, view.GutterPanel.Bounds.Height, precision: 1);
+
+            var last = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[^1]);
+            var lastRect = BlockRectInView(view, last);
+            double belowLast = lastRect.Bottom + 4d;
+            Assert.True(belowLast < view.Bounds.Height);
+            MoveMouse(window, view, new Point(gutterX, belowLast));
+            Assert.False(view.IsGutterVisible);
+            Assert.Null(view.GutterBlock);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void MovingHorizontallyFromBlockIntoLeftGutterKeepsSameBlock()
+    {
+        var (window, view, editor) = ShowView();
+        try
+        {
+            var first = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var second = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            MoveMouse(window, view, BlockCenterInView(view, first));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(first, view.GutterBlock);
+
+            var firstRect = BlockRectInView(view, first);
+            var plusRect = ControlRectInView(view, view.GutterPlusButton);
+            var dragRect = ControlRectInView(view, view.GutterDragHandle);
+            var panelRect = ControlRectInView(view, view.GutterPanel);
+            double y = plusRect.Center.Y;
+            var xs = new[]
+            {
+                firstRect.Left + 40d,
+                firstRect.Left + 0.25d,
+                firstRect.Left - 0.25d,
+                dragRect.Center.X,
+                plusRect.Center.X,
+                panelRect.Left - 0.25d,
+                8d,
+                2d,
+            };
+            foreach (var x in xs)
+            {
+                MoveMouse(window, view, new Point(x, y));
+                Assert.True(view.IsGutterVisible, $"Gutter hid at x={x:0.##}.");
+                Assert.Same(first, view.GutterBlock);
+            }
+
+            var secondRect = BlockRectInView(view, second);
+            double secondY = secondRect.Top + secondRect.Height / 2d;
+            MoveMouse(window, view, new Point(2d, secondY));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(second, view.GutterBlock);
+
+            foreach (var x in new[] { 2d, 8d, panelRect.Left - 0.25d, panelRect.Center.X })
+            {
+                MoveMouse(window, view, new Point(x, secondY));
+                Assert.True(view.IsGutterVisible, $"Gutter hid at margin x={x:0.##}.");
+                Assert.Same(second, view.GutterBlock);
+            }
+
+            var rightPoint = new Point(view.Bounds.Width - 4d, secondY);
+            Assert.False(secondRect.Contains(rightPoint));
+            MoveMouse(window, view, rightPoint);
+            Assert.False(view.IsGutterVisible);
+            Assert.Null(view.GutterBlock);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void MovingVerticallyInLeftGutterSwitchesToAlignedBlocks()
+    {
+        var (window, view, editor) = ShowView(["alpha", "bravo", "charlie", "delta"]);
+        try
+        {
+            var blocks = editor.Blocks.OfType<ParagraphBlockViewModel>().ToArray();
+            Assert.Equal(4, blocks.Length);
+            var firstRect = BlockRectInView(view, blocks[0]);
+            double gutterX = Math.Max(2d, firstRect.Left - 60d);
+            var order = new[] { 0, 2, 3, 1 };
+            foreach (var index in order)
+            {
+                var block = blocks[index];
+                var rect = BlockRectInView(view, block);
+                var point = new Point(gutterX, rect.Top + rect.Height / 2d);
+                Assert.False(rect.Contains(point));
+                MoveMouse(window, view, point);
+                Assert.True(view.IsGutterVisible, $"Gutter hid for block {index}.");
+                Assert.Same(block, view.GutterBlock);
+                Assert.Equal(rect.Top + 8d, ControlRectInView(view, view.GutterPlusButton).Top, precision: 1);
+            }
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void LeftGutterHoverShowsContentEditableButtonForNonEditableBlock()
+    {
+        var (window, view, editor) = ShowView(["alpha", "bravo", "charlie"]);
+        try
+        {
+            Assert.True(editor.SetBlockContentEditable(new NodePath(1), false));
+            var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var rect = BlockRectInView(view, block);
+            var gutterX = Math.Max(2d, rect.Left - 60d);
+            MoveMouse(window, view, new Point(gutterX, rect.Top + rect.Height / 2d));
+
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(block, view.GutterBlock);
+            Assert.False(view.GutterPlusButton.IsVisible);
+            Assert.True(view.GutterContentEditableButton.IsVisible);
+            Assert.Contains("contenteditable-off", view.GutterPanel.Classes);
+            var buttonIcon = Assert.Single(
+                view.GutterContentEditableButton.GetVisualDescendants().OfType<Icon>());
+            Assert.Equal("pencil-off", buttonIcon.IconKey);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void LeftGutterHoverTracksVisibleBlocksAfterScrollAndHidesWhenNarrow()
+    {
+        var lines = new string[40];
+        for (var i = 0; i < lines.Length; i++)
+        {
+            lines[i] = $"row {i}";
+        }
+
+        var (window, view, editor) = ShowView(lines, width: 800, height: 320);
+        try
+        {
+            var scrollViewer = Assert.IsType<ScrollViewer>(view.Surface.ScrollViewer);
+            scrollViewer.Offset = new Vector(0, 300);
+            window.UpdateLayout();
+
+            var visibleBlocks = editor.Blocks
+                .OfType<ParagraphBlockViewModel>()
+                .Select(block => (Block: block, Rect: BlockRectInView(view, block)))
+                .Where(pair => pair.Rect.Top >= 0d && pair.Rect.Bottom <= view.Bounds.Height)
+                .ToList();
+            Assert.NotEmpty(visibleBlocks);
+            var target = visibleBlocks[0];
+            var gutterX = Math.Max(2d, target.Rect.Left - 60d);
+            MoveMouse(window, view, new Point(gutterX, target.Rect.Top + target.Rect.Height / 2d));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(target.Block, view.GutterBlock);
+            Assert.Equal(target.Rect.Top + 8d, ControlRectInView(view, view.GutterPlusButton).Top, precision: 1);
+
+            var nextVisible = visibleBlocks[^1];
+            MoveMouse(window, view, new Point(gutterX, nextVisible.Rect.Top + nextVisible.Rect.Height / 2d));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(nextVisible.Block, view.GutterBlock);
+
+            scrollViewer.Offset = new Vector(0, 1200);
+            window.UpdateLayout();
+            var scrolledBlocks = editor.Blocks
+                .OfType<ParagraphBlockViewModel>()
+                .Select(block => (Block: block, Rect: BlockRectInView(view, block)))
+                .Where(pair => pair.Rect.Top >= 0d && pair.Rect.Bottom <= view.Bounds.Height)
+                .ToList();
+            Assert.NotEmpty(scrolledBlocks);
+            var afterScroll = scrolledBlocks[0];
+            MoveMouse(window, view, new Point(gutterX, afterScroll.Rect.Top + afterScroll.Rect.Height / 2d));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(afterScroll.Block, view.GutterBlock);
+
+            var partiallyClipped = editor.Blocks
+                .OfType<ParagraphBlockViewModel>()
+                .Select(block => (Block: block, Rect: BlockRectInView(view, block)))
+                .FirstOrDefault(pair => pair.Rect.Top < 0d && pair.Rect.Bottom > 4d);
+            if (partiallyClipped.Block is not null)
+            {
+                double clippedY = partiallyClipped.Rect.Bottom - 2d;
+                Assert.True(clippedY > 0d && clippedY < view.Bounds.Height);
+                MoveMouse(window, view, new Point(gutterX, clippedY));
+                Assert.False(view.IsGutterVisible);
+            }
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+
+        var (narrowWindow, narrowView, narrowEditor) = ShowView(
+            ["alpha", "bravo"],
+            width: 420,
+            height: 600);
+        try
+        {
+            var block = Assert.IsType<ParagraphBlockViewModel>(narrowEditor.Blocks[1]);
+            var rect = BlockRectInView(narrowView, block);
+            var gutterX = Math.Max(2d, rect.Left / 2d);
+            MoveMouse(narrowWindow, narrowView, new Point(gutterX, rect.Top + rect.Height / 2d));
+            Assert.False(narrowView.IsGutterVisible);
+            Assert.False(narrowView.GutterOverlay.IsVisible);
+        }
+        finally
+        {
+            narrowWindow.Close();
+            narrowEditor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectionToolbarHoverDoesNotShowGutterBehindIt()
+    {
+        var (window, view, editor) = ShowView(
+            ["alpha bravo", "charlie delta", "echo foxtrot", "golf hotel"]);
+        try
+        {
+            editor.SetSelection(DocumentSelection.Create(new NodePath(2), 0, 5));
+            window.UpdateLayout();
+            Assert.True(view.ToolbarView.IsVisible);
+            Assert.True(view.ToolbarOverlay.IsVisible);
+            var toolbarRect = ControlRectInView(view, view.ToolbarView);
+            var toolbarPoint = toolbarRect.Center;
+            Assert.True(toolbarRect.Contains(toolbarPoint));
+
+            var first = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var firstRect = BlockRectInView(view, first);
+            var gutterX = Math.Max(2d, firstRect.Left - 60d);
+            MoveMouse(window, view, new Point(gutterX, firstRect.Top + firstRect.Height / 2d));
+            Assert.True(view.IsGutterVisible);
+
+            MoveMouse(window, view, toolbarPoint);
+            Assert.False(view.IsGutterVisible);
+            Assert.Null(view.GutterBlock);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
