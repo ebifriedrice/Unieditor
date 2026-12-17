@@ -93,7 +93,7 @@
                 </Flyout>
               </Button.Flyout>
             </Button>
-            <Button x:Name="FullWidthButton"
+            <Button x:Name="HostFullWidthButton"
                     Classes="host-action"
                     Content="{Binding FullWidthActionLabel}"
                     AutomationProperties.Name="{Binding FullWidthActionLabel}"
