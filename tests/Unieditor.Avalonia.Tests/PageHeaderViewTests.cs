@@ -265,7 +265,7 @@ public sealed class PageHeaderViewTests
             Assert.True(addIcon.IsVisible);
             Assert.False(FindClass<Button>(header, "page-icon-button").IsVisible);
 
-            var controls = FindClass<StackPanel>(header, "page-controls");
+            var controls = FindClass<WrapPanel>(header, "page-controls");
             Assert.Equal(0d, controls.Opacity, precision: 3);
 
             var headerPoint = header.TranslatePoint(
@@ -968,7 +968,7 @@ public sealed class PageHeaderViewTests
             Pump(window);
             var surface = Assert.IsType<EditorSurface>(window.Content);
             var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
-            var controls = FindClass<StackPanel>(header, "page-controls");
+            var controls = FindClass<WrapPanel>(header, "page-controls");
             Assert.Equal(0d, controls.Opacity, precision: 3);
             var removeCover = FindButton(header, "remove-cover-button");
             var origin = removeCover.TranslatePoint(default, window);
@@ -1022,8 +1022,9 @@ public sealed class PageHeaderViewTests
                 Assert.Equal(6d, labelOrigin.Value.X - (iconOrigin.Value.X + icon.Bounds.Width), precision: 1);
             }
 
-            var controls = FindClass<StackPanel>(header, "page-controls");
-            Assert.Equal(6d, controls.Spacing);
+            var controls = FindClass<WrapPanel>(header, "page-controls");
+            Assert.Equal(6d, controls.ItemSpacing);
+            Assert.Equal(6d, controls.LineSpacing);
         }
         finally
         {
@@ -1335,7 +1336,7 @@ public sealed class PageHeaderViewTests
             var removeCover = FindButton(header, "remove-cover-button");
             Assert.True(changeCover.IsVisible);
             Assert.True(removeCover.IsVisible);
-            Assert.Equal(1d, FindClass<StackPanel>(header, "page-controls").Opacity, precision: 3);
+            Assert.Equal(1d, FindClass<WrapPanel>(header, "page-controls").Opacity, precision: 3);
             var changeRight = changeCover.TranslatePoint(
                 new Point(changeCover.Bounds.Width, 0),
                 surface);

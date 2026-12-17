@@ -46,7 +46,7 @@
                  KeyDown="OnTitleKeyDown" />
       </StackPanel>
     </Border>
-    <StackPanel Grid.RowSpan="2" x:Name="Controls" Classes="page-controls">
+    <WrapPanel Grid.RowSpan="2" x:Name="Controls" Classes="page-controls">
       <Button x:Name="AddCoverButton"
               Classes="page-control add-cover-button"
               IsVisible="{Binding !HasPageCover}"
@@ -112,6 +112,6 @@
           <TextBlock Classes="page-control-label" Text="Add icon" />
         </views:PageControlContent>
       </Button>
-    </StackPanel>
+    </WrapPanel>
   </Grid>
 </UserControl>

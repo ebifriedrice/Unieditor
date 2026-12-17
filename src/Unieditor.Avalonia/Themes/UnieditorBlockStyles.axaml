@@ -755,20 +755,21 @@
     <Setter Property="TextAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="StackPanel.page-controls">
+  <Style Selector="WrapPanel.page-controls">
     <Setter Property="Orientation" Value="Horizontal" />
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorPageControlsSpacing}" />
+    <Setter Property="ItemSpacing" Value="{DynamicResource UnieditorPageControlsSpacing}" />
+    <Setter Property="LineSpacing" Value="{DynamicResource UnieditorPageControlsSpacing}" />
     <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderControlsMargin}" />
     <Setter Property="HorizontalAlignment" Value="Right" />
     <Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="Opacity" Value="0" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
-  <Style Selector="Grid.page-header:pointerover StackPanel.page-controls">
+  <Style Selector="Grid.page-header:pointerover WrapPanel.page-controls">
     <Setter Property="Opacity" Value="1" />
     <Setter Property="IsHitTestVisible" Value="True" />
   </Style>
-  <Style Selector="Grid.page-header:focus-within StackPanel.page-controls">
+  <Style Selector="Grid.page-header:focus-within WrapPanel.page-controls">
     <Setter Property="Opacity" Value="1" />
     <Setter Property="IsHitTestVisible" Value="True" />
   </Style>
