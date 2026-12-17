@@ -953,5 +953,68 @@ public sealed class GutterTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void ParentRowHoverDoesNotRevealNestedChildLanes()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(
+                BlockTypes.BulletedList,
+                "parent bullet",
+                children:
+                [
+                    BlockTestSupport.TextBlock(
+                        BlockTypes.BulletedList,
+                        "child bullet",
+                        children: [BlockTestSupport.TextBlock(BlockTypes.BulletedList, "deep bullet")]),
+                ]));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(
+            document,
+            new NodePath(0),
+            0,
+            height: 600);
+        try
+        {
+            var blocks = editor.EnumerateBlocks().OfType<BulletedListBlockViewModel>().ToList();
+            var parent = blocks[0];
+            var child = blocks[1];
+            var deep = blocks[2];
+            var parentRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(parent));
+            var childRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(child));
+            var deepRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(deep));
+            Assert.True(view.Surface.TryGetBlockFirstLineBounds(parent, out var lineBounds));
+            var linePoint = view.Surface.TranslatePoint(
+                new Point(lineBounds.Left + 40d, lineBounds.Top + Math.Min(lineBounds.Height / 2d, 10d)),
+                view);
+            Assert.NotNull(linePoint);
+
+            MoveMouse(window, view, linePoint!.Value);
+            Assert.Same(parent, view.GutterBlock);
+            Assert.Same(parentRow, view.ActiveRow);
+            Assert.Equal(1d, parentRow.Lane.Opacity, precision: 2);
+            Assert.True(parentRow.Lane.IsHitTestVisible);
+            Assert.Equal(0d, childRow.Lane.Opacity, precision: 2);
+            Assert.False(childRow.Lane.IsHitTestVisible);
+            Assert.Equal(0d, deepRow.Lane.Opacity, precision: 2);
+            Assert.False(deepRow.Lane.IsHitTestVisible);
+
+            Assert.True(view.Surface.TryGetBlockFirstLineBounds(child, out var childLineBounds));
+            var childPoint = view.Surface.TranslatePoint(
+                new Point(childLineBounds.Left + 40d, childLineBounds.Top + Math.Min(childLineBounds.Height / 2d, 10d)),
+                view);
+            Assert.NotNull(childPoint);
+            MoveMouse(window, view, childPoint!.Value);
+            Assert.Same(child, view.GutterBlock);
+            Assert.Same(childRow, view.ActiveRow);
+            Assert.Equal(0d, parentRow.Lane.Opacity, precision: 2);
+            Assert.Equal(1d, childRow.Lane.Opacity, precision: 2);
+            Assert.Equal(0d, deepRow.Lane.Opacity, precision: 2);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
 

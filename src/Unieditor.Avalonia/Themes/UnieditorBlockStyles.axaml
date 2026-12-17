@@ -37,23 +37,23 @@
   <!-- Block rows own their leading controls lane and row-local drag visuals. The lane is
        always reserved in layout; row state classes toggle visibility, opacity and hit testing
        so hovering or opening a menu never shifts content. -->
-  <Style Selector="controls|BlockRow Border.block-row-lane">
+  <Style Selector="controls|BlockRow > Border.block-row-lane">
     <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowControlsHiddenOpacity}" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
-  <Style Selector="controls|BlockRow.row-hover Border.block-row-lane">
+  <Style Selector="controls|BlockRow.row-hover > Border.block-row-lane">
     <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowControlsVisibleOpacity}" />
     <Setter Property="IsHitTestVisible" Value="True" />
   </Style>
-  <Style Selector="controls|BlockRow.row-active Border.block-row-lane">
+  <Style Selector="controls|BlockRow.row-active > Border.block-row-lane">
     <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowControlsActiveOpacity}" />
     <Setter Property="IsHitTestVisible" Value="True" />
   </Style>
-  <Style Selector="controls|BlockRow.row-pinned Border.block-row-lane">
+  <Style Selector="controls|BlockRow.row-pinned > Border.block-row-lane">
     <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowControlsPinnedOpacity}" />
     <Setter Property="IsHitTestVisible" Value="True" />
   </Style>
-  <Style Selector="controls|BlockRow.focus-within Border.block-row-lane">
+  <Style Selector="controls|BlockRow.focus-within > Border.block-row-lane">
     <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowControlsVisibleOpacity}" />
     <Setter Property="IsHitTestVisible" Value="True" />
   </Style>
