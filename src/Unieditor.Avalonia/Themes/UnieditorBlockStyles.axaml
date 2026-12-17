@@ -757,12 +757,19 @@
   <Style Selector="Grid.page-header">
     <Setter Property="Background" Value="Transparent" />
   </Style>
+  <Style Selector="Grid.page-header.has-icon">
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorPageHeaderContentSpacing}" />
+  </Style>
 
   <Style Selector="Border.page-cover">
     <Setter Property="Height" Value="{DynamicResource UnieditorPageCoverHeight}" />
+    <Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverBrush}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPageCoverCornerRadius}" />
     <Setter Property="Cursor" Value="{controls:EditorCursor Hand}" />
+  </Style>
+  <Style Selector="Grid.page-header.has-icon Border.page-cover">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageCoverOverlapMargin}" />
   </Style>
   <Style Selector="Border.page-cover.cover-ocean">
     <Setter Property="Background" Value="{DynamicResource UnieditorPageCoverOceanBrush}" />
@@ -785,19 +792,21 @@
 
   <Style Selector="Border.page-header-body">
     <Setter Property="Padding" Value="{DynamicResource UnieditorPageHeaderPadding}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderBodyMargin}" />
   </Style>
-
-  <Style Selector="StackPanel.page-header-content">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorPageHeaderContentSpacing}" />
+  <Style Selector="Border.page-column.compact Grid.page-header Border.page-header-body">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCompactBodyMargin}" />
+  </Style>
+  <Style Selector="Grid.page-header.no-icon Border.page-header-body">
     <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderContentPadding}" />
   </Style>
-  <Style Selector="Grid.page-header.has-cover StackPanel.page-header-content">
+  <Style Selector="Grid.page-header.no-icon.has-cover Border.page-header-body">
     <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCoveredContentPadding}" />
   </Style>
-  <Style Selector="Border.page-column.compact Grid.page-header StackPanel.page-header-content">
+  <Style Selector="Border.page-column.compact Grid.page-header.no-icon Border.page-header-body">
     <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCompactContentPadding}" />
   </Style>
-  <Style Selector="Border.page-column.compact Grid.page-header.has-cover StackPanel.page-header-content">
+  <Style Selector="Border.page-column.compact Grid.page-header.no-icon.has-cover Border.page-header-body">
     <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCompactCoveredContentPadding}" />
   </Style>
 
@@ -836,8 +845,19 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <Style Selector="Grid.page-header Button.page-icon-button">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderContentPadding}" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
   <Style Selector="Grid.page-header.has-cover Button.page-icon-button">
-    <Setter Property="Margin" Value="{DynamicResource UnieditorPageIconCoverMargin}" />
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCoveredContentPadding}" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+  </Style>
+  <Style Selector="Border.page-column.compact Grid.page-header Button.page-icon-button">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCompactContentPadding}" />
+  </Style>
+  <Style Selector="Border.page-column.compact Grid.page-header.has-cover Button.page-icon-button">
+    <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCompactCoveredContentPadding}" />
   </Style>
   <Style Selector="Button.page-icon-button:pointerover">
     <Setter Property="Background" Value="{DynamicResource UnieditorPageControlHoverBackgroundBrush}" />
@@ -858,24 +878,23 @@
     <Setter Property="TextAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="WrapPanel.page-controls">
-    <Setter Property="Orientation" Value="Horizontal" />
-    <Setter Property="ItemSpacing" Value="{DynamicResource UnieditorPageControlsSpacing}" />
-    <Setter Property="LineSpacing" Value="{DynamicResource UnieditorPageControlsSpacing}" />
+  <Style Selector="FlexPanel.page-controls">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorPageControlsSpacing}" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorPageControlsSpacing}" />
     <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderControlsMargin}" />
     <Setter Property="HorizontalAlignment" Value="Right" />
     <Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="Opacity" Value="0" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
-  <Style Selector="Border.page-column.compact WrapPanel.page-controls">
+  <Style Selector="Border.page-column.compact FlexPanel.page-controls">
     <Setter Property="Margin" Value="{DynamicResource UnieditorPageHeaderCompactControlsMargin}" />
   </Style>
-  <Style Selector="Grid.page-header:pointerover WrapPanel.page-controls">
+  <Style Selector="Grid.page-header:pointerover FlexPanel.page-controls">
     <Setter Property="Opacity" Value="1" />
     <Setter Property="IsHitTestVisible" Value="True" />
   </Style>
-  <Style Selector="Grid.page-header:focus-within WrapPanel.page-controls">
+  <Style Selector="Grid.page-header:focus-within FlexPanel.page-controls">
     <Setter Property="Opacity" Value="1" />
     <Setter Property="IsHitTestVisible" Value="True" />
   </Style>

@@ -217,8 +217,16 @@ public sealed class PageHeaderViewTests
             Assert.NotNull(paragraphBlockOrigin);
             Assert.Equal(titleBox.TranslatePoint(new Point(0, titleBox.Bounds.Height), surface)!.Value.Y + 16d,
                 paragraphBlockOrigin.Value.Y, precision: 1);
-            Assert.Equal(new Thickness(8, 16, 8, 0), header.GetVisualDescendants()
-                .OfType<StackPanel>().Single(panel => panel.Classes.Contains("page-header-content")).Margin);
+            var headerRoot = FindClass<Grid>(header, "page-header");
+            Assert.Equal(16d, headerRoot.RowSpacing);
+            var headerBody = FindClass<Border>(header, "page-header-body");
+            Assert.Equal(new Thickness(8, 0, 8, 0), headerBody.Margin);
+            Assert.Equal(0, Grid.GetRow(cover));
+            Assert.Equal(0, Grid.GetRow(iconButton));
+            Assert.Equal(1, Grid.GetRow(headerBody));
+            Assert.True(iconButton.Margin.Top >= 0d && iconButton.Margin.Bottom >= 0d,
+                $"icon button uses non-negative margins: {iconButton.Margin}");
+            Assert.Equal(new Thickness(8, 16, 8, 0), iconButton.Margin);
 
             var frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);
@@ -267,7 +275,7 @@ public sealed class PageHeaderViewTests
             Assert.True(addIcon.IsVisible);
             Assert.False(FindClass<Button>(header, "page-icon-button").IsVisible);
 
-            var controls = FindClass<WrapPanel>(header, "page-controls");
+            var controls = FindClass<FlexPanel>(header, "page-controls");
             Assert.Equal(0d, controls.Opacity, precision: 3);
 
             var headerPoint = header.TranslatePoint(
@@ -979,7 +987,7 @@ public sealed class PageHeaderViewTests
             Pump(window);
             var surface = Assert.IsType<EditorSurface>(window.Content);
             var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
-            var controls = FindClass<WrapPanel>(header, "page-controls");
+            var controls = FindClass<FlexPanel>(header, "page-controls");
             Assert.Equal(0d, controls.Opacity, precision: 3);
             var removeCover = FindButton(header, "remove-cover-button");
             var origin = removeCover.TranslatePoint(default, window);
@@ -1033,9 +1041,12 @@ public sealed class PageHeaderViewTests
                 Assert.Equal(6d, labelOrigin.Value.X - (iconOrigin.Value.X + icon.Bounds.Width), precision: 1);
             }
 
-            var controls = FindClass<WrapPanel>(header, "page-controls");
-            Assert.Equal(6d, controls.ItemSpacing);
-            Assert.Equal(6d, controls.LineSpacing);
+            var controls = FindClass<FlexPanel>(header, "page-controls");
+            Assert.Equal(FlexDirection.Row, controls.Direction);
+            Assert.Equal(FlexWrap.Wrap, controls.Wrap);
+            Assert.Equal(FlexJustifyContent.FlexEnd, controls.JustifyContent);
+            Assert.Equal(6d, controls.ColumnSpacing);
+            Assert.Equal(6d, controls.RowSpacing);
         }
         finally
         {
@@ -1347,7 +1358,7 @@ public sealed class PageHeaderViewTests
             var removeCover = FindButton(header, "remove-cover-button");
             Assert.True(changeCover.IsVisible);
             Assert.True(removeCover.IsVisible);
-            var controls = FindClass<WrapPanel>(header, "page-controls");
+            var controls = FindClass<FlexPanel>(header, "page-controls");
             Assert.Equal(1d, controls.Opacity, precision: 3);
             Assert.Equal(new Thickness(0, 8, 8, 4), controls.Margin);
             var changeRight = changeCover.TranslatePoint(
@@ -1410,7 +1421,7 @@ public sealed class PageHeaderViewTests
             Assert.Equal(
                 Color.Parse("#FF2383E2"),
                 ColorOf(border.BorderBrush));
-            Assert.Equal(1d, FindClass<WrapPanel>(header, "page-controls").Opacity, precision: 3);
+            Assert.Equal(1d, FindClass<FlexPanel>(header, "page-controls").Opacity, precision: 3);
         }
         finally
         {
@@ -1700,6 +1711,66 @@ public sealed class PageHeaderViewTests
                 candidate => candidate.Name == "PART_Border");
             Assert.NotEqual(default, border.BoxShadow);
             AssertPageIconUnclipped(window, "icon focus");
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void HeaderGridKeepsEmptyIconAndCoverCompositionMetrics()
+    {
+        var editor = new EditorViewModel(HeaderDocument(null, null, null, BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body")));
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 700);
+        try
+        {
+            Pump(window);
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+            var headerRoot = FindClass<Grid>(header, "page-header");
+            var title = FindClass<TextBox>(header, "page-title");
+            double YOf(Visual visual)
+            {
+                var point = visual.TranslatePoint(default, surface);
+                Assert.NotNull(point);
+                return point.Value.Y;
+            }
+            Assert.Contains("no-icon", headerRoot.Classes);
+            Assert.DoesNotContain("has-icon", headerRoot.Classes);
+            Assert.Equal(80d, header.Bounds.Height, precision: 1);
+            Assert.Equal(32d, YOf(title), precision: 1);
+            Assert.Equal(704d, title.Bounds.Width, precision: 1);
+
+            Assert.True(editor.SetPageCover("violet"));
+            Pump(window);
+            Assert.Contains("has-cover", headerRoot.Classes);
+            Assert.DoesNotContain("has-icon", headerRoot.Classes);
+            var cover = FindClass<Border>(header, "page-cover");
+            Assert.Equal(180d, cover.Bounds.Height, precision: 1);
+            Assert.Equal(180d + 16d, YOf(title), precision: 1);
+            Assert.Equal(180d + 16d + 48d, header.Bounds.Height, precision: 1);
+
+            Assert.True(editor.SetPageIcon("📝"));
+            Pump(window);
+            Assert.Contains("has-icon", headerRoot.Classes);
+            Assert.DoesNotContain("no-icon", headerRoot.Classes);
+            var icon = FindClass<Button>(header, "page-icon-button");
+            Assert.Equal(180d - 32d, YOf(icon), precision: 1);
+            Assert.Equal(180d + 48d, YOf(title), precision: 1);
+            Assert.Equal(180d + 96d, header.Bounds.Height, precision: 1);
+
+            Assert.True(editor.SetPageIcon(null));
+            Pump(window);
+            Assert.Contains("no-icon", headerRoot.Classes);
+            Assert.DoesNotContain("has-icon", headerRoot.Classes);
+            Assert.Equal(180d + 16d, YOf(title), precision: 1);
+
+            editor.SetPageCover(null);
+            Pump(window);
+            Assert.Equal(80d, header.Bounds.Height, precision: 1);
+            Assert.Equal(32d, YOf(title), precision: 1);
         }
         finally
         {

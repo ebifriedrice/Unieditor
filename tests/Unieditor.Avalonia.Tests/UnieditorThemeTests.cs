@@ -311,6 +311,9 @@ public sealed class UnieditorThemeTests
         AssertThickness(theme, "UnieditorPageHeaderCompactCoveredContentPadding", new Thickness(24, 16, 24, 0));
         AssertThickness(theme, "UnieditorPageHeaderControlsMargin", new Thickness(0, 10, 12, 0));
         AssertThickness(theme, "UnieditorPageHeaderCompactControlsMargin", new Thickness(0, 8, 8, 4));
+        AssertThickness(theme, "UnieditorPageHeaderBodyMargin", new Thickness(8, 0, 8, 0));
+        AssertThickness(theme, "UnieditorPageHeaderCompactBodyMargin", new Thickness(24, 0, 24, 0));
+        AssertThickness(theme, "UnieditorPageCoverOverlapMargin", new Thickness(0, 0, 0, 32));
         AssertDouble(theme, "UnieditorPageHeaderContentSpacing", 16d);
         AssertDouble(theme, "UnieditorPageControlHeight", 28d);
         AssertDouble(theme, "UnieditorPageControlSpacing", 6d);

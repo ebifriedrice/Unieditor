@@ -62,7 +62,8 @@
                     <controls:TwelveColumnGrid Classes="page-layout"
                                               RowDefinitions="Auto,Auto"
                                               ColumnSpacing="0"
-                                              RowSpacing="0">
+                                              RowSpacing="0"
+                                              UseLayoutRounding="False">
                       <views:PageHeaderView Grid.Row="0"
                                             Grid.ColumnSpan="12"
                                             x:Name="PART_PageHeader" />

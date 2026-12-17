@@ -1117,7 +1117,9 @@
   <Thickness x:Key="UnieditorPageHeaderCompactCoveredContentPadding">24,16,24,0</Thickness>
   <Thickness x:Key="UnieditorPageHeaderControlsMargin">0,10,12,0</Thickness>
   <Thickness x:Key="UnieditorPageHeaderCompactControlsMargin">0,8,8,4</Thickness>
-  <Thickness x:Key="UnieditorPageIconCoverMargin">0,-48,0,0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderBodyMargin">8,0,8,0</Thickness>
+  <Thickness x:Key="UnieditorPageHeaderCompactBodyMargin">24,0,24,0</Thickness>
+  <Thickness x:Key="UnieditorPageCoverOverlapMargin">0,0,0,32</Thickness>
   <CornerRadius x:Key="UnieditorPageCoverCornerRadius">10,10,0,0</CornerRadius>
   <x:Double x:Key="UnieditorPageHeaderContentSpacing">16</x:Double>
   <x:Double x:Key="UnieditorPageControlsSpacing">6</x:Double>

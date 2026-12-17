@@ -407,7 +407,7 @@ public sealed class FullWidthPageTests
             var button = FindButton(header, "full-width-button");
             var icon = IconOf(button);
             var label = LabelOf(button);
-            var controls = FindClass<WrapPanel>(header, "page-controls");
+            var controls = FindClass<FlexPanel>(header, "page-controls");
 
             Assert.False(editor.IsFullWidth);
             Assert.Equal(720d, page.Bounds.Width, precision: 1);
@@ -615,7 +615,7 @@ public sealed class FullWidthPageTests
                 $"scroll extent width {scrollViewer.Extent.Width}");
 
             HoverHeader(window, header);
-            var controls = FindClass<WrapPanel>(header, "page-controls");
+            var controls = FindClass<FlexPanel>(header, "page-controls");
             Assert.Equal(1d, controls.Opacity, precision: 3);
             Assert.True(controls.Bounds.Height > 28d, $"expected wrapped controls, height {controls.Bounds.Height}");
             var controlsRect = RectIn(controls, surface);
