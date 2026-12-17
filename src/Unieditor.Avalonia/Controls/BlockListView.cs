@@ -108,8 +108,14 @@ public class BlockListView : ItemsControl
             }
         };
         block.PropertyChanged += handler;
-        view.DetachedFromVisualTree += (_, _) => block.PropertyChanged -= handler;
-        return view;
+        var row = new BlockRow
+        {
+            Block = block,
+            BlockContent = view,
+            DataContext = block,
+        };
+        row.DetachedFromVisualTree += (_, _) => block.PropertyChanged -= handler;
+        return row;
     }
 
     private static void ApplyContentEditableClass(Control view, BlockViewModel block)

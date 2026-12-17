@@ -247,6 +247,21 @@ public class BlockRow : Panel
         }
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        for (Visual? ancestor = this.GetVisualParent(); ancestor is not null; ancestor = ancestor.GetVisualParent())
+        {
+            if (ancestor is EditorSurface surface)
+            {
+                IsLaneCollapsed = surface.AreBlockControlLanesCollapsed;
+                break;
+            }
+        }
+
+        UpdateLaneMetrics();
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         var content = BlockContent;

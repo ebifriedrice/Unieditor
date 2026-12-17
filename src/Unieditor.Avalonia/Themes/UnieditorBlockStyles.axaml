@@ -79,13 +79,13 @@
   <Style Selector="views|TodoBlockView.todo-block">
     <Setter Property="Padding" Value="6,1,6,1" />
   </Style>
-  <Style Selector="ContentPresenter:nth-child(1) > views|BulletedListBlockView.bulleted-list-block">
+  <Style Selector="ContentPresenter:nth-child(1) > controls|BlockRow views|BulletedListBlockView.bulleted-list-block">
     <Setter Property="Padding" Value="6,6,6,1" />
   </Style>
-  <Style Selector="ContentPresenter:nth-child(1) > views|NumberedListBlockView.numbered-list-block">
+  <Style Selector="ContentPresenter:nth-child(1) > controls|BlockRow views|NumberedListBlockView.numbered-list-block">
     <Setter Property="Padding" Value="6,6,6,1" />
   </Style>
-  <Style Selector="ContentPresenter:nth-child(1) > views|TodoBlockView.todo-block">
+  <Style Selector="ContentPresenter:nth-child(1) > controls|BlockRow views|TodoBlockView.todo-block">
     <Setter Property="Padding" Value="6,6,6,1" />
   </Style>
 
