@@ -191,7 +191,7 @@ public partial class EditorSurface
 
         if (e.Pointer.Type == PointerType.Touch)
         {
-            if (editor.IsEditable)
+            if (editor.IsEditable && !IsPointInNonEditableBlock(editor, point))
             {
                 RequestInputPaneActivation();
             }
@@ -226,13 +226,17 @@ public partial class EditorSurface
             return;
         }
 
-        RequestInputPaneActivation();
-
         if (!TryResolvePointerPosition(point, out var position))
         {
             base.OnPointerPressed(e);
             return;
         }
+
+        if (!IsNonEditablePath(editor, position.Path))
+        {
+            RequestInputPaneActivation();
+        }
+
         _pointerInteractionActive = true;
         bool shifted = (e.KeyModifiers & global::Avalonia.Input.KeyModifiers.Shift) != 0;
         int clickCount = UpdateClickCount(point);
@@ -554,6 +558,9 @@ public partial class EditorSurface
         if (editor is null ||
             !editor.IsEditable ||
             block is null ||
+            !block.IsContentEditable ||
+            !editor.IsSubtreeContentEditable(block.Path) ||
+            !editor.IsParentContentEditable(block.Path) ||
             !IsHandleEligible(block) ||
             !editor.TryFindBlock(block.Path, out var live) ||
             !ReferenceEquals(live, block) ||
@@ -1040,6 +1047,17 @@ public partial class EditorSurface
         }
 
         return false;
+    }
+
+    private bool IsPointInNonEditableBlock(EditorViewModel editor, Point pointInSurface)
+    {
+        return TryResolvePointerPosition(pointInSurface, out var position) &&
+            IsNonEditablePath(editor, position.Path);
+    }
+
+    private static bool IsNonEditablePath(EditorViewModel editor, NodePath path)
+    {
+        return !editor.IsContentEditable(path);
     }
 
     private bool TryResolvePointerPosition(Point pointInSurface, out DocumentPosition position)

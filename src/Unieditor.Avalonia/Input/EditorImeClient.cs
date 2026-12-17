@@ -70,7 +70,7 @@ public sealed class EditorImeClient : TextInputMethodClient
         set
         {
             var editor = _editor;
-            if (editor is null || !editor.IsEditable)
+            if (editor is null || !editor.IsEditable || !editor.IsSelectionContentEditable)
             {
                 return;
             }
@@ -204,7 +204,7 @@ public sealed class EditorImeClient : TextInputMethodClient
     public override void SetPreeditText(string? preeditText, int? cursorPos = null)
     {
         var editor = _editor;
-        if (editor is null || !editor.IsEditable)
+        if (editor is null || !editor.IsEditable || !editor.IsSelectionContentEditable)
         {
             return;
         }
