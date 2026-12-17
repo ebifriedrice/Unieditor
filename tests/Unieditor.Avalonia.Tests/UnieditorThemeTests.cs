@@ -295,7 +295,8 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorLinkCardThumbnailHeight", 68d);
 
         AssertDouble(theme, "UnieditorPageCoverHeight", 180d);
-        AssertDouble(theme, "UnieditorPageIconSize", 64d);
+        AssertDouble(theme, "UnieditorPageIconButtonSize", 64d);
+        AssertDouble(theme, "UnieditorPageIconFontSize", 48d);
         AssertDouble(theme, "UnieditorPageCompactBreakpoint", 640d);
         AssertThickness(theme, "UnieditorPageHeaderPadding", new Thickness(0));
         AssertThickness(theme, "UnieditorPageHeaderContentPadding", new Thickness(8, 32, 8, 0));

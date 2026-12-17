@@ -190,7 +190,7 @@ public sealed class PageHeaderViewTests
             Assert.True(iconButton.IsVisible);
             var iconText = FindClass<TextBlock>(header, "page-icon");
             Assert.Equal("📝", iconText.Text);
-            Assert.Equal(64d, iconText.FontSize);
+            Assert.Equal(48d, iconText.FontSize);
             Assert.Equal(64d, iconButton.Width);
             Assert.Equal(64d, iconButton.Height);
 
@@ -673,7 +673,8 @@ public sealed class PageHeaderViewTests
             ["UnieditorPageTitleFontSize"] = 52d,
             ["UnieditorPageTitleLineHeight"] = 62d,
             ["UnieditorPageTitleFontWeight"] = FontWeight.SemiBold,
-            ["UnieditorPageIconSize"] = 80d,
+            ["UnieditorPageIconButtonSize"] = 80d,
+            ["UnieditorPageIconFontSize"] = 60d,
             ["UnieditorPageControlHeight"] = 34d,
             ["UnieditorPageControlRadius"] = new CornerRadius(8),
             ["UnieditorPlaceholderBrush"] = new SolidColorBrush(placeholderColor),
@@ -709,7 +710,12 @@ public sealed class PageHeaderViewTests
             var iconButton = FindClass<Button>(header, "page-icon-button");
             Assert.Equal(80d, iconButton.Width);
             Assert.Equal(80d, iconButton.Height);
-            Assert.Equal(80d, FindClass<TextBlock>(header, "page-icon").FontSize);
+            var iconText = FindClass<TextBlock>(header, "page-icon");
+            Assert.Equal(60d, iconText.FontSize);
+            Assert.True(iconText.Bounds.Width + 0.1d >= iconText.TextLayout.Width,
+                $"icon layout width {iconText.TextLayout.Width} exceeds arranged width {iconText.Bounds.Width}");
+            Assert.True(iconText.Bounds.Height + 0.1d >= iconText.TextLayout.Height,
+                $"icon layout height {iconText.TextLayout.Height} exceeds arranged height {iconText.Bounds.Height}");
 
             var removeCover = FindButton(header, "remove-cover-button");
             Assert.Equal(34d, removeCover.Height);
@@ -1461,6 +1467,239 @@ public sealed class PageHeaderViewTests
             Assert.Equal(hoverColor, ColorOf(removeCover.Background));
             Assert.Equal(hoverForegroundColor, ColorOf(icon.Foreground));
             Assert.Equal(hoverForegroundColor, ColorOf(label.Foreground));
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    private static void AssertPageIconUnclipped(Window window, string context)
+    {
+        Pump(window);
+        var surface = Assert.IsType<EditorSurface>(window.Content);
+        var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+        var iconButton = FindClass<Button>(header, "page-icon-button");
+        var iconText = FindClass<TextBlock>(header, "page-icon");
+        Assert.True(iconButton.IsVisible, $"{context}: page icon button is hidden");
+        Assert.True(iconText.IsVisible, $"{context}: page icon text is hidden");
+        Assert.True(iconButton.Bounds.Width >= 44d, $"{context}: icon button width {iconButton.Bounds.Width} is too small");
+        Assert.True(iconButton.Bounds.Height >= 44d, $"{context}: icon button height {iconButton.Bounds.Height} is too small");
+
+        var textOrigin = iconText.TranslatePoint(default, iconButton);
+        Assert.NotNull(textOrigin);
+        var textBounds = new Rect(textOrigin.Value, iconText.Bounds.Size);
+        Assert.True(
+            new Rect(iconButton.Bounds.Size).Contains(textBounds),
+            $"{context}: icon layout {textBounds} overflows the icon button {iconButton.Bounds.Size}");
+        Assert.True(
+            iconText.Bounds.Width + 0.1d >= iconText.TextLayout.Width,
+            $"{context}: icon layout width {iconText.TextLayout.Width} exceeds arranged width {iconText.Bounds.Width}");
+        Assert.True(
+            iconText.Bounds.Height + 0.1d >= iconText.TextLayout.Height,
+            $"{context}: icon layout height {iconText.TextLayout.Height} exceeds arranged height {iconText.Bounds.Height}");
+
+        var buttonCenter = new Point(iconButton.Bounds.Width / 2d, iconButton.Bounds.Height / 2d);
+        var textCenter = textOrigin.Value + new Point(iconText.Bounds.Width / 2d, iconText.Bounds.Height / 2d);
+        Assert.True(
+            Math.Abs(textCenter.X - buttonCenter.X) <= 1.5d,
+            $"{context}: icon layout center X {textCenter.X} is not centered in button width {iconButton.Bounds.Width}");
+        Assert.True(
+            Math.Abs(textCenter.Y - buttonCenter.Y) <= 1.5d,
+            $"{context}: icon layout center Y {textCenter.Y} is not centered in button height {iconButton.Bounds.Height}");
+
+        var withIcon = CaretTestSupport.CapturePixels(window, out var frameWidth, out var frameHeight);
+        iconText.IsVisible = false;
+        Pump(window);
+        var withoutIcon = CaretTestSupport.CapturePixels(window, out var baselineWidth, out var baselineHeight);
+        iconText.IsVisible = true;
+        Pump(window);
+        Assert.Equal(frameWidth, baselineWidth);
+        Assert.Equal(frameHeight, baselineHeight);
+
+        var minX = int.MaxValue;
+        var minY = int.MaxValue;
+        var maxX = -1;
+        var maxY = -1;
+        for (var y = 0; y < frameHeight; y++)
+        {
+            for (var x = 0; x < frameWidth; x++)
+            {
+                var offset = (y * frameWidth + x) * 4;
+                if (Math.Abs(withIcon[offset] - withoutIcon[offset]) > 8 ||
+                    Math.Abs(withIcon[offset + 1] - withoutIcon[offset + 1]) > 8 ||
+                    Math.Abs(withIcon[offset + 2] - withoutIcon[offset + 2]) > 8 ||
+                    Math.Abs(withIcon[offset + 3] - withoutIcon[offset + 3]) > 8)
+                {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+
+        Assert.True(maxX >= 0, $"{context}: emoji rendered no visible pixels");
+        var iconOrigin = iconButton.TranslatePoint(default, window);
+        Assert.NotNull(iconOrigin);
+        Assert.True(
+            iconOrigin.Value.X >= 0d &&
+            iconOrigin.Value.Y >= 0d &&
+            iconOrigin.Value.X + iconButton.Bounds.Width <= window.Bounds.Width + 0.5d &&
+            iconOrigin.Value.Y + iconButton.Bounds.Height <= window.Bounds.Height + 0.5d,
+            $"{context}: icon button {iconOrigin.Value} {iconButton.Bounds.Size} escaped the window {window.Bounds.Size}");
+
+        var scaleX = frameWidth / window.Bounds.Width;
+        var scaleY = frameHeight / window.Bounds.Height;
+        var buttonLeft = iconOrigin.Value.X * scaleX;
+        var buttonTop = iconOrigin.Value.Y * scaleY;
+        var buttonRight = (iconOrigin.Value.X + iconButton.Bounds.Width) * scaleX;
+        var buttonBottom = (iconOrigin.Value.Y + iconButton.Bounds.Height) * scaleY;
+        var leftMargin = (minX - buttonLeft) / scaleX;
+        var rightMargin = ((buttonRight - 1d) - maxX) / scaleX;
+        var topMargin = (minY - buttonTop) / scaleY;
+        var bottomMargin = ((buttonBottom - 1d) - maxY) / scaleY;
+        Assert.True(leftMargin >= 2d, $"{context}: emoji is clipped on the left, margin {leftMargin:F2}px");
+        Assert.True(rightMargin >= 2d, $"{context}: emoji is clipped on the right, margin {rightMargin:F2}px");
+        Assert.True(topMargin >= 2d, $"{context}: emoji is clipped on the top, margin {topMargin:F2}px");
+        Assert.True(bottomMargin >= 2d, $"{context}: emoji is clipped on the bottom, margin {bottomMargin:F2}px");
+
+        var pixelCenter = new Point((minX + maxX + 1d) / 2d, (minY + maxY + 1d) / 2d);
+        var buttonPixelCenter = new Point((buttonLeft + buttonRight) / 2d, (buttonTop + buttonBottom) / 2d);
+        Assert.True(
+            Math.Abs(pixelCenter.X - buttonPixelCenter.X) <= 3d * scaleX,
+            $"{context}: emoji visual center X {pixelCenter.X} drifts from button center {buttonPixelCenter.X}");
+        Assert.True(
+            Math.Abs(pixelCenter.Y - buttonPixelCenter.Y) <= 3d * scaleY,
+            $"{context}: emoji visual center Y {pixelCenter.Y} drifts from button center {buttonPixelCenter.Y}");
+
+        var cover = FindClass<Border>(header, "page-cover");
+        if (cover.IsVisible)
+        {
+            var coverOrigin = cover.TranslatePoint(default, window);
+            Assert.NotNull(coverOrigin);
+            var coverBottom = coverOrigin.Value.Y + cover.Bounds.Height;
+            var buttonCenterY = iconOrigin.Value.Y + iconButton.Bounds.Height / 2d;
+            Assert.True(
+                Math.Abs(buttonCenterY - coverBottom) <= 1d,
+                $"{context}: icon button center {buttonCenterY} should sit on the cover bottom {coverBottom}");
+        }
+
+        var titleBox = FindClass<TextBox>(header, "page-title");
+        var titleOrigin = titleBox.TranslatePoint(default, window);
+        Assert.NotNull(titleOrigin);
+        Assert.Equal(
+            16d,
+            titleOrigin.Value.Y - (iconOrigin.Value.Y + iconButton.Bounds.Height),
+            precision: 1);
+    }
+
+    [AvaloniaFact]
+    public void PageIconRendersUnclippedAcrossLayoutsThemesAndEmojiShapes()
+    {
+        (string Name, string Emoji, string? Cover, double Width, double Height, ThemeVariant Variant, bool FullWidth, string? PageClass)[] scenarios =
+        [
+            ("desktop cover", "😄", "violet", 900, 700, ThemeVariant.Light, false, null),
+            ("desktop no cover", "📝", null, 900, 700, ThemeVariant.Light, false, null),
+            ("phone compact", "😄", "violet", 411, 900, ThemeVariant.Light, false, "compact"),
+            ("full width desktop", "😄", "violet", 1440, 900, ThemeVariant.Light, true, "full-width"),
+            ("dark cover", "😄", "violet", 900, 700, ThemeVariant.Dark, false, null),
+            ("memo emoji", "📝", "violet", 900, 700, ThemeVariant.Light, false, null),
+            ("heart emoji", "❤️", "violet", 900, 700, ThemeVariant.Light, false, null),
+            ("sun emoji", "☀️", "violet", 900, 700, ThemeVariant.Light, false, null),
+            ("family sequence emoji", "👨‍👩‍👧‍👦", "violet", 900, 700, ThemeVariant.Light, false, null),
+            ("rainbow flag sequence emoji", "🏳️‍🌈", "violet", 900, 700, ThemeVariant.Light, false, null),
+        ];
+
+        foreach (var scenario in scenarios)
+        {
+            var attributes = Attributes.Empty
+                .Set(AttributeKeys.PageTitle, "My page")
+                .Set(AttributeKeys.PageIcon, scenario.Emoji);
+            if (!string.IsNullOrEmpty(scenario.Cover))
+            {
+                attributes = attributes.Set(AttributeKeys.PageCover, scenario.Cover);
+            }
+
+            if (scenario.FullWidth)
+            {
+                attributes = attributes.Set(AttributeKeys.FullWidth, AttributeValue.From(true));
+            }
+
+            var document = new Document(new Node(
+                BlockTypes.Page,
+                attributes,
+                children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body")]));
+            var editor = new EditorViewModel(new EditorState(
+                document,
+                DocumentSelection.Collapsed(new DocumentPosition(new NodePath(0), 0))));
+            var window = TestThemeSupport.ShowEditor(editor, width: scenario.Width, height: scenario.Height);
+            try
+            {
+                if (scenario.Variant != ThemeVariant.Light)
+                {
+                    window.RequestedThemeVariant = scenario.Variant;
+                }
+
+                Pump(window);
+                Assert.Equal(scenario.Variant, window.ActualThemeVariant);
+                var surface = Assert.IsType<EditorSurface>(window.Content);
+                var page = Assert.Single(
+                    surface.GetVisualDescendants().OfType<Border>(),
+                    border => border.Name == "PART_Page");
+                if (scenario.PageClass is not null)
+                {
+                    Assert.Contains(scenario.PageClass, page.Classes);
+                }
+
+                AssertPageIconUnclipped(window, scenario.Name);
+            }
+            finally
+            {
+                window.Close();
+                editor.Dispose();
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public void PageIconRemainsUnclippedWhileHoveredAndFocused()
+    {
+        var editor = new EditorViewModel(HeaderDocument(
+            "Hover icon",
+            "😄",
+            "violet",
+            BlockTestSupport.TextBlock(BlockTypes.Paragraph, "body")));
+        var window = TestThemeSupport.ShowEditor(editor, width: 900, height: 700);
+        try
+        {
+            var surface = Assert.IsType<EditorSurface>(window.Content);
+            var header = Assert.IsType<PageHeaderView>(surface.PageHeader);
+            Pump(window);
+            AssertPageIconUnclipped(window, "icon default");
+
+            var iconButton = FindClass<Button>(header, "page-icon-button");
+            var idleBackground = ColorOf(iconButton.Background);
+            var center = iconButton.TranslatePoint(
+                new Point(iconButton.Bounds.Width / 2d, iconButton.Bounds.Height / 2d),
+                window);
+            Assert.NotNull(center);
+            window.MouseMove(center.Value, RawInputModifiers.None);
+            Pump(window);
+            Assert.NotEqual(idleBackground, ColorOf(iconButton.Background));
+            AssertPageIconUnclipped(window, "icon hover");
+
+            window.MouseMove(new Point(2, window.Bounds.Height - 2), RawInputModifiers.None);
+            Pump(window);
+            Assert.True(iconButton.Focus(NavigationMethod.Tab, KeyModifiers.None));
+            Pump(window);
+            Assert.True(iconButton.IsFocused);
+            var border = Assert.Single(
+                iconButton.GetVisualDescendants().OfType<Border>(),
+                candidate => candidate.Name == "PART_Border");
+            Assert.NotEqual(default, border.BoxShadow);
+            AssertPageIconUnclipped(window, "icon focus");
         }
         finally
         {

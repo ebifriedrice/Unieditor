@@ -759,8 +759,8 @@
   </Style>
 
   <Style Selector="Button.page-icon-button">
-    <Setter Property="Width" Value="{DynamicResource UnieditorPageIconSize}" />
-    <Setter Property="Height" Value="{DynamicResource UnieditorPageIconSize}" />
+    <Setter Property="Width" Value="{DynamicResource UnieditorPageIconButtonSize}" />
+    <Setter Property="Height" Value="{DynamicResource UnieditorPageIconButtonSize}" />
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="0" />
@@ -808,7 +808,7 @@
 
   <Style Selector="TextBlock.page-icon">
     <Setter Property="FontFamily" Value="{DynamicResource UnieditorEmojiFontFamily}" />
-    <Setter Property="FontSize" Value="{DynamicResource UnieditorPageIconSize}" />
+    <Setter Property="FontSize" Value="{DynamicResource UnieditorPageIconFontSize}" />
     <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlsForegroundBrush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
