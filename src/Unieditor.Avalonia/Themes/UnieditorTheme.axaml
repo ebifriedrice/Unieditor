@@ -806,6 +806,9 @@
   <x:Double x:Key="UnieditorCaretWidth">1.5</x:Double>
   <x:Double x:Key="UnieditorDividerThickness">1</x:Double>
   <x:Double x:Key="UnieditorPageMaxWidth">720</x:Double>
+  <x:Double x:Key="UnieditorPageFullWidthBreakpoint">960</x:Double>
+  <Thickness x:Key="UnieditorPageFullWidthMargin">96,0,96,0</Thickness>
+  <Thickness x:Key="UnieditorPageFullWidthCompactMargin">24,0,24,0</Thickness>
   <Thickness x:Key="UnieditorBlockPadding">6</Thickness>
   <Thickness x:Key="UnieditorListIndent">32,0,0,0</Thickness>
   <Thickness x:Key="UnieditorMarkerMargin">2,0,0,0</Thickness>
