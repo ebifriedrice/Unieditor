@@ -22,6 +22,10 @@
                    Text="Drop files to upload" />
       </FlexPanel>
     </Border>
+    <!-- Runtime-anchored floating UI only: the toolbar follows the selection/caret, the drag
+         ghost follows the pointer, and insert/action menus are positioned relative to their
+         row anchor controls through OverlayPlacement/Control anchors. Mobile sheets, popovers
+         and the file-drop notice live in the layout grid as Panel/Border overlays. -->
     <Canvas Grid.Row="0"
             x:Name="PART_ToolbarOverlay"
             Classes="toolbar-overlay">

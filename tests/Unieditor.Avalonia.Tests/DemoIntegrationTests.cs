@@ -299,6 +299,10 @@ public sealed class DemoIntegrationTests
             Assert.Equal(Color.Parse("#FFF0EFED"), ColorOf(hostBar.BorderBrush));
             Assert.Equal(new Thickness(0, 0, 0, 1), hostBar.BorderThickness);
 
+            Assert.Equal(FlexDirection.Row, hostBarRow.Direction);
+            Assert.Equal(FlexWrap.Wrap, hostBarRow.Wrap);
+            Assert.Equal(4d, hostBarRow.ColumnSpacing);
+            Assert.Equal(4d, hostBarRow.RowSpacing);
             Assert.Equal("Unieditor", title.Text);
             Assert.Equal(14d, title.FontSize);
             Assert.Equal(FontWeight.SemiBold, title.FontWeight);
@@ -421,6 +425,8 @@ public sealed class DemoIntegrationTests
                 .Single(panel => panel.Classes.Contains("host-bar-row"));
             var title = view.GetVisualDescendants().OfType<TextBlock>()
                 .Single(text => text.Classes.Contains("host-title"));
+            Assert.Equal(FlexDirection.Row, hostBarRow.Direction);
+            Assert.Equal(FlexWrap.Wrap, hostBarRow.Wrap);
             Assert.InRange(hostBar.Bounds.Width, 0d, 360.5d);
             Assert.True(hostBar.Bounds.Height > 48d);
             Assert.InRange(hostBarRow.Bounds.Width, 0d, 360.5d);

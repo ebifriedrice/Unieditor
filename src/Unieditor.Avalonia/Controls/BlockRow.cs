@@ -19,7 +19,11 @@ namespace Unieditor.Avalonia.Controls;
 /// top edge is aligned to the first realized text line of the content (falling back to the
 /// content top for non-text blocks) without any global Canvas coordinates. The lane stays
 /// reserved while its controls are hidden by row state classes, so hover and menus never
-/// shift the page.
+/// shift the page. A custom Panel is kept here rather than a built-in Grid or FlexPanel: the
+/// lane bleeds outside the row bounds, must align to the first realized RichTextLine of the
+/// arbitrary block content, and shares the row with drag indicator/highlight overlays, all of
+/// which require one row-local measure/arrange pass; the lane controls themselves use a
+/// built-in FlexPanel.
 /// </summary>
 public class BlockRow : Panel
 {

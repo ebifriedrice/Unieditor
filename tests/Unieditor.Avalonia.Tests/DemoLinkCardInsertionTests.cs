@@ -195,6 +195,9 @@ public sealed class DemoLinkCardInsertionTests
 
             OpenFlyout(button, flyout, window);
             var form = FindForm(flyout);
+            Assert.Equal(FlexDirection.Column, form.Root.Direction);
+            Assert.Equal(FlexWrap.NoWrap, form.Root.Wrap);
+            Assert.Equal(8d, form.Root.RowSpacing);
             var presenter = Assert.Single(form.Root.GetVisualAncestors().OfType<FlyoutPresenter>());
             Assert.Equal(Color.Parse("#FFFFFFFF"), ColorOf(presenter.Background));
             Assert.Equal(Color.Parse("#FFE6E5E3"), ColorOf(presenter.BorderBrush));
