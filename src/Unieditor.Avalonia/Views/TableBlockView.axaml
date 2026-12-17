@@ -57,13 +57,12 @@
               Classes="table-drag-ghost"
               IsVisible="False"
               IsHitTestVisible="False">
-        <StackPanel Classes="table-drag-ghost-layout"
-                    Orientation="Horizontal">
+        <FlexPanel Classes="table-drag-ghost-layout">
           <controls:Icon Classes="table-drag-ghost-icon"
                          IconKey="drag-handle" />
           <TextBlock x:Name="PART_DragGhostText"
                      Classes="table-drag-ghost-text" />
-        </StackPanel>
+        </FlexPanel>
       </Border>
       <Border x:Name="PART_SelectionDot"
               Classes="table-selection-dot"
@@ -72,8 +71,7 @@
       <Border x:Name="PART_MobileToolbar"
               Classes="table-mobile-toolbar"
               IsVisible="False">
-        <StackPanel Classes="table-mobile-toolbar-layout"
-                    Orientation="Horizontal">
+        <FlexPanel Classes="table-mobile-toolbar-layout">
           <Button x:Name="PART_FitToWidthButton"
                   Classes="table-mobile-toolbar-button fit-to-width-button"
                   Focusable="False"
@@ -103,7 +101,7 @@
             <controls:Icon Classes="table-mobile-toolbar-icon"
                            IconKey="more-horizontal" />
           </Button>
-        </StackPanel>
+        </FlexPanel>
       </Border>
     </Canvas>
     <Popup x:Name="PART_ActionMenuPopup"

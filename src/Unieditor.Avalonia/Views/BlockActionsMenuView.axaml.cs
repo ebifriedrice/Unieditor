@@ -94,7 +94,7 @@ public partial class BlockActionsMenuView : UserControl
     public TextBox SearchBox => PART_SearchBox;
 
     /// <summary>The scrollable row container below the search field.</summary>
-    public StackPanel RowsPanel => PART_Rows;
+    public FlexPanel RowsPanel => PART_Rows;
 
     public ScrollViewer RowsScrollViewer => PART_ScrollViewer;
 

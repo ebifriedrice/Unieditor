@@ -33,7 +33,7 @@ public sealed class DemoLinkCardInsertionTests
     private static readonly IPAddress PublicAddress = IPAddress.Parse("93.184.216.34");
 
     private sealed record LinkForm(
-        StackPanel Root,
+        FlexPanel Root,
         TextBox UrlBox,
         ComboBox KindBox,
         Button AddButton,
@@ -106,7 +106,7 @@ public sealed class DemoLinkCardInsertionTests
 
     private static LinkForm FindForm(Flyout flyout)
     {
-        var root = Assert.IsType<StackPanel>(flyout.Content);
+        var root = Assert.IsType<FlexPanel>(flyout.Content);
         var descendants = root.GetLogicalDescendants().ToList();
         var urlBox = Assert.Single(descendants.OfType<TextBox>());
         var kindBox = Assert.Single(descendants.OfType<ComboBox>());

@@ -16,8 +16,10 @@
           <TextBlock Grid.Column="0"
                      Classes="host-title"
                      Text="Unieditor" />
-          <WrapPanel Grid.Column="1"
+          <FlexPanel Grid.Column="1"
                      Classes="host-bar-row"
+                     Direction="Row"
+                     Wrap="Wrap"
                      HorizontalAlignment="Right"
                      VerticalAlignment="Center">
             <Button Classes="host-action"
@@ -49,7 +51,7 @@
                         FlyoutPresenterClasses="link-form-presenter"
                         Opened="OnLinkFlyoutOpened"
                         Closed="OnLinkFlyoutClosed">
-                  <StackPanel Classes="link-form" KeyDown="OnLinkFormKeyDown">
+                  <FlexPanel Classes="link-form" KeyDown="OnLinkFormKeyDown">
                     <TextBlock Classes="link-form-label"
                                Text="URL"
                                AutomationProperties.Name="Link URL" />
@@ -69,7 +71,7 @@
                       <ComboBoxItem Content="Video" />
                       <ComboBoxItem Content="PDF" />
                     </ComboBox>
-                    <StackPanel Classes="link-form-actions">
+                    <FlexPanel Classes="link-form-actions">
                       <Button x:Name="LinkAddButton"
                               Classes="host-action link-form-button"
                               Content="Add"
@@ -80,8 +82,8 @@
                               Content="Cancel"
                               AutomationProperties.Name="Cancel add link"
                               Click="OnLinkCancelClick" />
-                    </StackPanel>
-                  </StackPanel>
+                    </FlexPanel>
+                  </FlexPanel>
                 </Flyout>
               </Button.Flyout>
             </Button>
@@ -94,7 +96,7 @@
                     Content="Reset sample"
                     AutomationProperties.Name="Reset sample"
                     Click="OnResetClick" />
-          </WrapPanel>
+          </FlexPanel>
         </Grid>
         <TextBlock Grid.Row="1"
                    Classes="host-status"

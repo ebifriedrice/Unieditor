@@ -65,7 +65,7 @@ public partial class TableActionSheetView : UserControl
 
     public ScrollViewer RowsScrollViewer => PART_Scroll;
 
-    public StackPanel RowsPanel => PART_Rows;
+    public FlexPanel RowsPanel => PART_Rows;
 
     public Border Footer => PART_Footer;
 

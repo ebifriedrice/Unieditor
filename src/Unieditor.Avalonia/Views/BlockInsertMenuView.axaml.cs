@@ -54,7 +54,7 @@ public partial class BlockInsertMenuView : UserControl
     public Border MenuSurface => PART_MenuSurface;
 
     /// <summary>The container holding all projected headers, item rows and the empty state.</summary>
-    public StackPanel RowsPanel => PART_Rows;
+    public FlexPanel RowsPanel => PART_Rows;
 
     public bool HasItems => EffectiveMenu?.HasItems ?? false;
 
@@ -223,10 +223,12 @@ public partial class BlockInsertMenuView : UserControl
         Grid.SetColumn(iconTile, 0);
         grid.Children.Add(iconTile);
 
-        var textStack = new StackPanel
+        var textStack = new FlexPanel
         {
             Classes = { "menu-row-text" },
-            Orientation = Orientation.Vertical,
+            Direction = FlexDirection.Column,
+            Wrap = FlexWrap.NoWrap,
+            AlignItems = FlexAlignItems.Stretch,
             Children =
             {
                 new TextBlock

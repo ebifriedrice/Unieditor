@@ -1078,9 +1078,11 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
-  <Style Selector="StackPanel.file-drop-overlay-layout">
-    <Setter Property="Orientation" Value="Horizontal" />
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileDropOverlayGap}" />
+  <Style Selector="FlexPanel.file-drop-overlay-layout">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileDropOverlayGap}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="controls|Icon.file-drop-overlay-icon">

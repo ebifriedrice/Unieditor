@@ -84,9 +84,11 @@
     <Setter Property="MinHeight" Value="{DynamicResource UnieditorToolbarHeight}" />
   </Style>
 
-  <Style Selector="StackPanel.toolbar-groups">
-    <Setter Property="Orientation" Value="Horizontal" />
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarItemSpacing}" />
+  <Style Selector="FlexPanel.toolbar-groups">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorToolbarItemSpacing}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
@@ -102,9 +104,11 @@
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="StackPanel.toolbar-format-panel">
-    <Setter Property="Orientation" Value="Horizontal" />
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarItemSpacing}" />
+  <Style Selector="FlexPanel.toolbar-format-panel">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorToolbarItemSpacing}" />
   </Style>
 
   <Style Selector="controls|ToolbarButton.toolbar-icon-button">
@@ -152,12 +156,18 @@
     <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
   </Style>
 
-  <Style Selector="StackPanel.toolbar-popover-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarPopoverSpacing}" />
+  <Style Selector="FlexPanel.toolbar-popover-layout">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorToolbarPopoverSpacing}" />
   </Style>
 
-  <Style Selector="StackPanel.link-popover-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarPopoverSpacing}" />
+  <Style Selector="FlexPanel.link-popover-layout">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorToolbarPopoverSpacing}" />
   </Style>
 
   <Style Selector="TextBox.toolbar-link-input /template/ Border#PART_BorderElement">
@@ -192,9 +202,11 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
-  <Style Selector="StackPanel.link-action-row">
-    <Setter Property="Orientation" Value="Horizontal" />
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorToolbarLinkActionSpacing}" />
+  <Style Selector="FlexPanel.link-action-row">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorToolbarLinkActionSpacing}" />
     <Setter Property="HorizontalAlignment" Value="Right" />
   </Style>
 
@@ -246,8 +258,11 @@
     <Setter Property="Width" Value="{DynamicResource UnieditorColorPopoverWidth}" />
   </Style>
 
-  <Style Selector="StackPanel.color-popover-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorColorPopoverSpacing}" />
+  <Style Selector="FlexPanel.color-popover-layout">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorColorPopoverSpacing}" />
   </Style>
 
   <Style Selector="Grid.color-tabs">

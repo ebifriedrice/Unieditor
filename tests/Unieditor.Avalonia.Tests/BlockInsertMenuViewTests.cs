@@ -111,7 +111,7 @@ public sealed class BlockInsertMenuViewTests
             Assert.Equal(42d, footer.MinHeight);
 
             Assert.Equal(["Basic blocks", "Media & layout"], SectionHeaders(view));
-            Assert.Equal(1d, view.RowsPanel.Spacing);
+            Assert.Equal(1d, view.RowsPanel.RowSpacing);
             var rows = ItemRows(view);
             Assert.Equal(menu.AllItems.Count, rows.Count);
             Assert.Equal(

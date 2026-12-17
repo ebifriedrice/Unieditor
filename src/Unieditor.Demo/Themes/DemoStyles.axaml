@@ -18,9 +18,9 @@
     <Setter Property="MinHeight" Value="44" />
   </Style>
 
-  <Style Selector="WrapPanel.host-bar-row">
-    <Setter Property="ItemSpacing" Value="4" />
-    <Setter Property="LineSpacing" Value="4" />
+  <Style Selector="FlexPanel.host-bar-row">
+    <Setter Property="ColumnSpacing" Value="4" />
+    <Setter Property="RowSpacing" Value="4" />
   </Style>
 
   <Style Selector="TextBlock.host-title">
@@ -119,8 +119,11 @@
     </Setter>
   </Style>
 
-  <Style Selector="StackPanel.link-form">
-    <Setter Property="Spacing" Value="8" />
+  <Style Selector="FlexPanel.link-form">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="8" />
     <Setter Property="MinWidth" Value="240" />
     <Setter Property="MaxWidth" Value="320" />
   </Style>
@@ -162,9 +165,11 @@
     <Setter Property="HorizontalAlignment" Value="Stretch" />
   </Style>
 
-  <Style Selector="StackPanel.link-form-actions">
-    <Setter Property="Orientation" Value="Horizontal" />
-    <Setter Property="Spacing" Value="8" />
+  <Style Selector="FlexPanel.link-form-actions">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="8" />
     <Setter Property="HorizontalAlignment" Value="Right" />
   </Style>
 

@@ -69,7 +69,7 @@ public partial class TableActionMenuView : UserControl
     public ScrollViewer RowsScrollViewer => PART_Scroll;
 
     /// <summary>The action row container.</summary>
-    public StackPanel RowsPanel => PART_Rows;
+    public FlexPanel RowsPanel => PART_Rows;
 
     public Border Footer => PART_Footer;
 

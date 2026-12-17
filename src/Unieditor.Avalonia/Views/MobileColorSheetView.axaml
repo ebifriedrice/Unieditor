@@ -10,7 +10,7 @@
              Focusable="False">
   <Border Classes="mobile-popover-card mobile-color-sheet"
           Focusable="False">
-    <StackPanel Classes="mobile-popover-layout">
+    <FlexPanel Classes="mobile-popover-layout">
       <Grid Classes="mobile-popover-header"
             ColumnDefinitions="*,Auto">
         <TextBlock Grid.Column="0"
@@ -94,6 +94,6 @@
                          IsVisible="{Binding IsDefaultColorActive}" />
         </Grid>
       </Button>
-    </StackPanel>
+    </FlexPanel>
   </Border>
 </UserControl>

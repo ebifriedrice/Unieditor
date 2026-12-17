@@ -14,14 +14,13 @@
             Classes="file-drop-overlay"
             IsVisible="False"
             IsHitTestVisible="False">
-      <StackPanel Classes="file-drop-overlay-layout"
-                  Orientation="Horizontal">
+      <FlexPanel Classes="file-drop-overlay-layout">
         <controls:Icon Classes="file-drop-overlay-icon"
                        IconKey="upload" />
         <TextBlock x:Name="PART_FileDropOverlayText"
                    Classes="file-drop-overlay-text"
                    Text="Drop files to upload" />
-      </StackPanel>
+      </FlexPanel>
     </Border>
     <Canvas Grid.Row="0"
             x:Name="PART_ToolbarOverlay"
@@ -37,7 +36,7 @@
       <Border x:Name="PART_DragGhost"
               Classes="drag-ghost"
               IsHitTestVisible="False">
-        <StackPanel Classes="drag-ghost-layout"
+        <FlexPanel Classes="drag-ghost-layout"
                     IsHitTestVisible="False">
           <controls:Icon x:Name="PART_DragGhostIcon"
                          Classes="drag-ghost-icon"
@@ -53,7 +52,7 @@
           <controls:Icon Classes="drag-ghost-grip"
                          IconKey="drag-handle"
                          IsHitTestVisible="False" />
-        </StackPanel>
+        </FlexPanel>
       </Border>
     </Canvas>
     <views:MobileToolbarView Grid.Row="1"

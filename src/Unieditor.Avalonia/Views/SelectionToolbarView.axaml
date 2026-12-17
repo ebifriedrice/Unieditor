@@ -11,7 +11,7 @@
              IsVisible="{Binding IsVisible}">
   <Panel Classes="toolbar-root">
     <Border Classes="toolbar-surface">
-      <StackPanel Classes="toolbar-groups">
+      <FlexPanel Classes="toolbar-groups">
         <controls:ToolbarButton x:Name="BlockTypeButton"
                                 Classes="toolbar-icon-button block-type-button"
                                 IsActive="{Binding IsBlockTypePickerOpen}"
@@ -25,7 +25,7 @@
                       ItemsSource="{Binding FormatItems}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <StackPanel Classes="toolbar-format-panel" />
+              <FlexPanel Classes="toolbar-format-panel" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
@@ -60,7 +60,7 @@
                                 AutomationProperties.Name="Text color">
           <controls:Icon Classes="toolbar-icon" IconKey="color" />
         </controls:ToolbarButton>
-      </StackPanel>
+      </FlexPanel>
     </Border>
 
     <Popup x:Name="BlockTypePopover"
@@ -122,7 +122,7 @@
            Opened="OnLinkPopoverOpened"
            Closed="OnPopoverClosed">
       <Border Classes="menu-surface link-popover">
-        <StackPanel Classes="link-popover-layout">
+        <FlexPanel Classes="link-popover-layout">
           <TextBox x:Name="LinkUrlTextBox"
                    Classes="toolbar-link-input"
                    Text="{Binding LinkUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -133,7 +133,7 @@
                      Classes="toolbar-link-error"
                      Text="{Binding LinkError}"
                      IsVisible="{Binding LinkError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
-          <StackPanel Classes="link-action-row">
+          <FlexPanel Classes="link-action-row">
             <Button x:Name="ApplyLinkButton"
                     Classes="link-action-button apply-link-button"
                     Content="Apply"
@@ -157,8 +157,8 @@
                     ToolTip.Tip="Cancel"
                     AutomationProperties.Name="Cancel link editing"
                     Focusable="False" />
-          </StackPanel>
-        </StackPanel>
+          </FlexPanel>
+        </FlexPanel>
       </Border>
     </Popup>
 
@@ -174,7 +174,7 @@
            Opened="OnPopoverOpened"
            Closed="OnPopoverClosed">
       <Border Classes="menu-surface color-popover">
-        <StackPanel Classes="color-popover-layout">
+        <FlexPanel Classes="color-popover-layout">
           <Grid Classes="color-tabs">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
@@ -249,7 +249,7 @@
                              IsVisible="{Binding IsDefaultColorActive}" />
             </Grid>
           </Button>
-        </StackPanel>
+        </FlexPanel>
       </Border>
     </Popup>
   </Panel>

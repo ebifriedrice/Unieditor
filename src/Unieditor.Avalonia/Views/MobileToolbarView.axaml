@@ -17,7 +17,7 @@
                     HorizontalContentAlignment="Left"
                     VerticalContentAlignment="Center"
                     Focusable="False">
-        <StackPanel x:Name="PART_Actions"
+        <FlexPanel x:Name="PART_Actions"
                     Classes="mobile-toolbar-actions">
           <Border x:Name="PART_ContentEditableIndicator"
                   Classes="mobile-contenteditable-indicator"
@@ -42,10 +42,10 @@
                   ToolTip.Tip="Turn into"
                   AutomationProperties.Name="Turn into"
                   Click="OnTurnIntoClick">
-            <StackPanel Classes="mobile-toolbar-text-content">
+            <FlexPanel Classes="mobile-toolbar-text-content">
               <TextBlock Classes="mobile-toolbar-label" Text="Turn into" />
               <controls:Icon Classes="mobile-toolbar-chevron" IconKey="chevron-down" />
-            </StackPanel>
+            </FlexPanel>
           </Button>
 
           <Border Classes="mobile-toolbar-divider" />
@@ -55,7 +55,7 @@
                         Focusable="False">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <StackPanel Classes="mobile-toolbar-format-panel" />
+                <FlexPanel Classes="mobile-toolbar-format-panel" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
@@ -176,10 +176,10 @@
                   ToolTip.Tip="Color"
                   AutomationProperties.Name="Color"
                   Click="OnColorClick">
-            <StackPanel Classes="mobile-toolbar-text-content">
+            <FlexPanel Classes="mobile-toolbar-text-content">
               <TextBlock Classes="mobile-toolbar-label" Text="Color" />
               <controls:Icon Classes="mobile-toolbar-chevron" IconKey="chevron-down" />
-            </StackPanel>
+            </FlexPanel>
           </Button>
           <Button x:Name="PART_MoreButton"
                   Classes="mobile-toolbar-button mobile-toolbar-text-button"
@@ -187,12 +187,12 @@
                   ToolTip.Tip="More"
                   AutomationProperties.Name="More"
                   Click="OnMoreClick">
-            <StackPanel Classes="mobile-toolbar-text-content">
+            <FlexPanel Classes="mobile-toolbar-text-content">
               <TextBlock Classes="mobile-toolbar-label" Text="More" />
               <controls:Icon Classes="mobile-toolbar-chevron" IconKey="chevron-down" />
-            </StackPanel>
+            </FlexPanel>
           </Button>
-        </StackPanel>
+        </FlexPanel>
       </ScrollViewer>
       <Border Grid.Column="1"
               Classes="mobile-toolbar-pinned"

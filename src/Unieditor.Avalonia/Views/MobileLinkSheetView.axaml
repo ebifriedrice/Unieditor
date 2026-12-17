@@ -9,7 +9,7 @@
              Focusable="False">
   <Border Classes="mobile-popover-card mobile-link-sheet"
           Focusable="False">
-    <StackPanel Classes="mobile-popover-layout">
+    <FlexPanel Classes="mobile-popover-layout">
       <TextBlock Classes="mobile-popover-title"
                  Text="Link" />
       <TextBox x:Name="PART_UrlBox"
@@ -22,7 +22,7 @@
                  Classes="mobile-link-error"
                  Text="{Binding LinkError}"
                  IsVisible="{Binding LinkError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
-      <StackPanel Classes="mobile-link-actions">
+      <FlexPanel Classes="mobile-link-actions">
         <Button x:Name="PART_ApplyButton"
                 Classes="mobile-link-action-button apply-link-button"
                 Content="Apply"
@@ -46,7 +46,7 @@
                 Focusable="False"
                 ToolTip.Tip="Cancel"
                 AutomationProperties.Name="Cancel link editing" />
-      </StackPanel>
-    </StackPanel>
+      </FlexPanel>
+    </FlexPanel>
   </Border>
 </UserControl>

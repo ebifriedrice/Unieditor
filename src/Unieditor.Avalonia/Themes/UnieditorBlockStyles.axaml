@@ -1455,8 +1455,11 @@
     <Setter Property="Padding" Value="{DynamicResource UnieditorPageControlPadding}" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
-  <Style Selector="StackPanel.table-drag-ghost-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorTableActionRowGap}" />
+  <Style Selector="FlexPanel.table-drag-ghost-layout">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorTableActionRowGap}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="Border.table-drag-ghost controls|Icon.table-drag-ghost-icon">
@@ -1479,8 +1482,11 @@
     <Setter Property="Padding" Value="{DynamicResource UnieditorTableMobileToolbarPadding}" />
     <Setter Property="BoxShadow" Value="{DynamicResource UnieditorOverlayShadow}" />
   </Style>
-  <Style Selector="StackPanel.table-mobile-toolbar-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorTableMobileToolbarSpacing}" />
+  <Style Selector="FlexPanel.table-mobile-toolbar-layout">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorTableMobileToolbarSpacing}" />
   </Style>
   <Style Selector="Button.table-mobile-toolbar-button">
     <Setter Property="Width" Value="{DynamicResource UnieditorTableMobileToolbarButtonSize}" />
@@ -1571,8 +1577,11 @@
   <Style Selector="ScrollViewer.table-action-scroll">
     <Setter Property="Focusable" Value="False" />
   </Style>
-  <Style Selector="StackPanel.table-action-rows">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorTableActionRowsSpacing}" />
+  <Style Selector="FlexPanel.table-action-rows">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorTableActionRowsSpacing}" />
   </Style>
   <Style Selector="Grid.table-action-row-grid">
     <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorTableActionRowGap}" />
@@ -1800,7 +1809,11 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Focusable" Value="False" />
   </Style>
-  <Style Selector="StackPanel.table-sheet-rows">
+  <Style Selector="FlexPanel.table-sheet-rows">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="0" />
     <Setter Property="Margin" Value="{DynamicResource UnieditorTableSheetRowsPadding}" />
   </Style>
   <Style Selector="Border.table-sheet-divider">

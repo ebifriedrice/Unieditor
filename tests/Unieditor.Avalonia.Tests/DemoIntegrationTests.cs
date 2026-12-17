@@ -287,7 +287,7 @@ public sealed class DemoIntegrationTests
 
             var hostBar = view.GetVisualDescendants().OfType<Border>()
                 .Single(border => border.Classes.Contains("host-bar"));
-            var hostBarRow = view.GetVisualDescendants().OfType<WrapPanel>()
+            var hostBarRow = view.GetVisualDescendants().OfType<FlexPanel>()
                 .Single(panel => panel.Classes.Contains("host-bar-row"));
             var title = view.GetVisualDescendants().OfType<TextBlock>()
                 .Single(text => text.Classes.Contains("host-title"));
@@ -417,7 +417,7 @@ public sealed class DemoIntegrationTests
             window.UpdateLayout();
             var hostBar = view.GetVisualDescendants().OfType<Border>()
                 .Single(border => border.Classes.Contains("host-bar"));
-            var hostBarRow = view.GetVisualDescendants().OfType<WrapPanel>()
+            var hostBarRow = view.GetVisualDescendants().OfType<FlexPanel>()
                 .Single(panel => panel.Classes.Contains("host-bar-row"));
             var title = view.GetVisualDescendants().OfType<TextBlock>()
                 .Single(text => text.Classes.Contains("host-title"));
