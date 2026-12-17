@@ -141,7 +141,7 @@ internal static class TableActionCatalog
                 new(
                     TableActionKind.ToggleContentEditable,
                     "cell-content-editable",
-                    "Content editable",
+                    "Editable",
                     "pencil",
                     Keywords: ["contenteditable", "content editable", "editable", "edit", "lock", "unlock", "non-editable", "cell"]),
             ],

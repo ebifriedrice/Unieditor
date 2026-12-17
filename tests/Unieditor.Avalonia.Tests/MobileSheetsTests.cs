@@ -275,7 +275,7 @@ public sealed class MobileSheetsTests
                     "Duplicate",
                     "Move up",
                     "Move down",
-                    "Contenteditable",
+                    "Editable",
                     "Delete",
                 ],
                 RowNames(view));

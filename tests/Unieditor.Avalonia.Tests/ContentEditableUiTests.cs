@@ -262,15 +262,15 @@ public sealed class ContentEditableUiTests
             Assert.Contains("contenteditable-off", view.GutterPanel.Classes);
             Assert.True(ButtonExistsWithIcon(view.GutterContentEditableButton, "pencil-off"));
             var lockedHint = Assert.IsType<TooltipHint>(ToolTip.GetTip(view.GutterDragHandle));
-            Assert.Equal("Contenteditable: off", lockedHint.Primary);
+            Assert.Equal("Editable: off", lockedHint.Primary);
             var buttonHint = Assert.IsType<TooltipHint>(ToolTip.GetTip(view.GutterContentEditableButton));
-            Assert.Equal("Contenteditable: off", buttonHint.Primary);
+            Assert.Equal("Editable: off", buttonHint.Primary);
 
             BlockOverlayTestSupport.ClickControlInView(window, view, view.GutterContentEditableButton);
 
             Assert.True(view.IsBlockActionsMenuOpen);
             Assert.Same(block, view.ActionsMenuView.TargetBlock);
-            var toggle = BlockOverlayTestSupport.ActionRowNamed(view, "Contenteditable");
+            var toggle = BlockOverlayTestSupport.ActionRowNamed(view, "Editable");
             Assert.True(toggle.IsEnabled);
             Assert.True(BlockOverlayTestSupport.MenuRows(view)
                 .Where(row => AutomationProperties.GetName(row) is "Duplicate" or "Move up" or "Move down" or "Delete" or "Turn into")
@@ -311,7 +311,7 @@ public sealed class ContentEditableUiTests
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
             BlockOverlayTestSupport.OpenActionsByHandle(window, view, block);
-            var toggleBefore = BlockOverlayTestSupport.ActionRowNamed(view, "Contenteditable");
+            var toggleBefore = BlockOverlayTestSupport.ActionRowNamed(view, "Editable");
             Assert.Contains(
                 toggleBefore.GetVisualDescendants().OfType<Icon>(),
                 icon => icon.Classes.Contains("menu-check"));
@@ -323,7 +323,7 @@ public sealed class ContentEditableUiTests
             Assert.True(view.IsBlockActionsMenuOpen);
             Assert.False(BlockOverlayTestSupport.ActionRowNamed(view, "Duplicate").IsEnabled);
             Assert.False(BlockOverlayTestSupport.ActionRowNamed(view, "Delete").IsEnabled);
-            var toggleAfter = BlockOverlayTestSupport.ActionRowNamed(view, "Contenteditable");
+            var toggleAfter = BlockOverlayTestSupport.ActionRowNamed(view, "Editable");
             Assert.True(toggleAfter.IsEnabled);
             Assert.DoesNotContain(
                 toggleAfter.GetVisualDescendants().OfType<Icon>(),
@@ -614,7 +614,7 @@ public sealed class ContentEditableUiTests
             Assert.True(view.IsMobileToolbarVisible);
             Assert.True(view.MobileToolbarView.ContentEditableIndicator.IsVisible);
             Assert.Equal(
-                "Contenteditable: off",
+                "Editable: off",
                 AutomationProperties.GetName(view.MobileToolbarView.ContentEditableIndicator));
             Assert.False(MobileTestSupport.ToolbarButton(view, "Bold").IsEnabled);
             Assert.False(MobileTestSupport.ToolbarButton(view, "Insert block").IsEnabled);
@@ -627,12 +627,12 @@ public sealed class ContentEditableUiTests
             MobileTestSupport.TouchTapToolbarButton(window, view, "More");
             Assert.True(view.IsMobileSheetOpen);
             Assert.Equal(["Text", "Block"], MobileTestSupport.SheetSectionHeaders(view));
-            var toggle = MobileTestSupport.SheetRow(view, "Contenteditable");
+            var toggle = MobileTestSupport.SheetRow(view, "Editable");
             Assert.True(toggle.IsEnabled);
             Assert.False(MobileTestSupport.SheetRow(view, "Delete").IsEnabled);
             Assert.False(MobileTestSupport.SheetRow(view, "Duplicate").IsEnabled);
 
-            MobileTestSupport.TouchTapSheetRow(window, view, "Contenteditable");
+            MobileTestSupport.TouchTapSheetRow(window, view, "Editable");
             MobileTestSupport.Pump(window);
 
             Assert.False(view.IsMobileSheetOpen);

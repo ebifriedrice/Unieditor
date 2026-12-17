@@ -515,7 +515,7 @@ public sealed class ContentEditableViewModelTests
             Assert.True(mobile.IsSelectionContentEditable);
             var initialActions = mobile.GetActionSheetItems();
             var initialToggle = initialActions.Single(item => item.ActionKey == "toggle-contenteditable");
-            Assert.Equal("Contenteditable", initialToggle.Title);
+            Assert.Equal("Editable", initialToggle.Title);
             Assert.True(initialToggle.IsActive);
             Assert.True(initialToggle.IsEnabled);
 
@@ -540,7 +540,7 @@ public sealed class ContentEditableViewModelTests
             Assert.All(mobile.FormatItems, item => Assert.False(item.IsEnabled));
             var nonEditableActions = mobile.GetActionSheetItems();
             var toggle = nonEditableActions.Single(item => item.ActionKey == "toggle-contenteditable");
-            Assert.Equal("Contenteditable", toggle.Title);
+            Assert.Equal("Editable", toggle.Title);
             Assert.False(toggle.IsActive);
             Assert.True(toggle.IsEnabled);
             Assert.False(nonEditableActions.Single(item => item.ActionKey == "delete").IsEnabled);
@@ -580,7 +580,7 @@ public sealed class ContentEditableViewModelTests
             Assert.False(mobile.IsSelectionContentEditable);
             var actions = mobile.GetActionSheetItems();
             var toggle = actions.Single(item => item.ActionKey == "toggle-contenteditable");
-            Assert.Equal("Contenteditable", toggle.Title);
+            Assert.Equal("Editable", toggle.Title);
             Assert.False(toggle.IsActive);
             Assert.True(toggle.IsEnabled);
             Assert.All(mobile.FormatItems, item => Assert.False(item.IsEnabled));

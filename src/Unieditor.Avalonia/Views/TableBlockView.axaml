@@ -87,8 +87,8 @@
                   Classes="table-mobile-toolbar-button cell-editable-button"
                   Focusable="False"
                   IsVisible="False"
-                  AutomationProperties.Name="Cell content editable"
-                  ToolTip.Tip="Cell content editable"
+                  AutomationProperties.Name="Cell editable"
+                  ToolTip.Tip="Cell editable"
                   Click="OnCellEditableClick">
             <controls:Icon x:Name="PART_CellEditableIcon"
                            Classes="table-mobile-toolbar-icon"

@@ -386,7 +386,7 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
                 IsEnabled = CanMoveDown,
                 ActionKey = "move-down",
             },
-            new MobileSheetItem(contentEditableKey, "Contenteditable", contentEditableIcon, "Block")
+            new MobileSheetItem(contentEditableKey, "Editable", contentEditableIcon, "Block")
             {
                 IsEnabled = CanToggleContentEditable,
                 IsActive = targetEditable,

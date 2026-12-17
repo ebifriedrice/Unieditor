@@ -94,7 +94,7 @@ public sealed class BlockActionsMenuTests
                     "Duplicate",
                     "Move up",
                     "Move down",
-                    "Contenteditable",
+                    "Editable",
                     "Delete",
                 ],
                 rows.Select(row => AutomationProperties.GetName(row)));

@@ -1213,8 +1213,8 @@ public partial class TableBlockView : UserControl
         var editable = cell is not null && cell.IsContentEditable;
         PART_CellEditableIcon.IconKey = editable ? "pencil" : "pencil-off";
         var name = editable
-            ? "Cell content editable: on"
-            : "Cell content editable: off";
+            ? "Cell editable: on"
+            : "Cell editable: off";
         AutomationProperties.SetName(PART_CellEditableButton, name);
         ToolTip.SetTip(PART_CellEditableButton, name);
         PART_CellEditableButton.Classes.Set("cell-editable-on", editable);
