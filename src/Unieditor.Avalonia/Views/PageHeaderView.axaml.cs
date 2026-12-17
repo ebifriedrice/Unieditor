@@ -157,7 +157,7 @@ public partial class PageHeaderView : UserControl
 
         SyncTitleFromEditor();
         UpdateHeaderClasses();
-        UpdateReadOnlyState();
+        UpdateEditabilityState();
     }
 
     private void DetachEditor()
@@ -182,7 +182,8 @@ public partial class PageHeaderView : UserControl
                 SyncTitleFromEditor();
                 break;
             case nameof(EditorViewModel.IsEditable):
-                UpdateReadOnlyState();
+            case nameof(EditorViewModel.IsPageContentEditable):
+                UpdateEditabilityState();
                 SyncTitleFromEditor();
                 break;
             case nameof(EditorViewModel.PageCover):
@@ -218,12 +219,33 @@ public partial class PageHeaderView : UserControl
         }
     }
 
-    private void UpdateReadOnlyState()
+    private void UpdateEditabilityState()
     {
+        var editor = ActiveEditor;
+        var nonEditable = editor is null || !editor.IsEditable || !editor.IsPageContentEditable;
         if (TitleBox is not null)
         {
-            var editor = ActiveEditor;
-            TitleBox.IsReadOnly = editor is null || !editor.IsEditable;
+            TitleBox.IsReadOnly = nonEditable;
+        }
+
+        IconButton.IsEnabled = !nonEditable;
+        AddCoverButton.IsEnabled = !nonEditable;
+        ChangeCoverButton.IsEnabled = !nonEditable;
+        RemoveCoverButton.IsEnabled = !nonEditable;
+        AddIconButton.IsEnabled = !nonEditable;
+        if (HeaderRoot is not null)
+        {
+            if (nonEditable)
+            {
+                if (!HeaderRoot.Classes.Contains("page-non-editable"))
+                {
+                    HeaderRoot.Classes.Add("page-non-editable");
+                }
+            }
+            else
+            {
+                HeaderRoot.Classes.Remove("page-non-editable");
+            }
         }
     }
 
@@ -282,7 +304,7 @@ public partial class PageHeaderView : UserControl
             return;
         }
 
-        if (!editor.IsEditable)
+        if (!editor.IsEditable || !editor.IsPageContentEditable)
         {
             SyncTitleFromEditor();
             return;
@@ -317,16 +339,31 @@ public partial class PageHeaderView : UserControl
 
     private void OnAddCoverClick(object? sender, RoutedEventArgs e)
     {
+        if (IsHeaderNonEditable())
+        {
+            return;
+        }
+
         OpenCoverPicker(AddCoverButton);
     }
 
     private void OnChangeCoverClick(object? sender, RoutedEventArgs e)
     {
+        if (IsHeaderNonEditable())
+        {
+            return;
+        }
+
         OpenCoverPicker(ChangeCoverButton);
     }
 
     private void OnRemoveCoverClick(object? sender, RoutedEventArgs e)
     {
+        if (IsHeaderNonEditable())
+        {
+            return;
+        }
+
         ActiveEditor?.SetPageCover(null);
         FocusEditorSurface();
     }
@@ -335,7 +372,7 @@ public partial class PageHeaderView : UserControl
 
     private void OnCoverPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (ActiveEditor?.HasPageCover != true)
+        if (ActiveEditor?.HasPageCover != true || IsHeaderNonEditable())
         {
             _coverPointerDown = null;
             return;
@@ -365,7 +402,7 @@ public partial class PageHeaderView : UserControl
         }
 
         _coverPointerDown = null;
-        if (ActiveEditor?.HasPageCover != true || Cover is null)
+        if (ActiveEditor?.HasPageCover != true || Cover is null || IsHeaderNonEditable())
         {
             return;
         }
@@ -381,6 +418,11 @@ public partial class PageHeaderView : UserControl
 
     private void OpenCoverPicker(Button button, Control? anchor = null)
     {
+        if (IsHeaderNonEditable())
+        {
+            return;
+        }
+
         if (button.Flyout is Flyout flyout && !flyout.IsOpen)
         {
             flyout.ShowAt(anchor ?? button);
@@ -412,20 +454,41 @@ public partial class PageHeaderView : UserControl
 
     private void OnIconButtonClick(object? sender, RoutedEventArgs e)
     {
+        if (IsHeaderNonEditable())
+        {
+            return;
+        }
+
         OpenIconPicker(IconButton);
     }
 
     private void OnAddIconClick(object? sender, RoutedEventArgs e)
     {
+        if (IsHeaderNonEditable())
+        {
+            return;
+        }
+
         OpenIconPicker(AddIconButton);
     }
 
     private void OpenIconPicker(Button button)
     {
+        if (IsHeaderNonEditable())
+        {
+            return;
+        }
+
         if (button.Flyout is Flyout flyout && !flyout.IsOpen)
         {
             flyout.ShowAt(button);
         }
+    }
+
+    private bool IsHeaderNonEditable()
+    {
+        var editor = ActiveEditor;
+        return editor is null || !editor.IsEditable || !editor.IsPageContentEditable;
     }
 
     private void OnEmojiFlyoutOpened(object? sender, EventArgs e)

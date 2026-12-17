@@ -19,6 +19,13 @@
                     Focusable="False">
         <StackPanel x:Name="PART_Actions"
                     Classes="mobile-toolbar-actions">
+          <Border x:Name="PART_ContentEditableIndicator"
+                  Classes="mobile-contenteditable-indicator"
+                  IsVisible="{Binding !TargetBlockIsContentEditable}"
+                  ToolTip.Tip="Contenteditable: off"
+                  AutomationProperties.Name="Contenteditable: off">
+            <controls:Icon Classes="mobile-contenteditable-off-icon" IconKey="pencil-off" />
+          </Border>
           <Button x:Name="PART_InsertButton"
                   Classes="mobile-toolbar-button mobile-toolbar-icon-button"
                   Focusable="False"
@@ -165,6 +172,7 @@
           <Button x:Name="PART_ColorButton"
                   Classes="mobile-toolbar-button mobile-toolbar-text-button"
                   Focusable="False"
+                  IsEnabled="{Binding CanEditSelection}"
                   ToolTip.Tip="Color"
                   AutomationProperties.Name="Color"
                   Click="OnColorClick">

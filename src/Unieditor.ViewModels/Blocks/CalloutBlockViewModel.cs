@@ -42,7 +42,7 @@ public sealed partial class CalloutBlockViewModel : TextBlockViewModel
     /// </summary>
     public bool SetIcon(string? icon)
     {
-        if (!Editor.IsEditable)
+        if (!Editor.IsEditable || !IsContentEditable)
         {
             return false;
         }

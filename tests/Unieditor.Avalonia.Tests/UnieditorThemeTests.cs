@@ -101,6 +101,8 @@ public sealed class UnieditorThemeTests
         AssertBrush(theme, "UnieditorPageControlHoverBackgroundBrush", "#0F37352F", "#0EFFFFFF");
         AssertBrush(theme, "UnieditorGutterForegroundBrush", "#FF7D7A75", "#FFADA9A3");
         AssertBrush(theme, "UnieditorGutterHoverBackgroundBrush", "#0F37352F", "#0EFFFFFF");
+        AssertBrush(theme, "UnieditorContentEditableOffBrush", "#FF7D7A75", "#FFADA9A3");
+        AssertBrush(theme, "UnieditorContentEditableOffBackgroundBrush", "#FFF0EFED", "#FF2B2B2A");
         AssertBrush(theme, "UnieditorDropIndicatorBrush", "#FF2383E2", "#FF2383E2");
         AssertBrush(theme, "UnieditorTooltipBackgroundBrush", "#FF2C2C2B", "#FF2C2C2B");
         AssertBrush(theme, "UnieditorTooltipBorderBrush", "#FF363636", "#FF363636");

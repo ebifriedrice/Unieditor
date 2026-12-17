@@ -12,7 +12,11 @@ public partial class EditorViewModel
     /// </summary>
     public bool MoveBlock(NodePath sourcePath, NodePath targetPath, bool before)
     {
-        if (!IsEditable)
+        if (!IsEditable ||
+            !IsSubtreeContentEditable(sourcePath) ||
+            !IsParentContentEditable(sourcePath) ||
+            !IsContentEditable(targetPath) ||
+            !IsParentContentEditable(targetPath))
         {
             return false;
         }
@@ -26,7 +30,11 @@ public partial class EditorViewModel
     /// </summary>
     public bool MoveBlockUp(NodePath path)
     {
-        if (!IsEditable || !TryGetSiblingPath(path, -1, out var targetPath))
+        if (!IsEditable ||
+            !IsSubtreeContentEditable(path) ||
+            !IsParentContentEditable(path) ||
+            !TryGetSiblingPath(path, -1, out var targetPath) ||
+            !IsContentEditable(targetPath))
         {
             return false;
         }
@@ -40,7 +48,11 @@ public partial class EditorViewModel
     /// </summary>
     public bool MoveBlockDown(NodePath path)
     {
-        if (!IsEditable || !TryGetSiblingPath(path, 1, out var targetPath))
+        if (!IsEditable ||
+            !IsSubtreeContentEditable(path) ||
+            !IsParentContentEditable(path) ||
+            !TryGetSiblingPath(path, 1, out var targetPath) ||
+            !IsContentEditable(targetPath))
         {
             return false;
         }
@@ -54,7 +66,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool DuplicateBlock(NodePath path)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsContentEditable(path) || !IsParentContentEditable(path))
         {
             return false;
         }
@@ -68,7 +80,9 @@ public partial class EditorViewModel
     /// </summary>
     public bool DeleteBlock(NodePath path)
     {
-        if (!IsEditable)
+        if (!IsEditable ||
+            !IsSubtreeContentEditable(path) ||
+            !IsParentContentEditable(path))
         {
             return false;
         }
@@ -83,7 +97,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool ConvertBlock(NodePath path, string type, int? headingLevel = null)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsContentEditable(path))
         {
             return false;
         }
@@ -99,7 +113,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool ResizeColumns(NodePath columnListPath, IReadOnlyList<double> widths)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSubtreeContentEditable(columnListPath))
         {
             return false;
         }
@@ -114,7 +128,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool ResetColumnWidths(NodePath columnListPath)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSubtreeContentEditable(columnListPath))
         {
             return false;
         }

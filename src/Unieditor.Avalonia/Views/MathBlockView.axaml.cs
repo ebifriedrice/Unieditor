@@ -254,7 +254,7 @@ public partial class MathBlockView : UserControl
         bool wasClick = !_pointerMoved &&
             new Rect(MathCard.Bounds.Size).Contains(e.GetCurrentPoint(MathCard).Position);
         ResetPointer();
-        if (!wasClick || DataContext is not MathBlockViewModel { IsEditing: false } viewModel)
+        if (!wasClick || DataContext is not MathBlockViewModel { IsEditing: false, IsContentEditable: true } viewModel)
         {
             return;
         }

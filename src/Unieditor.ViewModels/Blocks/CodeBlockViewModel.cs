@@ -48,7 +48,7 @@ public sealed partial class CodeBlockViewModel : TextBlockViewModel
     /// </summary>
     public bool SetCodeLanguage(string? language)
     {
-        if (!Editor.IsEditable)
+        if (!Editor.IsEditable || !IsContentEditable)
         {
             return false;
         }

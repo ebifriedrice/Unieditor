@@ -39,6 +39,7 @@ public partial class EditorSurface
         IsEffectivelyVisible &&
         IsFocused &&
         Editor is { IsEditable: true } &&
+        Editor.IsSelectionContentEditable &&
         IsCaretWindowActive;
 
     partial void OnAttachedCaretPartial()

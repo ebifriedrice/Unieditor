@@ -55,9 +55,9 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
         DuplicateCommand = new RelayCommand(() => Duplicate(), () => CanDuplicate);
         DeleteCommand = new RelayCommand(() => Delete(), () => CanDelete);
         InsertBelowCommand = new RelayCommand(() => InsertBelow(), () => CanInsertBlock);
-        OpenLinkEditorCommand = new RelayCommand(OpenLinkEditor, () => Editor.IsEditable);
-        ApplyLinkCommand = new RelayCommand(ApplyLink, () => Editor.IsEditable);
-        RemoveLinkCommand = new RelayCommand(RemoveLink, () => Editor.IsEditable);
+        OpenLinkEditorCommand = new RelayCommand(OpenLinkEditor, () => Editor.CanEditSelection);
+        ApplyLinkCommand = new RelayCommand(ApplyLink, () => Editor.CanEditSelection);
+        RemoveLinkCommand = new RelayCommand(RemoveLink, () => Editor.CanEditSelection);
         CancelLinkEditorCommand = new RelayCommand(CancelLinkEditor);
         _commandStates.Add(IndentCommand);
         _commandStates.Add(OutdentCommand);
@@ -119,7 +119,25 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
 
     public bool CanRedo => Editor.CanRedo;
 
-    public bool CanInsertBlock => Editor.IsEditable && TryGetTargetPath(out _);
+    /// <summary>True when a selection exists and every block it intersects is editable.</summary>
+    public bool IsSelectionContentEditable => Editor.IsSelectionContentEditable;
+
+    /// <summary>True when the current selection may be formatted or linked.</summary>
+    public bool CanEditSelection => Editor.CanEditSelection;
+
+    /// <summary>True when the target block is effectively editable.</summary>
+    public bool TargetBlockIsContentEditable =>
+        TryGetTargetPath(out var path) && Editor.IsContentEditable(path);
+
+    /// <summary>True when the target block can have its contenteditable state toggled.</summary>
+    public bool CanToggleContentEditable =>
+        TryGetTargetBlock(out var block) && BlockMenuRules.CanToggleContentEditable(Editor, block);
+
+    public bool CanInsertBlock =>
+        Editor.IsEditable &&
+        TryGetTargetPath(out var path) &&
+        Editor.IsContentEditable(path) &&
+        Editor.IsParentContentEditable(path);
 
     public bool CanTurnInto
     {
@@ -127,6 +145,7 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
         {
             if (!Editor.IsEditable ||
                 !TryGetTargetPath(out var path) ||
+                !Editor.IsContentEditable(path) ||
                 !Editor.TryFindBlock(path, out var block))
             {
                 return false;
@@ -144,17 +163,31 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
         }
     }
 
-    public bool CanIndent => Editor.IsEditable && BlockCommands.CanIndent(Editor.State);
+    public bool CanIndent =>
+        Editor.IsEditable &&
+        Editor.IsSelectionContentEditable &&
+        BlockCommands.CanIndent(Editor.State);
 
-    public bool CanOutdent => Editor.IsEditable && BlockCommands.CanOutdent(Editor.State);
+    public bool CanOutdent =>
+        Editor.IsEditable &&
+        Editor.IsSelectionContentEditable &&
+        BlockCommands.CanOutdent(Editor.State);
 
     public bool CanMoveUp => TryGetTargetPath(out var path) && BlockMenuRules.CanMove(Editor, path, -1);
 
     public bool CanMoveDown => TryGetTargetPath(out var path) && BlockMenuRules.CanMove(Editor, path, 1);
 
-    public bool CanDuplicate => Editor.IsEditable && TryGetTargetPath(out _);
+    public bool CanDuplicate =>
+        Editor.IsEditable &&
+        TryGetTargetPath(out var path) &&
+        Editor.IsContentEditable(path) &&
+        Editor.IsParentContentEditable(path);
 
-    public bool CanDelete => Editor.IsEditable && TryGetTargetPath(out _);
+    public bool CanDelete =>
+        Editor.IsEditable &&
+        TryGetTargetPath(out var path) &&
+        Editor.IsSubtreeContentEditable(path) &&
+        Editor.IsParentContentEditable(path);
 
     /// <summary>The block path targeted by structural toolbar and actions-sheet commands.</summary>
     public NodePath? TargetBlockPath => TryGetTargetPath(out var path) ? path : null;
@@ -219,13 +252,18 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
         _lastSelection = selection;
 
         var isEditable = Editor.IsEditable;
+        var canEditSelection = Editor.CanEditSelection;
         CanRemoveLink = FormattingCommands.GetLinkAtSelection(state) is not null;
-        if (IsLinkEditorOpen && (selectionChanged || !isEditable))
+        if (IsLinkEditorOpen && (selectionChanged || !isEditable || !canEditSelection))
         {
             IsLinkEditorOpen = false;
             LinkError = null;
         }
 
+        OnPropertyChanged(nameof(IsSelectionContentEditable));
+        OnPropertyChanged(nameof(CanEditSelection));
+        OnPropertyChanged(nameof(TargetBlockIsContentEditable));
+        OnPropertyChanged(nameof(CanToggleContentEditable));
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
         OnPropertyChanged(nameof(CanInsertBlock));
@@ -257,13 +295,17 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
     /// </summary>
     public IReadOnlyList<MobileSheetItem> GetInsertSheetItems()
     {
+        var canInsert = Editor.IsEditable &&
+            Editor.IsSelectionContentEditable &&
+            Editor.Selection is { } selection &&
+            Editor.IsParentContentEditable(selection.Start.Path);
         var items = new List<MobileSheetItem>(InsertMenu.AllItems.Count);
         foreach (var item in InsertMenu.AllItems)
         {
             items.Add(new MobileSheetItem(item.Key, item.Title, item.IconKey, item.Group)
             {
                 ShortcutHint = item.ShortcutHint,
-                IsEnabled = Editor.IsEditable && item.IsAvailable,
+                IsEnabled = canInsert && item.IsAvailable,
                 ActionKey = "insert",
                 BlockItem = item,
             });
@@ -279,6 +321,7 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
     public IReadOnlyList<MobileSheetItem> GetTurnIntoSheetItems()
     {
         var hasTarget = TryGetTargetPath(out var path);
+        var targetEditable = hasTarget && Editor.IsContentEditable(path);
         var items = new List<MobileSheetItem>(TurnIntoMenu.AllItems.Count);
         foreach (var item in TurnIntoMenu.AllItems)
         {
@@ -289,7 +332,7 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
             items.Add(new MobileSheetItem(item.Key, item.Title, item.IconKey, item.Group)
             {
                 IsActive = isCurrent,
-                IsEnabled = Editor.IsEditable && (isCurrent || isAvailable),
+                IsEnabled = Editor.IsEditable && targetEditable && (isCurrent || isAvailable),
                 ActionKey = "convert",
                 BlockItem = item,
             });
@@ -304,6 +347,11 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
     /// </summary>
     public IReadOnlyList<MobileSheetItem> GetActionSheetItems()
     {
+        var hasTarget = TryGetTargetPath(out var path);
+        var targetEditable = hasTarget && Editor.IsContentEditable(path);
+        const string contentEditableKey = "toggle-contenteditable";
+        var contentEditableIcon = targetEditable ? "pencil" : "pencil-off";
+
         return
         [
             new MobileSheetItem("turn-into", "Turn into", "turn-into", "Text")
@@ -314,7 +362,7 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
             },
             new MobileSheetItem("color", "Color", "color", "Text")
             {
-                IsEnabled = Editor.IsEditable,
+                IsEnabled = CanEditSelection,
                 ShowChevron = true,
                 ActionKey = "color",
             },
@@ -338,6 +386,12 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
                 IsEnabled = CanMoveDown,
                 ActionKey = "move-down",
             },
+            new MobileSheetItem(contentEditableKey, "Contenteditable", contentEditableIcon, "Block")
+            {
+                IsEnabled = CanToggleContentEditable,
+                IsActive = targetEditable,
+                ActionKey = contentEditableKey,
+            },
             new MobileSheetItem("delete", "Delete", "trash")
             {
                 IsEnabled = CanDelete,
@@ -351,7 +405,11 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
     public bool InsertBlockItem(BlockMenuItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return Editor.IsEditable && Editor.InsertBlockKind(item.Kind);
+        return Editor.IsEditable &&
+            Editor.IsSelectionContentEditable &&
+            Editor.Selection is { } selection &&
+            Editor.IsParentContentEditable(selection.Start.Path) &&
+            Editor.InsertBlockKind(item.Kind);
     }
 
     /// <summary>
@@ -388,6 +446,13 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
                 return MoveUp();
             case "move-down":
                 return MoveDown();
+            case "toggle-contenteditable":
+            case "contenteditable":
+                return ToggleTargetBlockContentEditable();
+            case "make-editable":
+                return SetTargetBlockContentEditable(true);
+            case "make-non-editable":
+                return SetTargetBlockContentEditable(false);
             case "delete":
                 return Delete();
             default:
@@ -398,7 +463,10 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
     /// <summary>Inserts an empty paragraph immediately after the target block.</summary>
     public bool InsertBelow()
     {
-        if (!Editor.IsEditable || !TryGetTargetPath(out var path))
+        if (!Editor.IsEditable ||
+            !TryGetTargetPath(out var path) ||
+            !Editor.IsContentEditable(path) ||
+            !Editor.IsParentContentEditable(path))
         {
             return false;
         }
@@ -406,9 +474,31 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
         return Editor.InsertBlockKind(BlockInsertKind.Paragraph, afterPath: path);
     }
 
+    /// <summary>Sets the current target block editable or non-editable.</summary>
+    public bool SetTargetBlockContentEditable(bool contentEditable)
+    {
+        if (!Editor.IsEditable || !TryGetTargetPath(out var path))
+        {
+            return false;
+        }
+
+        return Editor.SetBlockContentEditable(path, contentEditable);
+    }
+
+    /// <summary>Flips the effective contenteditable state of the current target block.</summary>
+    public bool ToggleTargetBlockContentEditable()
+    {
+        if (!Editor.IsEditable || !TryGetTargetPath(out var path))
+        {
+            return false;
+        }
+
+        return Editor.ToggleBlockContentEditable(path);
+    }
+
     public void OpenLinkEditor()
     {
-        if (!Editor.IsEditable)
+        if (!Editor.CanEditSelection)
         {
             return;
         }
@@ -422,7 +512,7 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
 
     public void ApplyLink()
     {
-        if (!Editor.IsEditable)
+        if (!Editor.CanEditSelection)
         {
             return;
         }
@@ -453,7 +543,7 @@ public partial class MobileToolbarViewModel : ObservableObject, IDisposable
 
     public void RemoveLink()
     {
-        if (!Editor.IsEditable)
+        if (!Editor.CanEditSelection)
         {
             return;
         }

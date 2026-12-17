@@ -25,6 +25,11 @@ public partial class CalloutBlockView : UserControl
 
     private void OnIconButtonClick(object? sender, RoutedEventArgs e)
     {
+        if (DataContext is CalloutBlockViewModel { IsDocumentContentEditable: false })
+        {
+            return;
+        }
+
         if (IconButton.Flyout is Flyout flyout && !flyout.IsOpen)
         {
             flyout.ShowAt(IconButton);

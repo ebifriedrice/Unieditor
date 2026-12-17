@@ -28,10 +28,14 @@ public partial class EditorViewModel
                 continue;
             }
 
+            var editable = ContentEditablePolicy.IsContentEditable(
+                State.Document,
+                slice.Path,
+                editorEditable: true);
             textBlock.ApplySelectionOverlay(
                 slice.Start,
                 slice.End,
-                hasCaret: slice.IsCollapsed,
+                hasCaret: slice.IsCollapsed && editable,
                 caretOffset: slice.IsCollapsed ? slice.Start : -1);
         }
 

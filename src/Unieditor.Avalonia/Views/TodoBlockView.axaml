@@ -18,6 +18,7 @@
               Grid.Column="0"
               Classes="block-checkbox todo-checkbox"
               VerticalAlignment="Top"
+              IsEnabled="{Binding IsContentEditable}"
               IsChecked="{Binding IsChecked, Mode=OneWay}"
               Command="{Binding ToggleCommand}" />
     <controls:RichTextLine Grid.Row="0"

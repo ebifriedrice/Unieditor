@@ -10,19 +10,29 @@ public partial class EditorViewModel
     [RelayCommand(CanExecute = nameof(CanUndo))]
     public void Undo()
     {
+        if (!IsEditable)
+        {
+            return;
+        }
+
         State.Undo();
     }
 
     [RelayCommand(CanExecute = nameof(CanRedo))]
     public void Redo()
     {
+        if (!IsEditable)
+        {
+            return;
+        }
+
         State.Redo();
     }
 
     [RelayCommand]
     public void ToggleBold()
     {
-        if (!IsEditable)
+        if (!CanEditSelection)
         {
             return;
         }
@@ -33,7 +43,7 @@ public partial class EditorViewModel
     [RelayCommand]
     public void ToggleItalic()
     {
-        if (!IsEditable)
+        if (!CanEditSelection)
         {
             return;
         }
@@ -44,7 +54,7 @@ public partial class EditorViewModel
     [RelayCommand]
     public void ToggleUnderline()
     {
-        if (!IsEditable)
+        if (!CanEditSelection)
         {
             return;
         }
@@ -55,7 +65,7 @@ public partial class EditorViewModel
     [RelayCommand]
     public void ToggleStrikethrough()
     {
-        if (!IsEditable)
+        if (!CanEditSelection)
         {
             return;
         }
@@ -66,7 +76,7 @@ public partial class EditorViewModel
     [RelayCommand]
     public void ToggleInlineCode()
     {
-        if (!IsEditable)
+        if (!CanEditSelection)
         {
             return;
         }
@@ -77,7 +87,7 @@ public partial class EditorViewModel
     [RelayCommand]
     public void Indent()
     {
-        if (!IsEditable)
+        if (!CanEditSelection)
         {
             return;
         }
@@ -88,7 +98,7 @@ public partial class EditorViewModel
     [RelayCommand]
     public void Outdent()
     {
-        if (!IsEditable)
+        if (!CanEditSelection)
         {
             return;
         }
@@ -104,7 +114,7 @@ public partial class EditorViewModel
 
     public bool SetBlockType(string type, int? level = null)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -161,7 +171,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool InsertMathBlock(string latex = "")
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -174,7 +184,7 @@ public partial class EditorViewModel
 
     public bool InsertColumns(int count = 2)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -184,7 +194,7 @@ public partial class EditorViewModel
 
     private bool InsertExtensionBlock(string type)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -194,7 +204,7 @@ public partial class EditorViewModel
 
     public bool ToggleTodo(TodoBlockViewModel? block)
     {
-        if (!IsEditable || block is null)
+        if (!IsEditable || block is null || !IsContentEditable(block.Path))
         {
             return false;
         }

@@ -55,6 +55,8 @@ public sealed class IconTests
         "move-up",
         "move-down",
         "move",
+        "pencil",
+        "pencil-off",
         "copy",
         "insert-above",
         "insert-below",

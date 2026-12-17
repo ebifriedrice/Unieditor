@@ -15,6 +15,7 @@
       <Button Grid.Column="0"
               x:Name="IconButton"
               Classes="callout-icon-button"
+              IsEnabled="{Binding IsDocumentContentEditable}"
               AutomationProperties.Name="Change callout icon"
               ToolTip.Tip="Change callout icon"
               Click="OnIconButtonClick">

@@ -15,7 +15,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool InsertLinkCard(string blockType, LinkCardData data)
     {
-        if (!IsEditable || data is null || !IsLinkCardType(blockType))
+        if (!IsEditable || !IsSelectionContentEditable || data is null || !IsLinkCardType(blockType))
         {
             return false;
         }
@@ -46,6 +46,7 @@ public partial class EditorViewModel
         }
 
         if (path.IsRoot ||
+            !IsContentEditable(path) ||
             !State.Document.TryGetNode(path, out var node) ||
             node is null ||
             !IsLinkCardType(node.Type))

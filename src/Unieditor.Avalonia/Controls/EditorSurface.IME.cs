@@ -83,7 +83,7 @@ public partial class EditorSurface
         }
 
         var editor = Editor;
-        if (editor is null || !editor.IsEditable)
+        if (editor is null || !editor.IsEditable || !editor.IsSelectionContentEditable)
         {
             return;
         }
@@ -106,7 +106,10 @@ public partial class EditorSurface
 
     private void RequestInputPaneActivation()
     {
-        if (!_imeAttached || !IsFocused || Editor is not { IsEditable: true })
+        if (!_imeAttached ||
+            !IsFocused ||
+            Editor is not { IsEditable: true } ||
+            !Editor.IsSelectionContentEditable)
         {
             return;
         }

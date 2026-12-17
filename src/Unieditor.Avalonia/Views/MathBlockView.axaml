@@ -14,6 +14,8 @@
       <TextBox x:Name="LatexTextBox"
                Classes="math-input"
                IsVisible="{Binding IsEditing}"
+               IsReadOnly="{Binding !IsContentEditable}"
+               IsEnabled="{Binding IsContentEditable}"
                Text="{Binding DraftLatex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                AcceptsReturn="True"
                TextWrapping="Wrap"
@@ -40,6 +42,7 @@
                 Classes="math-button math-placeholder"
                 Content="Add equation"
                 Command="{Binding BeginEditCommand}"
+                IsEnabled="{Binding IsContentEditable}"
                 IsVisible="{Binding PreviewLatex, Converter={x:Static views:MathLatexVisibilityConverter.IsEmpty}}"
                 ToolTip.Tip="Add equation"
                 AutomationProperties.Name="Add equation" />
@@ -51,7 +54,7 @@
                 Classes="math-button math-action math-apply"
                 Content="Apply"
                 Command="{Binding CommitEditCommand}"
-                IsEnabled="{Binding Editor.IsEditable}"
+                IsEnabled="{Binding IsContentEditable}"
                 ToolTip.Tip="Apply equation"
                 AutomationProperties.Name="Apply equation" />
         <Button x:Name="CancelButton"

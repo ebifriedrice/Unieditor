@@ -11,7 +11,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool SetTextColor(string? color)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -25,7 +25,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool RemoveTextColor()
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -58,7 +58,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool SetBackgroundColor(string? color)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -73,7 +73,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool RemoveBackgroundColor()
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -107,7 +107,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool SetAlignment(string? alignment)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -143,7 +143,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool SetTextDirection(string? direction)
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }
@@ -167,7 +167,7 @@ public partial class EditorViewModel
     /// </summary>
     public bool ClearFormatting()
     {
-        if (!IsEditable)
+        if (!IsEditable || !IsSelectionContentEditable)
         {
             return false;
         }

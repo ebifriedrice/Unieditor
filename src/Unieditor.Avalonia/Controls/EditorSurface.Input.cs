@@ -184,7 +184,7 @@ public partial class EditorSurface
 
         ClearTouchSelectionForNonTouchInput();
         var text = e.Text;
-        if (string.IsNullOrEmpty(text) || !editor.IsEditable)
+        if (string.IsNullOrEmpty(text) || !editor.IsEditable || !editor.IsSelectionContentEditable)
         {
             base.OnTextInput(e);
             return;

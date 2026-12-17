@@ -198,6 +198,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         IsStrikethroughActive = FormattingCommands.IsStrikethroughActive(State);
         IsInlineCodeActive = FormattingCommands.IsCodeActive(State);
         RefreshPageHeader();
+        RefreshContentEditableDerivedState();
         OnPropertyChanged(nameof(Selection));
         UpdateOverlays();
         NotifyClipboardCommands();

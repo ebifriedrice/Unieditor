@@ -77,6 +77,7 @@ public static class BlockMenuRules
         ArgumentNullException.ThrowIfNull(item);
         if (!editor.IsEditable ||
             block.Path.IsRoot ||
+            !block.IsContentEditable ||
             block is not TextBlockViewModel ||
             !editor.State.Document.TryGetNode(block.Path, out var node) ||
             node is null)
@@ -162,6 +163,7 @@ public static class BlockMenuRules
         ArgumentNullException.ThrowIfNull(item);
         if (!editor.IsEditable ||
             path.IsRoot ||
+            !editor.IsContentEditable(path) ||
             !editor.TryFindBlock(path, out var block) ||
             block is not TextBlockViewModel ||
             !editor.State.Document.TryGetNode(path, out var node) ||
@@ -180,7 +182,10 @@ public static class BlockMenuRules
     public static bool CanMove(EditorViewModel editor, NodePath path, int delta)
     {
         ArgumentNullException.ThrowIfNull(editor);
-        if (!editor.IsEditable || path.IsRoot)
+        if (!editor.IsEditable ||
+            path.IsRoot ||
+            !editor.IsSubtreeContentEditable(path) ||
+            !editor.IsParentContentEditable(path))
         {
             return false;
         }
@@ -192,7 +197,24 @@ public static class BlockMenuRules
         }
 
         var index = path.Segments[^1] + delta;
-        return index >= 0 && index < parent.Children.Count;
+        if (index < 0 || index >= parent.Children.Count)
+        {
+            return false;
+        }
+
+        return editor.IsContentEditable(parentPath.Append(index));
+    }
+
+    /// <summary>
+    /// Returns whether the target block can have its effective contenteditable state toggled
+    /// from a menu. Any non-root block can be toggled while the host editor is editable;
+    /// explicit true overrides a non-editable ancestor.
+    /// </summary>
+    public static bool CanToggleContentEditable(EditorViewModel editor, BlockViewModel block)
+    {
+        ArgumentNullException.ThrowIfNull(editor);
+        ArgumentNullException.ThrowIfNull(block);
+        return editor.IsEditable && !block.Path.IsRoot;
     }
 
     private static bool IsConversionAvailable(

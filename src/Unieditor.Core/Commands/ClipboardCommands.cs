@@ -38,6 +38,12 @@ public static class ClipboardCommands
     public static ClipboardPayload? Cut(EditorState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (state.Selection is not { } selection ||
+            !ContentEditablePolicy.IsSelectionStructureContentEditable(state.Document, selection))
+        {
+            return null;
+        }
+
         var payload = ExtractSelection(state);
         if (payload is null)
         {
@@ -58,7 +64,8 @@ public static class ClipboardCommands
     public static bool Paste(EditorState state, ClipboardPayload? payload)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (payload is null)
+        if (payload is null ||
+            !ContentEditablePolicy.IsSelectionContentEditable(state.Document, state.Selection))
         {
             return false;
         }
@@ -195,6 +202,13 @@ public static class ClipboardCommands
             return RichPasteOutcome.NoChange;
         }
 
+        if (!selection.IsCollapsed &&
+            selection.Start.Path != selection.End.Path &&
+            !ContentEditablePolicy.IsSelectionStructureContentEditable(state.Document, selection))
+        {
+            return RichPasteOutcome.NoChange;
+        }
+
         var transaction = state.CreateTransaction();
         DocumentPosition target;
         if (!selection.IsCollapsed)
@@ -241,6 +255,19 @@ public static class ClipboardCommands
         }
 
         var selection = state.Selection;
+        if (selection is null)
+        {
+            if (!ContentEditablePolicy.IsPageContentEditable(state.Document))
+            {
+                return RichPasteOutcome.NoChange;
+            }
+        }
+        else if (!ContentEditablePolicy.IsSelectionStructureContentEditable(state.Document, selection) ||
+            !ContentEditablePolicy.IsParentContentEditable(state.Document, selection.Start.Path))
+        {
+            return RichPasteOutcome.NoChange;
+        }
+
         var transaction = state.CreateTransaction();
         DocumentPosition? target = null;
         if (selection is not null)

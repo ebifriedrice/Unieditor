@@ -70,6 +70,11 @@ public sealed class FileImportService
             return RejectAll(sources, "The block is no longer available.");
         }
 
+        if (!editor.IsContentEditable(targetPath) || !target.IsContentEditable)
+        {
+            return RejectAll(sources, "The block is not editable.");
+        }
+
         var results = new List<FileImportItemResult>(sources.Count);
         var targetFilled = false;
         NodePath insertAfter = targetPath;
@@ -176,6 +181,11 @@ public sealed class FileImportService
             return RejectAll(sources, "There is no place to insert the file.");
         }
 
+        if (!editor.IsContentEditable(anchor) || !editor.IsParentContentEditable(anchor))
+        {
+            return RejectAll(sources, "The block is not editable.");
+        }
+
         var results = new List<FileImportItemResult>(sources.Count);
         var insertBefore = before;
         var currentAnchor = anchor;
@@ -209,6 +219,13 @@ public sealed class FileImportService
             if (!editor.IsEditable)
             {
                 results.Add(Failure(source, "The editor is read-only."));
+                continue;
+            }
+
+            if (!editor.IsContentEditable(currentAnchor) ||
+                !editor.IsParentContentEditable(currentAnchor))
+            {
+                results.Add(Failure(source, "The block is not editable."));
                 continue;
             }
 
@@ -261,8 +278,19 @@ public sealed class FileImportService
         try
         {
             var attachment = await UploadSourceAsync(source, combined, cancellationToken);
-            if (!editor.IsEditable ||
-                !editor.TryFindBlock(targetPath, out var live) ||
+            if (!editor.IsEditable)
+            {
+                target.ClearUploadState();
+                return Failure(source, "The editor is read-only.");
+            }
+
+            if (!editor.IsContentEditable(targetPath) || !target.IsContentEditable)
+            {
+                target.ClearUploadState();
+                return Failure(source, "The block is not editable.");
+            }
+
+            if (!editor.TryFindBlock(targetPath, out var live) ||
                 live is not FileAttachmentBlockViewModel liveTarget)
             {
                 target.ClearUploadState();
@@ -321,6 +349,11 @@ public sealed class FileImportService
         if (!editor.IsEditable)
         {
             return Failure(source, "The editor is read-only.");
+        }
+
+        if (!editor.IsContentEditable(anchorPath) || !editor.IsParentContentEditable(anchorPath))
+        {
+            return Failure(source, "The block is not editable.");
         }
 
         var blockType = attachment.MediaKind == FileMediaKind.Image

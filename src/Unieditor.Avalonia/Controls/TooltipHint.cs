@@ -28,9 +28,16 @@ public sealed class TooltipHint : TemplatedControl
 
     public static string GutterDragSecondary => $"Click or {MenuShortcutLabel} to open menu";
 
+    public static string GutterContentEditableOffPrimary => "Contenteditable: off";
+
+    public static string GutterContentEditableOffSecondary => $"Click or {MenuShortcutLabel} to open menu";
+
     public static string GutterPlusAccessibleName => $"{GutterPlusPrimary}. {GutterPlusSecondary}";
 
     public static string GutterDragAccessibleName => $"{GutterDragPrimary}. {GutterDragSecondary}";
+
+    public static string GutterContentEditableOffAccessibleName =>
+        $"{GutterContentEditableOffPrimary}. {GutterContentEditableOffSecondary}";
 
     public string? Primary
     {
@@ -54,6 +61,12 @@ public sealed class TooltipHint : TemplatedControl
     {
         Primary = GutterDragPrimary,
         Secondary = GutterDragSecondary,
+    };
+
+    public static TooltipHint CreateGutterContentEditableOff() => new()
+    {
+        Primary = GutterContentEditableOffPrimary,
+        Secondary = GutterContentEditableOffSecondary,
     };
 
     /// <summary>

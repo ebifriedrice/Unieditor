@@ -15,7 +15,12 @@ public partial class EditorViewModel
         int columns = TableCommands.DefaultColumns,
         NodePath? afterPath = null)
     {
-        if (!IsEditable)
+        if (!IsEditable ||
+            (afterPath.HasValue
+                ? !IsContentEditable(afterPath.Value) || !IsParentContentEditable(afterPath.Value)
+                : !IsSelectionContentEditable ||
+                    State.Selection is not { } selection ||
+                    !IsParentContentEditable(selection.Start.Path)))
         {
             return false;
         }
@@ -30,7 +35,9 @@ public partial class EditorViewModel
     /// </summary>
     public bool AddTableRow(NodePath tablePath, int? afterRow = null)
     {
-        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
         {
             return false;
         }
@@ -45,7 +52,9 @@ public partial class EditorViewModel
     /// </summary>
     public bool AddTableColumn(NodePath tablePath, int? afterColumn = null)
     {
-        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
         {
             return false;
         }
@@ -56,7 +65,9 @@ public partial class EditorViewModel
     /// <summary>Deletes <paramref name="row"/> from the table at <paramref name="tablePath"/>.</summary>
     public bool DeleteTableRow(NodePath tablePath, int row)
     {
-        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
         {
             return false;
         }
@@ -67,7 +78,9 @@ public partial class EditorViewModel
     /// <summary>Deletes <paramref name="column"/> from the table at <paramref name="tablePath"/>.</summary>
     public bool DeleteTableColumn(NodePath tablePath, int column)
     {
-        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
         {
             return false;
         }
@@ -80,7 +93,10 @@ public partial class EditorViewModel
     /// </summary>
     public bool DeleteTable(NodePath path)
     {
-        if (!IsEditable)
+        if (!IsEditable ||
+            !TableLayout.TryFindTablePath(State.Document, path, out var tablePath) ||
+            !IsSubtreeContentEditable(tablePath) ||
+            !IsParentContentEditable(tablePath))
         {
             return false;
         }
@@ -91,7 +107,9 @@ public partial class EditorViewModel
     /// <summary>Enables or disables the header row flag of the table at <paramref name="tablePath"/>.</summary>
     public bool SetTableHeaderRow(NodePath tablePath, bool enabled)
     {
-        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
         {
             return false;
         }
@@ -102,7 +120,9 @@ public partial class EditorViewModel
     /// <summary>Enables or disables the header column flag of the table at <paramref name="tablePath"/>.</summary>
     public bool SetTableHeaderColumn(NodePath tablePath, bool enabled)
     {
-        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
         {
             return false;
         }
@@ -113,7 +133,9 @@ public partial class EditorViewModel
     /// <summary>Toggles the header row flag of the table at <paramref name="tablePath"/>.</summary>
     public bool ToggleTableHeaderRow(NodePath tablePath)
     {
-        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
         {
             return false;
         }
@@ -124,7 +146,9 @@ public partial class EditorViewModel
     /// <summary>Toggles the header column flag of the table at <paramref name="tablePath"/>.</summary>
     public bool ToggleTableHeaderColumn(NodePath tablePath)
     {
-        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
         {
             return false;
         }
@@ -139,7 +163,9 @@ public partial class EditorViewModel
     /// </summary>
     public bool ResizeTableColumns(NodePath tablePath, IReadOnlyList<double> widths)
     {
-        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
         {
             return false;
         }
@@ -154,7 +180,9 @@ public partial class EditorViewModel
     /// </summary>
     public bool ResetTableColumnWidths(NodePath tablePath)
     {
-        if (!IsEditable || !TryResolveTablePath(tablePath, out var resolved))
+        if (!IsEditable ||
+            !TryResolveTablePath(tablePath, out var resolved) ||
+            !IsSubtreeContentEditable(resolved))
         {
             return false;
         }

@@ -135,12 +135,14 @@ public sealed class MobileToolbarViewModelTests
 
         var actions = toolbar.GetActionSheetItems();
         Assert.Equal(
-            ["Turn into", "Color", "Insert below", "Duplicate", "Move up", "Move down", "Delete"],
+            ["Turn into", "Color", "Insert below", "Duplicate", "Move up", "Move down", "Contenteditable", "Delete"],
             actions.Select(item => item.Title));
         Assert.Equal(
-            ["turn-into", "color", "insert-below", "duplicate", "move-up", "move-down", "delete"],
+            ["turn-into", "color", "insert-below", "duplicate", "move-up", "move-down", "toggle-contenteditable", "delete"],
             actions.Select(item => item.ActionKey));
-        Assert.Equal(["Text", "Text", "Text", "", "", "", ""], actions.Select(item => item.Group));
+        Assert.Equal(
+            ["Text", "Text", "Text", "", "", "", "Block", ""],
+            actions.Select(item => item.Group));
         Assert.True(actions[0].ShowChevron);
         Assert.True(actions[1].ShowChevron);
         Assert.True(actions[^1].IsDestructive);

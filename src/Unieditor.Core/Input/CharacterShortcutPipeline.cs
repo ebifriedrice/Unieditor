@@ -77,6 +77,11 @@ public sealed class CharacterShortcutPipeline
             return false;
         }
 
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, state.Selection))
+        {
+            return false;
+        }
+
         var context = new CharacterShortcutContext(state, input);
         foreach (var rule in _rules)
         {

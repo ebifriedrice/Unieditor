@@ -81,6 +81,7 @@ public sealed class SlashCommandSession : ObservableObject
     {
         if (!_editor.IsEditable ||
             blockPath.IsRoot ||
+            !_editor.IsContentEditable(blockPath) ||
             !DocumentText.TryGetTextBlock(_editor.State.Document, blockPath, out var block))
         {
             return false;
@@ -155,6 +156,7 @@ public sealed class SlashCommandSession : ObservableObject
         if (item is null ||
             !IsOpen ||
             !_editor.IsEditable ||
+            !_editor.IsContentEditable(_blockPath) ||
             !item.IsAvailable)
         {
             return false;
@@ -162,7 +164,8 @@ public sealed class SlashCommandSession : ObservableObject
 
         var state = _editor.State;
         var selection = state.Selection;
-        if (selection is null ||
+        if (!_editor.IsContentEditable(_blockPath) ||
+            selection is null ||
             !selection.IsCollapsed ||
             selection.Start.Path != _blockPath ||
             !DocumentText.TryGetTextBlock(state.Document, _blockPath, out var block))
@@ -238,6 +241,12 @@ public sealed class SlashCommandSession : ObservableObject
     {
         if (!IsOpen || _executing)
         {
+            return;
+        }
+
+        if (!_editor.IsContentEditable(_blockPath))
+        {
+            Close();
             return;
         }
 
@@ -355,6 +364,11 @@ public sealed class SlashCommandSession : ObservableObject
         TextDelta remainingDelta,
         BlockInsertKind kind)
     {
+        if (!_editor.IsParentContentEditable(_blockPath))
+        {
+            return false;
+        }
+
         Node replacement;
         int? columnCount = null;
         switch (kind)

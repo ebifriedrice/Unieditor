@@ -23,7 +23,7 @@ public sealed partial class TodoBlockViewModel : TextBlockViewModel
     [RelayCommand]
     public void Toggle()
     {
-        if (!Editor.IsEditable)
+        if (!Editor.IsEditable || !IsContentEditable)
         {
             return;
         }

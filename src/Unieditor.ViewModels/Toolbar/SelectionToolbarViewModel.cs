@@ -120,19 +120,19 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
             ColorSwatches.Add(CreateSwatch(entry));
         }
 
-        OpenBlockTypePickerCommand = new RelayCommand(OpenBlockTypePicker, () => Editor.IsEditable);
+        OpenBlockTypePickerCommand = new RelayCommand(OpenBlockTypePicker, () => Editor.CanEditSelection);
         CloseBlockTypePickerCommand = new RelayCommand(CloseBlockTypePicker);
-        ToggleBlockTypePickerCommand = new RelayCommand(ToggleBlockTypePicker, () => Editor.IsEditable);
-        OpenLinkEditorCommand = new RelayCommand(OpenLinkEditor, () => Editor.IsEditable);
-        ApplyLinkCommand = new RelayCommand(ApplyLink, () => Editor.IsEditable);
-        RemoveLinkCommand = new RelayCommand(RemoveLink, () => Editor.IsEditable);
+        ToggleBlockTypePickerCommand = new RelayCommand(ToggleBlockTypePicker, () => Editor.CanEditSelection);
+        OpenLinkEditorCommand = new RelayCommand(OpenLinkEditor, () => Editor.CanEditSelection);
+        ApplyLinkCommand = new RelayCommand(ApplyLink, () => Editor.CanEditSelection);
+        RemoveLinkCommand = new RelayCommand(RemoveLink, () => Editor.CanEditSelection);
         CancelLinkEditorCommand = new RelayCommand(CancelLinkEditor);
-        ToggleColorMenuCommand = new RelayCommand(ToggleColorMenu, () => Editor.IsEditable);
-        OpenColorMenuCommand = new RelayCommand(OpenColorMenu, () => Editor.IsEditable);
+        ToggleColorMenuCommand = new RelayCommand(ToggleColorMenu, () => Editor.CanEditSelection);
+        OpenColorMenuCommand = new RelayCommand(OpenColorMenu, () => Editor.CanEditSelection);
         CloseColorMenuCommand = new RelayCommand(CloseColorMenu);
         SelectTextColorCommand = new RelayCommand(SelectTextColorTarget);
         SelectBackgroundColorCommand = new RelayCommand(SelectBackgroundColorTarget);
-        ResetColorCommand = new RelayCommand(ResetColor, () => Editor.IsEditable);
+        ResetColorCommand = new RelayCommand(ResetColor, () => Editor.CanEditSelection);
         _commandStates.Add(OpenBlockTypePickerCommand);
         _commandStates.Add(CloseBlockTypePickerCommand);
         _commandStates.Add(ToggleBlockTypePickerCommand);
@@ -192,6 +192,12 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
     public string? CurrentColor =>
         ColorTarget == ColorMenuTarget.Text ? TextColor : BackgroundColor;
 
+    /// <summary>True when the current selection intersects non-editable content or the host is read-only.</summary>
+    public bool IsSelectionContentEditable => Editor.IsSelectionContentEditable;
+
+    /// <summary>True when the current selection may be formatted.</summary>
+    public bool CanFormatSelection => Editor.CanEditSelection;
+
     /// <summary>True when the selection carries a text or background color.</summary>
     public bool IsColorActive =>
         TextColorState != ColorSelectionState.None || BackgroundColorState != ColorSelectionState.None;
@@ -216,6 +222,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         _lastSelection = selection;
 
         var isEditable = Editor.IsEditable;
+        var canEdit = Editor.CanEditSelection;
         IReadOnlyList<TextBlockSlice> slices =
             selection is not null && !selection.IsCollapsed
                 ? DocumentText.GetSelectionSlices(state)
@@ -223,7 +230,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         IsVisible = isEditable && slices.Any(slice => slice.Length > 0);
 
         if ((IsLinkEditorOpen || IsBlockTypePickerOpen || IsColorMenuOpen) &&
-            (selectionChanged || !IsVisible || !isEditable))
+            (selectionChanged || !IsVisible || !isEditable || !canEdit))
         {
             IsLinkEditorOpen = false;
             IsBlockTypePickerOpen = false;
@@ -236,17 +243,19 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         foreach (var item in FormatItems)
         {
             item.IsActive = IsFormatActive(state, item.Key);
-            item.IsEnabled = isEditable;
+            item.IsEnabled = canEdit;
         }
 
         var selectedNodes = GetSelectedBlockNodes(state, selection, slices);
         foreach (var item in BlockTypes)
         {
             item.IsActive = IsBlockTypeActive(item, selectedNodes);
-            item.IsEnabled = isEditable;
+            item.IsEnabled = canEdit;
         }
 
         UpdateColorState(state);
+        OnPropertyChanged(nameof(IsSelectionContentEditable));
+        OnPropertyChanged(nameof(CanFormatSelection));
 
         foreach (var command in _commandStates)
         {
@@ -269,7 +278,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 
     public void OpenBlockTypePicker()
     {
-        if (!Editor.IsEditable)
+        if (!Editor.CanEditSelection)
         {
             return;
         }
@@ -298,7 +307,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 
     public void OpenColorMenu()
     {
-        if (!Editor.IsEditable)
+        if (!Editor.CanEditSelection)
         {
             return;
         }
@@ -340,7 +349,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
     public void ApplyColor(ColorSwatchViewModel swatch)
     {
         ArgumentNullException.ThrowIfNull(swatch);
-        if (!Editor.IsEditable)
+        if (!Editor.CanEditSelection)
         {
             return;
         }
@@ -359,7 +368,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 
     public void ResetColor()
     {
-        if (!Editor.IsEditable)
+        if (!Editor.CanEditSelection)
         {
             return;
         }
@@ -378,7 +387,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 
     public void OpenLinkEditor()
     {
-        if (!Editor.IsEditable)
+        if (!Editor.CanEditSelection)
         {
             return;
         }
@@ -394,7 +403,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 
     public void ApplyLink()
     {
-        if (!Editor.IsEditable)
+        if (!Editor.CanEditSelection)
         {
             return;
         }
@@ -425,7 +434,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
 
     public void RemoveLink()
     {
-        if (!Editor.IsEditable)
+        if (!Editor.CanEditSelection)
         {
             return;
         }
@@ -560,7 +569,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
                 Editor.SetBlockType(type, headingLevel);
                 CloseBlockTypePicker();
             },
-            () => Editor.IsEditable);
+            () => Editor.CanEditSelection);
         _commandStates.Add(command);
         return new BlockTypeItemViewModel(key, label, type, headingLevel, command, iconKey);
     }
@@ -569,7 +578,7 @@ public partial class SelectionToolbarViewModel : ObservableObject, IDisposable
         (string Key, string Label, string TextColor, string BackgroundColor) entry)
     {
         ColorSwatchViewModel? swatch = null;
-        var command = new RelayCommand(() => ApplyColor(swatch!), () => Editor.IsEditable);
+        var command = new RelayCommand(() => ApplyColor(swatch!), () => Editor.CanEditSelection);
         _commandStates.Add(command);
         swatch = new ColorSwatchViewModel(
             entry.Key,

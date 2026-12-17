@@ -351,7 +351,9 @@ public sealed class EditorState
 
     public bool Undo()
     {
-        if (!_history.TryUndo(out var snapshot))
+        if (!_history.TryPeekUndo(out var target) ||
+            !ContentEditablePolicy.IsUndoRedoAllowed(Document, target.Document) ||
+            !_history.TryUndo(out var snapshot))
         {
             return false;
         }
@@ -362,7 +364,9 @@ public sealed class EditorState
 
     public bool Redo()
     {
-        if (!_history.TryRedo(out var snapshot))
+        if (!_history.TryPeekRedo(out var target) ||
+            !ContentEditablePolicy.IsUndoRedoAllowed(Document, target.Document) ||
+            !_history.TryRedo(out var snapshot))
         {
             return false;
         }

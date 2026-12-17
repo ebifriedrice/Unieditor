@@ -44,7 +44,8 @@ public static class FormattingCommands
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(key);
         var selection = state.Selection;
-        if (selection is null)
+        if (selection is null ||
+            !ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
         {
             return false;
         }
@@ -66,7 +67,8 @@ public static class FormattingCommands
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(key);
         var selection = state.Selection;
-        if (selection is null)
+        if (selection is null ||
+            !ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
         {
             return false;
         }
@@ -197,7 +199,8 @@ public static class FormattingCommands
     {
         ArgumentNullException.ThrowIfNull(state);
         var selection = state.Selection;
-        if (selection is null)
+        if (selection is null ||
+            !ContentEditablePolicy.IsSelectionContentEditable(state.Document, selection))
         {
             return false;
         }
@@ -666,6 +669,11 @@ public static class FormattingCommands
         IReadOnlyList<TextBlockSlice> slices,
         Attributes patch)
     {
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, state.Selection))
+        {
+            return false;
+        }
+
         var transaction = state.CreateTransaction();
         var changed = false;
         foreach (var slice in slices)
@@ -698,6 +706,11 @@ public static class FormattingCommands
 
     private static bool ApplyBlockAttribute(EditorState state, string key, string? value)
     {
+        if (!ContentEditablePolicy.IsSelectionContentEditable(state.Document, state.Selection))
+        {
+            return false;
+        }
+
         var slices = GetSelectedSlices(state);
         if (slices.Count == 0)
         {

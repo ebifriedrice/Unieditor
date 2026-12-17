@@ -17,6 +17,8 @@ public partial class EditorViewModel
     public bool InsertBlockBefore(NodePath anchorPath, string type, int? headingLevel = null)
     {
         if (!IsEditable ||
+            !IsContentEditable(anchorPath) ||
+            !IsParentContentEditable(anchorPath) ||
             string.IsNullOrWhiteSpace(type) ||
             string.Equals(type, BlockTypes.ColumnList, StringComparison.Ordinal))
         {
@@ -45,7 +47,10 @@ public partial class EditorViewModel
     /// </summary>
     public bool InsertBlockAfter(NodePath anchorPath, string type, int? headingLevel = null)
     {
-        if (!IsEditable || string.IsNullOrWhiteSpace(type))
+        if (!IsEditable ||
+            !IsContentEditable(anchorPath) ||
+            !IsParentContentEditable(anchorPath) ||
+            string.IsNullOrWhiteSpace(type))
         {
             return false;
         }
@@ -78,7 +83,11 @@ public partial class EditorViewModel
     /// </summary>
     public bool InsertBlockAtSelection(string type, int? headingLevel = null)
     {
-        if (!IsEditable || string.IsNullOrWhiteSpace(type))
+        if (!IsEditable ||
+            !IsSelectionContentEditable ||
+            State.Selection is not { } selection ||
+            !IsParentContentEditable(selection.Start.Path) ||
+            string.IsNullOrWhiteSpace(type))
         {
             return false;
         }
@@ -110,7 +119,12 @@ public partial class EditorViewModel
     /// </summary>
     public bool InsertBlockKind(BlockInsertKind kind, NodePath? afterPath = null)
     {
-        if (!IsEditable)
+        if (!IsEditable ||
+            (afterPath.HasValue
+                ? !IsContentEditable(afterPath.Value) || !IsParentContentEditable(afterPath.Value)
+                : !IsSelectionContentEditable ||
+                    State.Selection is not { } selection ||
+                    !IsParentContentEditable(selection.Start.Path)))
         {
             return false;
         }

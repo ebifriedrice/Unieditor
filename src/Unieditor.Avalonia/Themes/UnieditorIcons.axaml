@@ -155,4 +155,8 @@
   <StreamGeometry x:Key="UnieditorIconVolume">M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z M16 9a5 5 0 0 1 0 6 M19.364 18.364a9 9 0 0 0 0-12.728</StreamGeometry>
   <!-- VolumeX: volume-x.svg -->
   <StreamGeometry x:Key="UnieditorIconVolumeX">M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z M22 9l-6 6 M16 9l6 6</StreamGeometry>
+  <!-- Pencil: pencil.svg -->
+  <StreamGeometry x:Key="UnieditorIconPencil">M 21.174 6.812 A 1 1 0 0 0 17.188 2.825 L 3.842 16.174 A 2 2 0 0 0 3.342 17.004 L 2.021 21.356 A 0.5 0.5 0 0 0 2.644 21.978 L 6.997 20.658 A 2 2 0 0 0 7.827 20.161 Z M 15 5 L 19 9</StreamGeometry>
+  <!-- PencilOff: pencil-off.svg -->
+  <StreamGeometry x:Key="UnieditorIconPencilOff">M 10 10 L 3.842 16.174 A 2 2 0 0 0 3.342 17.004 L 2.021 21.356 A 0.5 0.5 0 0 0 2.644 21.978 L 6.997 20.658 A 2 2 0 0 0 7.827 20.161 L 14 14 M 8 8 L 14 2 A 1 1 0 0 1 18 6 L 12 12 M 2 2 L 22 22 M 15 5 L 19 9</StreamGeometry>
 </ResourceDictionary>

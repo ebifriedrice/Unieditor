@@ -214,7 +214,7 @@ public partial class FileBlockView : UserControl
     internal async Task BrowseAsync()
     {
         var viewModel = ViewModel;
-        if (viewModel is null || !viewModel.Editor.IsEditable || viewModel.IsUploading)
+        if (viewModel is null || !viewModel.Editor.IsEditable || !viewModel.IsContentEditable || viewModel.IsUploading)
         {
             return;
         }
@@ -266,6 +266,11 @@ public partial class FileBlockView : UserControl
         if (!viewModel.Editor.IsEditable)
         {
             return RejectSources(sources, "The editor is read-only.");
+        }
+
+        if (!viewModel.IsContentEditable)
+        {
+            return RejectSources(sources, "The block is not editable.");
         }
 
         _lastFailedSources = Array.Empty<FileImportSource>();
@@ -1203,6 +1208,7 @@ public partial class FileBlockView : UserControl
     private void UpdateRetryAffordance(FileBlockViewModel? viewModel)
     {
         var canRetry = viewModel is not null &&
+            viewModel.IsContentEditable &&
             viewModel.HasUploadError &&
             _lastFailedSources.Count > 0;
         PART_RetryButton.IsVisible = canRetry;

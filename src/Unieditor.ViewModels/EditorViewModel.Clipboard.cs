@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using Unieditor.Core.Commands;
+using Unieditor.Core.Editing;
 
 namespace Unieditor.ViewModels;
 
@@ -7,9 +8,14 @@ public partial class EditorViewModel
 {
     public bool CanCopy => Clipboard is not null && State.Selection is { IsCollapsed: false };
 
-    public bool CanCut => IsEditable && CanCopy;
+    public bool CanCut => IsEditable &&
+        CanCopy &&
+        State.Selection is { } selection &&
+        ContentEditablePolicy.IsSelectionStructureContentEditable(State.Document, selection, IsEditable);
 
-    public bool CanPaste => IsEditable && Clipboard is not null;
+    public bool CanPaste => IsEditable &&
+        Clipboard is not null &&
+        IsSelectionContentEditable;
 
     [RelayCommand(CanExecute = nameof(CanCopy))]
     public async Task CopyAsync(CancellationToken cancellationToken = default)
@@ -33,12 +39,14 @@ public partial class EditorViewModel
     public async Task CutAsync(CancellationToken cancellationToken = default)
     {
         var clipboard = Clipboard;
-        if (clipboard is null || !IsEditable)
+        if (clipboard is null ||
+            !IsEditable ||
+            State.Selection is not { } selection ||
+            !ContentEditablePolicy.IsSelectionStructureContentEditable(State.Document, selection, IsEditable))
         {
             return;
         }
 
-        var selection = State.Selection;
         var payload = ClipboardCommands.Copy(State);
         if (payload is null)
         {
@@ -46,7 +54,13 @@ public partial class EditorViewModel
         }
 
         await clipboard.SetAsync(payload, cancellationToken);
-        if (!IsEditable || State.Selection != selection)
+        if (!IsEditable ||
+            State.Selection != selection ||
+            State.Selection is not { } currentSelection ||
+            !ContentEditablePolicy.IsSelectionStructureContentEditable(
+                State.Document,
+                currentSelection,
+                IsEditable))
         {
             return;
         }
@@ -58,13 +72,13 @@ public partial class EditorViewModel
     public async Task PasteAsync(CancellationToken cancellationToken = default)
     {
         var clipboard = Clipboard;
-        if (clipboard is null || !IsEditable)
+        if (clipboard is null || !IsEditable || !IsSelectionContentEditable)
         {
             return;
         }
 
         var payload = await clipboard.GetAsync(cancellationToken);
-        if (payload is null || !IsEditable)
+        if (payload is null || !IsEditable || !IsSelectionContentEditable)
         {
             return;
         }
@@ -89,7 +103,8 @@ public partial class EditorViewModel
 
     partial void OnIsEditableChanged(bool value)
     {
-        NotifyClipboardCommands();
+        RefreshBlockContentEditableState();
+        RefreshDerivedState();
         if (!value)
         {
             Slash.Dismiss();

@@ -159,6 +159,38 @@ public sealed class UndoManager
         return true;
     }
 
+    /// <summary>
+    /// Returns the snapshot the next undo would restore without consuming history. Used by
+    /// read-only guards that reject an undo before it can pop the entry.
+    /// </summary>
+    public bool TryPeekUndo(out EditorSnapshot snapshot)
+    {
+        if (_undo.Count == 0)
+        {
+            snapshot = null!;
+            return false;
+        }
+
+        snapshot = _undo[^1].Before;
+        return true;
+    }
+
+    /// <summary>
+    /// Returns the snapshot the next redo would restore without consuming history. Used by
+    /// read-only guards that reject a redo before it can pop the entry.
+    /// </summary>
+    public bool TryPeekRedo(out EditorSnapshot snapshot)
+    {
+        if (_redo.Count == 0)
+        {
+            snapshot = null!;
+            return false;
+        }
+
+        snapshot = _redo[^1].After;
+        return true;
+    }
+
     public bool TryUndo(out EditorSnapshot snapshot)
     {
         SealOpenGroup();
