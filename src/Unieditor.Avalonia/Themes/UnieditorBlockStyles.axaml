@@ -827,6 +827,15 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorPageControlsForegroundBrush}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
+  <Style Selector="Button.page-control.active">
+    <Setter Property="Background" Value="{DynamicResource UnieditorPageControlHoverBackgroundBrush}" />
+  </Style>
+  <Style Selector="Button.page-control.active controls|Icon.page-control-icon">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
+  <Style Selector="Button.page-control.active TextBlock.page-control-label">
+    <Setter Property="Foreground" Value="{DynamicResource UnieditorAccentBrush}" />
+  </Style>
 
   <Style Selector="TextBox.page-title /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="Transparent" />

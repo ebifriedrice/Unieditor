@@ -112,6 +112,22 @@
           <TextBlock Classes="page-control-label" Text="Add icon" />
         </views:PageControlContent>
       </Button>
+      <Button x:Name="FullWidthButton"
+              Classes="page-control full-width-button"
+              AutomationProperties.Name="Full width"
+              ToolTip.Tip="Full width"
+              Click="OnFullWidthButtonClick">
+        <views:PageControlContent x:Name="FullWidthContent"
+                                  Classes="page-control-content"
+                                  Label="Full width">
+          <controls:Icon x:Name="FullWidthIcon"
+                         Classes="page-control-icon"
+                         IconKey="maximize" />
+          <TextBlock x:Name="FullWidthLabel"
+                     Classes="page-control-label"
+                     Text="Full width" />
+        </views:PageControlContent>
+      </Button>
     </WrapPanel>
   </Grid>
 </UserControl>

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -19,6 +20,10 @@ public partial class PageHeaderView : UserControl
 {
     public const string DefaultCoverKey = "violet";
 
+    public const string FullWidthActionLabel = "Full width";
+
+    public const string DefaultWidthActionLabel = "Default width";
+
     /// <summary>Cover presets in picker order. Violet keeps the original cover token key.</summary>
     public static readonly IReadOnlyList<string> CoverPresets =
     [
@@ -31,6 +36,16 @@ public partial class PageHeaderView : UserControl
     private EditorViewModel? _subscribedEditor;
     private Flyout? _openedFlyout;
     private bool _syncingTitle;
+
+    /// <summary>
+    /// Label and accessible name for the active page-width toggle action: a centered page
+    /// offers <c>Full width</c>, while a wide page offers switching back to
+    /// <c>Default width</c>.
+    /// </summary>
+    public static string FullWidthToggleLabel(bool isFullWidth)
+    {
+        return isFullWidth ? DefaultWidthActionLabel : FullWidthActionLabel;
+    }
 
     /// <summary>
     /// Normalizes a stored cover attribute (or UI selection) to a known preset key. Empty or
@@ -157,6 +172,7 @@ public partial class PageHeaderView : UserControl
 
         SyncTitleFromEditor();
         UpdateHeaderClasses();
+        UpdateFullWidthState();
         UpdateEditabilityState();
     }
 
@@ -190,6 +206,48 @@ public partial class PageHeaderView : UserControl
             case nameof(EditorViewModel.HasPageCover):
                 UpdateHeaderClasses();
                 break;
+            case nameof(EditorViewModel.IsFullWidth):
+                UpdateFullWidthState();
+                break;
+        }
+    }
+
+    private void UpdateFullWidthState()
+    {
+        if (FullWidthButton is null)
+        {
+            return;
+        }
+
+        var isFullWidth = ActiveEditor?.IsFullWidth == true;
+        var label = FullWidthToggleLabel(isFullWidth);
+        if (FullWidthLabel is not null)
+        {
+            FullWidthLabel.Text = label;
+        }
+
+        if (FullWidthContent is not null)
+        {
+            FullWidthContent.Label = label;
+        }
+
+        if (FullWidthIcon is not null)
+        {
+            FullWidthIcon.IconKey = isFullWidth ? "minimize" : "maximize";
+        }
+
+        AutomationProperties.SetName(FullWidthButton, label);
+        ToolTip.SetTip(FullWidthButton, label);
+        if (isFullWidth)
+        {
+            if (!FullWidthButton.Classes.Contains("active"))
+            {
+                FullWidthButton.Classes.Add("active");
+            }
+        }
+        else
+        {
+            FullWidthButton.Classes.Remove("active");
         }
     }
 
@@ -233,6 +291,7 @@ public partial class PageHeaderView : UserControl
         ChangeCoverButton.IsEnabled = !nonEditable;
         RemoveCoverButton.IsEnabled = !nonEditable;
         AddIconButton.IsEnabled = !nonEditable;
+        FullWidthButton.IsEnabled = !nonEditable;
         if (HeaderRoot is not null)
         {
             if (nonEditable)
@@ -365,6 +424,21 @@ public partial class PageHeaderView : UserControl
         }
 
         ActiveEditor?.SetPageCover(null);
+        FocusEditorSurface();
+    }
+
+    private void OnFullWidthButtonClick(object? sender, RoutedEventArgs e)
+    {
+        if (IsHeaderNonEditable())
+        {
+            return;
+        }
+
+        if (ActiveEditor?.ToggleFullWidth() != true)
+        {
+            return;
+        }
+
         FocusEditorSurface();
     }
 
