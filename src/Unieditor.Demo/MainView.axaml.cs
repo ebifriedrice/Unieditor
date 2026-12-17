@@ -91,6 +91,17 @@ public partial class MainView : UserControl, IDisposable
         FocusEditor();
     }
 
+    private void OnFullWidthClick(object? sender, RoutedEventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _viewModel.ToggleFullWidth();
+        FocusEditor();
+    }
+
     private async void OnOpenClick(object? sender, RoutedEventArgs e)
     {
         if (_disposed)

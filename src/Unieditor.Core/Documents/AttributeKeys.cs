@@ -39,5 +39,7 @@ public static class AttributeKeys
     public const string PageTitle = Title;
     public const string PageIcon = Icon;
     public const string PageCover = "cover";
+    public const string FullWidth = "full_width";
+    public const string PageFullWidth = FullWidth;
     public const string ContentEditable = "contenteditable";
 }

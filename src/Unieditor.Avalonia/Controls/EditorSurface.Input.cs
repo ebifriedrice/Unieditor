@@ -103,6 +103,8 @@ public partial class EditorSurface
         base.OnAttachedToVisualTree(e);
         _isAttached = true;
         UpdateStateSubscription();
+        AttachPageLayoutEditor(Editor);
+        UpdatePageLayout();
         OnAttachedCaretPartial();
         OnAttachedClipboardPartial();
         OnAttachedImePartial();
@@ -113,6 +115,7 @@ public partial class EditorSurface
     {
         _isAttached = false;
         UpdateStateSubscription();
+        AttachPageLayoutEditor(null);
         OnDetachedCaretPartial();
         OnDetachedClipboardPartial();
         OnDetachedPointerPartial();

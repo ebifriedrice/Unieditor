@@ -46,7 +46,7 @@
                  KeyDown="OnTitleKeyDown" />
       </StackPanel>
     </Border>
-    <StackPanel Grid.RowSpan="2" x:Name="Controls" Classes="page-controls">
+    <WrapPanel Grid.RowSpan="2" x:Name="Controls" Classes="page-controls">
       <Button x:Name="AddCoverButton"
               Classes="page-control add-cover-button"
               IsVisible="{Binding !HasPageCover}"
@@ -112,6 +112,22 @@
           <TextBlock Classes="page-control-label" Text="Add icon" />
         </views:PageControlContent>
       </Button>
-    </StackPanel>
+      <Button x:Name="FullWidthButton"
+              Classes="page-control full-width-button"
+              AutomationProperties.Name="Full width"
+              ToolTip.Tip="Full width"
+              Click="OnFullWidthButtonClick">
+        <views:PageControlContent x:Name="FullWidthContent"
+                                  Classes="page-control-content"
+                                  Label="Full width">
+          <controls:Icon x:Name="FullWidthIcon"
+                         Classes="page-control-icon"
+                         IconKey="maximize" />
+          <TextBlock x:Name="FullWidthLabel"
+                     Classes="page-control-label"
+                     Text="Full width" />
+        </views:PageControlContent>
+      </Button>
+    </WrapPanel>
   </Grid>
 </UserControl>

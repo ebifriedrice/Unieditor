@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -21,9 +22,12 @@ namespace Unieditor.Avalonia.Controls;
 public partial class EditorSurface : TemplatedControl
 {
     private const double CaretScrollMargin = 4d;
+    private const double FallbackFullWidthBreakpoint = 960d;
     private ScrollViewer? _scrollViewer;
+    private Border? _pageColumn;
     BlockListView? _blockList;
     private PageHeaderView? _pageHeader;
+    private EditorViewModel? _pageLayoutEditor;
 
     public static readonly StyledProperty<EditorViewModel?> EditorProperty =
         AvaloniaProperty.Register<EditorSurface, EditorViewModel?>(nameof(Editor));
@@ -63,6 +67,7 @@ public partial class EditorSurface : TemplatedControl
     {
         base.OnApplyTemplate(e);
         _scrollViewer = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
+        _pageColumn = e.NameScope.Find<Border>("PART_Page");
         _blockList = e.NameScope.Find<BlockListView>("PART_BlockList");
         _pageHeader = e.NameScope.Find<PageHeaderView>("PART_PageHeader");
         if (_blockList is not null)
@@ -76,6 +81,10 @@ public partial class EditorSurface : TemplatedControl
             _pageHeader.Editor = Editor;
         }
 
+        SizeChanged -= OnPageLayoutSizeChanged;
+        SizeChanged += OnPageLayoutSizeChanged;
+        AttachPageLayoutEditor(Editor);
+        UpdatePageLayout();
         OnApplyTemplateImePartial();
         OnApplyTemplateCursorPartial();
         ConnectSelectionHandles(e.NameScope.Find<SelectionHandleOverlay>("PART_SelectionHandles"));
@@ -101,6 +110,11 @@ public partial class EditorSurface : TemplatedControl
                 change.OldValue as EditorViewModel,
                 change.NewValue as EditorViewModel);
             OnEditorChangedCursorPartial();
+            if (_isAttached)
+            {
+                AttachPageLayoutEditor(Editor);
+                UpdatePageLayout();
+            }
         }
         else if (change.Property == ViewRegistryProperty)
         {
@@ -116,6 +130,82 @@ public partial class EditorSurface : TemplatedControl
         else if (change.Property == IsVisibleProperty)
         {
             UpdateCaretBlinkState(reset: true);
+        }
+    }
+
+    private void AttachPageLayoutEditor(EditorViewModel? editor)
+    {
+        if (ReferenceEquals(_pageLayoutEditor, editor))
+        {
+            return;
+        }
+
+        if (_pageLayoutEditor is not null)
+        {
+            _pageLayoutEditor.PropertyChanged -= OnPageLayoutEditorPropertyChanged;
+        }
+
+        _pageLayoutEditor = editor;
+        if (_pageLayoutEditor is not null)
+        {
+            _pageLayoutEditor.PropertyChanged += OnPageLayoutEditorPropertyChanged;
+        }
+    }
+
+    private void OnPageLayoutEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(EditorViewModel.IsFullWidth) or null or "")
+        {
+            UpdatePageLayout();
+        }
+    }
+
+    private void OnPageLayoutSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        UpdatePageLayout();
+    }
+
+    private void UpdatePageLayout()
+    {
+        if (_pageColumn is null)
+        {
+            return;
+        }
+
+        var fullWidth = Editor?.IsFullWidth == true;
+        SetPageColumnClass("full-width", fullWidth);
+        SetPageColumnClass(
+            "full-width-compact",
+            fullWidth && Bounds.Width < ResolveFullWidthBreakpoint());
+    }
+
+    private double ResolveFullWidthBreakpoint()
+    {
+        return this.TryFindResource("UnieditorPageFullWidthBreakpoint", out var resource) &&
+            resource is double breakpoint &&
+            double.IsFinite(breakpoint) &&
+            breakpoint > 0d
+                ? breakpoint
+                : FallbackFullWidthBreakpoint;
+    }
+
+    private void SetPageColumnClass(string className, bool enabled)
+    {
+        if (_pageColumn is null)
+        {
+            return;
+        }
+
+        if (enabled)
+        {
+            if (!_pageColumn.Classes.Contains(className))
+            {
+                _pageColumn.Classes.Add(className);
+            }
+        }
+        else
+        {
+            _pageColumn.Classes.Remove(className);
         }
     }
 

@@ -150,7 +150,10 @@ pixel widths per column (default 220 DIP, minimum 120 DIP); normalized ratio arr
 earlier documents are converted to pixels when read. Link card metadata (`url`, `title`, `description`, `site_name`,
 `thumbnail_url`, `provider`, `file_name`) and file/image attachment metadata (`url`,
 `file_name`, `file_size`, `mime_type`, `media_kind`) are ordinary node attributes and
-round-trip through the same mechanism.
+round-trip through the same mechanism. Page root presentation attributes (`title`, `icon`,
+`cover`, `full_width`) are ordinary node attributes too: `full_width="true"` records that the
+page is displayed in full-width mode, and toggling back to the centered column removes the
+attribute. Unknown page attributes are preserved.
 
 XML attribute names must be valid non-namespaced names that do not start with `xml`. Node
 attributes whose keys cannot be used as XML attribute names, plus keys that collide with

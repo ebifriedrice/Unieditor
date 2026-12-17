@@ -247,6 +247,8 @@ public class Icon : Control
             ["Color"] = "swatch-book",
             ["Check"] = "check",
             ["Reset"] = "rotate-ccw",
+            ["Maximize"] = "maximize",
+            ["Minimize"] = "minimize",
             ["Image"] = "image",
             ["File"] = "file",
             ["FileText"] = "file-text",

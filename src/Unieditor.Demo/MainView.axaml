@@ -93,6 +93,11 @@
                 </Flyout>
               </Button.Flyout>
             </Button>
+            <Button x:Name="HostFullWidthButton"
+                    Classes="host-action"
+                    Content="{Binding FullWidthActionLabel}"
+                    AutomationProperties.Name="{Binding FullWidthActionLabel}"
+                    Click="OnFullWidthClick" />
             <Button Classes="host-action"
                     Content="Reset sample"
                     AutomationProperties.Name="Reset sample"
