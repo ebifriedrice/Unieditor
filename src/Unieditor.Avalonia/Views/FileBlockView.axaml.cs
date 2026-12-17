@@ -133,7 +133,7 @@ public partial class FileBlockView : UserControl
 
     internal Button VideoMuteButtonControl => VideoMuteButton;
 
-    internal StackPanel VideoUnavailablePanel => VideoUnavailable;
+    internal FlexPanel VideoUnavailablePanel => VideoUnavailable;
 
     internal TextBlock VideoUnavailableTextBlock => VideoUnavailableText;
 
@@ -145,7 +145,7 @@ public partial class FileBlockView : UserControl
 
     internal Border PdfLoadingPanel => PdfLoading;
 
-    internal StackPanel PdfErrorPanel => PdfErrorState;
+    internal FlexPanel PdfErrorPanel => PdfErrorState;
 
     internal TextBlock PdfErrorTextBlock => PdfErrorText;
 

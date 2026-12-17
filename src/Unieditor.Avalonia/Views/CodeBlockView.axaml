@@ -36,10 +36,10 @@
                                           DismissRequested="OnLanguageDismissRequested" />
           </Flyout>
         </Button.Flyout>
-        <StackPanel Classes="code-language-button-content">
+        <FlexPanel Classes="code-language-button-content">
           <TextBlock Classes="code-language" Text="{Binding LanguageDisplayName}" />
           <controls:Icon Classes="code-language-chevron" IconKey="chevron-down" />
-        </StackPanel>
+        </FlexPanel>
       </Button>
     </Grid>
   </Border>

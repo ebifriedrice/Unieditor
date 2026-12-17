@@ -10,7 +10,7 @@
           Classes="math-block math-display"
           ToolTip.Tip="Edit equation"
           AutomationProperties.Name="Edit equation">
-    <StackPanel Classes="math-layout">
+    <FlexPanel Classes="math-layout">
       <TextBox x:Name="LatexTextBox"
                Classes="math-input"
                IsVisible="{Binding IsEditing}"
@@ -47,8 +47,9 @@
                 ToolTip.Tip="Add equation"
                 AutomationProperties.Name="Add equation" />
       </Panel>
-      <WrapPanel Classes="math-editor-actions"
-                 Orientation="Horizontal"
+      <FlexPanel Classes="math-editor-actions"
+                 Direction="Row"
+                 Wrap="Wrap"
                  IsVisible="{Binding IsEditing}">
         <Button x:Name="ApplyButton"
                 Classes="math-button math-action math-apply"
@@ -63,7 +64,7 @@
                 Command="{Binding CancelEditCommand}"
                 ToolTip.Tip="Cancel equation"
                 AutomationProperties.Name="Cancel equation" />
-      </WrapPanel>
-    </StackPanel>
+      </FlexPanel>
+    </FlexPanel>
   </Border>
 </UserControl>

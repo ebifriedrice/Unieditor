@@ -93,8 +93,11 @@
     <Setter Property="Padding" Value="6,6,6,1" />
   </Style>
 
-  <Style Selector="StackPanel.block-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorBlockSpacing}" />
+  <Style Selector="Grid.block-layout">
+    <Setter Property="RowSpacing" Value="0" />
+  </Style>
+  <Style Selector=".block-view.has-children Grid.block-layout">
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorBlockSpacing}" />
   </Style>
 
   <Style Selector="controls|BlockListView.block-children">
@@ -322,9 +325,11 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorDisabledTextBrush}" />
   </Style>
 
-  <Style Selector="StackPanel.code-language-button-content">
-    <Setter Property="Orientation" Value="Horizontal" />
-    <Setter Property="Spacing" Value="4" />
+  <Style Selector="FlexPanel.code-language-button-content">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="4" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
@@ -373,9 +378,12 @@
     <Setter Property="Focusable" Value="False" />
   </Style>
 
-  <Style Selector="StackPanel.code-language-options">
+  <Style Selector="FlexPanel.code-language-options">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
     <Setter Property="Width" Value="{DynamicResource UnieditorCodeLanguagePickerWidth}" />
-    <Setter Property="Spacing" Value="2" />
+    <Setter Property="RowSpacing" Value="2" />
   </Style>
 
   <Style Selector="Button.code-language-option">
@@ -581,8 +589,11 @@
     <Setter Property="TextAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="StackPanel.link-card-text">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorLinkCardTextSpacing}" />
+  <Style Selector="FlexPanel.link-card-text">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorLinkCardTextSpacing}" />
     <Setter Property="Margin" Value="{DynamicResource UnieditorLinkCardTextMargin}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
@@ -655,8 +666,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource UnieditorAccentBrush}" />
   </Style>
 
-  <Style Selector="StackPanel.math-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorBlockSpacing}" />
+  <Style Selector="FlexPanel.math-layout">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorBlockSpacing}" />
   </Style>
 
   <!-- MathView.FontSize is Single while theme font size tokens are Double, so the view
@@ -689,9 +703,9 @@
     <Setter Property="MinLines" Value="2" />
   </Style>
 
-  <Style Selector="WrapPanel.math-editor-actions">
-    <Setter Property="ItemSpacing" Value="{DynamicResource UnieditorBlockSpacing}" />
-    <Setter Property="LineSpacing" Value="{DynamicResource UnieditorBlockSpacing}" />
+  <Style Selector="FlexPanel.math-editor-actions">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorBlockSpacing}" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorBlockSpacing}" />
   </Style>
 
   <Style Selector="Button.math-button">

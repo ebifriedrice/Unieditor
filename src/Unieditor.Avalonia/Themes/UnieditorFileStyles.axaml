@@ -12,11 +12,17 @@
         xmlns:controls="using:Unieditor.Avalonia.Controls"
         xmlns:views="using:Unieditor.Avalonia.Views">
 
-  <Style Selector="StackPanel.file-block-layout">
-    <Setter Property="Spacing" Value="0" />
+  <Style Selector="FlexPanel.file-block-layout">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="0" />
   </Style>
-  <Style Selector="StackPanel.file-loaded-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileBlockSpacing}" />
+  <Style Selector="FlexPanel.file-loaded-layout">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorFileBlockSpacing}" />
   </Style>
 
   <!-- Shared compact button template for file/media surfaces. -->
@@ -269,8 +275,11 @@
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <Style Selector="StackPanel.file-upload-text">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileMetaSpacing}" />
+  <Style Selector="FlexPanel.file-upload-text">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorFileMetaSpacing}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="TextBlock.file-upload-title">
@@ -307,8 +316,11 @@
     <Setter Property="Margin" Value="{DynamicResource UnieditorFileProgressHeaderPercentMargin}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <Style Selector="StackPanel.file-upload-progress-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileMetaSpacing}" />
+  <Style Selector="FlexPanel.file-upload-progress-layout">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorFileMetaSpacing}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="ProgressBar.file-upload-progress">
@@ -341,8 +353,11 @@
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     <Setter Property="MaxLines" Value="2" />
   </Style>
-  <Style Selector="StackPanel.file-upload-error-actions">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileActionButtonSpacing}" />
+  <Style Selector="FlexPanel.file-upload-error-actions">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileActionButtonSpacing}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
@@ -365,8 +380,11 @@
     <Setter Property="Padding" Value="{DynamicResource UnieditorMediaToolbarPadding}" />
     <Setter Property="Margin" Value="{DynamicResource UnieditorMediaToolbarMargin}" />
   </Style>
-  <Style Selector="StackPanel.media-toolbar-actions">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorMediaToolbarGap}" />
+  <Style Selector="FlexPanel.media-toolbar-actions">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorMediaToolbarGap}" />
   </Style>
   <Style Selector="Button.media-toolbar-button">
     <Setter Property="Width" Value="{DynamicResource UnieditorMediaToolbarButtonSize}" />
@@ -432,8 +450,11 @@
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="VerticalAlignment" Value="Stretch" />
   </Style>
-  <Style Selector="StackPanel.file-loading-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileLoadingSpacing}" />
+  <Style Selector="FlexPanel.file-loading-layout">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorFileLoadingSpacing}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Margin" Value="{DynamicResource UnieditorVideoUnavailableMargin}" />
@@ -461,8 +482,11 @@
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="VerticalAlignment" Value="Stretch" />
   </Style>
-  <Style Selector="StackPanel.file-error-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileUploadErrorSpacing}" />
+  <Style Selector="FlexPanel.file-error-layout">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorFileUploadErrorSpacing}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Margin" Value="{DynamicResource UnieditorVideoUnavailableMargin}" />
@@ -518,8 +542,11 @@
     <Setter Property="VerticalAlignment" Value="Bottom" />
     <Setter Property="Margin" Value="{DynamicResource UnieditorFileIconExtMargin}" />
   </Style>
-  <Style Selector="StackPanel.file-meta-text">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileMetaSpacing}" />
+  <Style Selector="FlexPanel.file-meta-text">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorFileMetaSpacing}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="TextBlock.file-title">
@@ -537,8 +564,11 @@
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     <Setter Property="TextWrapping" Value="NoWrap" />
   </Style>
-  <Style Selector="StackPanel.file-action-buttons">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileActionButtonSpacing}" />
+  <Style Selector="FlexPanel.file-action-buttons">
+    <Setter Property="Direction" Value="Row" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Center" />
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorFileActionButtonSpacing}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.file-action-button">
@@ -663,8 +693,11 @@
   </Style>
 
   <!-- Inline video player. -->
-  <Style Selector="StackPanel.video-attachment">
-    <Setter Property="Spacing" Value="0" />
+  <Style Selector="FlexPanel.video-attachment">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="0" />
   </Style>
   <Style Selector="Border.video-card">
     <Setter Property="Background" Value="{DynamicResource UnieditorVideoSurfaceBrush}" />
@@ -688,7 +721,11 @@
     <Setter Property="VerticalAlignment" Value="Stretch" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
-  <Style Selector="StackPanel.video-placeholder">
+  <Style Selector="FlexPanel.video-placeholder">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="0" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
@@ -701,8 +738,11 @@
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="VerticalAlignment" Value="Stretch" />
   </Style>
-  <Style Selector="StackPanel.video-message-layout">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorFileLoadingSpacing}" />
+  <Style Selector="FlexPanel.video-message-layout">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorFileLoadingSpacing}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
@@ -719,8 +759,11 @@
     <Setter Property="Foreground" Value="{DynamicResource UnieditorVideoForegroundBrush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
-  <Style Selector="StackPanel.video-unavailable">
-    <Setter Property="Spacing" Value="{DynamicResource UnieditorVideoUnavailableSpacing}" />
+  <Style Selector="FlexPanel.video-unavailable">
+    <Setter Property="Direction" Value="Column" />
+    <Setter Property="Wrap" Value="NoWrap" />
+    <Setter Property="AlignItems" Value="Stretch" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorVideoUnavailableSpacing}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Margin" Value="{DynamicResource UnieditorVideoUnavailableMargin}" />
@@ -991,7 +1034,7 @@
     <Setter Property="MinHeight" Value="{DynamicResource UnieditorPdfPreviewLoadingMinHeight}" />
     <Setter Property="CornerRadius" Value="{DynamicResource UnieditorPdfPageCornerRadius}" />
   </Style>
-  <Style Selector="Border.pdf-preview-area StackPanel.file-error-layout">
+  <Style Selector="Border.pdf-preview-area FlexPanel.file-error-layout">
     <Setter Property="MinHeight" Value="{DynamicResource UnieditorPdfPreviewLoadingMinHeight}" />
   </Style>
   <Style Selector="Border.pdf-page">

@@ -24,7 +24,7 @@
           </Border>
         </Grid>
       </Border>
-      <StackPanel Grid.Column="1" Classes="link-card-text">
+      <FlexPanel Grid.Column="1" Classes="link-card-text">
         <Grid Classes="link-card-overline">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -49,7 +49,7 @@
         <TextBlock x:Name="DomainText"
                    Classes="link-card-domain"
                    Text="{Binding DisplayDomain}" />
-      </StackPanel>
+      </FlexPanel>
     </Grid>
   </Button>
 </UserControl>

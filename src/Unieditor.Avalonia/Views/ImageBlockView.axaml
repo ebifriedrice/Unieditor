@@ -7,7 +7,7 @@
              x:Name="Root"
              x:DataType="blocks:ImageBlockViewModel"
              Classes="block-view image-block-view">
-  <StackPanel Classes="file-block-layout">
+  <FlexPanel Classes="file-block-layout">
     <views:FileUploadCard x:Name="PART_UploadCard"
                           Title="Add an image"
                           Subtitle="Click to browse or drag and drop"
@@ -17,7 +17,7 @@
                           BrowseRequested="OnBrowseRequested"
                           RetryRequested="OnRetryRequested"
                           CancelRequested="OnCancelRequested" />
-    <StackPanel Classes="file-loaded-layout"
+    <FlexPanel Classes="file-loaded-layout"
                 IsVisible="{Binding ShowLoadedContent}">
       <Border Classes="media-card image-media-card">
         <Grid>
@@ -26,8 +26,7 @@
           <Border Classes="media-toolbar"
                   HorizontalAlignment="Right"
                   VerticalAlignment="Top">
-            <StackPanel Classes="media-toolbar-actions"
-                        Orientation="Horizontal">
+            <FlexPanel Classes="media-toolbar-actions">
               <Button Classes="media-toolbar-button"
                       Click="OnOpenClick"
                       AutomationProperties.Name="Open image externally"
@@ -48,7 +47,7 @@
                       ToolTip.Tip="Remove">
                 <controls:Icon Classes="media-toolbar-icon" IconKey="trash" />
               </Button>
-            </StackPanel>
+            </FlexPanel>
           </Border>
         </Grid>
       </Border>
@@ -71,6 +70,6 @@
                   AutomationProperties.Name="Retry upload" />
         </Grid>
       </Border>
-    </StackPanel>
-  </StackPanel>
+    </FlexPanel>
+  </FlexPanel>
 </UserControl>

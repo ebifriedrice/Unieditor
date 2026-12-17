@@ -7,6 +7,6 @@
                 HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto"
                 Focusable="False">
-    <StackPanel x:Name="OptionsPanel" Classes="code-language-options" />
+    <FlexPanel x:Name="OptionsPanel" Classes="code-language-options" />
   </ScrollViewer>
 </UserControl>

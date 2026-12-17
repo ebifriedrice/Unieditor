@@ -4,9 +4,11 @@
              xmlns:controls="using:Unieditor.Avalonia.Controls"
              x:Class="Unieditor.Avalonia.Views.ParagraphBlockView"
              x:DataType="blocks:ParagraphBlockViewModel"
-             Classes="block-view paragraph-block">
-  <StackPanel Classes="block-layout">
-    <controls:RichTextLine Classes="block-line"
+             Classes="block-view paragraph-block"
+             Classes.has-children="{Binding HasChildren}">
+  <Grid Classes="block-layout" RowDefinitions="Auto,Auto" UseLayoutRounding="False">
+    <controls:RichTextLine Grid.Row="0"
+                           Classes="block-line"
                            Content="{Binding Content}"
                            ShowPlaceholder="{Binding HasCaret}"
                            PlaceholderText="Type '/' for commands"
@@ -16,8 +18,9 @@
                            CaretOffset="{Binding CaretOffset}"
                            CompositionStart="{Binding CompositionStart}"
                            CompositionLength="{Binding CompositionLength}" />
-    <controls:BlockListView Classes="block-children"
+    <controls:BlockListView Grid.Row="1"
+                            Classes="block-children"
                             Blocks="{Binding Children}"
                             IsVisible="{Binding HasChildren}" />
-  </StackPanel>
+  </Grid>
 </UserControl>
