@@ -144,6 +144,141 @@ public static class DocumentText
         return result;
     }
 
+    /// <summary>
+    /// Returns the full selection of the editing scope rooted at <paramref name="scopePath"/>,
+    /// or null when the path does not name a select-all scope or that scope holds no text
+    /// blocks. Code and callout scopes cover only their own text block; table cell, table,
+    /// column and column-list scopes cover every text block in their subtree; the page root
+    /// covers the whole document.
+    /// </summary>
+    public static DocumentSelection? GetScopeSelection(Document document, NodePath scopePath)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (!document.TryGetNode(scopePath, out var node) || node is null)
+        {
+            return null;
+        }
+
+        if (scopePath.IsRoot)
+        {
+            return GetDocumentSelection(document);
+        }
+
+        if (IsLeafScopeType(node.Type))
+        {
+            return node.Delta is null
+                ? null
+                : new DocumentSelection(
+                    new DocumentPosition(scopePath, 0),
+                    new DocumentPosition(scopePath, node.Delta.Length));
+        }
+
+        if (!IsContainerScopeType(node.Type))
+        {
+            return null;
+        }
+
+        DocumentPosition? first = null;
+        DocumentPosition? last = null;
+        foreach (var entry in document.Enumerate())
+        {
+            if (entry.Path.IsRoot ||
+                entry.Node.Delta is null ||
+                (entry.Path != scopePath && !scopePath.IsAncestorOf(entry.Path)))
+            {
+                continue;
+            }
+
+            first ??= new DocumentPosition(entry.Path, 0);
+            last = new DocumentPosition(entry.Path, entry.Node.Delta.Length);
+        }
+
+        return first.HasValue && last.HasValue
+            ? new DocumentSelection(first.Value, last.Value)
+            : null;
+    }
+
+    /// <summary>
+    /// Returns the selection that Select All should apply from the current
+    /// <paramref name="selection"/>. Starting at the caret path, the innermost enclosing
+    /// editing scope (code, callout, table cell, table, column, column list or the page)
+    /// whose full selection contains the current selection wins; a scope whose full
+    /// selection already matches the current selection is skipped so repeated Select All
+    /// requests expand outward. A null selection selects the whole document, and the
+    /// whole-document range is the fallback when no narrower scope applies or the document
+    /// has no text blocks.
+    /// </summary>
+    public static DocumentSelection? GetSelectAllSelection(Document document, DocumentSelection? selection)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var documentSelection = GetDocumentSelection(document);
+        if (selection is null || documentSelection is null)
+        {
+            return documentSelection;
+        }
+
+        NodePath? scopePath = selection.Start.Path;
+        while (scopePath.HasValue)
+        {
+            var path = scopePath.Value;
+            DocumentSelection? scopeSelection;
+            if (path.IsRoot)
+            {
+                scopeSelection = documentSelection;
+            }
+            else if (document.TryGetNode(path, out var node) &&
+                node is not null &&
+                IsScopeType(node.Type))
+            {
+                scopeSelection = GetScopeSelection(document, path);
+            }
+            else
+            {
+                scopePath = path.Parent;
+                continue;
+            }
+
+            if (scopeSelection is not null &&
+                scopeSelection != selection &&
+                scopeSelection.Contains(selection))
+            {
+                return scopeSelection;
+            }
+
+            scopePath = path.Parent;
+        }
+
+        return documentSelection;
+    }
+
+    private static DocumentSelection? GetDocumentSelection(Document document)
+    {
+        var first = GetDocumentStartPosition(document);
+        var last = GetDocumentEndPosition(document);
+        return first.HasValue && last.HasValue
+            ? new DocumentSelection(first.Value, last.Value)
+            : null;
+    }
+
+    private static bool IsScopeType(string type)
+    {
+        return IsLeafScopeType(type) || IsContainerScopeType(type);
+    }
+
+    private static bool IsLeafScopeType(string type)
+    {
+        return string.Equals(type, BlockTypes.Code, StringComparison.Ordinal) ||
+            string.Equals(type, BlockTypes.Callout, StringComparison.Ordinal);
+    }
+
+    private static bool IsContainerScopeType(string type)
+    {
+        return string.Equals(type, BlockTypes.TableCell, StringComparison.Ordinal) ||
+            string.Equals(type, BlockTypes.Table, StringComparison.Ordinal) ||
+            string.Equals(type, BlockTypes.Column, StringComparison.Ordinal) ||
+            string.Equals(type, BlockTypes.ColumnList, StringComparison.Ordinal);
+    }
+
     public static string GetBlockText(Node node)
     {
         ArgumentNullException.ThrowIfNull(node);
