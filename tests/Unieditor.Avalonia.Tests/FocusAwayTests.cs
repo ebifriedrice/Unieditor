@@ -87,8 +87,8 @@ public sealed class FocusAwayTests
         return new Node(
             BlockTypes.TableCell,
             Attributes.Empty
-                .Set(AttributeKeys.RowPosition, XmlValue.From(row))
-                .Set(AttributeKeys.ColPosition, XmlValue.From(col)),
+                .Set(AttributeKeys.RowPosition, AttributeValue.From(row))
+                .Set(AttributeKeys.ColPosition, AttributeValue.From(col)),
             children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText(text))],
             id: $"cell-{row}-{col}");
     }
@@ -107,8 +107,8 @@ public sealed class FocusAwayTests
         return new Node(
             BlockTypes.Table,
             Attributes.Empty
-                .Set(AttributeKeys.ColsLen, XmlValue.From(cols))
-                .Set(AttributeKeys.RowsLen, XmlValue.From(rows)),
+                .Set(AttributeKeys.ColsLen, AttributeValue.From(cols))
+                .Set(AttributeKeys.RowsLen, AttributeValue.From(rows)),
             children: cells,
             id: "table");
     }
