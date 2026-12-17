@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -16,6 +17,7 @@ public partial class DemoViewModel : ObservableObject, IDisposable
     public DemoViewModel()
     {
         Editor = CreateEditor(SampleDocument.Create());
+        Editor.PropertyChanged += OnEditorPropertyChanged;
     }
 
     public EditorViewModel Editor { get; }
@@ -24,6 +26,19 @@ public partial class DemoViewModel : ObservableObject, IDisposable
     /// Whether <see cref="Status"/> has a message worth showing in the quiet host strip.
     /// </summary>
     public bool HasStatus => !string.IsNullOrEmpty(Status);
+
+    /// <summary>
+    /// Host-strip action label for the page width toggle, mirroring the page header control
+    /// so touch users have a discoverable target outside the hover-revealed header controls.
+    /// </summary>
+    public string FullWidthActionLabel => Editor.IsFullWidth ? "Default width" : "Full width";
+
+    /// <summary>Flips the editor's persisted full-width page presentation.</summary>
+    public bool ToggleFullWidth()
+    {
+        ThrowIfDisposed();
+        return Editor.ToggleFullWidth();
+    }
 
     public void NewDocument()
     {
@@ -69,8 +84,17 @@ public partial class DemoViewModel : ObservableObject, IDisposable
         }
 
         _disposed = true;
+        Editor.PropertyChanged -= OnEditorPropertyChanged;
         Editor.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(EditorViewModel.IsFullWidth) or null or "")
+        {
+            OnPropertyChanged(nameof(FullWidthActionLabel));
+        }
     }
 
     private static EditorViewModel CreateEditor(Document document)
