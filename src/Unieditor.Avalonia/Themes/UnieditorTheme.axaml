@@ -104,6 +104,30 @@
       <SolidColorBrush x:Key="UnieditorTableControlHoverForegroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTableControlBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorTableLegacyTextBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorTableHandleBackgroundBrush" Color="#FFEDECE9" />
+      <SolidColorBrush x:Key="UnieditorTableHandleForegroundBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorTableHandleHoverBackgroundBrush" Color="#FFE3E2DF" />
+      <SolidColorBrush x:Key="UnieditorTableHandleHoverForegroundBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorTableHandleActiveBackgroundBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorTableHandleActiveForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableSelectionOutlineBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorTableInsertIndicatorBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorTableSwitchTrackOffBrush" Color="#FFD4D3CF" />
+      <SolidColorBrush x:Key="UnieditorTableSwitchTrackOnBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorTableSwitchThumbBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarBackgroundBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarBorderBrush" Color="#FF3D3C3A" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarForegroundBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarHoverBackgroundBrush" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableSheetBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableSheetBackdropBrush" Color="#66000000" />
+      <SolidColorBrush x:Key="UnieditorTableSheetGrabberBrush" Color="#FFD4D3CF" />
+      <SolidColorBrush x:Key="UnieditorTableSheetTextBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorTableSheetMutedTextBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorTableSheetDividerBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorTableMenuSearchBackgroundBrush" Color="#FFF7F7F5" />
+      <SolidColorBrush x:Key="UnieditorTableMenuSearchBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorTableMenuSearchFocusBorderBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
@@ -344,6 +368,30 @@
       <SolidColorBrush x:Key="UnieditorTableControlHoverForegroundBrush" Color="#FF2C2C2B" />
       <SolidColorBrush x:Key="UnieditorTableControlBorderBrush" Color="#FFE6E5E3" />
       <SolidColorBrush x:Key="UnieditorTableLegacyTextBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorTableHandleBackgroundBrush" Color="#FFEDECE9" />
+      <SolidColorBrush x:Key="UnieditorTableHandleForegroundBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorTableHandleHoverBackgroundBrush" Color="#FFE3E2DF" />
+      <SolidColorBrush x:Key="UnieditorTableHandleHoverForegroundBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorTableHandleActiveBackgroundBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorTableHandleActiveForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableSelectionOutlineBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorTableInsertIndicatorBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorTableSwitchTrackOffBrush" Color="#FFD4D3CF" />
+      <SolidColorBrush x:Key="UnieditorTableSwitchTrackOnBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorTableSwitchThumbBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarBackgroundBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarBorderBrush" Color="#FF3D3C3A" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarForegroundBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarHoverBackgroundBrush" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableSheetBackgroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableSheetBackdropBrush" Color="#66000000" />
+      <SolidColorBrush x:Key="UnieditorTableSheetGrabberBrush" Color="#FFD4D3CF" />
+      <SolidColorBrush x:Key="UnieditorTableSheetTextBrush" Color="#FF2C2C2B" />
+      <SolidColorBrush x:Key="UnieditorTableSheetMutedTextBrush" Color="#FF7D7A75" />
+      <SolidColorBrush x:Key="UnieditorTableSheetDividerBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorTableMenuSearchBackgroundBrush" Color="#FFF7F7F5" />
+      <SolidColorBrush x:Key="UnieditorTableMenuSearchBorderBrush" Color="#FFE6E5E3" />
+      <SolidColorBrush x:Key="UnieditorTableMenuSearchFocusBorderBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
@@ -584,6 +632,30 @@
       <SolidColorBrush x:Key="UnieditorTableControlHoverForegroundBrush" Color="#FFF0EFED" />
       <SolidColorBrush x:Key="UnieditorTableControlBorderBrush" Color="#FF383836" />
       <SolidColorBrush x:Key="UnieditorTableLegacyTextBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorTableHandleBackgroundBrush" Color="#FF2E2E2D" />
+      <SolidColorBrush x:Key="UnieditorTableHandleForegroundBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorTableHandleHoverBackgroundBrush" Color="#FF3D3C3A" />
+      <SolidColorBrush x:Key="UnieditorTableHandleHoverForegroundBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorTableHandleActiveBackgroundBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorTableHandleActiveForegroundBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableSelectionOutlineBrush" Color="#FF5C9EE6" />
+      <SolidColorBrush x:Key="UnieditorTableInsertIndicatorBrush" Color="#FF5C9EE6" />
+      <SolidColorBrush x:Key="UnieditorTableSwitchTrackOffBrush" Color="#FF4A4947" />
+      <SolidColorBrush x:Key="UnieditorTableSwitchTrackOnBrush" Color="#FF2383E2" />
+      <SolidColorBrush x:Key="UnieditorTableSwitchThumbBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarBackgroundBrush" Color="#FF2F2F2E" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarBorderBrush" Color="#FF3D3C3A" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarForegroundBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorTableMobileToolbarHoverBackgroundBrush" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="UnieditorTableSheetBackgroundBrush" Color="#FF1F1F1E" />
+      <SolidColorBrush x:Key="UnieditorTableSheetBackdropBrush" Color="#99000000" />
+      <SolidColorBrush x:Key="UnieditorTableSheetGrabberBrush" Color="#FF5A5957" />
+      <SolidColorBrush x:Key="UnieditorTableSheetTextBrush" Color="#FFF0EFED" />
+      <SolidColorBrush x:Key="UnieditorTableSheetMutedTextBrush" Color="#FFADA9A3" />
+      <SolidColorBrush x:Key="UnieditorTableSheetDividerBrush" Color="#FF383836" />
+      <SolidColorBrush x:Key="UnieditorTableMenuSearchBackgroundBrush" Color="#FF1E1E1D" />
+      <SolidColorBrush x:Key="UnieditorTableMenuSearchBorderBrush" Color="#FF383836" />
+      <SolidColorBrush x:Key="UnieditorTableMenuSearchFocusBorderBrush" Color="#FF5C9EE6" />
       <SolidColorBrush x:Key="UnieditorCheckBoxAccentBrush" Color="#FF2383E2" />
       <SolidColorBrush x:Key="UnieditorCheckBoxGlyphBrush" Color="#FFFFFFFF" />
       <SolidColorBrush x:Key="UnieditorInlineLightBackgroundForegroundBrush" Color="#FF2C2C2B" />
@@ -845,7 +917,78 @@
   <x:Double x:Key="UnieditorTableSplitterThickness">3</x:Double>
   <CornerRadius x:Key="UnieditorTableCornerRadius">6</CornerRadius>
   <Thickness x:Key="UnieditorTableBorderThickness">1</Thickness>
-  <Thickness x:Key="UnieditorTableBlockPadding">6,2,6,6</Thickness>
+  <Thickness x:Key="UnieditorTableBlockPadding">8,12,0,8</Thickness>
+  <Thickness x:Key="UnieditorTableBlockMobilePadding">26,46,6,12</Thickness>
+  <x:Double x:Key="UnieditorTableDefaultColumnWidth">220</x:Double>
+  <x:Double x:Key="UnieditorTableHandleWidth">16</x:Double>
+  <x:Double x:Key="UnieditorTableHandleHeight">24</x:Double>
+  <x:Double x:Key="UnieditorTableColumnHandleWidth">24</x:Double>
+  <x:Double x:Key="UnieditorTableColumnHandleHeight">18</x:Double>
+  <x:Double x:Key="UnieditorTableHandleIconSize">14</x:Double>
+  <x:Double x:Key="UnieditorTableHandleTouchWidth">32</x:Double>
+  <x:Double x:Key="UnieditorTableHandleTouchHeight">36</x:Double>
+  <x:Double x:Key="UnieditorTableColumnHandleTouchWidth">36</x:Double>
+  <x:Double x:Key="UnieditorTableColumnHandleTouchHeight">32</x:Double>
+  <x:Double x:Key="UnieditorTableHandleTouchIconSize">18</x:Double>
+  <CornerRadius x:Key="UnieditorTableHandleCornerRadius">6</CornerRadius>
+  <Thickness x:Key="UnieditorTableSelectionOutlineThickness">1.5</Thickness>
+  <CornerRadius x:Key="UnieditorTableSelectionDotCornerRadius">5</CornerRadius>
+  <CornerRadius x:Key="UnieditorTableSelectionCornerRadius">2</CornerRadius>
+  <x:Double x:Key="UnieditorTableSelectionDotSize">10</x:Double>
+  <x:Double x:Key="UnieditorTableInsertIndicatorThickness">2</x:Double>
+  <CornerRadius x:Key="UnieditorTableInsertIndicatorCornerRadius">1</CornerRadius>
+  <x:Double x:Key="UnieditorTableMobileToolbarHeight">36</x:Double>
+  <x:Double x:Key="UnieditorTableMobileToolbarButtonSize">32</x:Double>
+  <x:Double x:Key="UnieditorTableMobileToolbarIconSize">18</x:Double>
+  <Thickness x:Key="UnieditorTableMobileToolbarPadding">2</Thickness>
+  <x:Double x:Key="UnieditorTableMobileToolbarSpacing">2</x:Double>
+  <CornerRadius x:Key="UnieditorTableMobileToolbarCornerRadius">18</CornerRadius>
+  <CornerRadius x:Key="UnieditorTableMobileToolbarButtonCornerRadius">16</CornerRadius>
+  <x:Double x:Key="UnieditorTableActionMenuWidth">264</x:Double>
+  <x:Double x:Key="UnieditorTableActionMenuMaxHeight">420</x:Double>
+  <Thickness x:Key="UnieditorTableActionMenuPadding">6</Thickness>
+  <x:Double x:Key="UnieditorTableActionSearchHeight">32</x:Double>
+  <CornerRadius x:Key="UnieditorTableActionSearchCornerRadius">8</CornerRadius>
+  <Thickness x:Key="UnieditorTableActionSearchBorderThickness">1</Thickness>
+  <Thickness x:Key="UnieditorTableActionSearchPadding">8,0</Thickness>
+  <x:Double x:Key="UnieditorTableActionSearchFontSize">14</x:Double>
+  <Thickness x:Key="UnieditorTableActionSearchAreaPadding">0,0,0,4</Thickness>
+  <x:Double x:Key="UnieditorTableActionRowsSpacing">1</x:Double>
+  <x:Double x:Key="UnieditorTableActionRowHeight">32</x:Double>
+  <Thickness x:Key="UnieditorTableActionRowPadding">8,0</Thickness>
+  <CornerRadius x:Key="UnieditorTableActionRowCornerRadius">6</CornerRadius>
+  <x:Double x:Key="UnieditorTableActionRowGap">8</x:Double>
+  <x:Double x:Key="UnieditorTableActionRowIconSize">16</x:Double>
+  <x:Double x:Key="UnieditorTableActionRowFontSize">14</x:Double>
+  <x:Double x:Key="UnieditorTableActionShortcutFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorTableActionFooterMinHeight">30</x:Double>
+  <Thickness x:Key="UnieditorTableActionFooterBorderThickness">0,1,0,0</Thickness>
+  <Thickness x:Key="UnieditorTableActionFooterPadding">10,4</Thickness>
+  <x:Double x:Key="UnieditorTableActionFooterFontSize">12</x:Double>
+  <x:Double x:Key="UnieditorTableSwitchTrackWidth">32</x:Double>
+  <x:Double x:Key="UnieditorTableSwitchTrackHeight">18</x:Double>
+  <CornerRadius x:Key="UnieditorTableSwitchTrackCornerRadius">9</CornerRadius>
+  <x:Double x:Key="UnieditorTableSwitchThumbSize">14</x:Double>
+  <CornerRadius x:Key="UnieditorTableSwitchThumbCornerRadius">7</CornerRadius>
+  <Thickness x:Key="UnieditorTableSwitchThumbMargin">2</Thickness>
+  <CornerRadius x:Key="UnieditorTableSheetCornerRadius">16,16,0,0</CornerRadius>
+  <x:Double x:Key="UnieditorTableSheetMaxHeight">520</x:Double>
+  <Thickness x:Key="UnieditorTableSheetPadding">0,0,0,14</Thickness>
+  <x:Double x:Key="UnieditorTableSheetGrabberWidth">36</x:Double>
+  <x:Double x:Key="UnieditorTableSheetGrabberHeight">4</x:Double>
+  <CornerRadius x:Key="UnieditorTableSheetGrabberCornerRadius">2</CornerRadius>
+  <Thickness x:Key="UnieditorTableSheetGrabberMargin">0,8,0,8</Thickness>
+  <x:Double x:Key="UnieditorTableSheetTitleFontSize">16</x:Double>
+  <Thickness x:Key="UnieditorTableSheetTitleMargin">0,0,0,12</Thickness>
+  <Thickness x:Key="UnieditorTableSheetRowsPadding">12,0,12,4</Thickness>
+  <x:Double x:Key="UnieditorTableSheetRowHeight">52</x:Double>
+  <Thickness x:Key="UnieditorTableSheetRowPadding">16,0</Thickness>
+  <CornerRadius x:Key="UnieditorTableSheetRowCornerRadius">10</CornerRadius>
+  <x:Double x:Key="UnieditorTableSheetRowFontSize">16</x:Double>
+  <x:Double x:Key="UnieditorTableSheetRowIconSize">20</x:Double>
+  <x:Double x:Key="UnieditorTableSheetRowGap">12</x:Double>
+  <x:Double x:Key="UnieditorTableSheetDividerHeight">1</x:Double>
+  <Thickness x:Key="UnieditorTableSheetDividerMargin">0,6</Thickness>
   <Thickness x:Key="UnieditorTableCellPadding">0</Thickness>
   <Thickness x:Key="UnieditorTableCellBlockPadding">6,8</Thickness>
   <x:Double x:Key="UnieditorTableCellFontSize">14</x:Double>
