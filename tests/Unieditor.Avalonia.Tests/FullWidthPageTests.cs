@@ -317,7 +317,12 @@ public sealed class FullWidthPageTests
                 tableView.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_Frame");
             var tablePanel = Assert.Single(tableView.GetVisualDescendants().OfType<TableBlockPanel>());
-            Assert.True(tableFrame.Bounds.Width > 1000d, $"table frame width {tableFrame.Bounds.Width}");
+            // Tables keep their intrinsic column widths from the table UX rework and scroll
+            // horizontally when wider than the page; full-width still widens the page column.
+            Assert.True(tableFrame.Bounds.Width > 0d);
+            Assert.True(
+                tableFrame.Bounds.Width <= DesktopFullWidthPageWidth,
+                $"table frame width {tableFrame.Bounds.Width}");
             Assert.InRange(tablePanel.Bounds.Width, tableFrame.Bounds.Width - 4d, tableFrame.Bounds.Width);
 
             var columnView = Assert.IsType<ColumnListBlockView>(BlockView(surface, editor, 6));
