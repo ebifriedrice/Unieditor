@@ -240,6 +240,9 @@ public sealed class UnieditorThemeTests
         AssertDouble(theme, "UnieditorDividerThickness", 1d);
         AssertDouble(theme, "UnieditorPageMaxWidth", 720d);
         AssertDouble(theme, "UnieditorPageFullWidthBreakpoint", 960d);
+        AssertDouble(theme, "UnieditorGridGap", 16d);
+        AssertDouble(theme, "UnieditorGridWideBreakpoint", 960d);
+        AssertDouble(theme, "UnieditorGridCompactBreakpoint", 640d);
         AssertThickness(theme, "UnieditorPageFullWidthMargin", new Thickness(96, 0, 96, 0));
         AssertThickness(theme, "UnieditorPageFullWidthCompactMargin", new Thickness(24, 0, 24, 0));
         AssertThickness(theme, "UnieditorBlockPadding", new Thickness(6));
