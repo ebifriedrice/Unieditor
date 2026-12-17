@@ -118,7 +118,8 @@ public sealed class GutterTests
 
             Assert.True(view.IsGutterVisible);
             Assert.Same(block, view.GutterBlock);
-            Assert.True(view.GutterOverlay.IsVisible);
+            Assert.NotNull(view.ActiveRow);
+            Assert.True(view.ActiveRow.Lane.IsVisible);
             Assert.True(view.GutterPanel.IsVisible);
             Assert.Contains("block-gutter", view.GutterPanel.Classes);
             Assert.True(view.GutterPlusButton.IsVisible);
@@ -206,8 +207,7 @@ public sealed class GutterTests
             MoveMouse(window, view, new Point(view.Bounds.Width - 4d, view.Bounds.Height - 4d));
             Assert.False(view.IsGutterVisible);
             Assert.Null(view.GutterBlock);
-            Assert.False(view.GutterOverlay.IsVisible);
-            Assert.False(view.GutterPanel.IsVisible);
+            Assert.Null(view.ActiveRow);
         }
         finally
         {
@@ -238,7 +238,7 @@ public sealed class GutterTests
             window.UpdateLayout();
 
             Assert.False(view.IsGutterVisible);
-            Assert.False(view.GutterOverlay.IsVisible);
+            Assert.Null(view.ActiveRow);
         }
         finally
         {
@@ -255,7 +255,7 @@ public sealed class GutterTests
             var block = Assert.IsType<ParagraphBlockViewModel>(narrowEditor.Blocks[1]);
             MoveMouse(narrowWindow, narrowView, BlockCenterInView(narrowView, block));
             Assert.False(narrowView.IsGutterVisible);
-            Assert.False(narrowView.GutterOverlay.IsVisible);
+            Assert.Null(narrowView.ActiveRow);
         }
         finally
         {
@@ -350,7 +350,7 @@ public sealed class GutterTests
             window.TouchMove(touch, end, RawInputModifiers.None);
             window.UpdateLayout();
             Assert.False(view.IsGutterVisible);
-            Assert.False(view.GutterOverlay.IsVisible);
+            Assert.Null(view.ActiveRow);
             window.TouchEnd(touch, end, RawInputModifiers.None);
             window.UpdateLayout();
             Assert.False(view.IsGutterVisible);
@@ -380,7 +380,7 @@ public sealed class GutterTests
             editor.IsEditable = false;
             window.UpdateLayout();
             Assert.False(view.IsGutterVisible);
-            Assert.False(view.GutterOverlay.IsVisible);
+            Assert.Null(view.ActiveRow);
         }
         finally
         {
@@ -405,7 +405,8 @@ public sealed class GutterTests
             var panelRect = ControlRectInView(view, view.GutterPanel);
             var dragRect = ControlRectInView(view, view.GutterDragHandle);
             var plusRect = ControlRectInView(view, view.GutterPlusButton);
-            Assert.True(dragRect.Right < firstRect.Left - 0.5d);
+            Assert.Equal(firstRect.Left - 4d, dragRect.Right, precision: 1);
+            Assert.Equal(firstRect.Left, panelRect.Right, precision: 1);
             var gapPoints = new[]
             {
                 new Point(firstRect.Left - 0.25d, plusRect.Center.Y),
@@ -415,7 +416,7 @@ public sealed class GutterTests
             foreach (var gapPoint in gapPoints)
             {
                 Assert.False(firstRect.Contains(gapPoint));
-                Assert.False(panelRect.Contains(gapPoint));
+                Assert.True(panelRect.Contains(gapPoint));
                 MoveMouse(window, view, gapPoint);
                 Assert.True(view.IsGutterVisible);
                 Assert.Same(first, view.GutterBlock);
@@ -437,8 +438,7 @@ public sealed class GutterTests
             MoveMouse(window, view, new Point(lastPanelRect.Center.X, belowBand));
             Assert.False(view.IsGutterVisible);
             Assert.Null(view.GutterBlock);
-            Assert.False(view.GutterOverlay.IsVisible);
-            Assert.False(view.GutterPanel.IsVisible);
+            Assert.Null(view.ActiveRow);
         }
         finally
         {
@@ -457,7 +457,7 @@ public sealed class GutterTests
             var second = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
             var firstRect = BlockRectInView(view, first);
             Assert.True(firstRect.Left >= 56d, $"block left {firstRect.Left}");
-            var gutterX = Math.Max(2d, firstRect.Left - 60d);
+            var gutterX = firstRect.Left - 30d;
             var firstPoint = new Point(gutterX, firstRect.Top + firstRect.Height / 2d);
             Assert.False(firstRect.Contains(firstPoint));
 
@@ -508,7 +508,7 @@ public sealed class GutterTests
             var firstRect = BlockRectInView(view, first);
             var plusRect = ControlRectInView(view, view.GutterPlusButton);
             var dragRect = ControlRectInView(view, view.GutterDragHandle);
-            var panelRect = ControlRectInView(view, view.GutterPanel);
+            var laneRect = ControlRectInView(view, view.GutterPanel);
             double y = plusRect.Center.Y;
             var xs = new[]
             {
@@ -517,27 +517,39 @@ public sealed class GutterTests
                 firstRect.Left - 0.25d,
                 dragRect.Center.X,
                 plusRect.Center.X,
-                panelRect.Left - 0.25d,
-                8d,
-                2d,
+                laneRect.Left + 0.25d,
+                laneRect.Center.X,
             };
             foreach (var x in xs)
             {
                 MoveMouse(window, view, new Point(x, y));
-                Assert.True(view.IsGutterVisible, $"Gutter hid at x={x:0.##}.");
+                Assert.True(view.IsGutterVisible, $"Lane hid at x={x:0.##}.");
                 Assert.Same(first, view.GutterBlock);
             }
 
+            var outsideLeft = new Point(laneRect.Left - 4d, y);
+            Assert.False(firstRect.Contains(outsideLeft));
+            MoveMouse(window, view, outsideLeft);
+            Assert.False(view.IsGutterVisible);
+            Assert.Null(view.GutterBlock);
+
             var secondRect = BlockRectInView(view, second);
             double secondY = secondRect.Top + secondRect.Height / 2d;
-            MoveMouse(window, view, new Point(2d, secondY));
+            MoveMouse(window, view, new Point(secondRect.Left - 30d, secondY));
             Assert.True(view.IsGutterVisible);
             Assert.Same(second, view.GutterBlock);
 
-            foreach (var x in new[] { 2d, 8d, panelRect.Left - 0.25d, panelRect.Center.X })
+            var secondLaneRect = ControlRectInView(view, view.GutterPanel);
+            foreach (var x in new[]
+            {
+                secondRect.Left - 0.25d,
+                secondLaneRect.Left + 0.25d,
+                secondLaneRect.Center.X,
+                secondRect.Left + 40d,
+            })
             {
                 MoveMouse(window, view, new Point(x, secondY));
-                Assert.True(view.IsGutterVisible, $"Gutter hid at margin x={x:0.##}.");
+                Assert.True(view.IsGutterVisible, $"Lane hid at x={x:0.##}.");
                 Assert.Same(second, view.GutterBlock);
             }
 
@@ -563,7 +575,7 @@ public sealed class GutterTests
             var blocks = editor.Blocks.OfType<ParagraphBlockViewModel>().ToArray();
             Assert.Equal(4, blocks.Length);
             var firstRect = BlockRectInView(view, blocks[0]);
-            double gutterX = Math.Max(2d, firstRect.Left - 60d);
+            double gutterX = firstRect.Left - 30d;
             var order = new[] { 0, 2, 3, 1 };
             foreach (var index in order)
             {
@@ -593,7 +605,7 @@ public sealed class GutterTests
             Assert.True(editor.SetBlockContentEditable(new NodePath(1), false));
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
             var rect = BlockRectInView(view, block);
-            var gutterX = Math.Max(2d, rect.Left - 60d);
+            var gutterX = rect.Left - 30d;
             MoveMouse(window, view, new Point(gutterX, rect.Top + rect.Height / 2d));
 
             Assert.True(view.IsGutterVisible);
@@ -635,7 +647,7 @@ public sealed class GutterTests
                 .ToList();
             Assert.NotEmpty(visibleBlocks);
             var target = visibleBlocks[0];
-            var gutterX = Math.Max(2d, target.Rect.Left - 60d);
+            var gutterX = target.Rect.Left - 30d;
             MoveMouse(window, view, new Point(gutterX, target.Rect.Top + target.Rect.Height / 2d));
             Assert.True(view.IsGutterVisible);
             Assert.Same(target.Block, view.GutterBlock);
@@ -688,7 +700,7 @@ public sealed class GutterTests
             var gutterX = Math.Max(2d, rect.Left / 2d);
             MoveMouse(narrowWindow, narrowView, new Point(gutterX, rect.Top + rect.Height / 2d));
             Assert.False(narrowView.IsGutterVisible);
-            Assert.False(narrowView.GutterOverlay.IsVisible);
+            Assert.Null(narrowView.ActiveRow);
         }
         finally
         {
@@ -806,7 +818,7 @@ public sealed class GutterTests
 
             var first = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var firstRect = BlockRectInView(view, first);
-            var gutterX = Math.Max(2d, firstRect.Left - 60d);
+            var gutterX = firstRect.Left - 30d;
             MoveMouse(window, view, new Point(gutterX, firstRect.Top + firstRect.Height / 2d));
             Assert.True(view.IsGutterVisible);
 
@@ -820,4 +832,124 @@ public sealed class GutterTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void RowLaneOwnsControlsWithoutSharedGutterOverlayAndHoverSpansRow()
+    {
+        var (window, view, editor) = ShowView();
+        try
+        {
+            Assert.DoesNotContain(
+                view.GetVisualDescendants().OfType<Canvas>(),
+                canvas => canvas.Classes.Contains("gutter-overlay") ||
+                    canvas.Name == "PART_GutterOverlay");
+            Assert.DoesNotContain(
+                view.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "PART_GutterPanel");
+
+            var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            MoveMouse(window, view, BlockCenterInView(view, block));
+            var row = Assert.IsType<BlockRow>(view.ActiveRow);
+            Assert.Contains("row-active", row.Classes);
+            Assert.Contains("row-hover", row.Classes);
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(block, view.GutterBlock);
+            Assert.Same(row, view.ActiveRow);
+            Assert.True(row.Lane.IsVisible);
+            Assert.Equal(1d, row.Lane.Opacity, precision: 2);
+            Assert.True(row.Lane.IsHitTestVisible);
+            Assert.Same(row.PlusButton, view.GutterPlusButton);
+            Assert.Same(row.DragHandle, view.GutterDragHandle);
+            Assert.Contains(row.PlusButton, row.Lane.GetVisualDescendants());
+            Assert.Contains(row.DragHandle, row.Lane.GetVisualDescendants());
+
+            var blockRect = BlockRectInView(view, block);
+            var laneRect = ControlRectInView(view, row.Lane);
+            var plusRect = ControlRectInView(view, row.PlusButton);
+            var dragRect = ControlRectInView(view, row.DragHandle);
+            Assert.Equal(blockRect.Left, laneRect.Right, precision: 1);
+            Assert.Equal(blockRect.Left - 52d, laneRect.Left, precision: 1);
+            var samples = new[]
+            {
+                new Point(blockRect.Left + 40d, blockRect.Center.Y),
+                new Point(blockRect.Left + 0.25d, plusRect.Center.Y),
+                new Point(blockRect.Left - 0.25d, plusRect.Center.Y),
+                new Point(dragRect.Center.X, dragRect.Center.Y),
+                new Point(plusRect.Center.X, plusRect.Center.Y),
+                new Point(laneRect.Left + 0.25d, laneRect.Center.Y),
+            };
+            foreach (var point in samples)
+            {
+                MoveMouse(window, view, point);
+                Assert.True(view.IsGutterVisible, $"Lane hid at {point}.");
+                Assert.Same(row, view.ActiveRow);
+                Assert.Same(block, view.GutterBlock);
+            }
+
+            MoveMouse(window, view, new Point(laneRect.Left - 4d, plusRect.Center.Y));
+            Assert.False(view.IsGutterVisible);
+            Assert.Null(view.ActiveRow);
+            Assert.DoesNotContain("row-active", row.Classes);
+            Assert.DoesNotContain("row-hover", row.Classes);
+            Assert.Equal(0d, row.Lane.Opacity, precision: 2);
+            Assert.False(row.Lane.IsHitTestVisible);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
+
+    [AvaloniaFact]
+    public void NestedChildHoverActivatesChildOwnedLaneAndLeavesParentLaneHidden()
+    {
+        var document = BlockTestSupport.Page(
+            BlockTestSupport.TextBlock(
+                BlockTypes.Paragraph,
+                "parent",
+                children: [BlockTestSupport.TextBlock(BlockTypes.Paragraph, "child")]));
+        var (window, view, editor) = BlockOverlayTestSupport.ShowDocument(
+            document,
+            new NodePath(0),
+            0,
+            height: 600);
+        try
+        {
+            var parent = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            var child = Assert.IsType<ParagraphBlockViewModel>(Assert.Single(parent.Children));
+            var parentRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(parent));
+            var childRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(child));
+            var parentContent = BlockRectInView(view, parent);
+            var childContent = BlockRectInView(view, child);
+            Assert.True(childContent.Left > parentContent.Left + 10d);
+
+            MoveMouse(window, view, BlockCenterInView(view, child));
+            Assert.True(view.IsGutterVisible);
+            Assert.Same(child, view.GutterBlock);
+            Assert.Same(childRow, view.ActiveRow);
+            Assert.Contains("row-active", childRow.Classes);
+            Assert.DoesNotContain("row-active", parentRow.Classes);
+            Assert.Equal(1d, childRow.Lane.Opacity, precision: 2);
+            Assert.Equal(0d, parentRow.Lane.Opacity, precision: 2);
+            var childLane = ControlRectInView(view, childRow.Lane);
+            var parentLane = ControlRectInView(view, parentRow.Lane);
+            Assert.Equal(childContent.Left, childLane.Right, precision: 1);
+            Assert.Equal(childContent.Left - 52d, childLane.Left, precision: 1);
+            Assert.Equal(parentContent.Left - 52d, parentLane.Left, precision: 1);
+            Assert.True(childLane.Left > parentLane.Left + 10d);
+            Assert.Equal(FirstLineRectInView(view, child).Top, childLane.Top, precision: 1);
+
+            MoveMouse(window, view, new Point(parentContent.Left + 40d, parentContent.Top + 8d));
+            Assert.Same(parent, view.GutterBlock);
+            Assert.Same(parentRow, view.ActiveRow);
+            Assert.DoesNotContain("row-active", childRow.Classes);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
+

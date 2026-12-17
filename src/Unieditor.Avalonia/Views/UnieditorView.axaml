@@ -10,39 +10,6 @@
                             x:Name="PART_Surface"
                             Classes="unieditor-surface" />
     <Canvas Grid.Row="0"
-            x:Name="PART_GutterOverlay"
-            Classes="gutter-overlay"
-            IsVisible="False">
-      <Border x:Name="PART_GutterPanel"
-              Classes="block-gutter"
-              IsVisible="False">
-        <StackPanel Classes="gutter-layout"
-                    Orientation="Horizontal">
-          <Button x:Name="PART_GutterPlusButton"
-                  Classes="gutter-button plus-button"
-                  Focusable="False"
-                  Click="OnGutterPlusClick">
-            <controls:Icon Classes="gutter-icon plus-icon"
-                           IconKey="plus" />
-          </Button>
-          <Button x:Name="PART_GutterContentEditableButton"
-                  Classes="gutter-button contenteditable-button"
-                  Focusable="False"
-                  IsVisible="False"
-                  Click="OnGutterContentEditableButtonClick">
-            <controls:Icon Classes="gutter-icon contenteditable-off-icon"
-                           IconKey="pencil-off" />
-          </Button>
-          <Button x:Name="PART_GutterDragHandle"
-                  Classes="gutter-button drag-handle"
-                  Focusable="False">
-            <controls:Icon Classes="gutter-icon drag-handle-icon"
-                           IconKey="drag-handle" />
-          </Button>
-        </StackPanel>
-      </Border>
-    </Canvas>
-    <Canvas Grid.Row="0"
             x:Name="PART_DropOverlay"
             Classes="drop-overlay"
             IsVisible="False">

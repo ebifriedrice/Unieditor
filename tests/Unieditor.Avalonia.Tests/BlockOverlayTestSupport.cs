@@ -132,14 +132,21 @@ internal static class BlockOverlayTestSupport
         Control target)
     {
         var blockRect = BlockRectInView(view, block);
-        var panelRect = ControlRectInView(view, view.GutterPanel);
+        var laneRect = ControlRectInView(view, view.GutterPanel);
         var dragRect = ControlRectInView(view, view.GutterDragHandle);
         var targetRect = ControlRectInView(view, target);
+        var row = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(block));
+        var rowRect = ControlRectInView(view, row);
         double y = targetRect.Center.Y;
         var start = new Point(blockRect.Left + Math.Min(60d, blockRect.Width / 2d), y);
         Assert.True(blockRect.Contains(start));
-        Assert.True(dragRect.Right < blockRect.Left - 0.5d);
+        Assert.Equal(blockRect.Left, laneRect.Right, precision: 1);
+        Assert.Equal(blockRect.Left - 52d, laneRect.Left, precision: 1);
+        Assert.Equal(blockRect.Left - 4d, dragRect.Right, precision: 1);
+        Assert.True(rowRect.Contains(laneRect));
 
+        // The trailing gap before the content is part of the lane/row, not a shared
+        // page-level overlay corridor; moving through it must keep the row active.
         var gapSamples = new[]
         {
             new Point(blockRect.Left - 0.25d, y),
@@ -149,7 +156,8 @@ internal static class BlockOverlayTestSupport
         Assert.All(gapSamples, gap =>
         {
             Assert.False(blockRect.Contains(gap));
-            Assert.False(panelRect.Contains(gap));
+            Assert.True(laneRect.Contains(gap));
+            Assert.True(rowRect.Contains(gap));
         });
 
         var xs = new SortedSet<double>(Comparer<double>.Create((a, b) => b.CompareTo(a)));
@@ -167,8 +175,9 @@ internal static class BlockOverlayTestSupport
         foreach (var x in xs)
         {
             MoveMouse(window, view, new Point(x, y));
-            Assert.True(view.IsGutterVisible, $"Gutter hid at x={x:0.##}.");
+            Assert.True(view.IsGutterVisible, $"Lane hid at x={x:0.##}.");
             Assert.Same(block, view.GutterBlock);
+            Assert.Same(row, view.ActiveRow);
         }
 
         MoveMouse(window, view, targetRect.Center);

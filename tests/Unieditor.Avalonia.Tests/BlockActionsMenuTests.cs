@@ -595,5 +595,40 @@ public sealed class BlockActionsMenuTests
             editor.Dispose();
         }
     }
+
+    [AvaloniaFact]
+    public void ActionsMenuAnchorsToRowDragHandleAndContentEditableButton()
+    {
+        var (window, view, editor) = BlockOverlayTestSupport.ShowView(DefaultLines, height: 800);
+        try
+        {
+            var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
+            BlockOverlayTestSupport.HoverBlock(window, view, block);
+            var dragRect = BlockOverlayTestSupport.ControlRectInView(view, view.GutterDragHandle);
+            BlockOverlayTestSupport.ClickControlInView(window, view, view.GutterDragHandle);
+            Assert.True(view.IsBlockActionsMenuOpen);
+            var menuRect = BlockOverlayTestSupport.ControlRectInView(view, view.ActionsMenuView);
+            Assert.Equal(dragRect.Left, menuRect.Left, precision: 1);
+            Assert.InRange(menuRect.Top, dragRect.Bottom + 3.5d, dragRect.Bottom + 4.5d);
+            InputTestSupport.PressKey(window, Key.Escape);
+            window.UpdateLayout();
+
+            Assert.True(editor.SetBlockContentEditable(new NodePath(0), false));
+            BlockOverlayTestSupport.HoverBlock(window, view, block);
+            var editableRect = BlockOverlayTestSupport.ControlRectInView(
+                view,
+                view.GutterContentEditableButton);
+            BlockOverlayTestSupport.ClickControlInView(window, view, view.GutterContentEditableButton);
+            Assert.True(view.IsBlockActionsMenuOpen);
+            menuRect = BlockOverlayTestSupport.ControlRectInView(view, view.ActionsMenuView);
+            Assert.Equal(editableRect.Left, menuRect.Left, precision: 1);
+            Assert.InRange(menuRect.Top, editableRect.Bottom + 3.5d, editableRect.Bottom + 4.5d);
+        }
+        finally
+        {
+            window.Close();
+            editor.Dispose();
+        }
+    }
 }
 

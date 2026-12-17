@@ -29,7 +29,7 @@ public sealed class GutterPlusMenuTests
             var block = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
             var originalSelection = editor.Selection;
             BlockOverlayTestSupport.HoverBlock(window, view, block);
-            var blockRect = BlockOverlayTestSupport.BlockRectInView(view, block);
+            var plusRectBefore = BlockOverlayTestSupport.ControlRectInView(view, view.GutterPlusButton);
             Assert.True(view.GutterPlusButton.IsVisible);
 
             BlockOverlayTestSupport.ClickControlInView(window, view, view.GutterPlusButton);
@@ -46,8 +46,8 @@ public sealed class GutterPlusMenuTests
                 view.BlockInsertMenuView.GetVisualDescendants().OfType<Border>(),
                 border => border.Classes.Contains("insert-menu"));
             var menuRect = BlockOverlayTestSupport.ControlRectInView(view, menuSurface);
-            Assert.Equal(blockRect.Left, menuRect.Left, precision: 1);
-            Assert.InRange(menuRect.Top, blockRect.Bottom + 5.5d, blockRect.Bottom + 6.5d);
+            Assert.Equal(plusRectBefore.Left, menuRect.Left, precision: 1);
+            Assert.InRange(menuRect.Top, plusRectBefore.Bottom + 5.5d, plusRectBefore.Bottom + 6.5d);
             Assert.True(menuRect.Right <= view.Bounds.Width - 8d + 0.5d);
 
             var heading2Row = view.BlockInsertMenuView.GetVisualDescendants()

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -39,6 +40,16 @@ public class BlockRow : Panel
 
     public static readonly StyledProperty<bool> IsLaneCollapsedProperty =
         AvaloniaProperty.Register<BlockRow, bool>(nameof(IsLaneCollapsed));
+
+    /// <summary>Raised when this row's leading plus button is clicked.</summary>
+    public static readonly RoutedEvent<RoutedEventArgs> PlusClickedEvent =
+        RoutedEvent.Register<BlockRow, RoutedEventArgs>("PlusClicked", RoutingStrategies.Bubble);
+
+    /// <summary>Raised when this row's content-editable affordance is clicked.</summary>
+    public static readonly RoutedEvent<RoutedEventArgs> ContentEditableClickedEvent =
+        RoutedEvent.Register<BlockRow, RoutedEventArgs>(
+            "ContentEditableClicked",
+            RoutingStrategies.Bubble);
 
     private readonly Border _lane;
     private readonly FlexPanel _laneControls;
@@ -95,6 +106,16 @@ public class BlockRow : Panel
             "block-row-drag-handle",
             dragIcon);
         _dragHandle.Cursor = EditorCursors.Grab;
+        _plusButton.Click += (_, e) =>
+        {
+            e.Handled = true;
+            RaiseEvent(new RoutedEventArgs(PlusClickedEvent, this));
+        };
+        _contentEditableButton.Click += (_, e) =>
+        {
+            e.Handled = true;
+            RaiseEvent(new RoutedEventArgs(ContentEditableClickedEvent, this));
+        };
 
         _laneControls = new FlexPanel
         {

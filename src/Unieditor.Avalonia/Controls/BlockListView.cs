@@ -25,6 +25,7 @@ public class BlockListView : ItemsControl
 
     public BlockListView()
     {
+        ClipToBounds = false;
         ItemsPanel = new FuncTemplate<Panel?>(static () => new StackPanel
         {
             Orientation = Orientation.Vertical,

@@ -24,6 +24,10 @@
   <Style Selector=".block-view" x:SetterTargetType="TemplatedControl">
     <Setter Property="Margin" Value="0" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorBlockPadding}" />
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+  <Style Selector="ItemsControl.column-list-items">
+    <Setter Property="ClipToBounds" Value="False" />
   </Style>
 
   <Style Selector=".block-view.drag-source" x:SetterTargetType="Control">
