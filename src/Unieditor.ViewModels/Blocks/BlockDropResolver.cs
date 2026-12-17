@@ -1,0 +1,365 @@
+using Unieditor.Core.Documents;
+
+namespace Unieditor.ViewModels.Blocks;
+
+/// <summary>
+/// The kind of placement a block drag is currently proposing relative to its resolved target.
+/// </summary>
+public enum BlockDropIntent
+{
+    /// <summary>No valid placement is available.</summary>
+    None,
+
+    /// <summary>Insert the dragged subtree immediately before the target sibling.</summary>
+    Before,
+
+    /// <summary>Insert the dragged subtree immediately after the target sibling.</summary>
+    After,
+
+    /// <summary>Append the dragged subtree as the last child of the target parent.</summary>
+    Into,
+}
+
+/// <summary>
+/// Pure geometry and editability snapshot for one realized block row, expressed in the same
+/// coordinate space as the pointer used by <see cref="BlockDropResolver"/>. Content bounds
+/// describe the row's content slot (including descendants); <see cref="OwnBottom"/> marks the
+/// bottom of the block's own line/region so vertical midpoint decisions ignore child rows.
+/// </summary>
+public readonly record struct BlockDropRow(
+    NodePath Path,
+    NodePath ParentPath,
+    int Index,
+    int Depth,
+    int ChildCount,
+    double RowLeft,
+    double RowRight,
+    double ContentLeft,
+    double ContentWidth,
+    double Top,
+    double Bottom,
+    double OwnBottom,
+    bool IsHandleEligible,
+    bool IsEditableTarget,
+    bool CanAcceptChildren);
+
+/// <summary>
+/// Result of resolving a pointer position into a concrete drop placement. <see cref="TargetPath"/>
+/// is the block used for Before/After moves or the destination parent for Into moves, and also
+/// identifies the row that should render the placement visuals. <see cref="IndentOffset"/> is the
+/// offset from the attached row's content left for the resulting destination region (zero for
+/// Before/After, one indent step for Into).
+/// </summary>
+public readonly record struct BlockDropResolution(
+    BlockDropIntent Intent,
+    NodePath TargetPath,
+    NodePath ParentPath,
+    int Depth,
+    double ContentLeft,
+    double ContentWidth,
+    double IndentOffset,
+    bool HasGuide);
+
+/// <summary>
+/// Resolves a drag pointer against realized block rows into a Before, After or Into placement.
+/// The row under the pointer is selected geometrically (row bounds include the leading gutter,
+/// so dragging from a row margin works without relying on visual hit testing). Horizontal
+/// pointer displacement from the target's content left selects the indentation level: dragging
+/// right by at least half an indent step requests nesting Into the target when it accepts
+/// children, dragging left by at least half a step outdents to the nearest valid ancestor at
+/// the requested depth, and staying within the band drops at the target's own level. Vertical
+/// position above or below the selected row's own midpoint chooses Before or After. Invalid
+/// placements, self/descendant targets and no-op moves resolve to null so callers can clear the
+/// indication instead of performing a surprising move.
+/// </summary>
+public static class BlockDropResolver
+{
+    private const double VerticalGapTolerance = 12d;
+    private const double Epsilon = 0.5d;
+
+    public static BlockDropResolution? Resolve(
+        IReadOnlyList<BlockDropRow> rows,
+        NodePath sourcePath,
+        double pointerX,
+        double pointerY,
+        double indentStep)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (sourcePath.IsRoot ||
+            rows.Count == 0 ||
+            !double.IsFinite(indentStep) ||
+            indentStep <= 0d ||
+            !double.IsFinite(pointerX) ||
+            !double.IsFinite(pointerY))
+        {
+            return null;
+        }
+
+        if (!TryFindTargetRow(rows, pointerX, pointerY, out var target))
+        {
+            return null;
+        }
+
+        if (!target.IsEditableTarget)
+        {
+            return null;
+        }
+
+        var offset = pointerX - target.ContentLeft;
+        var halfStep = indentStep / 2d;
+        if (offset >= halfStep)
+        {
+            return ResolveInto(sourcePath, target, indentStep);
+        }
+
+        if (offset <= -halfStep)
+        {
+            var levels = (int)Math.Round(-offset / indentStep, MidpointRounding.AwayFromZero);
+            var requestedDepth = Math.Max(0, target.Depth - Math.Max(1, levels));
+            return ResolveOutdent(rows, sourcePath, target, requestedDepth, pointerY);
+        }
+
+        return ResolveSibling(sourcePath, target, pointerY);
+    }
+
+    private static bool TryFindTargetRow(
+        IReadOnlyList<BlockDropRow> rows,
+        double pointerX,
+        double pointerY,
+        out BlockDropRow target)
+    {
+        target = default;
+        var found = false;
+        var bestContaining = false;
+        var bestVerticalDistance = double.PositiveInfinity;
+        var bestDepth = -1;
+        var bestContentDistance = double.PositiveInfinity;
+        var bestArea = double.PositiveInfinity;
+
+        foreach (var row in rows)
+        {
+            if (!row.IsHandleEligible ||
+                pointerX < row.RowLeft - Epsilon ||
+                pointerX > row.RowRight + Epsilon)
+            {
+                continue;
+            }
+
+            double verticalDistance;
+            if (pointerY < row.Top)
+            {
+                verticalDistance = row.Top - pointerY;
+            }
+            else if (pointerY > row.Bottom)
+            {
+                verticalDistance = pointerY - row.Bottom;
+            }
+            else
+            {
+                verticalDistance = 0d;
+            }
+
+            var containing = verticalDistance <= Epsilon;
+            if (!containing && verticalDistance > VerticalGapTolerance)
+            {
+                continue;
+            }
+
+            var contentDistance = pointerX < row.ContentLeft
+                ? row.ContentLeft - pointerX
+                : pointerX > row.ContentLeft + row.ContentWidth
+                    ? pointerX - (row.ContentLeft + row.ContentWidth)
+                    : 0d;
+            var area = Math.Max(0d, row.ContentWidth) * Math.Max(0d, row.Bottom - row.Top);
+
+            var better = !found ||
+                (containing && !bestContaining) ||
+                (containing == bestContaining &&
+                    (verticalDistance < bestVerticalDistance - Epsilon ||
+                     (Math.Abs(verticalDistance - bestVerticalDistance) <= Epsilon &&
+                      (row.Depth > bestDepth ||
+                       (row.Depth == bestDepth &&
+                        (contentDistance < bestContentDistance - Epsilon ||
+                         (Math.Abs(contentDistance - bestContentDistance) <= Epsilon &&
+                          area < bestArea)))))));
+            if (!better)
+            {
+                continue;
+            }
+
+            found = true;
+            bestContaining = containing;
+            bestVerticalDistance = verticalDistance;
+            bestDepth = row.Depth;
+            bestContentDistance = contentDistance;
+            bestArea = area;
+            target = row;
+        }
+
+        return found;
+    }
+
+    private static BlockDropResolution? ResolveSibling(
+        NodePath sourcePath,
+        BlockDropRow target,
+        double pointerY)
+    {
+        if (IsInvalidTarget(sourcePath, target.Path))
+        {
+            return null;
+        }
+
+        var before = IsBeforeOwnMidpoint(pointerY, target);
+        if (IsNoOpSiblingMove(sourcePath, target.Path, before))
+        {
+            return null;
+        }
+
+        return new BlockDropResolution(
+            before ? BlockDropIntent.Before : BlockDropIntent.After,
+            target.Path,
+            target.ParentPath,
+            target.Depth,
+            target.ContentLeft,
+            target.ContentWidth,
+            IndentOffset: 0d,
+            HasGuide: false);
+    }
+
+    private static BlockDropResolution? ResolveInto(
+        NodePath sourcePath,
+        BlockDropRow target,
+        double indentStep)
+    {
+        if (IsInvalidTarget(sourcePath, target.Path) || !target.CanAcceptChildren)
+        {
+            return null;
+        }
+
+        if (sourcePath.Parent is { } sourceParent &&
+            sourceParent == target.Path &&
+            sourcePath.Segments[^1] == target.ChildCount - 1)
+        {
+            return null;
+        }
+
+        return new BlockDropResolution(
+            BlockDropIntent.Into,
+            target.Path,
+            target.Path,
+            target.Depth + 1,
+            target.ContentLeft + indentStep,
+            Math.Max(0d, target.ContentWidth - indentStep),
+            indentStep,
+            HasGuide: true);
+    }
+
+    private static BlockDropResolution? ResolveOutdent(
+        IReadOnlyList<BlockDropRow> rows,
+        NodePath sourcePath,
+        BlockDropRow target,
+        int requestedDepth,
+        double pointerY)
+    {
+        for (var depth = requestedDepth; depth >= 0; depth--)
+        {
+            var ancestorPath = TruncatePath(target.Path, depth + 1);
+            if (ancestorPath == sourcePath || sourcePath.IsAncestorOf(ancestorPath))
+            {
+                return null;
+            }
+
+            var ancestor = FindRow(rows, ancestorPath);
+            if (ancestor is null ||
+                !ancestor.Value.IsHandleEligible ||
+                !ancestor.Value.IsEditableTarget)
+            {
+                continue;
+            }
+
+            var chosen = ancestor.Value;
+            var before = IsBeforeOwnMidpoint(pointerY, chosen);
+            if (IsNoOpSiblingMove(sourcePath, chosen.Path, before))
+            {
+                return null;
+            }
+
+            return new BlockDropResolution(
+                before ? BlockDropIntent.Before : BlockDropIntent.After,
+                chosen.Path,
+                chosen.ParentPath,
+                chosen.Depth,
+                chosen.ContentLeft,
+                chosen.ContentWidth,
+                IndentOffset: 0d,
+                HasGuide: false);
+        }
+
+        return null;
+    }
+
+    private static bool IsBeforeOwnMidpoint(double pointerY, BlockDropRow row)
+    {
+        var ownBottom = row.OwnBottom > row.Top ? row.OwnBottom : row.Bottom;
+        return pointerY < (row.Top + ownBottom) / 2d;
+    }
+
+    private static bool IsInvalidTarget(NodePath sourcePath, NodePath targetPath)
+    {
+        return targetPath.IsRoot ||
+            targetPath == sourcePath ||
+            sourcePath.IsAncestorOf(targetPath);
+    }
+
+    private static bool IsNoOpSiblingMove(NodePath sourcePath, NodePath targetPath, bool before)
+    {
+        var sourceParent = sourcePath.Parent;
+        var targetParent = targetPath.Parent;
+        if (!sourceParent.HasValue ||
+            !targetParent.HasValue ||
+            sourceParent.Value != targetParent.Value)
+        {
+            return false;
+        }
+
+        var sourceIndex = sourcePath.Segments[^1];
+        var targetIndex = targetPath.Segments[^1];
+        return before
+            ? sourceIndex + 1 == targetIndex
+            : sourceIndex == targetIndex + 1;
+    }
+
+    private static BlockDropRow? FindRow(IReadOnlyList<BlockDropRow> rows, NodePath path)
+    {
+        foreach (var row in rows)
+        {
+            if (row.Path == path)
+            {
+                return row;
+            }
+        }
+
+        return null;
+    }
+
+    private static NodePath TruncatePath(NodePath path, int segmentCount)
+    {
+        if (segmentCount <= 0)
+        {
+            return NodePath.Root;
+        }
+
+        if (path.Count <= segmentCount)
+        {
+            return path;
+        }
+
+        var segments = new int[segmentCount];
+        for (var i = 0; i < segmentCount; i++)
+        {
+            segments[i] = path.Segments[i];
+        }
+
+        return new NodePath(segments);
+    }
+}
