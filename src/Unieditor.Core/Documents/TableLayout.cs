@@ -39,7 +39,6 @@ public sealed class TableLayout
 {
     private const string LegacyColCountKey = "col_count";
     private const string LegacyRowCountKey = "row_count";
-    private const string LegacyColumnWidthsKey = "column_widths";
     private const int MaxInferredRows = 1000;
     private const int MaxInferredColumns = 128;
 
@@ -83,7 +82,7 @@ public sealed class TableLayout
     /// <summary>Resolved cells ordered row-major.</summary>
     public IReadOnlyList<TableCellLayout> Cells { get; }
 
-    /// <summary>Effective normalized column width ratios summing to one.</summary>
+    /// <summary>Effective intrinsic column widths in DIP, clamped to the minimum width.</summary>
     public IReadOnlyList<double> ColumnWidths { get; }
 
     public bool HeaderRow { get; }
@@ -192,28 +191,16 @@ public sealed class TableLayout
     }
 
     /// <summary>
-    /// Resolves normalized column width ratios for a table with <paramref name="columnCount"/>
+    /// Resolves intrinsic pixel column widths for a table with <paramref name="columnCount"/>
     /// columns. Stored canonical <c>columnWidths</c> (then legacy <c>column_widths</c>) win
     /// when they are a valid array of positive finite numbers matching the column count;
-    /// otherwise columns share the width equally.
+    /// legacy normalized ratio arrays are converted to pixel widths and all results are
+    /// clamped to the table's minimum column width. Missing or malformed lists fall back to
+    /// equal default widths.
     /// </summary>
     public static IReadOnlyList<double> ResolveColumnWidths(Node? table, int columnCount)
     {
-        if (columnCount <= 0)
-        {
-            return Array.Empty<double>();
-        }
-
-        if (table is not null)
-        {
-            if (TryReadRatios(table.Attributes.Get(AttributeKeys.ColumnWidths), columnCount, out var ratios) ||
-                TryReadRatios(table.Attributes.Get(LegacyColumnWidthsKey), columnCount, out ratios))
-            {
-                return ratios;
-            }
-        }
-
-        return ColumnLayout.EqualWidths(columnCount);
+        return TableColumnSizing.ResolveWidths(table, columnCount);
     }
 
     public static bool IsHeaderRow(Node? table)
@@ -524,36 +511,6 @@ public sealed class TableLayout
         }
 
         return node.TryGetInt(out value);
-    }
-
-    private static bool TryReadRatios(XmlValue? node, int columnCount, out IReadOnlyList<double> ratios)
-    {
-        ratios = Array.Empty<double>();
-        if (node is not { IsList: true } list || list.Count != columnCount)
-        {
-            return false;
-        }
-
-        var values = new double[columnCount];
-        for (var i = 0; i < columnCount; i++)
-        {
-            if (!TryReadNumber(list[i], out var value) ||
-                !double.IsFinite(value) ||
-                value <= 0d)
-            {
-                return false;
-            }
-
-            values[i] = value;
-        }
-
-        if (!ColumnLayout.TryNormalizeWidths(values, out var normalized))
-        {
-            return false;
-        }
-
-        ratios = Array.AsReadOnly(normalized);
-        return true;
     }
 
     private static NodePath CreatePath(IReadOnlyList<int> segments, int start, int length)
