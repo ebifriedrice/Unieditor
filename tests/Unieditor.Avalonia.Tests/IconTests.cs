@@ -63,6 +63,8 @@ public sealed class IconTests
         "color",
         "check",
         "reset",
+        "maximize",
+        "minimize",
         "highlight",
         "text-color",
         "align-left",
