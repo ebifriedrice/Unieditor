@@ -1315,7 +1315,7 @@ public class TableBlockPanel : Panel
 
         foreach (var (cell, row, column) in layout.Cells)
         {
-            if (row < 0 || row >= rowHeights.Length || column < 2 || column >= widths.Length)
+            if (row < 0 || row >= rowHeights.Length || column < 0 || column >= widths.Length)
             {
                 continue;
             }
