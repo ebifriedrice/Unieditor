@@ -357,13 +357,13 @@ public sealed class MobileBackTests
                 RawInputModifiers.LeftMouseButton);
             window.UpdateLayout();
             Assert.True(view.IsBlockDragActive);
-            Assert.True(view.DropIndicator.IsVisible);
+            Assert.True(view.IsDropIndicatorVisible);
 
             Assert.True(PlatformBackDispatcher.HandleBack());
             window.UpdateLayout();
 
             Assert.False(view.IsBlockDragActive);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.Equal(selection, editor.Selection);
             Assert.Equal(textsBefore, BlockTexts(editor));
             Assert.Equal(undoBefore, editor.State.History.UndoCount);
@@ -420,7 +420,7 @@ public sealed class MobileBackTests
 
             Assert.False(view.IsBlockDragActive);
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.Equal(textsBefore, BlockTexts(editor));
             Assert.Equal(undoBefore, editor.State.History.UndoCount);
 

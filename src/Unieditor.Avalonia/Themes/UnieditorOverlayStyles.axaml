@@ -508,10 +508,6 @@
     <Setter Property="Padding" Value="{DynamicResource UnieditorColorPopoverPadding}" />
   </Style>
 
-  <Style Selector="Border.block-gutter">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Padding" Value="0" />
-  </Style>
 
   <Style Selector="Button.gutter-button">
     <Setter Property="Background" Value="{DynamicResource UnieditorOverlayRowBackgroundBrush}" />

@@ -134,9 +134,12 @@ public sealed class TouchBlockDragTests
             Assert.Equal("alpha", view.DragGhostText.Text);
             Assert.True(view.DragGhostLine.IsVisible);
             Assert.Equal("alpha", view.DragGhostLine.Content!.Text);
-            Assert.True(view.DropOverlay.IsVisible);
-            Assert.True(view.DropIndicator.IsVisible);
-            var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, view.DropIndicator);
+            var targetRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(target));
+            Assert.Same(targetRow, view.DropTargetRow);
+            Assert.True(view.IsDropIndicatorVisible);
+            Assert.Contains("row-drop-target", targetRow.Classes);
+            Assert.Contains(targetRow.DropIndicator, targetRow.GetVisualDescendants());
+            var indicatorRect = BlockOverlayTestSupport.ControlRectInView(view, targetRow.DropIndicator);
             Assert.Equal(targetRect.Left, indicatorRect.Left, precision: 1);
             Assert.Equal(targetRect.Width, indicatorRect.Width, precision: 1);
             Assert.Equal(targetRect.Top, indicatorRect.Top, precision: 1);
@@ -153,18 +156,21 @@ public sealed class TouchBlockDragTests
             Assert.Equal(1d, sourceView.Opacity, precision: 2);
             Assert.False(view.IsBlockDragActive);
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropOverlay.IsVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.True(view.Surface.IsFocused);
             Assert.True(view.IsDropHighlightVisible);
             var movedBlock = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[1]);
+            var movedRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(movedBlock));
+            Assert.Same(movedRow, view.DropHighlightRow);
+            Assert.Contains("row-drop-highlight", movedRow.Classes);
             var movedView = view.Surface.FindBlockView(movedBlock);
             Assert.NotNull(movedView);
-            var highlightRect = BlockOverlayTestSupport.ControlRectInView(view, view.DropHighlight);
+            var highlightRect = BlockOverlayTestSupport.ControlRectInView(view, movedRow.DropHighlight);
             var movedRect = BlockOverlayTestSupport.ControlRectInView(view, movedView!);
             Assert.Equal(movedRect.Top, highlightRect.Top, precision: 1);
             Assert.Equal(movedRect.Width, highlightRect.Width, precision: 1);
-            Assert.False(view.DropHighlight.IsHitTestVisible);
+            Assert.False(view.DropHighlightRow!.DropHighlight.IsHitTestVisible);
             Assert.Equal(["bravo", "alpha", "charlie"], BlockTexts(editor));
             Assert.NotNull(editor.Selection);
             Assert.Equal(new NodePath(1), editor.Selection!.Start.Path);
@@ -209,10 +215,10 @@ public sealed class TouchBlockDragTests
             window.TouchMove(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
 
-            Assert.True(view.DropIndicator.IsVisible);
+            Assert.True(view.IsDropIndicatorVisible);
             Assert.Equal(
                 targetRect.Bottom,
-                BlockOverlayTestSupport.ControlRectInView(view, view.DropIndicator).Top,
+                BlockOverlayTestSupport.ControlRectInView(view, view.DropTargetRow!.DropIndicator).Top,
                 precision: 1);
 
             window.TouchEnd(touch, drop, RawInputModifiers.None);
@@ -222,8 +228,8 @@ public sealed class TouchBlockDragTests
             Assert.Equal(new NodePath(2), editor.Selection!.Start.Path);
             Assert.Equal(0, editor.Selection.Start.Offset);
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropOverlay.IsVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.Equal(1, editor.State.History.UndoCount);
         }
         finally
@@ -267,7 +273,7 @@ public sealed class TouchBlockDragTests
             Assert.Equal(selection, editor.Selection);
             Assert.False(view.IsDragGhostVisible);
             Assert.False(view.IsBlockDragActive);
-            Assert.False(view.DropOverlay.IsVisible);
+            Assert.Null(view.DropTargetRow);
             Assert.False(view.Surface.TryGetSelectionHandleCenters(out _, out _));
             scheduler.Fire();
             Assert.Equal(selection, editor.Selection);
@@ -373,8 +379,8 @@ public sealed class TouchBlockDragTests
             InputTestSupport.PressKey(window, Key.Escape);
             window.UpdateLayout();
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropOverlay.IsVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.False(view.IsBlockDragActive);
             window.TouchEnd(touch, WindowPoint(view, window, new Point(2d, 2d)), RawInputModifiers.None);
             window.UpdateLayout();
@@ -435,8 +441,8 @@ public sealed class TouchBlockDragTests
             InputTestSupport.PressKey(window, Key.Escape);
             window.UpdateLayout();
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropOverlay.IsVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.False(view.IsBlockDragActive);
             Assert.Equal("row 0", BlockTexts(editor)[0]);
             Assert.Equal(0, editor.State.History.UndoCount);
@@ -472,14 +478,14 @@ public sealed class TouchBlockDragTests
             window.TouchMove(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
             Assert.True(view.IsDragGhostVisible);
-            Assert.True(view.DropIndicator.IsVisible);
+            Assert.True(view.IsDropIndicatorVisible);
 
             touch.Dispose();
             window.UpdateLayout();
 
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropOverlay.IsVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.False(view.IsBlockDragActive);
             Assert.DoesNotContain("drag-source", sourceView.Classes);
             Assert.Equal(1d, sourceView.Opacity, precision: 2);
@@ -568,8 +574,8 @@ public sealed class TouchBlockDragTests
 
             Assert.False(view.IsBlockDragActive);
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropOverlay.IsVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.Equal(["alpha", "bravo", "charlie"], BlockTexts(editor));
             Assert.Equal(0, editor.State.History.UndoCount);
             touch.Dispose();
@@ -747,8 +753,8 @@ public sealed class TouchBlockDragTests
             window.UpdateLayout();
 
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropOverlay.IsVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.False(view.IsBlockDragActive);
             Assert.Equal(["alpha", "bravo", "charlie"], BlockTexts(firstEditor));
             Assert.Equal(["other"], BlockTexts(secondEditor));
@@ -791,8 +797,8 @@ public sealed class TouchBlockDragTests
             window.UpdateLayout();
 
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropOverlay.IsVisible);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.Null(view.DropTargetRow);
+            Assert.False(view.IsDropIndicatorVisible);
             Assert.False(view.IsBlockDragActive);
             Assert.Equal(["bravo", "charlie"], BlockTexts(editor));
             Assert.Equal(1, editor.State.History.UndoCount);
@@ -852,7 +858,7 @@ public sealed class TouchBlockDragTests
 
             Assert.True(view.IsDragGhostVisible);
             Assert.Equal("left one", view.DragGhostText.Text);
-            Assert.True(view.DropIndicator.IsVisible);
+            Assert.True(view.IsDropIndicatorVisible);
 
             window.TouchEnd(touch, drop, RawInputModifiers.None);
             window.UpdateLayout();
@@ -1064,7 +1070,7 @@ public sealed class TouchBlockDragTests
             Assert.InRange(scrollViewer.Offset.Y, 69d, 71d);
             Assert.Equal(selection, editor.Selection);
             Assert.False(view.IsDragGhostVisible);
-            Assert.False(view.DropOverlay.IsVisible);
+            Assert.Null(view.DropTargetRow);
             Assert.False(view.IsBlockDragActive);
             Assert.Equal(["row 0", "row 1", "row 2"], BlockTexts(editor).Take(3).ToArray());
         }

@@ -24,10 +24,53 @@
   <Style Selector=".block-view" x:SetterTargetType="TemplatedControl">
     <Setter Property="Margin" Value="0" />
     <Setter Property="Padding" Value="{DynamicResource UnieditorBlockPadding}" />
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+  <Style Selector="ItemsControl.column-list-items">
+    <Setter Property="ClipToBounds" Value="False" />
   </Style>
 
   <Style Selector=".block-view.drag-source" x:SetterTargetType="Control">
     <Setter Property="Opacity" Value="{DynamicResource UnieditorDragSourceOpacity}" />
+  </Style>
+
+  <!-- Block rows own their leading controls lane and row-local drag visuals. The lane is
+       always reserved in layout; row state classes toggle visibility, opacity and hit testing
+       so hovering or opening a menu never shifts content. -->
+  <Style Selector="controls|BlockRow > Border.block-row-lane">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowControlsHiddenOpacity}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="controls|BlockRow.row-hover > Border.block-row-lane">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowControlsVisibleOpacity}" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+  <Style Selector="controls|BlockRow.row-active > Border.block-row-lane">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowControlsActiveOpacity}" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+  <Style Selector="controls|BlockRow.row-pinned > Border.block-row-lane">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowControlsPinnedOpacity}" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+  <Style Selector="controls|BlockRow.focus-within > Border.block-row-lane">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowControlsVisibleOpacity}" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+  <Style Selector="controls|BlockRow.row-active">
+    <Setter Property="Background" Value="{DynamicResource UnieditorBlockRowControlsActiveBackgroundBrush}" />
+  </Style>
+  <Style Selector="controls|BlockRow.row-pinned">
+    <Setter Property="Background" Value="{DynamicResource UnieditorBlockRowControlsPinnedBackgroundBrush}" />
+  </Style>
+  <Style Selector="controls|BlockRow.row-drop-target">
+    <Setter Property="Background" Value="{DynamicResource UnieditorBlockRowDropTargetBackgroundBrush}" />
+  </Style>
+  <Style Selector="Border.block-row-drop-indicator">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowDropIndicatorOpacity}" />
+  </Style>
+  <Style Selector="Border.block-row-drop-highlight">
+    <Setter Property="Opacity" Value="{DynamicResource UnieditorBlockRowDropHighlightOpacity}" />
   </Style>
 
   <!-- Consecutive list items cluster tightly; the first list item keeps the normal top rhythm. -->
@@ -40,13 +83,13 @@
   <Style Selector="views|TodoBlockView.todo-block">
     <Setter Property="Padding" Value="6,1,6,1" />
   </Style>
-  <Style Selector="ContentPresenter:nth-child(1) > views|BulletedListBlockView.bulleted-list-block">
+  <Style Selector="ContentPresenter:nth-child(1) > controls|BlockRow views|BulletedListBlockView.bulleted-list-block">
     <Setter Property="Padding" Value="6,6,6,1" />
   </Style>
-  <Style Selector="ContentPresenter:nth-child(1) > views|NumberedListBlockView.numbered-list-block">
+  <Style Selector="ContentPresenter:nth-child(1) > controls|BlockRow views|NumberedListBlockView.numbered-list-block">
     <Setter Property="Padding" Value="6,6,6,1" />
   </Style>
-  <Style Selector="ContentPresenter:nth-child(1) > views|TodoBlockView.todo-block">
+  <Style Selector="ContentPresenter:nth-child(1) > controls|BlockRow views|TodoBlockView.todo-block">
     <Setter Property="Padding" Value="6,6,6,1" />
   </Style>
 

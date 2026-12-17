@@ -29,6 +29,8 @@ public partial class EditorSurface : TemplatedControl
     BlockListView? _blockList;
     private PageHeaderView? _pageHeader;
     private EditorViewModel? _pageLayoutEditor;
+    private bool _blockControlLanesCollapsed;
+    private bool _pageResourcesHooked;
 
     public static readonly StyledProperty<EditorViewModel?> EditorProperty =
         AvaloniaProperty.Register<EditorSurface, EditorViewModel?>(nameof(Editor));
@@ -64,6 +66,9 @@ public partial class EditorSurface : TemplatedControl
 
     public PageHeaderView? PageHeader => _pageHeader;
 
+    /// <summary>True when responsive page layout has collapsed block-row leading lanes.</summary>
+    public bool AreBlockControlLanesCollapsed => _blockControlLanesCollapsed;
+
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
@@ -84,6 +89,12 @@ public partial class EditorSurface : TemplatedControl
 
         SizeChanged -= OnPageLayoutSizeChanged;
         SizeChanged += OnPageLayoutSizeChanged;
+        if (!_pageResourcesHooked)
+        {
+            _pageResourcesHooked = true;
+            ResourcesChanged += (_, _) => UpdatePageLayout();
+        }
+
         AttachPageLayoutEditor(Editor);
         UpdatePageLayout();
         OnApplyTemplateImePartial();
@@ -174,13 +185,76 @@ public partial class EditorSurface : TemplatedControl
         }
 
         var fullWidth = Editor?.IsFullWidth == true;
+        var width = Bounds.Width;
+        var compact = width > 0d && width < ResolveCompactBreakpoint();
+        var fullWidthCompact = fullWidth && width < ResolveFullWidthBreakpoint();
         SetPageColumnClass("full-width", fullWidth);
-        SetPageColumnClass(
-            "full-width-compact",
-            fullWidth && Bounds.Width < ResolveFullWidthBreakpoint());
-        SetPageColumnClass(
-            "compact",
-            Bounds.Width > 0d && Bounds.Width < ResolveCompactBreakpoint());
+        SetPageColumnClass("full-width-compact", fullWidthCompact);
+        SetPageColumnClass("compact", compact);
+        var collapseLanes = width > 0d &&
+            ShouldCollapseBlockControlLanes(width, compact, fullWidth, fullWidthCompact);
+        _blockControlLanesCollapsed = collapseLanes;
+        SetPageColumnClass("block-controls-collapsed", collapseLanes);
+        foreach (var row in this.GetVisualDescendants().OfType<BlockRow>())
+        {
+            row.IsLaneCollapsed = collapseLanes;
+        }
+    }
+
+    private bool ShouldCollapseBlockControlLanes(
+        double width,
+        bool compact,
+        bool fullWidth,
+        bool fullWidthCompact)
+    {
+        if (compact)
+        {
+            return true;
+        }
+
+        var laneWidth = ResolveBlockRowLaneWidth();
+        if (laneWidth <= 0d)
+        {
+            return false;
+        }
+
+        if (fullWidth)
+        {
+            var margin = fullWidthCompact
+                ? ResolveThickness("UnieditorPageFullWidthCompactMargin", new Thickness(24d, 0d, 24d, 0d))
+                : ResolveThickness("UnieditorPageFullWidthMargin", new Thickness(96d, 0d, 96d, 0d));
+            return margin.Left + 0.5d < laneWidth;
+        }
+
+        var maxWidth = ResolveDouble("UnieditorPageMaxWidth", 720d);
+        var pageWidth = Math.Min(maxWidth, width);
+        var leftMargin = Math.Max(0d, (width - pageWidth) / 2d);
+        return leftMargin + 0.5d < laneWidth;
+    }
+
+    private double ResolveBlockRowLaneWidth()
+    {
+        var laneWidth = ResolveDouble("UnieditorBlockRowControlsLaneWidth", 52d);
+        var trailingGap = ResolveDouble("UnieditorBlockRowControlsTrailingGap", 4d);
+        var buttonSize = ResolveDouble("UnieditorGutterButtonSize", 24d);
+        return Math.Max(laneWidth, buttonSize * 2d + trailingGap);
+    }
+
+    private double ResolveDouble(string key, double fallback)
+    {
+        return this.TryFindResource(key, out var resource) &&
+            resource is double value &&
+            double.IsFinite(value) &&
+            value >= 0d
+                ? value
+                : fallback;
+    }
+
+    private Thickness ResolveThickness(string key, Thickness fallback)
+    {
+        return this.TryFindResource(key, out var resource) && resource is Thickness thickness
+            ? thickness
+            : fallback;
     }
 
     private double ResolveFullWidthBreakpoint()
@@ -265,6 +339,64 @@ public partial class EditorSurface : TemplatedControl
     public BlockViewModel? FindBlock(NodePath path)
     {
         return Editor is not null && Editor.TryFindBlock(path, out var block) ? block : null;
+    }
+
+    /// <summary>Enumerates all realized block rows in visual order.</summary>
+    public IEnumerable<BlockRow> EnumerateBlockRows()
+    {
+        return this.GetVisualDescendants().OfType<BlockRow>();
+    }
+
+    /// <summary>Returns the realized row wrapping <paramref name="block"/>, or null.</summary>
+    public BlockRow? FindBlockRow(BlockViewModel block)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        foreach (var row in this.GetVisualDescendants().OfType<BlockRow>())
+        {
+            if (ReferenceEquals(row.Block, block))
+            {
+                return row;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Returns the row bounds (lane and content together) in surface coordinates.</summary>
+    public bool TryGetBlockRowBounds(BlockViewModel block, out Rect boundsInSurface)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        EnsureLayoutPass();
+        boundsInSurface = default;
+        var row = FindBlockRow(block);
+        if (row is null ||
+            !row.IsEffectivelyVisible ||
+            row.Bounds.Width <= 0d ||
+            row.Bounds.Height <= 0d)
+        {
+            return false;
+        }
+
+        return TryTransformRect(new Rect(row.Bounds.Size), row, out boundsInSurface);
+    }
+
+    /// <summary>Returns the leading controls lane bounds in surface coordinates.</summary>
+    public bool TryGetBlockLaneBounds(BlockViewModel block, out Rect boundsInSurface)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        EnsureLayoutPass();
+        boundsInSurface = default;
+        var row = FindBlockRow(block);
+        if (row is null ||
+            !row.Lane.IsVisible ||
+            !row.Lane.IsEffectivelyVisible ||
+            row.Lane.Bounds.Width <= 0d ||
+            row.Lane.Bounds.Height <= 0d)
+        {
+            return false;
+        }
+
+        return TryTransformRect(new Rect(row.Lane.Bounds.Size), row.Lane, out boundsInSurface);
     }
 
     /// <summary>

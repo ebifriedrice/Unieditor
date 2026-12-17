@@ -196,7 +196,7 @@ public sealed class EditorSurfaceCaretFocusTests
             Assert.False(inserted.IsCaretVisible);
 
             var pageLayout = surface.GetVisualDescendants()
-                .OfType<StackPanel>()
+                .OfType<Panel>()
                 .First(panel => panel.Classes.Contains("page-layout"));
             var extra = new RichTextLine
             {

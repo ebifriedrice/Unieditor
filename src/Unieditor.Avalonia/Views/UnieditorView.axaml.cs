@@ -48,9 +48,7 @@ public partial class UnieditorView : UserControl
     private const double PositionEpsilon = 0.01d;
     private const double BlockInsertMenuGap = 6d;
     private const double BlockInsertMenuViewportInset = 8d;
-    private const double GutterDragOffset = 28d;
-    private const double GutterMinLeftSpace = 56d;
-    private const double GutterDragThreshold = 4d;
+    private const double BlockDragThreshold = 4d;
     private const double DragAutoScrollEdge = 28d;
     private const double DragAutoScrollStep = 24d;
     private const double DragGhostViewportInset = 8d;
@@ -81,10 +79,12 @@ public partial class UnieditorView : UserControl
     private bool _menuWidthConstrained;
     private bool _menuHeightConstrained;
     private BlockViewModel? _hoveredBlock;
+    private BlockRow? _activeRow;
     private bool _gutterVisible;
-    private bool _isUpdatingGutterPosition;
+    private Control? _insertMenuAnchorControl;
     private BlockViewModel? _insertMenuGutterBlock;
     private BlockViewModel? _actionsBlock;
+    private Control? _actionsAnchorControl;
     private Rect? _actionsAnchorOverride;
     private bool _actionsMenuOpen;
     private bool _isUpdatingActionsMenuPosition;
@@ -92,11 +92,14 @@ public partial class UnieditorView : UserControl
     private bool _actionsMenuHeightConstrained;
     private IPointer? _dragPointer;
     private BlockViewModel? _dragSource;
+    private BlockRow? _dragSourceRow;
     private Point _dragPressPoint;
     private bool _dragActive;
-    private KeyModifiers _gutterPlusPressedModifiers = KeyModifiers.None;
+    private KeyModifiers _rowPlusPressedModifiers = KeyModifiers.None;
     private BlockViewModel? _dragTarget;
+    private BlockRow? _dragTargetRow;
     private bool _dragTargetBefore;
+    private BlockRow? _dropHighlightRow;
     private bool _dragIsTouch;
     private bool _acquiringDragCapture;
     private Point _lastPointerPoint;
@@ -120,24 +123,14 @@ public partial class UnieditorView : UserControl
     {
         InitializeComponent();
         _backHandler = HandleBackRequest;
-        ConfigureGutterHints();
         ApplyDragCursorState();
         PART_InsertMenu.ItemChosen += OnInsertMenuItemChosen;
         PART_InsertMenu.DismissRequested += OnInsertMenuDismissRequested;
         PART_ActionsMenu.ActionApplied += OnActionsMenuActionApplied;
         PART_ActionsMenu.DismissRequested += OnActionsMenuDismissRequested;
-        PART_GutterDragHandle.AddHandler(
-            PointerPressedEvent,
-            OnGutterDragHandlePointerPressed,
-            RoutingStrategies.Tunnel,
-            handledEventsToo: true);
-        PART_GutterDragHandle.PointerCaptureLost += OnDragPointerCaptureLost;
-        PART_GutterPlusButton.AddHandler(
-            PointerPressedEvent,
-            OnGutterPlusPointerPressed,
-            RoutingStrategies.Tunnel,
-            handledEventsToo: true);
         PART_Surface.TouchBlockDragRequested += OnSurfaceTouchBlockDragRequested;
+        AddHandler(BlockRow.PlusClickedEvent, OnRowPlusClicked);
+        AddHandler(BlockRow.ContentEditableClickedEvent, OnRowContentEditableClicked);
         PART_Surface.AddHandler(
             PointerPressedEvent,
             OnSurfacePointerPressed,
@@ -181,28 +174,12 @@ public partial class UnieditorView : UserControl
         DragDrop.AddDropHandler(this, OnFileDrop);
     }
 
-    private void ConfigureGutterHints()
-    {
-        var plusHint = TooltipHint.CreateGutterPlus();
-        var dragHint = TooltipHint.CreateGutterDragHandle();
-        var nonEditableHint = TooltipHint.CreateGutterContentEditableOff();
-        ToolTip.SetTip(PART_GutterPlusButton, plusHint);
-        ToolTip.SetTip(PART_GutterContentEditableButton, nonEditableHint);
-        ToolTip.SetTip(PART_GutterDragHandle, dragHint);
-        AutomationProperties.SetName(PART_GutterPlusButton, TooltipHint.AccessibleNameOf(plusHint));
-        AutomationProperties.SetName(
-            PART_GutterContentEditableButton,
-            TooltipHint.AccessibleNameOf(nonEditableHint));
-        AutomationProperties.SetName(PART_GutterDragHandle, TooltipHint.AccessibleNameOf(dragHint));
-    }
-
     private void ApplyDragCursorState()
     {
         bool grabbing = _dragActive && _dragPointer is not null;
-        var dragHandleCursor = grabbing ? EditorCursors.Grabbing : EditorCursors.Grab;
-        if (dragHandleCursor is not null)
+        foreach (var row in PART_Surface.EnumerateBlockRows())
         {
-            PART_GutterDragHandle.Cursor = dragHandleCursor;
+            row.SetDraggingCursor(grabbing);
         }
 
         if (grabbing)
@@ -252,17 +229,20 @@ public partial class UnieditorView : UserControl
 
     public Canvas BlockInsertMenuOverlay => PART_MenuOverlay;
 
-    public Canvas GutterOverlay => PART_GutterOverlay;
+    /// <summary>The row whose leading lane currently owns the block controls, or null.</summary>
+    public BlockRow? ActiveRow => _activeRow;
 
-    public Border GutterPanel => PART_GutterPanel;
+    public Border GutterPanel =>
+        _activeRow?.Lane ?? throw new InvalidOperationException("No active block row.");
 
-    public Button GutterPlusButton => PART_GutterPlusButton;
+    public Button GutterPlusButton =>
+        _activeRow?.PlusButton ?? throw new InvalidOperationException("No active block row.");
 
-    public Button GutterContentEditableButton => PART_GutterContentEditableButton;
+    public Button GutterContentEditableButton =>
+        _activeRow?.ContentEditableButton ?? throw new InvalidOperationException("No active block row.");
 
-    public Button GutterDragHandle => PART_GutterDragHandle;
-
-    public Canvas DropOverlay => PART_DropOverlay;
+    public Button GutterDragHandle =>
+        _activeRow?.DragHandle ?? throw new InvalidOperationException("No active block row.");
 
     internal IFileAttachmentStore? FileAttachmentStoreOverride { get; set; }
 
@@ -274,7 +254,14 @@ public partial class UnieditorView : UserControl
 
     internal BlockViewModel? FileDragTargetBlock => _fileDragBlock;
 
-    public Border DropIndicator => PART_DropIndicator;
+    /// <summary>The row currently showing a row-local drag insertion indicator, or null.</summary>
+    public BlockRow? DropTargetRow => _dragTargetRow;
+
+    /// <summary>True while the drop target row's insertion indicator is visible.</summary>
+    public bool IsDropIndicatorVisible => _dragTargetRow?.IsDropIndicatorVisible == true;
+
+    /// <summary>The row showing the tempoary post-drop highlight, or null.</summary>
+    public BlockRow? DropHighlightRow => _dropHighlightRow;
 
     public Canvas DragGhostOverlay => PART_DragGhostOverlay;
 
@@ -286,10 +273,7 @@ public partial class UnieditorView : UserControl
 
     public bool IsDragGhostVisible => PART_DragGhostOverlay.IsVisible;
 
-    public Border DropHighlight => PART_DropHighlight;
-
-    public bool IsDropHighlightVisible =>
-        PART_PlacementOverlay.IsVisible && PART_DropHighlight.IsVisible;
+    public bool IsDropHighlightVisible => _dropHighlightRow is { DropHighlight.IsVisible: true };
 
     public BlockActionsMenuView ActionsMenuView => PART_ActionsMenu;
 
@@ -328,8 +312,9 @@ public partial class UnieditorView : UserControl
     public bool IsMobileLinkEditorOpen =>
         Editor?.MobileToolbar.IsLinkEditorOpen == true && PART_MobileLinkSheet.IsVisible;
 
-    /// <summary>True while the gutter controls are visible for the hovered block.</summary>
-    public bool IsGutterVisible => _gutterVisible && PART_GutterOverlay.IsVisible;
+    /// <summary>True while the active row is showing its leading controls lane.</summary>
+    public bool IsGutterVisible =>
+        _gutterVisible && _activeRow is { HasLane: true } row && row.Lane.IsVisible;
 
     /// <summary>True while a gutter block drag has crossed its movement threshold.</summary>
     public bool IsBlockDragActive => _dragActive && _dragPointer is not null;
@@ -821,6 +806,8 @@ public partial class UnieditorView : UserControl
         }
 
         _menuAnchorRectInView = anchorRectInView;
+        _insertMenuAnchorControl = null;
+        _insertMenuGutterBlock = null;
         OpenBlockInsertMenuCore(menu, fromSlash: false, onChosen, onDismiss, onRefocus);
         return true;
     }
@@ -875,7 +862,6 @@ public partial class UnieditorView : UserControl
             UpdateMobileToolbarVisibility();
             RequestToolbarPositionUpdate();
             RequestBlockInsertMenuPositionUpdate();
-            RequestGutterPositionUpdate();
             RequestActionsMenuPositionUpdate();
         }
         else if (change.Property == ViewRegistryProperty)
@@ -902,7 +888,6 @@ public partial class UnieditorView : UserControl
         UpdateMobileToolbarVisibility();
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
-        RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
     }
 
@@ -1026,7 +1011,6 @@ public partial class UnieditorView : UserControl
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
         HandleEditorStateChangedForGutterAndActions();
-        RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
         HandleMobileEditorStateChanged();
     }
@@ -1061,7 +1045,6 @@ public partial class UnieditorView : UserControl
     private void OnToolbarPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         RequestToolbarPositionUpdate();
-        RequestGutterPositionUpdate();
     }
 
     private void OnMobileToolbarPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1134,7 +1117,6 @@ public partial class UnieditorView : UserControl
         HookScrollViewer();
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
-        RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
     }
 
@@ -1142,14 +1124,14 @@ public partial class UnieditorView : UserControl
     {
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
-        RequestGutterPositionUpdate();
+        ValidateActiveRow();
         RequestActionsMenuPositionUpdate();
     }
 
     private void OnViewSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         RequestBlockInsertMenuPositionUpdate();
-        RequestGutterPositionUpdate();
+        ValidateActiveRow();
         RequestActionsMenuPositionUpdate();
     }
 
@@ -1177,7 +1159,7 @@ public partial class UnieditorView : UserControl
     {
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
-        RequestGutterPositionUpdate();
+        ValidateActiveRow();
         RequestActionsMenuPositionUpdate();
         if (_dragActive && _hasPointerPoint)
         {
@@ -1344,6 +1326,12 @@ public partial class UnieditorView : UserControl
         _menuOnRefocus = null;
         _menuOpen = false;
         _menuFromSlash = false;
+        if (_insertMenuGutterBlock is not null)
+        {
+            PART_Surface.FindBlockRow(_insertMenuGutterBlock)?.Classes.Remove("row-pinned");
+        }
+
+        _insertMenuAnchorControl = null;
         _insertMenuGutterBlock = null;
         PART_MenuOverlay.IsVisible = false;
         PART_InsertMenu.Menu = null;
@@ -1494,6 +1482,12 @@ public partial class UnieditorView : UserControl
     {
         if (!_menuFromSlash)
         {
+            if (_insertMenuAnchorControl is { } anchorControl &&
+                TryGetControlRectInView(anchorControl, out anchor))
+            {
+                return true;
+            }
+
             anchor = _menuAnchorRectInView;
             return true;
         }
@@ -1665,26 +1659,38 @@ public partial class UnieditorView : UserControl
         return true;
     }
 
-    private void OnGutterPlusPointerPressed(object? sender, PointerPressedEventArgs e)
+    private void OnRowPlusClicked(object? sender, RoutedEventArgs e)
     {
-        var current = e.GetCurrentPoint(PART_GutterPlusButton);
-        if (current.Properties.IsLeftButtonPressed && e.Pointer.IsPrimary)
+        if (e.Source is not BlockRow row)
         {
-            _gutterPlusPressedModifiers = e.KeyModifiers;
+            return;
         }
-        else
+
+        e.Handled = true;
+        var modifiers = _rowPlusPressedModifiers;
+        _rowPlusPressedModifiers = KeyModifiers.None;
+        HandleRowPlusClick(row, modifiers);
+        if (Editor is not null)
         {
-            _gutterPlusPressedModifiers = KeyModifiers.None;
+            FocusEditor();
         }
     }
 
-    private void OnGutterPlusClick(object? sender, RoutedEventArgs e)
+    private void OnRowContentEditableClicked(object? sender, RoutedEventArgs e)
     {
+        if (e.Source is not BlockRow row)
+        {
+            return;
+        }
+
         e.Handled = true;
-        var modifiers = _gutterPlusPressedModifiers;
-        _gutterPlusPressedModifiers = KeyModifiers.None;
+        HandleRowContentEditableClick(row);
+    }
+
+    private void HandleRowPlusClick(BlockRow row, KeyModifiers modifiers)
+    {
         var editor = Editor;
-        var block = _hoveredBlock;
+        var block = row.Block;
         if (editor is null ||
             block is null ||
             !editor.IsEditable ||
@@ -1701,25 +1707,19 @@ public partial class UnieditorView : UserControl
             return;
         }
 
-        if (!TryGetBlockRectInView(block, out var blockRectInView))
-        {
-            return;
-        }
-
-        OpenGutterInsertMenu(editor, block, blockRectInView);
+        OpenGutterInsertMenu(editor, row, block);
     }
 
-    private void OnGutterContentEditableButtonClick(object? sender, RoutedEventArgs e)
+    private void HandleRowContentEditableClick(BlockRow row)
     {
-        e.Handled = true;
         var editor = Editor;
-        var block = _hoveredBlock;
+        var block = row.Block;
         if (editor is null || block is null || !IsBlockStillPresent(block, editor))
         {
             return;
         }
 
-        OpenActionsMenu(block);
+        OpenActionsMenu(block, anchorControl: row.ContentEditableButton);
     }
 
     private void InsertParagraphAbove(EditorViewModel editor, BlockViewModel block)
@@ -1735,18 +1735,23 @@ public partial class UnieditorView : UserControl
         PART_Surface.BringCaretIntoView();
     }
 
-    private void OpenGutterInsertMenu(EditorViewModel editor, BlockViewModel block, Rect blockRectInView)
+    private void OpenGutterInsertMenu(EditorViewModel editor, BlockRow row, BlockViewModel block)
     {
         if (_actionsMenuOpen)
         {
             HideActionsMenuCore();
         }
 
+        if (!TryGetControlRectInView(row.PlusButton, out var anchorRect))
+        {
+            return;
+        }
+
         var targetPath = block.Path;
         var menu = new BlockInsertMenuViewModel(BlockMenuCatalog.CreateDefault());
         var shown = ShowBlockInsertMenu(
             menu,
-            blockRectInView,
+            anchorRect,
             item => editor.InsertBlockKind(item.Kind, afterPath: targetPath),
             onDismiss: static () => { },
             onRefocus: FocusEditor);
@@ -1755,16 +1760,13 @@ public partial class UnieditorView : UserControl
             return;
         }
 
+        _insertMenuAnchorControl = row.PlusButton;
         _insertMenuGutterBlock = block;
-        _hoveredBlock = block;
-        _gutterVisible = true;
-        PART_GutterOverlay.IsVisible = true;
-        PART_GutterPanel.IsVisible = true;
-        RequestGutterPositionUpdate();
+        ShowGutterFor(row, pinned: true, hovered: false);
         RequestBlockInsertMenuPositionUpdate();
     }
 
-    private void OnGutterDragHandlePointerPressed(object? sender, PointerPressedEventArgs e)
+    private void TryBeginBlockDragFromHandle(PointerPressedEventArgs e, BlockRow row)
     {
         HideDropHighlight();
         if (_dragPointer is not null)
@@ -1773,7 +1775,7 @@ public partial class UnieditorView : UserControl
         }
 
         var editor = Editor;
-        var block = _hoveredBlock;
+        var block = row.Block;
         if (editor is null || block is null || !editor.IsEditable || editor.Slash.IsOpen)
         {
             return;
@@ -1796,7 +1798,56 @@ public partial class UnieditorView : UserControl
         _dragTarget = null;
         _dragTargetBefore = false;
         _dragIsTouch = false;
-        e.Pointer.Capture(PART_GutterDragHandle);
+        e.Pointer.Capture(this);
+    }
+
+    private static bool TryGetBlockRowButton(Visual? source, out BlockRow row, out Button button)
+    {
+        row = null!;
+        button = null!;
+        if (source is null)
+        {
+            return false;
+        }
+
+        Button? candidate = null;
+        for (Visual? current = source; current is not null; current = current.GetVisualParent())
+        {
+            if (candidate is null && current is Button foundButton)
+            {
+                candidate = foundButton;
+            }
+
+            if (current is BlockRow foundRow)
+            {
+                if (candidate is not null &&
+                    (ReferenceEquals(candidate, foundRow.PlusButton) ||
+                     ReferenceEquals(candidate, foundRow.ContentEditableButton) ||
+                     ReferenceEquals(candidate, foundRow.DragHandle)))
+                {
+                    row = foundRow;
+                    button = candidate;
+                    return true;
+                }
+
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    private bool TryGetControlRectInView(Control control, out Rect rectInView)
+    {
+        rectInView = default;
+        if (!control.IsEffectivelyVisible ||
+            control.Bounds.Width <= 0d ||
+            control.Bounds.Height <= 0d)
+        {
+            return false;
+        }
+
+        return TryTranslateRect(new Rect(control.Bounds.Size), control, out rectInView);
     }
 
     private void OnSurfaceTouchBlockDragRequested(object? sender, TouchBlockDragRequestedEventArgs e)
@@ -1919,6 +1970,33 @@ public partial class UnieditorView : UserControl
         _lastPointerPoint = pointInView;
         _lastPointerType = e.Pointer.Type;
         _hasPointerPoint = true;
+
+        if (e.Source is Visual source && TryGetBlockRowButton(source, out var row, out var button))
+        {
+            if (e.Pointer.Type != PointerType.Touch)
+            {
+                PART_Surface.NotifyNonTouchInput();
+                PART_Surface.Focus();
+            }
+
+            if (ReferenceEquals(button, row.DragHandle))
+            {
+                TryBeginBlockDragFromHandle(e, row);
+                return;
+            }
+
+            if (ReferenceEquals(button, row.PlusButton))
+            {
+                var current = e.GetCurrentPoint(row.PlusButton);
+                _rowPlusPressedModifiers = current.Properties.IsLeftButtonPressed && e.Pointer.IsPrimary
+                    ? e.KeyModifiers
+                    : KeyModifiers.None;
+            }
+            else if (ReferenceEquals(button, row.ContentEditableButton))
+            {
+                _rowPlusPressedModifiers = KeyModifiers.None;
+            }
+        }
 
         if (e.Pointer.Type != PointerType.Touch)
         {
@@ -2566,7 +2644,6 @@ public partial class UnieditorView : UserControl
 
         RequestToolbarPositionUpdate();
         RequestBlockInsertMenuPositionUpdate();
-        RequestGutterPositionUpdate();
         RequestActionsMenuPositionUpdate();
     }
 
@@ -2575,7 +2652,7 @@ public partial class UnieditorView : UserControl
         var editor = Editor;
         if (editor is null)
         {
-            if (!allowPinnedMenus || GetPinnedGutterBlock() is null)
+            if (!allowPinnedMenus || GetPinnedGutterRow() is null)
             {
                 HideGutterCore();
             }
@@ -2583,12 +2660,12 @@ public partial class UnieditorView : UserControl
             return;
         }
 
-        var pinned = allowPinnedMenus ? GetPinnedGutterBlock() : null;
-        if (pinned is not null)
+        var pinnedRow = allowPinnedMenus ? GetPinnedGutterRow() : null;
+        if (pinnedRow is not null)
         {
-            if (IsBlockStillPresent(pinned, editor) && EditorSurface.IsHandleEligible(pinned))
+            if (IsBlockStillPresent(pinnedRow.Block, editor) && pinnedRow.HasLane)
             {
-                ShowGutterFor(pinned);
+                ShowGutterFor(pinnedRow, pinned: true, hovered: false);
             }
             else
             {
@@ -2607,122 +2684,45 @@ public partial class UnieditorView : UserControl
             return;
         }
 
-        if (!TryTranslatePointToSurface(pointInView, out var pointInSurface))
-        {
-            HideGutterCore();
-            return;
-        }
-
         if (IsPointOverBlockingOverlay(pointInView))
         {
             HideGutterCore();
             return;
         }
 
-        var hit = PART_Surface.HitTestBlock(pointInSurface);
-        if (hit is not null && IsBlockStillPresent(hit, editor))
+        var row = FindBlockRowAtPoint(pointInView);
+        if (row is not null &&
+            row.HasLane &&
+            row.Block is { } block &&
+            IsBlockStillPresent(block, editor) &&
+            EditorSurface.IsHandleEligible(block))
         {
-            ShowGutterFor(hit);
-            return;
-        }
-
-        if (_hoveredBlock is not null &&
-            IsBlockStillPresent(_hoveredBlock, editor) &&
-            TryGetGutterGeometry(_hoveredBlock, out _, out var currentPanelRect, out _, out _) &&
-            currentPanelRect.Contains(pointInView))
-        {
-            ShowGutterFor(_hoveredBlock);
-            return;
-        }
-
-        var gutterBlock = FindBlockInLeftGutter(pointInView, editor);
-        if (gutterBlock is not null)
-        {
-            ShowGutterFor(gutterBlock);
-            return;
-        }
-
-        if (_hoveredBlock is not null &&
-            IsBlockStillPresent(_hoveredBlock, editor) &&
-            TryGetGutterGeometry(_hoveredBlock, out var blockRect, out var panelRect, out _, out _) &&
-            IsPointInGutterHoverZone(pointInView, blockRect, panelRect))
-        {
-            ShowGutterFor(_hoveredBlock);
+            ShowGutterFor(row, pinned: false, hovered: true);
             return;
         }
 
         HideGutterCore();
     }
 
-    private BlockViewModel? FindBlockInLeftGutter(Point pointInView, EditorViewModel editor)
+    private BlockRow? FindBlockRowAtPoint(Point pointInView, bool requireLane = true)
     {
-        if (!TryGetSurfaceViewportInView(out var viewport) || !viewport.Contains(pointInView))
+        if (this.InputHitTest(pointInView) is not Visual hit)
         {
             return null;
         }
 
-        var blocks = new List<(BlockViewModel Block, Rect BoundsInView)>();
-        double contentColumnLeft = double.PositiveInfinity;
-        foreach (var (block, boundsInSurface) in PART_Surface.EnumerateRealizedBlockBounds())
+        for (Visual? current = hit; current is not null; current = current.GetVisualParent())
         {
-            if (!EditorSurface.IsHandleEligible(block) ||
-                !IsBlockStillPresent(block, editor) ||
-                !TryTranslateRect(boundsInSurface, PART_Surface, out var boundsInView))
+            if (current is BlockRow row &&
+                (!requireLane || row.HasLane) &&
+                row.Block is { } block &&
+                EditorSurface.IsHandleEligible(block))
             {
-                continue;
+                return row;
             }
-
-            blocks.Add((block, boundsInView));
-            contentColumnLeft = Math.Min(contentColumnLeft, boundsInView.Left);
         }
 
-        if (blocks.Count == 0 ||
-            pointInView.X > contentColumnLeft ||
-            pointInView.X < viewport.Left ||
-            pointInView.Y < viewport.Top ||
-            pointInView.Y > viewport.Bottom)
-        {
-            return null;
-        }
-
-        BlockViewModel? best = null;
-        var bestDepth = -1;
-        var bestLeft = double.PositiveInfinity;
-        var bestArea = double.PositiveInfinity;
-        foreach (var (block, boundsInView) in blocks)
-        {
-            if (pointInView.Y < boundsInView.Top ||
-                pointInView.Y > boundsInView.Bottom)
-            {
-                continue;
-            }
-
-            var area = boundsInView.Width * boundsInView.Height;
-            bool better = block.Depth > bestDepth;
-            if (block.Depth == bestDepth)
-            {
-                if (boundsInView.Left < bestLeft - 0.5d)
-                {
-                    better = true;
-                }
-                else if (Math.Abs(boundsInView.Left - bestLeft) <= 0.5d && area < bestArea)
-                {
-                    better = true;
-                }
-            }
-
-            if (!better)
-            {
-                continue;
-            }
-
-            best = block;
-            bestDepth = block.Depth;
-            bestLeft = boundsInView.Left;
-            bestArea = area;
-        }
-
-        return best;
+        return null;
     }
 
     private bool IsPointOverBlockingOverlay(Point pointInView)
@@ -2758,233 +2758,111 @@ public partial class UnieditorView : UserControl
             sheetRect.Contains(pointInView);
     }
 
-    private static bool IsPointInGutterHoverZone(Point pointInView, Rect blockRect, Rect panelRect)
-    {
-        if (blockRect.Contains(pointInView) || panelRect.Contains(pointInView))
-        {
-            return true;
-        }
-
-        double corridorLeft = Math.Min(panelRect.Left, blockRect.Left);
-        double corridorRight = Math.Max(panelRect.Left, blockRect.Left);
-        double corridorTop = Math.Min(blockRect.Top, panelRect.Top);
-        double corridorBottom = Math.Max(blockRect.Bottom, panelRect.Bottom);
-        if (corridorRight <= corridorLeft || corridorBottom <= corridorTop)
-        {
-            return false;
-        }
-
-        return new Rect(
-            corridorLeft,
-            corridorTop,
-            corridorRight - corridorLeft,
-            corridorBottom - corridorTop).Contains(pointInView);
-    }
-
-    private BlockViewModel? GetPinnedGutterBlock()
+    private BlockRow? GetPinnedGutterRow()
     {
         if (_actionsMenuOpen && _actionsBlock is not null)
         {
-            return _actionsBlock;
+            return PART_Surface.FindBlockRow(_actionsBlock);
         }
 
         if (_menuOpen && _insertMenuGutterBlock is not null)
         {
-            return _insertMenuGutterBlock;
+            return PART_Surface.FindBlockRow(_insertMenuGutterBlock);
         }
 
         return null;
     }
 
-    private void ShowGutterFor(BlockViewModel block)
+    private void ShowGutterFor(BlockRow row, bool pinned, bool hovered)
     {
+        var block = row.Block;
+        if (block is null || !row.HasLane || !IsRowLaneWithinViewport(row))
+        {
+            HideGutterCore();
+            return;
+        }
+
+        if (_activeRow is not null && !ReferenceEquals(_activeRow, row))
+        {
+            ClearRowState(_activeRow);
+        }
+
+        _activeRow = row;
         _hoveredBlock = block;
         _gutterVisible = true;
-        PART_GutterOverlay.IsVisible = true;
-        PART_GutterPanel.IsVisible = true;
-        UpdateGutterBlockState(block);
-        RequestGutterPositionUpdate();
+        SetRowClass(row, "row-active", true);
+        SetRowClass(row, "row-pinned", pinned);
+        SetRowClass(row, "row-hover", hovered);
     }
 
-    private void UpdateGutterBlockState(BlockViewModel block)
+    private static void SetRowClass(BlockRow row, string className, bool enabled)
     {
-        var nonEditable = !block.IsContentEditable;
-        PART_GutterPlusButton.IsVisible = !nonEditable;
-        PART_GutterContentEditableButton.IsVisible = nonEditable;
-        if (nonEditable)
+        if (enabled)
         {
-            if (!PART_GutterPanel.Classes.Contains("contenteditable-off"))
+            if (!row.Classes.Contains(className))
             {
-                PART_GutterPanel.Classes.Add("contenteditable-off");
+                row.Classes.Add(className);
             }
-
-            var nonEditableHint = TooltipHint.CreateGutterContentEditableOff();
-            ToolTip.SetTip(PART_GutterDragHandle, nonEditableHint);
-            AutomationProperties.SetName(
-                PART_GutterDragHandle,
-                TooltipHint.AccessibleNameOf(nonEditableHint));
         }
         else
         {
-            PART_GutterPanel.Classes.Remove("contenteditable-off");
-            var dragHint = TooltipHint.CreateGutterDragHandle();
-            ToolTip.SetTip(PART_GutterDragHandle, dragHint);
-            AutomationProperties.SetName(PART_GutterDragHandle, TooltipHint.AccessibleNameOf(dragHint));
+            row.Classes.Remove(className);
         }
+    }
+
+    private static void ClearRowState(BlockRow row)
+    {
+        row.Classes.Remove("row-active");
+        row.Classes.Remove("row-hover");
+        row.Classes.Remove("row-pinned");
     }
 
     private void HideGutterCore()
     {
         _gutterVisible = false;
         _hoveredBlock = null;
-        if (PART_GutterOverlay is not null)
+        if (_activeRow is not null)
         {
-            PART_GutterOverlay.IsVisible = false;
-        }
-
-        if (PART_GutterPanel is not null)
-        {
-            PART_GutterPanel.IsVisible = false;
+            ClearRowState(_activeRow);
+            _activeRow = null;
         }
     }
 
-    private void RequestGutterPositionUpdate()
+    private bool IsRowLaneWithinViewport(BlockRow row)
     {
-        if (!_isAttached || _isUpdatingGutterPosition)
+        if (!row.Lane.IsVisible ||
+            !TryTranslateRect(new Rect(row.Lane.Bounds.Size), row.Lane, out var laneRect))
+        {
+            return false;
+        }
+
+        if (!TryGetSurfaceViewportInView(out var viewport))
+        {
+            return true;
+        }
+
+        return laneRect.Top >= viewport.Top - 0.5d &&
+            laneRect.Bottom <= viewport.Bottom + 0.5d;
+    }
+
+    private void ValidateActiveRow()
+    {
+        if (!_gutterVisible || _activeRow is not { } row)
         {
             return;
         }
 
-        _isUpdatingGutterPosition = true;
-        try
-        {
-            UpdateGutterPosition();
-        }
-        finally
-        {
-            _isUpdatingGutterPosition = false;
-        }
-    }
-
-    private void UpdateGutterPosition()
-    {
         var editor = Editor;
-        var block = _hoveredBlock;
-        if (!_gutterVisible ||
-            editor is null ||
-            block is null ||
+        if (editor is null ||
             !editor.IsEditable ||
             editor.Slash.IsOpen ||
-            (_menuOpen && _insertMenuGutterBlock is null) ||
-            !IsBlockStillPresent(block, editor))
+            !IsBlockStillPresent(row.Block, editor) ||
+            !row.HasLane ||
+            !row.Lane.IsVisible ||
+            !IsRowLaneWithinViewport(row))
         {
             HideGutterCore();
-            return;
         }
-
-        PART_GutterOverlay.IsVisible = true;
-        PART_GutterPanel.IsVisible = true;
-        if (!TryGetGutterGeometry(block, out _, out var panelRect, out _, out _))
-        {
-            HideGutterCore();
-            return;
-        }
-
-        if (double.IsNaN(Canvas.GetLeft(PART_GutterPanel)) ||
-            Math.Abs(Canvas.GetLeft(PART_GutterPanel) - panelRect.Left) > PositionEpsilon)
-        {
-            Canvas.SetLeft(PART_GutterPanel, panelRect.Left);
-        }
-
-        if (double.IsNaN(Canvas.GetTop(PART_GutterPanel)) ||
-            Math.Abs(Canvas.GetTop(PART_GutterPanel) - panelRect.Top) > PositionEpsilon)
-        {
-            Canvas.SetTop(PART_GutterPanel, panelRect.Top);
-        }
-    }
-
-    private bool TryGetGutterGeometry(
-        BlockViewModel block,
-        out Rect blockRectInView,
-        out Rect panelRectInView,
-        out Rect plusRectInView,
-        out Rect dragRectInView)
-    {
-        blockRectInView = default;
-        panelRectInView = default;
-        plusRectInView = default;
-        dragRectInView = default;
-        if (!EditorSurface.IsHandleEligible(block) ||
-            !TryGetBlockRectInView(block, out blockRectInView))
-        {
-            return false;
-        }
-
-        if (blockRectInView.Left < GutterMinLeftSpace)
-        {
-            return false;
-        }
-
-        PART_GutterPanel.Measure(Size.Infinity);
-        var desired = PART_GutterPanel.DesiredSize;
-        var leftButton = PART_GutterPlusButton.IsVisible
-            ? PART_GutterPlusButton
-            : PART_GutterContentEditableButton;
-        var plusSize = leftButton.DesiredSize;
-        var dragSize = PART_GutterDragHandle.DesiredSize;
-        double plusWidth = plusSize.Width > 0d ? plusSize.Width : 24d;
-        double dragWidth = dragSize.Width > 0d ? dragSize.Width : 24d;
-        double panelWidth = plusWidth + dragWidth;
-        double panelHeight = desired.Height > 0d
-            ? desired.Height
-            : Math.Max(plusSize.Height, 24d);
-
-        double left = blockRectInView.Left - GutterDragOffset - plusWidth;
-        if (left < 0d || left + panelWidth > Bounds.Width + 0.5d)
-        {
-            return false;
-        }
-
-        if (!TryGetGutterTopInView(block, out var top))
-        {
-            return false;
-        }
-        if (TryGetSurfaceViewportInView(out var viewport) &&
-            (top < viewport.Top - 0.5d || top + panelHeight > viewport.Bottom + 0.5d))
-        {
-            return false;
-        }
-
-        panelRectInView = new Rect(left, top, panelWidth, panelHeight);
-        plusRectInView = new Rect(left, top, plusWidth, panelHeight);
-        dragRectInView = new Rect(left + plusWidth, top, dragWidth, panelHeight);
-        return true;
-    }
-
-    private bool TryGetGutterTopInView(BlockViewModel block, out double topInView)
-    {
-        topInView = 0d;
-        if (PART_Surface.TryGetBlockFirstLineBounds(block, out var lineBounds) &&
-            TryTranslateRect(lineBounds, PART_Surface, out var lineRectInView))
-        {
-            topInView = lineRectInView.Top;
-            return true;
-        }
-
-        if (TryGetBlockRectInView(block, out var blockRectInView))
-        {
-            topInView = blockRectInView.Top;
-            return true;
-        }
-
-        return false;
-    }
-
-    private bool TryGetBlockRectInView(BlockViewModel block, out Rect rectInView)
-    {
-        rectInView = default;
-        return PART_Surface.TryGetBlockBounds(block, out var inSurface) &&
-            TryTranslateRect(inSurface, PART_Surface, out rectInView);
     }
 
     private bool TryTranslatePointToSurface(Point pointInView, out Point pointInSurface)
@@ -3062,16 +2940,15 @@ public partial class UnieditorView : UserControl
             CancelDrag(releaseCapture: true, hideGutter: true);
         }
 
-        if (_hoveredBlock is not null && !IsBlockStillPresent(_hoveredBlock, editor))
+        if (_activeRow is not null)
         {
-            HideGutterCore();
-        }
-        else if (_hoveredBlock is not null && editor is not null)
-        {
-            UpdateGutterBlockState(_hoveredBlock);
-            if (_gutterVisible)
+            if (!IsBlockStillPresent(_activeRow.Block, editor))
             {
-                RequestGutterPositionUpdate();
+                HideGutterCore();
+            }
+            else
+            {
+                ValidateActiveRow();
             }
         }
     }
@@ -3080,13 +2957,16 @@ public partial class UnieditorView : UserControl
     {
         if (!_hasPointerPoint)
         {
-            if (!_menuOpen && !_actionsMenuOpen && _hoveredBlock is not null)
+            if (!_menuOpen && !_actionsMenuOpen)
             {
-                RequestGutterPositionUpdate();
-            }
-            else if (!_menuOpen && !_actionsMenuOpen)
-            {
-                HideGutterCore();
+                if (_activeRow is not null)
+                {
+                    ValidateActiveRow();
+                }
+                else
+                {
+                    HideGutterCore();
+                }
             }
 
             return;
@@ -3095,7 +2975,10 @@ public partial class UnieditorView : UserControl
         UpdateGutterHover(_lastPointerPoint, _lastPointerType, allowPinnedMenus: false);
     }
 
-    private void OpenActionsMenu(BlockViewModel block, Rect? pointerAnchorInView = null)
+    private void OpenActionsMenu(
+        BlockViewModel block,
+        Rect? pointerAnchorInView = null,
+        Control? anchorControl = null)
     {
         var editor = Editor ?? block.Editor;
         if (editor is null)
@@ -3113,28 +2996,37 @@ public partial class UnieditorView : UserControl
             HideActionsMenuCore();
         }
 
+        var row = PART_Surface.FindBlockRow(block);
         PART_Surface.Focus();
         _actionsBlock = block;
         _actionsAnchorOverride = pointerAnchorInView;
+        _actionsAnchorControl = pointerAnchorInView is null
+            ? anchorControl ?? row?.DragHandle
+            : null;
         _actionsMenuOpen = true;
         PART_ActionsMenuOverlay.IsVisible = true;
         PART_ActionsMenu.Open(editor, block);
         RequestActionsMenuPositionUpdate();
         PART_ActionsMenu.SearchBox.Focus();
-        if (EditorSurface.IsHandleEligible(block) && IsBlockStillPresent(block, editor))
+        if (row is not null &&
+            row.HasLane &&
+            EditorSurface.IsHandleEligible(block) &&
+            IsBlockStillPresent(block, editor))
         {
-            _hoveredBlock = block;
-            _gutterVisible = true;
-            PART_GutterOverlay.IsVisible = true;
-            PART_GutterPanel.IsVisible = true;
-            RequestGutterPositionUpdate();
+            ShowGutterFor(row, pinned: true, hovered: false);
         }
     }
 
     private void HideActionsMenuCore()
     {
         ClearActionsMenuSizeConstraints();
+        if (_actionsBlock is not null)
+        {
+            PART_Surface.FindBlockRow(_actionsBlock)?.Classes.Remove("row-pinned");
+        }
+
         _actionsBlock = null;
+        _actionsAnchorControl = null;
         _actionsAnchorOverride = null;
         _actionsMenuOpen = false;
         if (PART_ActionsMenuOverlay is not null)
@@ -3159,26 +3051,14 @@ public partial class UnieditorView : UserControl
             return true;
         }
 
-        if (TryGetGutterGeometry(_actionsBlock, out _, out _, out _, out var dragRect))
+        if (_actionsAnchorControl is { } control &&
+            TryGetControlRectInView(control, out anchor))
         {
-            anchor = dragRect;
             return true;
         }
 
-        if (TryGetBlockRectInView(_actionsBlock, out var blockRect))
-        {
-            double anchorTop = TryGetGutterTopInView(_actionsBlock, out var lineTop)
-                ? lineTop
-                : blockRect.Top;
-            anchor = new Rect(
-                blockRect.Left - GutterDragOffset,
-                anchorTop,
-                1d,
-                1d);
-            return true;
-        }
-
-        return false;
+        var row = PART_Surface.FindBlockRow(_actionsBlock);
+        return row is not null && TryGetControlRectInView(row.DragHandle, out anchor);
     }
 
     private void RequestActionsMenuPositionUpdate()
@@ -3399,7 +3279,7 @@ public partial class UnieditorView : UserControl
         {
             double dx = pointInView.X - _dragPressPoint.X;
             double dy = pointInView.Y - _dragPressPoint.Y;
-            if (Math.Sqrt(dx * dx + dy * dy) < GutterDragThreshold)
+            if (Math.Sqrt(dx * dx + dy * dy) < BlockDragThreshold)
             {
                 return;
             }
@@ -3434,10 +3314,17 @@ public partial class UnieditorView : UserControl
             return;
         }
 
+        PART_Surface.Focus();
         var view = PART_Surface.FindBlockView(source);
         if (view is not null && !view.Classes.Contains("drag-source"))
         {
             view.Classes.Add("drag-source");
+        }
+
+        _dragSourceRow = PART_Surface.FindBlockRow(source);
+        if (_dragSourceRow is not null && !_dragSourceRow.Classes.Contains("row-drag-source"))
+        {
+            _dragSourceRow.Classes.Add("row-drag-source");
         }
 
         ClearDropIndicator();
@@ -3494,14 +3381,8 @@ public partial class UnieditorView : UserControl
             return;
         }
 
-        if (!TryTranslatePointToSurface(pointInView, out var pointInSurface))
-        {
-            ClearDropIndicator();
-            return;
-        }
-
-        var hit = PART_Surface.HitTestBlock(pointInSurface);
-        if (hit is null || !IsValidDropTarget(source, hit))
+        var hitRow = FindBlockRowAtPoint(pointInView, requireLane: false);
+        if (hitRow?.Block is not { } hit || !IsValidDropTarget(source, hit))
         {
             ClearDropIndicator();
             return;
@@ -3514,31 +3395,16 @@ public partial class UnieditorView : UserControl
             return;
         }
 
-        bool before = pointInSurface.Y < targetBoundsInSurface.Center.Y;
+        bool before = pointInView.Y < targetRectInView.Center.Y;
+        if (_dragTargetRow is not null && !ReferenceEquals(_dragTargetRow, hitRow))
+        {
+            _dragTargetRow.SetDropIndicator(false, before: false);
+        }
+
         _dragTarget = hit;
+        _dragTargetRow = hitRow;
         _dragTargetBefore = before;
-        var indicator = PART_DropIndicator;
-        double top = before ? targetRectInView.Top : targetRectInView.Bottom;
-        if (double.IsNaN(indicator.Width) ||
-            Math.Abs(indicator.Width - targetRectInView.Width) > PositionEpsilon)
-        {
-            indicator.Width = targetRectInView.Width;
-        }
-
-        if (double.IsNaN(Canvas.GetLeft(indicator)) ||
-            Math.Abs(Canvas.GetLeft(indicator) - targetRectInView.Left) > PositionEpsilon)
-        {
-            Canvas.SetLeft(indicator, targetRectInView.Left);
-        }
-
-        if (double.IsNaN(Canvas.GetTop(indicator)) ||
-            Math.Abs(Canvas.GetTop(indicator) - top) > PositionEpsilon)
-        {
-            Canvas.SetTop(indicator, top);
-        }
-
-        PART_DropOverlay.IsVisible = true;
-        indicator.IsVisible = true;
+        hitRow.SetDropIndicator(true, before);
     }
 
     private bool IsValidDropTarget(BlockViewModel source, BlockViewModel target)
@@ -3566,17 +3432,14 @@ public partial class UnieditorView : UserControl
 
     private void ClearDropIndicator()
     {
-        _dragTarget = null;
-        _dragTargetBefore = false;
-        if (PART_DropOverlay is not null)
+        if (_dragTargetRow is not null)
         {
-            PART_DropOverlay.IsVisible = false;
+            _dragTargetRow.SetDropIndicator(false, before: false);
+            _dragTargetRow = null;
         }
 
-        if (PART_DropIndicator is not null)
-        {
-            PART_DropIndicator.IsVisible = false;
-        }
+        _dragTarget = null;
+        _dragTargetBefore = false;
     }
 
     private void HandleDragPointerReleased(PointerReleasedEventArgs e)
@@ -3674,10 +3537,15 @@ public partial class UnieditorView : UserControl
             }
         }
 
+        if (_dragSourceRow is not null)
+        {
+            _dragSourceRow.Classes.Remove("row-drag-source");
+            _dragSourceRow = null;
+        }
+
         if (releaseCapture &&
             pointer is not null &&
-            (ReferenceEquals(pointer.Captured, PART_GutterDragHandle) ||
-             ReferenceEquals(pointer.Captured, this)))
+            ReferenceEquals(pointer.Captured, this))
         {
             pointer.Capture(null);
         }
@@ -3738,37 +3606,19 @@ public partial class UnieditorView : UserControl
 
     private void ShowDropHighlight(BlockViewModel block)
     {
-        var overlay = PART_PlacementOverlay;
-        var highlight = PART_DropHighlight;
-        if (overlay is null || highlight is null)
-        {
-            return;
-        }
-
         HideDropHighlight();
-        PART_Surface.UpdateLayout();
-        if (!TryGetBlockRectInView(block, out var rect) ||
-            rect.Width <= 0d ||
-            rect.Height <= 0d)
+        var row = PART_Surface.FindBlockRow(block);
+        if (row is null || !row.IsEffectivelyVisible)
         {
             return;
         }
 
-        if (TryGetSurfaceViewportInView(out var viewport) &&
-            (rect.Bottom <= viewport.Top || rect.Top >= viewport.Bottom))
-        {
-            return;
-        }
-
-        highlight.Width = rect.Width;
-        highlight.Height = rect.Height;
-        Canvas.SetLeft(highlight, rect.Left);
-        Canvas.SetTop(highlight, rect.Top);
-        highlight.IsVisible = true;
-        overlay.IsVisible = true;
+        row.SetDropHighlight(true);
+        _dropHighlightRow = row;
+        var duration = ResolveDoubleToken("UnieditorBlockRowDropHighlightDuration", 420d);
         var timer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(420),
+            Interval = TimeSpan.FromMilliseconds(Math.Max(0d, duration)),
         };
         timer.Tick += (_, _) =>
         {
@@ -3791,15 +3641,21 @@ public partial class UnieditorView : UserControl
             _dropHighlightTimer = null;
         }
 
-        if (PART_DropHighlight is not null)
+        if (_dropHighlightRow is not null)
         {
-            PART_DropHighlight.IsVisible = false;
+            _dropHighlightRow.SetDropHighlight(false);
+            _dropHighlightRow = null;
         }
+    }
 
-        if (PART_PlacementOverlay is not null)
-        {
-            PART_PlacementOverlay.IsVisible = false;
-        }
+    private double ResolveDoubleToken(string key, double fallback)
+    {
+        return this.TryFindResource(key, out var value) &&
+            value is double number &&
+            double.IsFinite(number) &&
+            number >= 0d
+                ? number
+                : fallback;
     }
 
     private static readonly string[] DragGhostStyleClasses =
@@ -3987,16 +3843,6 @@ public partial class UnieditorView : UserControl
         {
             PART_DragGhostOverlay.IsVisible = false;
         }
-    }
-
-    private void OnDragPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
-    {
-        if (_dragPointer is null || !ReferenceEquals(e.Pointer, _dragPointer))
-        {
-            return;
-        }
-
-        CancelDrag(releaseCapture: false, hideGutter: true);
     }
 
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)

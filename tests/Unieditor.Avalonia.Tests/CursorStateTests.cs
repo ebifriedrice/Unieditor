@@ -243,18 +243,19 @@ public sealed class CursorStateTests
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
             var sourceView = Assert.IsAssignableFrom<Control>(view.Surface.FindBlockView(source));
+            var sourceRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(source));
 
             BlockOverlayTestSupport.HoverBlock(window, view, source);
-            Assert.Same(EditorCursors.Grab, view.GutterDragHandle.Cursor);
+            Assert.Same(EditorCursors.Grab, sourceRow.DragHandle.Cursor);
             AssertCursorKind(view, EditorCursorKind.IBeam);
             Assert.False(view.IsBlockDragActive);
 
-            var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, view.GutterDragHandle).Center;
+            var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, sourceRow.DragHandle).Center;
             var handleWindow = BlockOverlayTestSupport.WindowPoint(view, window, handleCenter);
             window.MouseDown(handleWindow, MouseButton.Left, RawInputModifiers.None);
             window.UpdateLayout();
             Assert.False(view.IsBlockDragActive);
-            Assert.Same(EditorCursors.Grab, view.GutterDragHandle.Cursor);
+            Assert.Same(EditorCursors.Grab, sourceRow.DragHandle.Cursor);
             Assert.False(view.Surface.CurrentCursorKind == EditorCursorKind.Grabbing);
 
             window.MouseMove(
@@ -265,7 +266,7 @@ public sealed class CursorStateTests
             Assert.True(view.IsBlockActionsMenuOpen == false);
             AssertCursorKind(view, EditorCursorKind.Grabbing);
             Assert.Same(EditorCursors.Grabbing, view.Surface.Cursor);
-            Assert.Same(EditorCursors.Grabbing, view.GutterDragHandle.Cursor);
+            Assert.Same(EditorCursors.Grabbing, sourceRow.DragHandle.Cursor);
             Assert.Same(EditorCursors.Grabbing, view.Cursor);
             Assert.Contains("drag-source", sourceView.Classes);
 
@@ -275,7 +276,7 @@ public sealed class CursorStateTests
                 RawInputModifiers.None);
             window.UpdateLayout();
             Assert.False(view.IsBlockDragActive);
-            Assert.Same(EditorCursors.Grab, view.GutterDragHandle.Cursor);
+            Assert.Same(EditorCursors.Grab, sourceRow.DragHandle.Cursor);
             Assert.NotEqual(EditorCursorKind.Grabbing, view.SurfaceCursorKind);
             Assert.NotSame(EditorCursors.Grabbing, view.Cursor);
             Assert.DoesNotContain("drag-source", sourceView.Classes);
@@ -298,8 +299,9 @@ public sealed class CursorStateTests
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            var sourceRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(source));
             BlockOverlayTestSupport.HoverBlock(window, view, source);
-            var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, view.GutterDragHandle).Center;
+            var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, sourceRow.DragHandle).Center;
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
 
@@ -317,7 +319,7 @@ public sealed class CursorStateTests
             InputTestSupport.PressKey(window, Key.Escape);
             window.UpdateLayout();
             Assert.False(view.IsBlockDragActive);
-            Assert.Same(EditorCursors.Grab, view.GutterDragHandle.Cursor);
+            Assert.Same(EditorCursors.Grab, sourceRow.DragHandle.Cursor);
             Assert.NotEqual(EditorCursorKind.Grabbing, view.SurfaceCursorKind);
             Assert.NotSame(EditorCursors.Grabbing, view.Cursor);
             Assert.Equal(
@@ -369,8 +371,9 @@ public sealed class CursorStateTests
         {
             var source = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[0]);
             var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
+            var sourceRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(source));
             BlockOverlayTestSupport.HoverBlock(window, view, source);
-            var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, view.GutterDragHandle).Center;
+            var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, sourceRow.DragHandle).Center;
             var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
             var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
 
@@ -396,17 +399,19 @@ public sealed class CursorStateTests
                 view.Editor = replacement;
                 window.UpdateLayout();
                 Assert.False(view.IsBlockDragActive);
-                Assert.Same(EditorCursors.Grab, view.GutterDragHandle.Cursor);
+                var replacementRow = Assert.IsType<BlockRow>(
+                    view.Surface.FindBlockRow(replacement.Blocks[0]));
+                Assert.Same(EditorCursors.Grab, replacementRow.DragHandle.Cursor);
                 Assert.NotEqual(EditorCursorKind.Grabbing, view.SurfaceCursorKind);
                 Assert.NotSame(EditorCursors.Grabbing, view.Cursor);
                 Assert.False(view.IsBlockActionsMenuOpen);
-                Assert.False(view.DropIndicator.IsVisible);
+                Assert.False(view.IsDropIndicatorVisible);
 
                 window.Content = null;
                 window.UpdateLayout();
                 Assert.False(view.IsBlockDragActive);
                 Assert.NotEqual(EditorCursorKind.Grabbing, view.SurfaceCursorKind);
-                Assert.Same(EditorCursors.Grab, view.GutterDragHandle.Cursor);
+                Assert.Same(EditorCursors.Grab, replacementRow.DragHandle.Cursor);
             }
             finally
             {

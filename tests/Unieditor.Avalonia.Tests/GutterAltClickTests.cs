@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Unieditor.Avalonia.Controls;
 using Unieditor.Avalonia.Views;
 using Unieditor.Core.Documents;
 using Unieditor.Core.Editing;
@@ -43,7 +44,7 @@ public sealed class GutterAltClickTests
             Assert.False(view.IsBlockInsertMenuOpen);
             Assert.False(view.BlockInsertMenuOverlay.IsVisible);
             Assert.False(view.IsGutterVisible);
-            Assert.False(view.GutterOverlay.IsVisible);
+            Assert.Null(view.ActiveRow);
             Assert.True(view.Surface.IsFocused);
             Assert.Equal(4, editor.State.Document.Root.Children.Count);
             Assert.Equal(BlockTypes.Paragraph, editor.State.Document.Root.Children[0].Type);
@@ -158,10 +159,13 @@ public sealed class GutterAltClickTests
             window.UpdateLayout();
             Assert.False(view.IsBlockInsertMenuOpen);
 
+            var row = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(hovered));
+            var plusRect = BlockOverlayTestSupport.ControlRectInView(view, row.PlusButton);
             editor.IsEditable = false;
             window.UpdateLayout();
             Assert.False(view.IsGutterVisible);
-            var plusRect = BlockOverlayTestSupport.ControlRectInView(view, view.GutterPlusButton);
+            Assert.Null(view.ActiveRow);
+            Assert.False(row.Lane.IsHitTestVisible);
             var point = BlockOverlayTestSupport.WindowPoint(view, window, plusRect.Center);
             window.MouseDown(point, MouseButton.Left, RawInputModifiers.Alt);
             window.MouseUp(point, MouseButton.Left, RawInputModifiers.Alt);

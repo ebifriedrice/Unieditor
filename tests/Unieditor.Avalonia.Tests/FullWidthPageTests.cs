@@ -937,8 +937,8 @@ public sealed class FullWidthPageTests
                 RawInputModifiers.LeftMouseButton);
             Pump(window);
 
-            Assert.True(view.DropIndicator.IsVisible);
-            var indicatorRect = RectIn(view.DropIndicator, view);
+            Assert.True(view.IsDropIndicatorVisible);
+            var indicatorRect = RectIn(view.DropTargetRow!.DropIndicator, view);
             Assert.Equal(secondRect.Left, indicatorRect.Left, precision: 1);
             Assert.Equal(secondRect.Width, indicatorRect.Width, precision: 1);
             Assert.Equal(secondRect.Top, indicatorRect.Top, precision: 1);
@@ -950,7 +950,7 @@ public sealed class FullWidthPageTests
                 MouseButton.Left,
                 RawInputModifiers.None);
             Pump(window);
-            Assert.False(view.DropIndicator.IsVisible);
+            Assert.False(view.IsDropIndicatorVisible);
         }
         finally
         {

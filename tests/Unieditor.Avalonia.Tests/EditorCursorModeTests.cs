@@ -307,10 +307,11 @@ public sealed class EditorCursorModeTests
                 var target = Assert.IsType<ParagraphBlockViewModel>(editor.Blocks[2]);
                 var targetRect = BlockOverlayTestSupport.BlockRectInView(view, target);
                 var dropPoint = new Point(targetRect.Left + 100d, targetRect.Top + 8d);
+                var sourceRow = Assert.IsType<BlockRow>(view.Surface.FindBlockRow(source));
                 BlockOverlayTestSupport.HoverBlock(window, view, source);
-                Assert.Same(EditorCursors.Grab, view.GutterDragHandle.Cursor);
+                Assert.Same(EditorCursors.Grab, sourceRow.DragHandle.Cursor);
 
-                var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, view.GutterDragHandle).Center;
+                var handleCenter = BlockOverlayTestSupport.ControlRectInView(view, sourceRow.DragHandle).Center;
                 var handleWindow = BlockOverlayTestSupport.WindowPoint(view, window, handleCenter);
                 window.MouseDown(handleWindow, MouseButton.Left, RawInputModifiers.None);
                 window.MouseMove(
@@ -319,7 +320,7 @@ public sealed class EditorCursorModeTests
                 Pump(window);
                 Assert.True(view.IsBlockDragActive);
                 Assert.Same(EditorCursors.Grabbing, view.Surface.Cursor);
-                Assert.Same(EditorCursors.Grabbing, view.GutterDragHandle.Cursor);
+                Assert.Same(EditorCursors.Grabbing, sourceRow.DragHandle.Cursor);
                 Assert.Same(EditorCursors.Grabbing, view.Cursor);
 
                 window.MouseUp(
@@ -328,7 +329,7 @@ public sealed class EditorCursorModeTests
                     RawInputModifiers.None);
                 Pump(window);
                 Assert.False(view.IsBlockDragActive);
-                Assert.Same(EditorCursors.Grab, view.GutterDragHandle.Cursor);
+                Assert.Same(EditorCursors.Grab, sourceRow.DragHandle.Cursor);
                 Assert.Same(EditorCursors.Arrow, view.Cursor);
                 Assert.NotSame(EditorCursors.Grabbing, view.Surface.Cursor);
             }

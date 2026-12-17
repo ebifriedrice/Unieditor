@@ -30,8 +30,9 @@ public sealed class GutterMenuHoverTests
 
     private static Point GutterPointBesidePanel(UnieditorView view)
     {
-        var plus = BlockOverlayTestSupport.ControlRectInView(view, view.GutterPlusButton);
-        return new Point(plus.Left - 4d, plus.Bottom + 4d);
+        var row = Assert.IsType<Unieditor.Avalonia.Controls.BlockRow>(view.ActiveRow);
+        var lane = BlockOverlayTestSupport.ControlRectInView(view, row.Lane);
+        return new Point(lane.Left + 4d, lane.Top + 4d);
     }
 
     [AvaloniaFact]
@@ -67,7 +68,7 @@ public sealed class GutterMenuHoverTests
             BlockOverlayTestSupport.MoveMouse(
                 window,
                 view,
-                new Point(gutterPoint.X - 4d, gutterPoint.Y + 2d));
+                new Point(gutterPoint.X + 4d, gutterPoint.Y + 2d));
             Assert.True(view.IsGutterVisible);
             Assert.Same(block, view.GutterBlock);
         }
@@ -111,7 +112,7 @@ public sealed class GutterMenuHoverTests
             BlockOverlayTestSupport.MoveMouse(
                 window,
                 view,
-                new Point(gutterPoint.X - 4d, gutterPoint.Y + 2d));
+                new Point(gutterPoint.X + 4d, gutterPoint.Y + 2d));
             Assert.True(view.IsGutterVisible);
             Assert.Same(block, view.GutterBlock);
         }
@@ -159,7 +160,7 @@ public sealed class GutterMenuHoverTests
         try
         {
             var rect = BlockOverlayTestSupport.BlockRectInView(view, block);
-            var gutterX = rect.Left - 60d;
+            var gutterX = rect.Left - 30d;
             var gutterPoint = new Point(gutterX, rect.Top + rect.Height / 2d);
             Assert.False(rect.Contains(gutterPoint));
             BlockOverlayTestSupport.MoveMouse(window, view, gutterPoint);

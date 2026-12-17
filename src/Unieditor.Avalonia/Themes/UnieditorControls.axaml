@@ -59,13 +59,20 @@
                           Classes="page-column"
                           Padding="0"
                           HorizontalAlignment="Stretch">
-                    <StackPanel Classes="page-layout">
-                      <views:PageHeaderView x:Name="PART_PageHeader" />
-                      <Border x:Name="PART_PageBlocks"
+                    <controls:TwelveColumnGrid Classes="page-layout"
+                                              RowDefinitions="Auto,Auto"
+                                              ColumnSpacing="0"
+                                              RowSpacing="0">
+                      <views:PageHeaderView Grid.Row="0"
+                                            Grid.ColumnSpan="12"
+                                            x:Name="PART_PageHeader" />
+                      <Border Grid.Row="1"
+                              Grid.ColumnSpan="12"
+                              x:Name="PART_PageBlocks"
                               Classes="page-blocks">
                         <controls:BlockListView x:Name="PART_BlockList" />
                       </Border>
-                    </StackPanel>
+                    </controls:TwelveColumnGrid>
                   </Border>
                 </ScrollViewer>
                 <controls:SelectionHandleOverlay x:Name="PART_SelectionHandles"
@@ -97,6 +104,10 @@
       </ControlTheme>
     </ResourceDictionary>
   </Styles.Resources>
+  <Style Selector="controls|TwelveColumnGrid">
+    <Setter Property="ColumnSpacing" Value="{DynamicResource UnieditorGridGap}" />
+    <Setter Property="RowSpacing" Value="{DynamicResource UnieditorGridGap}" />
+  </Style>
   <Style Selector="Border.page-column">
     <Setter Property="MaxWidth" Value="{DynamicResource UnieditorPageMaxWidth}" />
   </Style>
