@@ -39,4 +39,5 @@ public static class AttributeKeys
     public const string PageTitle = Title;
     public const string PageIcon = Icon;
     public const string PageCover = "cover";
+    public const string ContentEditable = "contenteditable";
 }
