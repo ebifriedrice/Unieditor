@@ -1610,8 +1610,7 @@ public static class TableCommands
         return string.Equals(child.Type, BlockTypes.Paragraph, StringComparison.Ordinal) &&
             child.Children.Count == 0 &&
             (child.Delta is null || child.Delta.IsEmpty) &&
-            child.Attributes.IsEmpty &&
-            child.ExtraFields.Count == 0;
+            child.Attributes.IsEmpty;
     }
 
     private static XmlValue CreateWidthArray(IReadOnlyList<double> widths)

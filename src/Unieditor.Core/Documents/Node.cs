@@ -5,14 +5,11 @@ namespace Unieditor.Core.Documents;
 
 /// <summary>
 /// Immutable node in a document tree. The <see cref="Id"/> is runtime-only and is generated
-/// when a node is constructed without one; it survives with-copies and clones retain identity
-/// for view reconciliation across document snapshots.
+/// when a node is constructed without one; it survives with-copies while clones retain
+/// identity for view reconciliation across document snapshots.
 /// </summary>
 public sealed record Node
 {
-    private static readonly IReadOnlyDictionary<string, XmlValue?> EmptyExtraFields =
-        new ReadOnlyDictionary<string, XmlValue?>(new Dictionary<string, XmlValue?>(StringComparer.Ordinal));
-
     private static readonly ReadOnlyCollection<Node> EmptyChildren = Array.AsReadOnly(Array.Empty<Node>());
 
     private string _id = string.Empty;
@@ -20,35 +17,19 @@ public sealed record Node
     private Attributes _attributes = Attributes.Empty;
     private TextDelta? _delta;
     private ReadOnlyCollection<Node> _children = EmptyChildren;
-    private readonly Dictionary<string, XmlValue?> _extraFields;
 
     public Node(
         string type,
         Attributes? attributes = null,
         TextDelta? delta = null,
         IEnumerable<Node>? children = null,
-        string? id = null,
-        IReadOnlyDictionary<string, XmlValue?>? extraFields = null)
+        string? id = null)
     {
         _type = ValidateType(type);
         _id = NormalizeId(id);
         _attributes = NormalizeAttributes(attributes);
         _delta = delta;
         _children = NormalizeChildren(children, nameof(children));
-
-        _extraFields = new Dictionary<string, XmlValue?>(StringComparer.Ordinal);
-        if (extraFields is not null)
-        {
-            foreach (var pair in extraFields)
-            {
-                if (pair.Key is null)
-                {
-                    throw new ArgumentException("Extra field keys cannot be null.", nameof(extraFields));
-                }
-
-                _extraFields[pair.Key] = pair.Value;
-            }
-        }
     }
 
     public string Id
@@ -83,30 +64,6 @@ public sealed record Node
 
     public bool IsTextBlock => Delta is not null;
 
-    /// <summary>
-    /// Unknown extension fields preserved on the node for lossless round-trips. The XML
-    /// document format stores these as <c>&lt;extension&gt;</c> child elements carrying typed
-    /// values.
-    /// </summary>
-    public IReadOnlyDictionary<string, XmlValue?> ExtraFields
-    {
-        get
-        {
-            if (_extraFields.Count == 0)
-            {
-                return EmptyExtraFields;
-            }
-
-            var copy = new Dictionary<string, XmlValue?>(StringComparer.Ordinal);
-            foreach (var pair in _extraFields)
-            {
-                copy[pair.Key] = pair.Value;
-            }
-
-            return new ReadOnlyDictionary<string, XmlValue?>(copy);
-        }
-    }
-
     public bool Equals(Node? other)
     {
         if (ReferenceEquals(this, other))
@@ -119,8 +76,7 @@ public sealed record Node
             !string.Equals(_type, other._type, StringComparison.Ordinal) ||
             !_attributes.Equals(other._attributes) ||
             !Equals(_delta, other._delta) ||
-            _children.Count != other._children.Count ||
-            !ExtraFieldsEqual(_extraFields, other._extraFields))
+            _children.Count != other._children.Count)
         {
             return false;
         }
@@ -146,13 +102,6 @@ public sealed record Node
         foreach (var child in _children)
         {
             hash.Add(child);
-        }
-
-        hash.Add(_extraFields.Count);
-        foreach (var pair in _extraFields.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-        {
-            hash.Add(pair.Key, StringComparer.Ordinal);
-            hash.Add(pair.Value);
         }
 
         return hash.ToHashCode();
@@ -189,8 +138,8 @@ public sealed record Node
     }
 
     /// <summary>
-    /// Clones this node and its whole subtree with freshly generated IDs. Attributes, deltas
-    /// and extension fields are immutable and may be shared with the original subtree.
+    /// Clones this node and its whole subtree with freshly generated IDs. Attributes and
+    /// deltas are immutable and may be shared with the original subtree.
     /// </summary>
     public Node CloneWithNewIds()
     {
@@ -200,7 +149,7 @@ public sealed record Node
             clonedChildren[i] = _children[i].CloneWithNewIds();
         }
 
-        return new Node(Type, Attributes, Delta, clonedChildren, id: null, extraFields: _extraFields);
+        return new Node(Type, Attributes, Delta, clonedChildren, id: null);
     }
 
     private static string ValidateType(string type)
@@ -251,26 +200,5 @@ public sealed record Node
         return childList.Count == 0
             ? EmptyChildren
             : Array.AsReadOnly(childList.ToArray());
-    }
-
-    private static bool ExtraFieldsEqual(
-        Dictionary<string, XmlValue?> left,
-        Dictionary<string, XmlValue?> right)
-    {
-        if (left.Count != right.Count)
-        {
-            return false;
-        }
-
-        foreach (var pair in left)
-        {
-            if (!right.TryGetValue(pair.Key, out var rightValue) ||
-                !XmlValue.AreEqual(pair.Value, rightValue))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

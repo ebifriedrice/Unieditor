@@ -359,7 +359,7 @@ public static class ContentEditablePolicy
             }
         }
 
-        return ExtraFieldsEqual(left.ExtraFields, right.ExtraFields);
+        return true;
     }
 
     private static bool AttributesEqualIgnoringContentEditable(Attributes left, Attributes right)
@@ -368,24 +368,4 @@ public static class ContentEditablePolicy
             .Equals(right.Remove(AttributeKeys.ContentEditable));
     }
 
-    private static bool ExtraFieldsEqual(
-        IReadOnlyDictionary<string, XmlValue?> left,
-        IReadOnlyDictionary<string, XmlValue?> right)
-    {
-        if (left.Count != right.Count)
-        {
-            return false;
-        }
-
-        foreach (var pair in left)
-        {
-            if (!right.TryGetValue(pair.Key, out var otherValue) ||
-                !XmlValue.AreEqual(pair.Value, otherValue))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 }

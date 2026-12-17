@@ -85,8 +85,7 @@ public sealed class NodeTests
         var root = new Node(
             BlockTypes.Page,
             Attributes.Empty.Set("align", "left"),
-            children: [child, new Node(BlockTypes.Divider)],
-            extraFields: new Dictionary<string, XmlValue?> { ["customField"] = XmlValue.From(1) });
+            children: [child, new Node(BlockTypes.Divider)]);
 
         var clone = root.CloneWithNewIds();
 
@@ -100,7 +99,6 @@ public sealed class NodeTests
         Assert.All(cloneIds, id => Assert.False(string.IsNullOrWhiteSpace(id)));
 
         Assert.Equal("left", clone.Attributes.GetString("align"));
-        Assert.Equal(1, clone.ExtraFields["customField"]!.GetValue<int>());
         Assert.Equal("nested", clone.Children[0].Children[0].Delta!.PlainText);
         Assert.Equal("nested", nested.Delta!.PlainText);
     }
