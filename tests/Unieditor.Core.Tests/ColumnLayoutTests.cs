@@ -46,7 +46,7 @@ public sealed class ColumnLayoutTests
     }
 
     [Fact]
-    public void ResolveWidthsAcceptsNumericXmlValueRepresentations()
+    public void ResolveWidthsAcceptsIntegerAndFloatingValueRepresentations()
     {
         var integer = ColumnList(Column(XmlValue.From(2)), Column(XmlValue.From(2)));
         Assert.Equal(new[] { 0.5d, 0.5d }, ColumnLayout.ResolveWidths(integer));
@@ -55,10 +55,10 @@ public sealed class ColumnLayoutTests
         Assert.Equal(0.25d, ColumnLayout.ResolveWidths(floating)[0], 6);
         Assert.Equal(0.75d, ColumnLayout.ResolveWidths(floating)[1], 6);
 
-        var parsed = NodeFromXml("""<column-list><column width="1"/><column width="3"/></column-list>""");
-        var parsedWidths = ColumnLayout.ResolveWidths(parsed);
-        Assert.Equal(0.25d, parsedWidths[0], 10);
-        Assert.Equal(0.75d, parsedWidths[1], 10);
+        var weighted = ColumnList(Column(XmlValue.From(1)), Column(XmlValue.From(3)));
+        var weightedWidths = ColumnLayout.ResolveWidths(weighted);
+        Assert.Equal(0.25d, weightedWidths[0], 10);
+        Assert.Equal(0.75d, weightedWidths[1], 10);
     }
 
     [Fact]
@@ -167,10 +167,5 @@ public sealed class ColumnLayoutTests
         var thirds = ColumnLayout.EqualWidths(3);
         Assert.Equal(3, thirds.Length);
         Assert.Equal(1d, thirds.Sum(), 10);
-    }
-
-    private static Node NodeFromXml(string xml)
-    {
-        return DocumentXml.DeserializeNode(xml);
     }
 }

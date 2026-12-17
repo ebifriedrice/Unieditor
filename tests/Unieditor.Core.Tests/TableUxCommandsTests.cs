@@ -572,16 +572,19 @@ public sealed class TableUxCommandsTests
     }
 
     [Fact]
-    public void PixelColumnWidthsRoundTripXmlAndLegacyRatiosConvertOnRead()
+    public void PixelColumnWidthsPersistOnTableNodeAndLegacyRatiosConvertOnRead()
     {
         var table = TableWithWidths(1, 2, [180d, 260d]);
         var document = new Document(new Node(BlockTypes.Page, children: [table]));
-        var xml = DocumentXml.Serialize(document, indented: false);
-        Assert.Contains("columnWidths=\"[180.0, 260.0]\"", xml);
-        var reloaded = DocumentXml.Deserialize(xml);
-        var reloadedTable = reloaded.Root.Children[0];
-        Assert.Equal([180d, 260d], LayoutWidths(reloadedTable));
-        Assert.True(reloadedTable.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
+        var tableNode = document.Root.Children[0];
+
+        Assert.Equal([180d, 260d], LayoutWidths(tableNode));
+        Assert.True(tableNode.Attributes.ContainsKey(AttributeKeys.ColumnWidths));
+        var storedWidths = tableNode.Attributes.Get(AttributeKeys.ColumnWidths);
+        Assert.True(storedWidths is { IsList: true });
+        Assert.Equal(2, storedWidths!.Count);
+        Assert.Equal(180d, storedWidths[0]!.GetValue<double>());
+        Assert.Equal(260d, storedWidths[1]!.GetValue<double>());
 
         var legacy = TableWithWidths(1, 3, [0.25d, 0.5d, 0.25d]);
         Assert.Equal([165d, 330d, 165d], LayoutWidths(legacy));

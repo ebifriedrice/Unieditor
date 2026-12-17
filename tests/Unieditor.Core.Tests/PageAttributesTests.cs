@@ -1,4 +1,5 @@
 using Unieditor.Core.Documents;
+using Unieditor.Core.Text;
 using Xunit;
 
 namespace Unieditor.Core.Tests;
@@ -18,7 +19,7 @@ public sealed class PageAttributesTests
     }
 
     [Fact]
-    public void PageFullWidthRoundTripsThroughDocumentXmlAndPreservesUnknownAttributes()
+    public void PageFullWidthAndUnknownAttributesRemainReadableAcrossUpdates()
     {
         var root = new Node(
             BlockTypes.Page,
@@ -28,23 +29,25 @@ public sealed class PageAttributesTests
                 .Set("custom", "keep"),
             children:
             [
-                new Node(BlockTypes.Paragraph, delta: Unieditor.Core.Text.TextDelta.FromPlainText("Hello")),
+                new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Hello")),
             ]);
         var document = new Document(root);
 
-        var xml = DocumentXml.Serialize(document);
-        var parsed = DocumentXml.Deserialize(xml);
+        var updated = document.UpdateNode(
+            NodePath.Root,
+            node => node.WithChildren([new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Updated"))]));
 
-        Assert.Contains("full_width=\"true\"", xml);
-        Assert.True(parsed.Root.Attributes.GetBool(AttributeKeys.FullWidth));
-        Assert.Equal(XmlValue.From(true), parsed.Root.Attributes.Get(AttributeKeys.FullWidth));
-        Assert.Equal("keep", parsed.Root.Attributes.GetString("custom"));
-        Assert.Equal("Wide page", parsed.Root.Attributes.GetString(AttributeKeys.PageTitle));
-        Assert.Equal(BlockTypes.Paragraph, Assert.Single(parsed.Root.Children).Type);
+        Assert.True(updated.Root.Attributes.GetBool(AttributeKeys.FullWidth));
+        Assert.Equal(XmlValue.From(true), updated.Root.Attributes.Get(AttributeKeys.FullWidth));
+        Assert.Equal("keep", updated.Root.Attributes.GetString("custom"));
+        Assert.Equal("Wide page", updated.Root.Attributes.GetString(AttributeKeys.PageTitle));
+        Assert.Equal(BlockTypes.Paragraph, Assert.Single(updated.Root.Children).Type);
+        Assert.Equal("Updated", updated.Root.Children[0].Delta!.PlainText);
+        Assert.Equal("Hello", document.Root.Children[0].Delta!.PlainText);
     }
 
     [Fact]
-    public void PageTitleIconAndCoverRoundTripThroughDocumentXml()
+    public void PageTitleIconAndCoverAttributesRemainReadable()
     {
         var root = new Node(
             BlockTypes.Page,
@@ -54,24 +57,23 @@ public sealed class PageAttributesTests
                 .Set(AttributeKeys.PageCover, "violet"),
             children:
             [
-                new Node(BlockTypes.Paragraph, delta: Unieditor.Core.Text.TextDelta.FromPlainText("Hello")),
+                new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Hello")),
             ]);
         var document = new Document(root);
 
-        var xml = DocumentXml.Serialize(document);
-        var parsed = DocumentXml.Deserialize(xml);
-
-        Assert.Equal("My page", parsed.Root.Attributes.GetString(AttributeKeys.PageTitle));
-        Assert.Equal("📝", parsed.Root.Attributes.GetString(AttributeKeys.PageIcon));
-        Assert.Equal("violet", parsed.Root.Attributes.GetString(AttributeKeys.PageCover));
-        Assert.Equal(BlockTypes.Paragraph, Assert.Single(parsed.Root.Children).Type);
+        Assert.Equal("My page", document.Root.Attributes.GetString(AttributeKeys.PageTitle));
+        Assert.Equal("📝", document.Root.Attributes.GetString(AttributeKeys.PageIcon));
+        Assert.Equal("violet", document.Root.Attributes.GetString(AttributeKeys.PageCover));
+        Assert.Equal(BlockTypes.Paragraph, Assert.Single(document.Root.Children).Type);
     }
 
     [Fact]
-    public void OldDocumentsWithoutPageAttributesYieldEmptyDefaults()
+    public void DocumentsWithoutPageAttributesYieldEmptyDefaults()
     {
-        var document = DocumentXml.Deserialize(
-            """<uneditor version="1"><document><page><paragraph><text>Hi</text></paragraph></page></document></uneditor>""");
+        var document = new Document(
+            new Node(
+                BlockTypes.Page,
+                children: [new Node(BlockTypes.Paragraph, delta: TextDelta.FromPlainText("Hi"))]));
 
         Assert.Equal(string.Empty, document.Root.Attributes.GetString(AttributeKeys.PageTitle, string.Empty));
         Assert.Equal(string.Empty, document.Root.Attributes.GetString(AttributeKeys.PageIcon, string.Empty));

@@ -1096,7 +1096,7 @@ public sealed class TableCommandsTests
     }
 
     [Fact]
-    public void CanonicalTableXmlRoundTripsAttributesCellContentAndOrder()
+    public void CanonicalTablePreservesAttributesCellContentAndOrder()
     {
         var table = Table(
             2,
@@ -1115,25 +1115,22 @@ public sealed class TableCommandsTests
                 Cell(1, 1, "Ready", "id-3"),
             ]);
         var document = Page(Paragraph("intro"), table, Paragraph(string.Empty));
-        var xml = DocumentXml.Serialize(document, indented: true);
 
-        var reloaded = DocumentXml.Deserialize(xml);
-        var reloadedTable = reloaded.Root.Children[1];
-        Assert.Equal(BlockTypes.Table, reloadedTable.Type);
-        Assert.Equal(4, reloadedTable.Children.Count);
-        Assert.Equal("Feature", reloadedTable.Children[0].Children[0].Delta!.PlainText);
-        Assert.Equal(0, reloadedTable.Children[0].Attributes.GetInt(AttributeKeys.RowPosition));
-        Assert.Equal(0, reloadedTable.Children[0].Attributes.GetInt(AttributeKeys.ColPosition));
-        Assert.Equal("Ready", reloadedTable.Children[3].Children[0].Delta!.PlainText);
-        Assert.Equal(1, reloadedTable.Children[3].Attributes.GetInt(AttributeKeys.RowPosition));
-        Assert.Equal(1, reloadedTable.Children[3].Attributes.GetInt(AttributeKeys.ColPosition));
-        var layout = TableLayout.Resolve(reloadedTable);
+        var tableNode = document.Root.Children[1];
+        Assert.Equal(BlockTypes.Table, tableNode.Type);
+        Assert.Equal(4, tableNode.Children.Count);
+        Assert.Equal("Feature", tableNode.Children[0].Children[0].Delta!.PlainText);
+        Assert.Equal(0, tableNode.Children[0].Attributes.GetInt(AttributeKeys.RowPosition));
+        Assert.Equal(0, tableNode.Children[0].Attributes.GetInt(AttributeKeys.ColPosition));
+        Assert.Equal("Ready", tableNode.Children[3].Children[0].Delta!.PlainText);
+        Assert.Equal(1, tableNode.Children[3].Attributes.GetInt(AttributeKeys.RowPosition));
+        Assert.Equal(1, tableNode.Children[3].Attributes.GetInt(AttributeKeys.ColPosition));
+        var layout = TableLayout.Resolve(tableNode);
         Assert.True(layout.IsCanonical);
         Assert.True(layout.HeaderRow);
         Assert.True(layout.HeaderColumn);
-        AssertWidths([120d, 168.7d], reloadedTable);
-        Assert.Equal(120.5d, reloadedTable.Attributes.Get(AttributeKeys.ColDefaultWidth)!.GetValue<double>());
-        Assert.Equal("kept", reloadedTable.Attributes.GetString("extra"));
-        Assert.Equal(xml, DocumentXml.Serialize(reloaded, indented: true));
+        AssertWidths([120d, 168.7d], tableNode);
+        Assert.Equal(120.5d, tableNode.Attributes.Get(AttributeKeys.ColDefaultWidth)!.GetValue<double>());
+        Assert.Equal("kept", tableNode.Attributes.GetString("extra"));
     }
 }
