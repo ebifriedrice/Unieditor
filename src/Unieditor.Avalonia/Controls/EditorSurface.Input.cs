@@ -109,6 +109,7 @@ public partial class EditorSurface
         OnAttachedClipboardPartial();
         OnAttachedImePartial();
         HookSelectionHandlesViewport();
+        HookClickAwayTopLevel();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -121,6 +122,7 @@ public partial class EditorSurface
         OnDetachedPointerPartial();
         OnDetachedImePartial();
         UnhookSelectionHandlesViewport();
+        UnhookClickAwayTopLevel();
         base.OnDetachedFromVisualTree(e);
     }
 

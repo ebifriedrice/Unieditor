@@ -16,6 +16,8 @@ public partial class MainView : UserControl, IDisposable
     private long _linkInsertionVersion;
     private bool _isSubmittingLink;
     private bool _disposed;
+    private bool _linkFlyoutDismissedByOutsidePointer;
+    private TopLevel? _hookedTopLevel;
 
     public MainView()
     {
@@ -35,6 +37,7 @@ public partial class MainView : UserControl, IDisposable
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        HookTopLevel();
         if (!_disposed)
         {
             FocusEditor();
@@ -43,8 +46,67 @@ public partial class MainView : UserControl, IDisposable
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        UnhookTopLevel();
         Dispose();
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void HookTopLevel()
+    {
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (ReferenceEquals(_hookedTopLevel, topLevel))
+        {
+            return;
+        }
+
+        UnhookTopLevel();
+        _hookedTopLevel = topLevel;
+        _hookedTopLevel?.AddHandler(
+            PointerPressedEvent,
+            OnTopLevelPointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+    }
+
+    private void UnhookTopLevel()
+    {
+        if (_hookedTopLevel is null)
+        {
+            return;
+        }
+
+        _hookedTopLevel.RemoveHandler(PointerPressedEvent, OnTopLevelPointerPressed);
+        _hookedTopLevel = null;
+    }
+
+    private void OnTopLevelPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_linkFlyoutDismissedByOutsidePointer ||
+            e.Pointer.Type == PointerType.Touch ||
+            !LinkFlyout.IsOpen ||
+            LinkFlyout.Content is not Visual content ||
+            e.Source is not Visual source)
+        {
+            return;
+        }
+
+        if (!IsVisualWithin(source, content))
+        {
+            _linkFlyoutDismissedByOutsidePointer = true;
+        }
+    }
+
+    private static bool IsVisualWithin(Visual source, Visual ancestor)
+    {
+        for (Visual? current = source; current is not null; current = current.GetVisualParent())
+        {
+            if (ReferenceEquals(current, ancestor))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public void Dispose()
@@ -192,15 +254,23 @@ public partial class MainView : UserControl, IDisposable
 
         LinkUrlTextBox.Text = string.Empty;
         LinkKindComboBox.SelectedIndex = 0;
-        Dispatcher.UIThread.Post(
-            () =>
-            {
-                if (!_disposed && LinkFlyout.IsOpen)
+        _linkFlyoutDismissedByOutsidePointer = false;
+        if (!LinkUrlTextBox.Focus() &&
+            TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not TextBox)
+        {
+            Dispatcher.UIThread.Post(
+                () =>
                 {
-                    LinkUrlTextBox.Focus();
-                }
-            },
-            DispatcherPriority.Input);
+                    if (!_disposed &&
+                        LinkFlyout.IsOpen &&
+                        !_linkFlyoutDismissedByOutsidePointer &&
+                        !LinkUrlTextBox.IsFocused)
+                    {
+                        LinkUrlTextBox.Focus();
+                    }
+                },
+                DispatcherPriority.Input);
+        }
     }
 
     private void OnLinkFlyoutClosed(object? sender, EventArgs e)
@@ -213,7 +283,12 @@ public partial class MainView : UserControl, IDisposable
 
         _isSubmittingLink = false;
         LinkAddButton.IsEnabled = true;
-        Dispatcher.UIThread.Post(RestoreEditorFocusAfterLinkFlyout, DispatcherPriority.Input);
+        var dismissedByOutsidePointer = _linkFlyoutDismissedByOutsidePointer;
+        _linkFlyoutDismissedByOutsidePointer = false;
+        if (!dismissedByOutsidePointer)
+        {
+            RestoreEditorFocusAfterLinkFlyout();
+        }
     }
 
     private void RestoreEditorFocusAfterLinkFlyout()
@@ -393,6 +468,17 @@ public partial class MainView : UserControl, IDisposable
 
     private void FocusEditor()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (EditorView.IsAttachedToVisualTree())
+        {
+            EditorView.FocusEditor();
+            return;
+        }
+
         Dispatcher.UIThread.Post(
             () =>
             {

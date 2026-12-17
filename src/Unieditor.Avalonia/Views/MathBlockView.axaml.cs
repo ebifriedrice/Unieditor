@@ -30,6 +30,8 @@ public partial class MathBlockView : UserControl
     private IPointer? _pressedPointer;
     private Point _pressedPoint;
     private bool _pointerMoved;
+    private TopLevel? _hookedTopLevel;
+    private int _focusRequestVersion;
 
     public MathBlockView()
     {
@@ -39,8 +41,13 @@ public partial class MathBlockView : UserControl
         {
             Subscribe();
             ApplyMathFontSize();
+            HookTopLevel();
         };
-        DetachedFromVisualTree += (_, _) => Unsubscribe();
+        DetachedFromVisualTree += (_, _) =>
+        {
+            UnhookTopLevel();
+            Unsubscribe();
+        };
         ResourcesChanged += (_, _) => ApplyMathFontSize();
         MathCard.AddHandler(
             PointerPressedEvent,
@@ -101,6 +108,7 @@ public partial class MathBlockView : UserControl
             return;
         }
 
+        _focusRequestVersion++;
         bool hadFocus = IsKeyboardFocusWithin;
         ApplyEditingState();
         if (DataContext is MathBlockViewModel { IsEditing: true })
@@ -111,6 +119,67 @@ public partial class MathBlockView : UserControl
         {
             FocusEditorSurface();
         }
+    }
+
+    private void HookTopLevel()
+    {
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (ReferenceEquals(_hookedTopLevel, topLevel))
+        {
+            return;
+        }
+
+        UnhookTopLevel();
+        _hookedTopLevel = topLevel;
+        _hookedTopLevel?.AddHandler(
+            PointerPressedEvent,
+            OnTopLevelPointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+    }
+
+    private void UnhookTopLevel()
+    {
+        if (_hookedTopLevel is null)
+        {
+            return;
+        }
+
+        _hookedTopLevel.RemoveHandler(PointerPressedEvent, OnTopLevelPointerPressed);
+        _hookedTopLevel = null;
+    }
+
+    private void OnTopLevelPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Pointer.Type == PointerType.Touch)
+        {
+            return;
+        }
+
+        if (e.Source is Visual source && IsWithinLatexTextBox(source))
+        {
+            return;
+        }
+
+        _focusRequestVersion++;
+    }
+
+    private bool IsWithinLatexTextBox(Visual source)
+    {
+        for (Visual? current = source; current is not null; current = current.GetVisualParent())
+        {
+            if (ReferenceEquals(current, LatexTextBox))
+            {
+                return true;
+            }
+
+            if (current is TopLevel)
+            {
+                return false;
+            }
+        }
+
+        return false;
     }
 
     private void ApplyEditingState()
@@ -168,17 +237,29 @@ public partial class MathBlockView : UserControl
             return;
         }
 
+        var version = _focusRequestVersion;
+        if (TryFocusInput())
+        {
+            return;
+        }
+
         Dispatcher.UIThread.Post(
             () =>
             {
-                if (DataContext is MathBlockViewModel { IsEditing: true } &&
-                    LatexTextBox.IsAttachedToVisualTree() &&
-                    LatexTextBox.IsEffectivelyVisible)
+                if (version == _focusRequestVersion && TryFocusInput())
                 {
-                    LatexTextBox.Focus();
+                    return;
                 }
             },
             DispatcherPriority.Input);
+    }
+
+    private bool TryFocusInput()
+    {
+        return DataContext is MathBlockViewModel { IsEditing: true } &&
+            LatexTextBox.IsAttachedToVisualTree() &&
+            LatexTextBox.IsEffectivelyVisible &&
+            LatexTextBox.Focus();
     }
 
     private void FocusEditorSurface()
@@ -188,16 +269,11 @@ public partial class MathBlockView : UserControl
             return;
         }
 
-        Dispatcher.UIThread.Post(
-            () =>
-            {
-                var surface = this.GetVisualAncestors().OfType<EditorSurface>().FirstOrDefault();
-                if (surface is not null && surface.IsAttachedToVisualTree() && !surface.IsFocused)
-                {
-                    surface.Focus();
-                }
-            },
-            DispatcherPriority.Input);
+        var surface = this.GetVisualAncestors().OfType<EditorSurface>().FirstOrDefault();
+        if (surface is not null && surface.IsAttachedToVisualTree() && !surface.IsFocused)
+        {
+            surface.Focus();
+        }
     }
 
     private void OnCardPointerPressed(object? sender, PointerPressedEventArgs e)

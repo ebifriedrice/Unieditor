@@ -46,7 +46,11 @@
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}">
               <Grid>
+                <!-- EditorSurface owns caret scrolling explicitly (BringCaretIntoView).
+                     Automatic focus reveal would scroll the page when popups, table
+                     menus or the math LaTeX text box receive focus. -->
                 <ScrollViewer x:Name="PART_ScrollViewer"
+                              ScrollViewer.BringIntoViewOnFocusChange="False"
                               HorizontalScrollBarVisibility="Disabled"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalContentAlignment="Stretch"
